@@ -123,28 +123,28 @@ namespace Strafth.Duels
                 return;
             }
             VisualInfo componentInChildren = ph.GetComponentInChildren<VisualInfo>(includeInactive: true);
-            TextMeshProUGUI textMeshProUGUI = ((componentInChildren != null) ? componentInChildren.name : null);
-            if (textMeshProUGUI == null)
+            TextMeshProUGUI nameText = ((componentInChildren != null) ? componentInChildren.name : null);
+            if (nameText == null)
             {
                 return;
             }
-            if (!tagColors.ContainsKey(textMeshProUGUI))
+            if (!tagColors.ContainsKey(nameText))
             {
-                tagColors[textMeshProUGUI] = textMeshProUGUI.color;
+                tagColors[nameText] = nameText.color;
             }
-            Color color = TeamColor(TeamOf(id));
-            if (textMeshProUGUI.color != color)
+            Color teamColor = TeamColor(TeamOf(id));
+            if (nameText.color != teamColor)
             {
-                textMeshProUGUI.color = color;
+                nameText.color = teamColor;
             }
-            string text = Game.PlainName(id);
-            if (textMeshProUGUI.text != text)
+            string plain = Game.PlainName(id);
+            if (nameText.text != plain)
             {
-                if (!tagTexts.ContainsKey(textMeshProUGUI))
+                if (!tagTexts.ContainsKey(nameText))
                 {
-                    tagTexts[textMeshProUGUI] = textMeshProUGUI.text;
+                    tagTexts[nameText] = nameText.text;
                 }
-                textMeshProUGUI.text = text;
+                nameText.text = plain;
             }
         }
 
@@ -181,10 +181,10 @@ namespace Strafth.Duels
             {
                 ph.graphics.SetActive(value: true);
             }
-            CharacterController component = ph.GetComponent<CharacterController>();
-            if (component != null && !component.enabled)
+            CharacterController cc = ph.GetComponent<CharacterController>();
+            if (cc != null && !cc.enabled)
             {
-                component.enabled = true;
+                cc.enabled = true;
             }
             GameObject gameObject = Arms(ph);
             if (gameObject == null)
@@ -275,9 +275,9 @@ namespace Strafth.Duels
         {
             ClearTeamTags();
             TouchableAll();
-            foreach (PlayerHealth item in new List<PlayerHealth>(ghosts.Keys))
+            foreach (PlayerHealth ph in new List<PlayerHealth>(ghosts.Keys))
             {
-                Unghost(item);
+                Unghost(ph);
             }
             ghosts.Clear();
         }

@@ -115,10 +115,10 @@ namespace Strafth.AimTrainer
             {
                 return true;
             }
-            PlayerSetup component = __instance.GetComponent<PlayerSetup>();
-            if (component != null)
+            PlayerSetup setup = __instance.GetComponent<PlayerSetup>();
+            if (setup != null)
             {
-                component.hat = null;
+                setup.hat = null;
             }
             return false;
         }

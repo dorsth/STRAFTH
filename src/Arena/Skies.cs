@@ -109,7 +109,7 @@ namespace Strafth
             {
                 return value;
             }
-            string text = null;
+            string texName = null;
             Shader shader = Shader.Find("Skybox/6 Sided");
             if (shader != null && shader.isSupported)
             {
@@ -123,7 +123,7 @@ namespace Strafth
                     Preset preset = p;
                     Hazy.Cube(value, (Vector3 d) => Toward(preset, d), 128);
                 }
-                text = "6 sided";
+                texName = "6 sided";
             }
             else
             {
@@ -133,7 +133,7 @@ namespace Strafth
                 {
                     value = new Material(shader2);
                     value.SetTexture("_MainTex", Gradient(p, 256, 128));
-                    text = "panoramic";
+                    texName = "panoramic";
                 }
                 else
                 {
@@ -146,13 +146,13 @@ namespace Strafth
                     value.SetFloat("_AtmosphereThickness", p.Atmosphere);
                     value.SetColor("_SkyTint", p.Tint);
                     value.SetColor("_GroundColor", p.Ground);
-                    text = "procedural";
+                    texName = "procedural";
                 }
             }
             if (!logged)
             {
                 logged = true;
-                Plugin.Log.LogInfo("Skies: " + text);
+                Plugin.Log.LogInfo("Skies: " + texName);
             }
             value.name = "AT_Sky";
             UnityEngine.Object.DontDestroyOnLoad(value);
@@ -162,22 +162,22 @@ namespace Strafth
 
         private static Texture2D Gradient(Preset p, int w, int h)
         {
-            Texture2D texture2D = new Texture2D(w, h, TextureFormat.RGBA32, mipChain: false)
+            Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, mipChain: false)
             {
                 wrapMode = TextureWrapMode.Clamp
             };
             for (int i = 0; i < h; i++)
             {
                 float f = ((float)i / (float)(h - 1) - 0.5f) * MathF.PI;
-                Color color = Toward(p, new Vector3(0f, Mathf.Sin(f), Mathf.Cos(f)));
+                Color col = Toward(p, new Vector3(0f, Mathf.Sin(f), Mathf.Cos(f)));
                 for (int j = 0; j < w; j++)
                 {
-                    texture2D.SetPixel(j, i, color);
+                    tex.SetPixel(j, i, col);
                 }
             }
-            texture2D.Apply();
-            UnityEngine.Object.DontDestroyOnLoad(texture2D);
-            return texture2D;
+            tex.Apply();
+            UnityEngine.Object.DontDestroyOnLoad(tex);
+            return tex;
         }
 
         public static void Apply(string name)

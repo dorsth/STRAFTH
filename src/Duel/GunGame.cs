@@ -185,9 +185,9 @@ namespace Strafth.Duels
         private void Add(MeshRenderer mr, int mat)
         {
             mr.sharedMaterials = Mat(mat);
-            List<MeshFilter> list;
-            if (!byMat.TryGetValue(mat, out list)) byMat[mat] = list = new List<MeshFilter>();
-            list.Add(mr.GetComponent<MeshFilter>());
+            List<MeshFilter> filters;
+            if (!byMat.TryGetValue(mat, out filters)) byMat[mat] = filters = new List<MeshFilter>();
+            filters.Add(mr.GetComponent<MeshFilter>());
         }
 
         public void Box(Vector3 min, Vector3 max, int mat)

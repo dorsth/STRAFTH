@@ -256,10 +256,10 @@ namespace Strafth.AimTrainer
             GameObject gameObject = Game.CharacterPrefab();
             if (gameObject != null)
             {
-                PlayerHealth component = gameObject.GetComponent<PlayerHealth>();
-                if (component != null && component.health > 0f)
+                PlayerHealth ph = gameObject.GetComponent<PlayerHealth>();
+                if (ph != null && ph.health > 0f)
                 {
-                    realHealth = component.health;
+                    realHealth = ph.health;
                 }
             }
             cur = def;
@@ -361,7 +361,7 @@ namespace Strafth.AimTrainer
             float score = ScoreNow();
             float acc = AccuracyNow();
             float high = Records.Get(cur.Id).High;
-            bool flag = Records.Add(cur.Id, score, acc);
+            bool newHigh = Records.Add(cur.Id, score, acc);
             Leaderboard.Post(this, cur, score, acc, stats.Kills);
             last = new Result
             {
@@ -369,7 +369,7 @@ namespace Strafth.AimTrainer
                 Score = score,
                 Acc = acc,
                 PrevHigh = high,
-                NewHigh = (flag && high >= 0f),
+                NewHigh = (newHigh && high >= 0f),
                 Kills = stats.Kills,
                 HeadRate = ((stats.Hits > 0) ? ((float)stats.HeadHits / (float)stats.Hits) : 0f)
             };
@@ -422,8 +422,8 @@ namespace Strafth.AimTrainer
                 Game.Notify("closed the arena, someone joined");
                 return;
             }
-            PauseManager instance = PauseManager.Instance;
-            SetHalted(menuPause || (state == RunState.Running && instance != null && instance.pause) || TrainerPatches.PauseMenuOpen(instance));
+            PauseManager pm = PauseManager.Instance;
+            SetHalted(menuPause || (state == RunState.Running && pm != null && pm.pause) || TrainerPatches.PauseMenuOpen(pm));
             if (!halted)
             {
                 Clock += Time.deltaTime;
@@ -449,10 +449,10 @@ namespace Strafth.AimTrainer
             {
                 if (!covered && state == RunState.Countdown && countTick > 0)
                 {
-                    int num = Mathf.CeilToInt(countdownEnd - clock);
-                    if (num >= 1 && num < countTick)
+                    int left = Mathf.CeilToInt(countdownEnd - clock);
+                    if (left >= 1 && left < countTick)
                     {
-                        countTick = num;
+                        countTick = left;
                         Sounds.Tick();
                     }
                 }
@@ -613,41 +613,41 @@ namespace Strafth.AimTrainer
             {
                 return;
             }
-            bool flag = state == RunState.Running && cur != null;
-            hudPanel.SetActive(flag && Cfg.StatsHud.Value);
+            bool running = state == RunState.Running && cur != null;
+            hudPanel.SetActive(running && Cfg.StatsHud.Value);
             bool isOpen = Shell.IsOpen;
             hudPaused.gameObject.SetActive(halted && !isOpen);
             hudCount.gameObject.SetActive(state == RunState.Countdown && countdownEnd > t && !halted && !Cover.Up);
             hudHint.gameObject.SetActive(state == RunState.None && !isOpen);
-            string text = "";
-            if (flag && cur.Peek)
+            string hint = "";
+            if (running && cur.Peek)
             {
                 foreach (Bot bot in bots)
                 {
                     if (!bot.Dead && bot.T != null)
                     {
-                        text = ((arena.Local(bot.T.position).x < 0f) ? "< left" : "right >");
+                        hint = ((arena.Local(bot.T.position).x < 0f) ? "< left" : "right >");
                         break;
                     }
                 }
             }
-            hudArrow.gameObject.SetActive(text.Length > 0);
-            if ((object)text != shownArrow)
+            hudArrow.gameObject.SetActive(hint.Length > 0);
+            if ((object)hint != shownArrow)
             {
-                shownArrow = text;
-                hudArrow.text = text;
+                shownArrow = hint;
+                hudArrow.text = hint;
             }
             if (state == RunState.Countdown)
             {
                 SetNum(hudCount, ref shownCount, Mathf.CeilToInt(countdownEnd - t), null);
             }
-            if (flag)
+            if (running)
             {
-                int num = Mathf.CeilToInt(Mathf.Max(0f, runEnd - t) * 10f);
-                if (num != shownTenths)
+                int tenths = Mathf.CeilToInt(Mathf.Max(0f, runEnd - t) * 10f);
+                if (tenths != shownTenths)
                 {
-                    shownTenths = num;
-                    hudTime.text = ((float)num / 10f).ToString("0.0", CultureInfo.InvariantCulture);
+                    shownTenths = tenths;
+                    hudTime.text = ((float)tenths / 10f).ToString("0.0", CultureInfo.InvariantCulture);
                 }
                 SetNum(hudScore, ref shownScore, Mathf.RoundToInt(ScoreNow()), null);
                 SetNum(hudAcc, ref shownAcc, Mathf.RoundToInt(AccuracyNow() * 100f), "%");
@@ -658,10 +658,10 @@ namespace Strafth.AimTrainer
             }
             if (state == RunState.None)
             {
-                int num2 = (int)((int)((int)Cfg.RestartKey.Value * 64 + Cfg.Scenario.Value) * 1024 + CoreConfig.MenuKey.Value);
-                if (num2 != shownHint)
+                int hintKey = (int)((int)((int)Cfg.RestartKey.Value * 64 + Cfg.Scenario.Value) * 1024 + CoreConfig.MenuKey.Value);
+                if (hintKey != shownHint)
                 {
-                    shownHint = num2;
+                    shownHint = hintKey;
                     hudHint.text = "press " + PageUI.KeyLabel(Cfg.RestartKey.Value) + " to play " + Scenarios.Get(Cfg.Scenario.Value).Title + "      " + PageUI.KeyLabel(CoreConfig.MenuKey.Value) + " for the menu";
                 }
             }
@@ -678,15 +678,15 @@ namespace Strafth.AimTrainer
             }
             Vector3 position = camera.transform.position;
             Vector3 to = feet + Vector3.up * 1.2f - position;
-            float num = Mathf.Atan(Mathf.Tan(camera.fieldOfView * 0.5f * (MathF.PI / 180f)) * camera.aspect) * 57.29578f;
-            if (Vector3.Angle(camera.transform.forward, to) > num + 3f)
+            float halfFov = Mathf.Atan(Mathf.Tan(camera.fieldOfView * 0.5f * (MathF.PI / 180f)) * camera.aspect) * 57.29578f;
+            if (Vector3.Angle(camera.transform.forward, to) > halfFov + 3f)
             {
                 return false;
             }
-            RaycastHit[] array = Physics.RaycastAll(position, to.normalized, to.magnitude, -1, QueryTriggerInteraction.Ignore);
-            foreach (RaycastHit raycastHit in array)
+            RaycastHit[] hits = Physics.RaycastAll(position, to.normalized, to.magnitude, -1, QueryTriggerInteraction.Ignore);
+            foreach (RaycastHit hit in hits)
             {
-                if (arena != null && arena.Owns(raycastHit.collider))
+                if (arena != null && arena.Owns(hit.collider))
                 {
                     return false;
                 }

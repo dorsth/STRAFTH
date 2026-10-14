@@ -107,10 +107,10 @@ namespace Strafth
             back.color = (editing ? UI.Tint(0.24f) : UI.Tint(0.14f));
             // the cursor is always there, only its color blinks, so the text never shifts
             bool on = editing && Mathf.Repeat(Time.unscaledTime, 1f) < 0.5f;
-            string text2 = "#" + value + (on ? "|" : "<alpha=#00>|</alpha>");
-            if (this.text.text != text2)
+            string shown = "#" + value + (on ? "|" : "<alpha=#00>|</alpha>");
+            if (this.text.text != shown)
             {
-                this.text.text = text2;
+                this.text.text = shown;
             }
         }
     }

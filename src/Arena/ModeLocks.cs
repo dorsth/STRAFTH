@@ -25,12 +25,12 @@ namespace Strafth
 
         public static void Apply()
         {
-            MethodInfo methodInfo = AccessTools.Method(typeof(FirstPersonController), "ApplyFinalMovements");
-            if (methodInfo != null)
+            MethodInfo finalMoves = AccessTools.Method(typeof(FirstPersonController), "ApplyFinalMovements");
+            if (finalMoves != null)
             {
                 try
                 {
-                    Plugin.Harmony.Patch(methodInfo, null, null, new HarmonyMethod(AccessTools.Method(T, "LandingTranspiler")));
+                    Plugin.Harmony.Patch(finalMoves, null, null, new HarmonyMethod(AccessTools.Method(T, "LandingTranspiler")));
                 }
                 catch (Exception ex)
                 {
@@ -90,15 +90,15 @@ namespace Strafth
         // (No Camera Roll) already swapped them, nothing's left to swap and it's left as it is.
         private static IEnumerable<CodeInstruction> LandingTranspiler(IEnumerable<CodeInstruction> instructions)
         {
-            var list = new List<CodeInstruction>(instructions);
+            var code = new List<CodeInstruction>(instructions);
             var punch = AccessTools.Method(T, nameof(LandPunch));
             var dip = AccessTools.Method(T, nameof(LandDip));
-            foreach (var ci in list)
+            foreach (var ci in code)
             {
                 if (PunchRotation != null && ci.Calls(PunchRotation)) { ci.opcode = OpCodes.Call; ci.operand = punch; }
                 else if (LocalRotate != null && ci.Calls(LocalRotate)) { ci.opcode = OpCodes.Call; ci.operand = dip; }
             }
-            return list;
+            return code;
         }
 
         public static Tweener LandPunch(Transform t, Vector3 punch, float duration, int vibrato, float elasticity)
@@ -175,8 +175,8 @@ namespace Strafth
 
         private static bool ChatPrefix(LobbyChatUILogic __instance)
         {
-            TMP_InputField tMP_InputField = ((ChatInput != null) ? (ChatInput.GetValue(__instance) as TMP_InputField) : null);
-            if (tMP_InputField == null || !string.Equals(tMP_InputField.text.Trim(), "/fly", StringComparison.OrdinalIgnoreCase) || Net.Me != Admin)
+            TMP_InputField input = ((ChatInput != null) ? (ChatInput.GetValue(__instance) as TMP_InputField) : null);
+            if (input == null || !string.Equals(input.text.Trim(), "/fly", StringComparison.OrdinalIgnoreCase) || Net.Me != Admin)
             {
                 return true;
             }
@@ -185,7 +185,7 @@ namespace Strafth
             {
                 flyDropped = true;
             }
-            tMP_InputField.text = string.Empty;
+            input.text = string.Empty;
             Game.Notify(AdminFlying ? "fly on: space/e up, ctrl/q down, sprint for faster" : "fly off");
             return false;
         }

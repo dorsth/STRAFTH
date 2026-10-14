@@ -83,8 +83,8 @@ namespace Strafth
                 {
                     allKeys = (KeyCode[])Enum.GetValues(typeof(KeyCode));
                 }
-                KeyCode[] array = allKeys;
-                foreach (KeyCode keyCode in array)
+                KeyCode[] keys = allKeys;
+                foreach (KeyCode keyCode in keys)
                 {
                     switch (keyCode)
                     {
@@ -370,11 +370,11 @@ namespace Strafth
 
         private static MenuPage StartPage()
         {
-            foreach (Feature item in Features.All)
+            foreach (Feature f in Features.All)
             {
                 try
                 {
-                    MenuPage menuPage = item.OpenOn();
+                    MenuPage menuPage = f.OpenOn();
                     if (menuPage != null)
                     {
                         return menuPage;
@@ -382,7 +382,7 @@ namespace Strafth
                 }
                 catch (Exception ex)
                 {
-                    Plugin.Log.LogError(item.Name + " start page failed: " + ex);
+                    Plugin.Log.LogError(f.Name + " start page failed: " + ex);
                 }
             }
             return null;
@@ -546,8 +546,8 @@ namespace Strafth
         {
             Label(label, false);
             float x = ControlX, y = Y + 3f;
-            float h, sat, val;
-            Color.RGBToHSV(start, out h, out sat, out val);
+            float h, sat, value;
+            Color.RGBToHSV(start, out h, out sat, out value);
 
             var square = UI.Node("sv", Root).gameObject.AddComponent<RawImage>();
             UI.At(square.rectTransform, x, y, 160f, 160f);
@@ -585,13 +585,13 @@ namespace Strafth
             };
             Action place = () =>
             {
-                dot.rectTransform.anchoredPosition = new Vector2(sat * 160f, val * 160f);
-                dot.color = val > 0.5f ? UI.Bg : Color.white;
+                dot.rectTransform.anchoredPosition = new Vector2(sat * 160f, value * 160f);
+                dot.color = value > 0.5f ? UI.Bg : Color.white;
                 bar.rectTransform.anchoredPosition = new Vector2(0f, h * 160f);
             };
             Action apply = () =>
             {
-                var c = Color.HSVToRGB(h, sat, val);
+                var c = Color.HSVToRGB(h, sat, value);
                 place();
                 swatch.color = c;
                 hex.text = "#" + ColorUtility.ToHtmlStringRGB(c).ToLowerInvariant();
@@ -600,9 +600,9 @@ namespace Strafth
             redraw();
             place();
 
-            square.gameObject.AddComponent<DragArea>().OnPick = v => { sat = v.x; val = v.y; apply(); };
+            square.gameObject.AddComponent<DragArea>().OnPick = v => { sat = v.x; value = v.y; apply(); };
             strip.gameObject.AddComponent<DragArea>().OnPick = v => { h = v.y; redraw(); apply(); };
-            white.onClick.AddListener(() => { sat = 0f; val = 1f; apply(); });
+            white.onClick.AddListener(() => { sat = 0f; value = 1f; apply(); });
             Y += 160f + 3f + Step - RowH;
         }
 
@@ -621,20 +621,20 @@ namespace Strafth
             Label(label);
             Image swatch = UI.Panel(Root, start, UI.RoundSmall);
             UI.At(swatch.rectTransform, 754f, Y + 3f, 40f, 40f);
-            Image image = UI.Panel(Root, UI.Tint(0.14f), UI.RoundSmall);
-            image.raycastTarget = true;
-            UI.At(image.rectTransform, 592f, Y + 3f, 150f, 40f);
+            Image box = UI.Panel(Root, UI.Tint(0.14f), UI.RoundSmall);
+            box.raycastTarget = true;
+            UI.At(box.rectTransform, 592f, Y + 3f, 150f, 40f);
             // middle by the font's line height, not the letters': the blinking cursor doesn't move the text
-            TextMeshProUGUI textMeshProUGUI = UI.Label(image.transform, "", 18f, UI.Txt, TextAlignmentOptions.Left);
-            textMeshProUGUI.enableWordWrapping = false;
-            UI.Fill(textMeshProUGUI.rectTransform);
-            textMeshProUGUI.margin = new Vector4(12f, 0f, 8f, 0f);
-            image.gameObject.AddComponent<HexBox>().Init(image, textMeshProUGUI, ColorUtility.ToHtmlStringRGB(start).ToLowerInvariant(), delegate(string h)
+            TextMeshProUGUI labelText = UI.Label(box.transform, "", 18f, UI.Txt, TextAlignmentOptions.Left);
+            labelText.enableWordWrapping = false;
+            UI.Fill(labelText.rectTransform);
+            labelText.margin = new Vector4(12f, 0f, 8f, 0f);
+            box.gameObject.AddComponent<HexBox>().Init(box, labelText, ColorUtility.ToHtmlStringRGB(start).ToLowerInvariant(), delegate(string h)
             {
-                if (ColorUtility.TryParseHtmlString("#" + h, out var color))
+                if (ColorUtility.TryParseHtmlString("#" + h, out var parsed))
                 {
-                    swatch.color = color;
-                    set(color);
+                    swatch.color = parsed;
+                    set(parsed);
                 }
             });
             Y += 52f;

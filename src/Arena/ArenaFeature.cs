@@ -326,10 +326,10 @@ namespace Strafth
         {
             ui.Crumb();
             ui.Header("weapon keys");
-            string[] array = new string[4] { "kusma", "smith", "shotgun", "rocket launcher" };
-            for (int i = 0; i < Cfg.SmashKeys.Length && i < array.Length; i++)
+            string[] guns = new string[4] { "kusma", "smith", "shotgun", "rocket launcher" };
+            for (int i = 0; i < Cfg.SmashKeys.Length && i < guns.Length; i++)
             {
-                ui.Key(array[i], "takes out the " + array[i], Cfg.SmashKeys[i]);
+                ui.Key(guns[i], "takes out the " + guns[i], Cfg.SmashKeys[i]);
             }
             ui.Header("hud");
             ui.Toggle("knockback numbers", "how hard each hit launches", Cfg.HitNumbers.Value, delegate(bool v)

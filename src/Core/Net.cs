@@ -40,10 +40,10 @@ namespace Strafth
         {
             var sb = new StringBuilder(Tag).Append('|').Append(kind);
             foreach (var f in fields) sb.Append('|').Append(Convert.ToString(f, System.Globalization.CultureInfo.InvariantCulture));
-            string text = sb.ToString();
-            if (to == Me) { local.Enqueue(new KeyValuePair<ulong, string>(to, text)); return; }
+            string msg = sb.ToString();
+            if (to == Me) { local.Enqueue(new KeyValuePair<ulong, string>(to, msg)); return; }
             if (!Ready()) return;
-            var data = Encoding.UTF8.GetBytes(text);
+            var data = Encoding.UTF8.GetBytes(msg);
             var handle = GCHandle.Alloc(data, GCHandleType.Pinned);
             try
             {
@@ -98,7 +98,7 @@ namespace Strafth
             catch { return; }
             for (int i = 0; i < n; i++)
             {
-                string text = null;
+                string line = null;
                 ulong from = 0;
                 try
                 {
@@ -108,12 +108,12 @@ namespace Strafth
                     {
                         var buf = new byte[msg.m_cbSize];
                         Marshal.Copy(msg.m_pData, buf, 0, msg.m_cbSize);
-                        text = Encoding.UTF8.GetString(buf);
+                        line = Encoding.UTF8.GetString(buf);
                     }
                 }
                 catch { }
                 finally { SteamNetworkingMessage_t.Release(inbox[i]); }
-                if (text != null && Game.InGame(from)) Dispatch(from, text);
+                if (line != null && Game.InGame(from)) Dispatch(from, line);
             }
         }
 

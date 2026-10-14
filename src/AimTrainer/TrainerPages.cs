@@ -102,20 +102,20 @@ namespace Strafth.AimTrainer
             if (result != null && result.Id == d.Id)
             {
                 // the run, like your line on the scoreboard: small captions over the numbers
-                Image image = UI.Accent(ui.Root);
-                UI.At(image.rectTransform, 0f, y, 810f, 74f);
-                TrainerPages.SetStatText(UI.Stat(image.transform, "score", 20f, 10f, 160f, 28f), ArenaFeature.Fmt(result.Score));
+                Image run = UI.Accent(ui.Root);
+                UI.At(run.rectTransform, 0f, y, 810f, 74f);
+                TrainerPages.SetStatText(UI.Stat(run.transform, "score", 20f, 10f, 160f, 28f), ArenaFeature.Fmt(result.Score));
                 float sx = 190f;
-                TrainerPages.SetStatText(UI.Stat(image.transform, "accuracy", sx, 10f, 110f, 22f), PageUI.Pct(result.Acc));
+                TrainerPages.SetStatText(UI.Stat(run.transform, "accuracy", sx, 10f, 110f, 22f), PageUI.Pct(result.Acc));
                 sx += 120f;
                 if (d.Kind == ScoreKind.Kills || d.Kind == ScoreKind.Clear)
                 {
-                    TrainerPages.SetStatText(UI.Stat(image.transform, "kills", sx, 10f, 90f, 22f), result.Kills.ToString());
+                    TrainerPages.SetStatText(UI.Stat(run.transform, "kills", sx, 10f, 90f, 22f), result.Kills.ToString());
                     sx += 100f;
                 }
-                if (Scenarios.Headshots(d)) TrainerPages.SetStatText(UI.Stat(image.transform, "headshots", sx, 10f, 110f, 22f), PageUI.Pct(result.HeadRate));
+                if (Scenarios.Headshots(d)) TrainerPages.SetStatText(UI.Stat(run.transform, "headshots", sx, 10f, 110f, 22f), PageUI.Pct(result.HeadRate));
                 string vs = result.NewHigh ? "new best" : (result.PrevHigh < 0f ? "first run" : (result.Score >= result.PrevHigh ? "tied your best" : ArenaFeature.Fmt(result.PrevHigh - result.Score) + " under best"));
-                var vl = UI.Label(image.transform, vs, 20f, result.NewHigh ? UI.Txt : UI.Dim, TextAlignmentOptions.MidlineRight);
+                var vl = UI.Label(run.transform, vs, 20f, result.NewHigh ? UI.Txt : UI.Dim, TextAlignmentOptions.MidlineRight);
                 vl.enableWordWrapping = false;
                 if (!result.NewHigh) UI.Secondary(vl);
                 UI.At(vl.rectTransform, 550f, 6f, 240f, 62f);
@@ -128,21 +128,21 @@ namespace Strafth.AimTrainer
                     y += 20f;
                 }
             }
-            float num2 = Mathf.Max(120f, 560f - y);
-            Image image2 = UI.Panel(ui.Root, UI.Tint(0.05f), UI.RoundSmall);
-            UI.At(image2.rectTransform, 0f, y, 810f, num2);
+            float graphH = Mathf.Max(120f, 560f - y);
+            Image graphBox = UI.Panel(ui.Root, UI.Tint(0.05f), UI.RoundSmall);
+            UI.At(graphBox.rectTransform, 0f, y, 810f, graphH);
             if (record.Scores.Count == 0)
             {
-                UI.Fill(UI.Label(image2.transform, "your last 10 runs show up here", 18f, UI.Mix(0.4f), TextAlignmentOptions.Center).rectTransform);
+                UI.Fill(UI.Label(graphBox.transform, "your last 10 runs show up here", 18f, UI.Mix(0.4f), TextAlignmentOptions.Center).rectTransform);
                 return;
             }
             float highY;
             Vector2[] pts;
-            Texture2D texture = ui.Own(UI.Graph(record.Scores, record.High, 690, (int)num2 - 40, out highY, out pts));
-            RawImage rawImage = UI.Node("graph", image2.transform).gameObject.AddComponent<RawImage>();
-            rawImage.texture = texture;
+            Texture2D texture = ui.Own(UI.Graph(record.Scores, record.High, 690, (int)graphH - 40, out highY, out pts));
+            RawImage graph = UI.Node("graph", graphBox.transform).gameObject.AddComponent<RawImage>();
+            graph.texture = texture;
             // hover a run for its date, time and score
-            rawImage.raycastTarget = true;
+            graph.raycastTarget = true;
             var labels = new string[pts.Length];
             for (int i = 0; i < pts.Length; i++)
             {
@@ -150,18 +150,18 @@ namespace Strafth.AimTrainer
                 string when = at > 0 ? System.DateTimeOffset.FromUnixTimeSeconds(at).LocalDateTime.ToString("yyyy-MM-dd  HH:mm", System.Globalization.CultureInfo.InvariantCulture) : "earlier run";
                 labels[i] = "<size=80%><color=#" + ColorUtility.ToHtmlStringRGB(UI.Dim) + ">" + when + "</color></size>\n" + ArenaFeature.Fmt(record.Scores[i]);
             }
-            var ring = UI.Panel(rawImage.transform, UI.Txt, UI.RoundRing);
+            var ring = UI.Panel(graph.transform, UI.Txt, UI.RoundRing);
             ring.rectTransform.anchorMin = ring.rectTransform.anchorMax = Vector2.zero;
             ring.rectTransform.sizeDelta = new Vector2(20f, 20f);
             ring.gameObject.SetActive(false);
-            var hover = rawImage.gameObject.AddComponent<GraphHover>();
+            var hover = graph.gameObject.AddComponent<GraphHover>();
             hover.Points = pts;
             hover.Labels = labels;
             hover.Marker = ring.rectTransform;
-            UI.At(rawImage.rectTransform, 20f, 20f, 690f, num2 - 40f);
+            UI.At(graph.rectTransform, 20f, 20f, 690f, graphH - 40f);
             if (highY >= 0f)
             {
-                UI.At(UI.Label(image2.transform, "best " + ArenaFeature.Fmt(record.High), 15f, UI.Mix(0.6f)).rectTransform, 714f, 20f + (num2 - 40f) - highY - 11f, 90f, 22f);
+                UI.At(UI.Label(graphBox.transform, "best " + ArenaFeature.Fmt(record.High), 15f, UI.Mix(0.6f)).rectTransform, 714f, 20f + (graphH - 40f) - highY - 11f, 90f, 22f);
             }
         }
     }

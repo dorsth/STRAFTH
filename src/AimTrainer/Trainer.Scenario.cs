@@ -104,20 +104,20 @@ namespace Strafth.AimTrainer
             }
             Bot bot;
             bool head;
-            bool flag = RayBot(origin, dir, out bot, out head);
-            bool flag2 = w is Shotgun && w == pelletGun && pelletFrame == Time.frameCount;
-            if (!flag2)
+            bool onBot = RayBot(origin, dir, out bot, out head);
+            bool samePellets = w is Shotgun && w == pelletGun && pelletFrame == Time.frameCount;
+            if (!samePellets)
             {
                 pelletGun = w;
                 pelletFrame = Time.frameCount;
                 pelletHit = false;
             }
-            bool flag3 = flag && (!flag2 || !pelletHit);
-            if (flag)
+            bool counts = onBot && (!samePellets || !pelletHit);
+            if (onBot)
             {
                 pelletHit = true;
             }
-            if (flag3)
+            if (counts)
             {
                 if (head)
                 {
@@ -134,7 +134,7 @@ namespace Strafth.AimTrainer
             }
             // accuracy counts every bullet, every pellet of a shotgun too: 5 of 10 pellets hitting is 50%
             stats.Shots++;
-            if (!flag)
+            if (!onBot)
             {
                 return;
             }
@@ -144,7 +144,7 @@ namespace Strafth.AimTrainer
             {
                 stats.HeadHits++;
             }
-            if (flag3 && cur.Kind == ScoreKind.Track)
+            if (counts && cur.Kind == ScoreKind.Track)
             {
                 stats.Points += PerHit * (head ? cur.HeadMult : 1f);
             }
@@ -172,10 +172,10 @@ namespace Strafth.AimTrainer
 
         private void ScenarioTick(float t)
         {
-            int num = AliveCount();
+            int alive = AliveCount();
             if (cur.Id == ScenarioId.FgFlick)
             {
-                if (num == 0 && t >= nextSpawnAt)
+                if (alive == 0 && t >= nextSpawnAt)
                 {
                     Bot bot = SpawnFor(cur);
                     if (bot != null)
@@ -186,7 +186,7 @@ namespace Strafth.AimTrainer
                     nextSpawnAt = t + 0.3f;
                 }
             }
-            else if (num < cur.Count && t >= nextSpawnAt)
+            else if (alive < cur.Count && t >= nextSpawnAt)
             {
                 Bot bot2 = SpawnFor(cur);
                 if (bot2 != null)
@@ -238,65 +238,65 @@ namespace Strafth.AimTrainer
 
         private Vector3 PickSpot(ScenarioDef d)
         {
-            Vector3 vector = PlayerLocal();
+            Vector3 me = PlayerLocal();
             Vector3 result = Clamp(new Vector3(0f, 0f, (d.ZoneMin.y + d.ZoneMax.y) * 0.5f), d.ZoneMin, d.ZoneMax);
-            float num = CameraYaw();
+            float yaw = CameraYaw();
             for (int i = 0; i < 24; i++)
             {
-                Vector3 vector2;
+                Vector3 spot;
                 if (d.Id == ScenarioId.FgFlick)
                 {
-                    float num2 = UnityEngine.Random.Range(-85f, 85f);
-                    if (Mathf.Abs(Mathf.DeltaAngle(num2, num)) < 25f)
+                    float angle = UnityEngine.Random.Range(-85f, 85f);
+                    if (Mathf.Abs(Mathf.DeltaAngle(angle, yaw)) < 25f)
                     {
                         continue;
                     }
-                    vector2 = Clamp(vector + Quaternion.Euler(0f, num2, 0f) * Vector3.forward * UnityEngine.Random.Range(d.MinDist, d.MaxDist), d.ZoneMin, d.ZoneMax);
+                    spot = Clamp(me + Quaternion.Euler(0f, angle, 0f) * Vector3.forward * UnityEngine.Random.Range(d.MinDist, d.MaxDist), d.ZoneMin, d.ZoneMax);
                 }
                 else if (d.Id == ScenarioId.KusmaSwitch)
                 {
-                    float num3 = UnityEngine.Random.Range(-80f, 80f);
-                    if (state == RunState.Running && i < 20 && Mathf.Abs(Mathf.DeltaAngle(num3, num)) < 50f)
+                    float angle = UnityEngine.Random.Range(-80f, 80f);
+                    if (state == RunState.Running && i < 20 && Mathf.Abs(Mathf.DeltaAngle(angle, yaw)) < 50f)
                     {
                         continue;
                     }
-                    vector2 = Clamp(vector + Quaternion.Euler(0f, num3, 0f) * Vector3.forward * UnityEngine.Random.Range(d.MinDist, d.MaxDist), d.ZoneMin, d.ZoneMax);
+                    spot = Clamp(me + Quaternion.Euler(0f, angle, 0f) * Vector3.forward * UnityEngine.Random.Range(d.MinDist, d.MaxDist), d.ZoneMin, d.ZoneMax);
                 }
                 else if (d.Id == ScenarioId.EvolvedTracking)
                 {
-                    vector2 = new Vector3(UnityEngine.Random.Range(-8f, 8f), 0f, TierZ[0]);
+                    spot = new Vector3(UnityEngine.Random.Range(-8f, 8f), 0f, TierZ[0]);
                 }
                 else if (d.Count == 1)
                 {
-                    float y = num + UnityEngine.Random.Range(-30f, 30f);
-                    float num4 = UnityEngine.Random.Range(Mathf.Lerp(d.MinDist, d.MaxDist, 0.25f), Mathf.Lerp(d.MinDist, d.MaxDist, 0.75f));
-                    vector2 = Clamp(vector + Quaternion.Euler(0f, y, 0f) * Vector3.forward * num4, d.ZoneMin, d.ZoneMax);
-                    Vector3 vector3 = vector2 - vector;
-                    if (i < 20 && vector3.sqrMagnitude > 1f && Mathf.Abs(Mathf.DeltaAngle(Mathf.Atan2(vector3.x, vector3.z) * 57.29578f, num)) > 45f)
+                    float y = yaw + UnityEngine.Random.Range(-30f, 30f);
+                    float dist = UnityEngine.Random.Range(Mathf.Lerp(d.MinDist, d.MaxDist, 0.25f), Mathf.Lerp(d.MinDist, d.MaxDist, 0.75f));
+                    spot = Clamp(me + Quaternion.Euler(0f, y, 0f) * Vector3.forward * dist, d.ZoneMin, d.ZoneMax);
+                    Vector3 toSpot = spot - me;
+                    if (i < 20 && toSpot.sqrMagnitude > 1f && Mathf.Abs(Mathf.DeltaAngle(Mathf.Atan2(toSpot.x, toSpot.z) * 57.29578f, yaw)) > 45f)
                     {
                         continue;
                     }
                 }
                 else
                 {
-                    vector2 = new Vector3(UnityEngine.Random.Range(d.ZoneMin.x, d.ZoneMax.x), 0f, UnityEngine.Random.Range(d.ZoneMin.y, d.ZoneMax.y));
+                    spot = new Vector3(UnityEngine.Random.Range(d.ZoneMin.x, d.ZoneMax.x), 0f, UnityEngine.Random.Range(d.ZoneMin.y, d.ZoneMax.y));
                 }
-                float magnitude = new Vector2(vector2.x - vector.x, vector2.z - vector.z).magnitude;
-                bool flag = d.Id == ScenarioId.EvolvedTracking || (magnitude >= d.MinDist * 0.9f && magnitude <= d.MaxDist * 1.1f);
+                float magnitude = new Vector2(spot.x - me.x, spot.z - me.z).magnitude;
+                bool inRange = d.Id == ScenarioId.EvolvedTracking || (magnitude >= d.MinDist * 0.9f && magnitude <= d.MaxDist * 1.1f);
                 foreach (Bot bot in bots)
                 {
                     if (!bot.Dead && !(bot.T == null))
                     {
-                        Vector3 vector4 = arena.Local(bot.T.position);
-                        if (new Vector2(vector4.x - vector2.x, vector4.z - vector2.z).magnitude < d.Spread)
+                        Vector3 other = arena.Local(bot.T.position);
+                        if (new Vector2(other.x - spot.x, other.z - spot.z).magnitude < d.Spread)
                         {
-                            flag = false;
+                            inRange = false;
                             break;
                         }
                     }
                 }
-                result = vector2;
-                if (flag)
+                result = spot;
+                if (inRange)
                 {
                     break;
                 }

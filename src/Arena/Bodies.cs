@@ -38,35 +38,35 @@ namespace Strafth
 
         public static void Outline(PlayerSetup setup, bool on, bool clear, Color color)
         {
-            if (setup == null || SetupBody == null || !(SetupBody.GetValue(setup) is GameObject[] array))
+            if (setup == null || SetupBody == null || !(SetupBody.GetValue(setup) is GameObject[] parts))
             {
                 return;
             }
-            float num = Mathf.Max(0.5f, OutlineHandler.OutlineWidthMultiplier);
+            float width = Mathf.Max(0.5f, OutlineHandler.OutlineWidthMultiplier);
             if (block == null)
             {
                 block = new MaterialPropertyBlock();
             }
-            GameObject[] array2 = array;
-            foreach (GameObject gameObject in array2)
+            GameObject[] list = parts;
+            foreach (GameObject gameObject in list)
             {
                 if (gameObject == null)
                 {
                     continue;
                 }
-                SkinnedMeshRenderer component = gameObject.GetComponent<SkinnedMeshRenderer>();
-                if (!(component == null) && component.sharedMaterials.Length != 0)
+                SkinnedMeshRenderer smr = gameObject.GetComponent<SkinnedMeshRenderer>();
+                if (!(smr == null) && smr.sharedMaterials.Length != 0)
                 {
                     if (!on && clear)
                     {
-                        component.SetPropertyBlock(null, 0);
+                        smr.SetPropertyBlock(null, 0);
                         continue;
                     }
-                    float num2 = ((gameObject.name == "SM_Aboubi_Head00") ? 0.02f : 0.04f);
-                    component.GetPropertyBlock(block, 0);
-                    block.SetFloat(OutlineWidthId, on ? (num2 * num) : 0f);
+                    float thickness = ((gameObject.name == "SM_Aboubi_Head00") ? 0.02f : 0.04f);
+                    smr.GetPropertyBlock(block, 0);
+                    block.SetFloat(OutlineWidthId, on ? (thickness * width) : 0f);
                     block.SetColor(OutlineColorId, color);
-                    component.SetPropertyBlock(block, 0);
+                    smr.SetPropertyBlock(block, 0);
                 }
             }
         }

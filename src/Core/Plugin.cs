@@ -50,15 +50,15 @@ namespace Strafth
             base.gameObject.AddComponent<Shell>();
             base.gameObject.AddComponent<Net>();
             Features.Add(new ArenaFeature());
-            foreach (Feature item in Features.All)
+            foreach (Feature f in Features.All)
             {
                 try
                 {
-                    item.Init(base.Config, base.gameObject);
+                    f.Init(base.Config, base.gameObject);
                 }
                 catch (Exception ex)
                 {
-                    Log.LogError(item.Name + " failed to load: " + ex);
+                    Log.LogError(f.Name + " failed to load: " + ex);
                 }
             }
             if (Chainloader.PluginInfos.ContainsKey("kestrel.straftat.modmenu"))

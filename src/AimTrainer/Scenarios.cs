@@ -779,27 +779,27 @@ namespace Strafth.AimTrainer
         // How a scenario is scored, in short tags shown on its page. Matches Trainer.ScoreNow.
         public static List<string> Scoring(ScenarioDef d)
         {
-            List<string> list = new List<string>();
+            List<string> lines = new List<string>();
             switch (d.Kind)
             {
             case ScoreKind.Kills:
-                list.Add("100 per kill");
-                list.Add("accuracy penalty");
+                lines.Add("100 per kill");
+                lines.Add("accuracy penalty");
                 break;
             case ScoreKind.Clear:
-                list.Add("100 per kill");
-                list.Add("small accuracy penalty");
+                lines.Add("100 per kill");
+                lines.Add("small accuracy penalty");
                 break;
             case ScoreKind.Track:
-                list.Add(Fmt(10f) + " per hit");
-                list.Add("no accuracy penalty");
+                lines.Add(Fmt(10f) + " per hit");
+                lines.Add("no accuracy penalty");
                 break;
             }
             if (Headshots(d))
             {
-                list.Add("headshot multiplier");
+                lines.Add("headshot multiplier");
             }
-            return list;
+            return lines;
         }
 
         private static string Fmt(float v) { return Mathf.RoundToInt(v).ToString(System.Globalization.CultureInfo.InvariantCulture); }

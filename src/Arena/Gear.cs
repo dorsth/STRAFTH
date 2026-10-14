@@ -462,9 +462,9 @@ namespace Strafth
         // Puts the trail prefabs back, once no arena is using them.
         public static void RestoreTrails()
         {
-            foreach (Gear item in all)
+            foreach (Gear g in all)
             {
-                if (item.Has)
+                if (g.Has)
                 {
                     return;
                 }
@@ -557,8 +557,8 @@ namespace Strafth
 
         public void FreshMags()
         {
-            Weapon[] array = new Weapon[2] { RightW, LeftW };
-            foreach (Weapon weapon in array)
+            Weapon[] guns = new Weapon[2] { RightW, LeftW };
+            foreach (Weapon weapon in guns)
             {
                 if (!(weapon == null) && weapon.reloadWeapon)
                 {
@@ -604,36 +604,36 @@ namespace Strafth
             {
                 return;
             }
-            LineFade component = lr.GetComponent<LineFade>();
-            if (component != null)
+            LineFade fade = lr.GetComponent<LineFade>();
+            if (fade != null)
             {
-                if (!trailFades.TryGetValue(component, out var value))
+                if (!trailFades.TryGetValue(fade, out var value))
                 {
-                    value = component.color;
-                    trailFades[component] = value;
+                    value = fade.color;
+                    trailFades[fade] = value;
                 }
-                component.color = new Color(value.r, value.g, value.b, value.a * TrailAlpha);
+                fade.color = new Color(value.r, value.g, value.b, value.a * TrailAlpha);
             }
-            if (!trails.TryGetValue(lr, out var value2))
+            if (!trails.TryGetValue(lr, out var original))
             {
-                value2 = lr.colorGradient;
-                trails[lr] = value2;
+                original = lr.colorGradient;
+                trails[lr] = original;
             }
-            if (!fadedTrails.TryGetValue(lr, out var value3))
+            if (!fadedTrails.TryGetValue(lr, out var faded))
             {
-                GradientAlphaKey[] alphaKeys = value2.alphaKeys;
+                GradientAlphaKey[] alphaKeys = original.alphaKeys;
                 for (int i = 0; i < alphaKeys.Length; i++)
                 {
                     alphaKeys[i].alpha *= TrailAlpha;
                 }
-                value3 = new Gradient
+                faded = new Gradient
                 {
-                    mode = value2.mode
+                    mode = original.mode
                 };
-                value3.SetKeys(value2.colorKeys, alphaKeys);
-                fadedTrails[lr] = value3;
+                faded.SetKeys(original.colorKeys, alphaKeys);
+                fadedTrails[lr] = faded;
             }
-            lr.colorGradient = value3;
+            lr.colorGradient = faded;
         }
 
 
@@ -645,10 +645,10 @@ namespace Strafth
                 {
                     lr.colorGradient = value;
                 }
-                LineFade component = lr.GetComponent<LineFade>();
-                if (component != null && trailFades.TryGetValue(component, out var value2))
+                LineFade fade = lr.GetComponent<LineFade>();
+                if (fade != null && trailFades.TryGetValue(fade, out var original))
                 {
-                    component.color = value2;
+                    fade.color = original;
                 }
             }
         }

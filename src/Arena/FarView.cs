@@ -60,9 +60,9 @@ namespace Strafth
                     {
                         key.layerCullDistances = value;
                     }
-                    if (wasSpherical.TryGetValue(key, out var value2))
+                    if (wasSpherical.TryGetValue(key, out var spherical))
                     {
-                        key.layerCullSpherical = value2;
+                        key.layerCullSpherical = spherical;
                     }
                 }
             }

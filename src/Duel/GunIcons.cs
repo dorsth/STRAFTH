@@ -593,19 +593,19 @@ namespace Strafth.Duels
             if (made == null)
             {
                 made = new Texture2D[4];
-                byte[][] array = new byte[4][] { Kusma, Smith, Shotgun, Rocket };
+                byte[][] pngs = new byte[4][] { Kusma, Smith, Shotgun, Rocket };
                 for (int i = 0; i < 4; i++)
                 {
-                    Texture2D texture2D = new Texture2D(2, 2, TextureFormat.RGBA32, mipChain: false)
+                    Texture2D tex = new Texture2D(2, 2, TextureFormat.RGBA32, mipChain: false)
                     {
                         name = "ST_GunIcon",
                         filterMode = FilterMode.Bilinear
                     };
-                    if (texture2D.LoadImage(array[i]))
+                    if (tex.LoadImage(pngs[i]))
                     {
-                        texture2D.wrapMode = TextureWrapMode.Clamp;
-                        Object.DontDestroyOnLoad(texture2D);
-                        made[i] = texture2D;
+                        tex.wrapMode = TextureWrapMode.Clamp;
+                        Object.DontDestroyOnLoad(tex);
+                        made[i] = tex;
                     }
                 }
             }

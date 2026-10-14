@@ -35,33 +35,33 @@ namespace Strafth
             LobbyGrid.Apply();
             Patcher.Post(typeof(SteamLobby), "Start", T, "LobbyStartPostfix");
             Patcher.Pre(typeof(SteamLobby), "OnLobbyCreated", T, "LobbyCreatedPrefix");
-            foreach (MethodInfo item in Patcher.Find((Type t, MethodInfo m) => t == typeof(ClientInstance) && m.Name.StartsWith("RpcLogic___UpdateOnClients", StringComparison.Ordinal)))
+            foreach (MethodInfo method in Patcher.Find((Type t, MethodInfo m) => t == typeof(ClientInstance) && m.Name.StartsWith("RpcLogic___UpdateOnClients", StringComparison.Ordinal)))
             {
-                Patcher.Patch(item, T, "UpdateOnClientsPrefix", null);
+                Patcher.Patch(method, T, "UpdateOnClientsPrefix", null);
             }
-            foreach (MethodInfo item2 in Patcher.Find((Type t, MethodInfo m) => t == typeof(ClientInstance) && (m.Name.StartsWith("RpcLogic___RunIntoLobby", StringComparison.Ordinal) || m.Name.StartsWith("RpcLogic___MenuAnimationObservers", StringComparison.Ordinal) || m.Name.StartsWith("RpcLogic___DressAboubiObservers", StringComparison.Ordinal))))
+            foreach (MethodInfo method in Patcher.Find((Type t, MethodInfo m) => t == typeof(ClientInstance) && (m.Name.StartsWith("RpcLogic___RunIntoLobby", StringComparison.Ordinal) || m.Name.StartsWith("RpcLogic___MenuAnimationObservers", StringComparison.Ordinal) || m.Name.StartsWith("RpcLogic___DressAboubiObservers", StringComparison.Ordinal))))
             {
-                Patcher.Patch(item2, T, "PreviewPrefix", null);
+                Patcher.Patch(method, T, "PreviewPrefix", null);
             }
             Patcher.Pre(typeof(PlayerListItem), "Update", T, "ListItemPrefix");
             Patcher.Post(typeof(PlayerListItem), "Start", T, "ListItemStartPostfix");
-            MethodInfo methodInfo = AccessTools.Method(typeof(MatchPoitnsHUD), "UpdateVisuals", new Type[2]
+            MethodInfo updateVisuals = AccessTools.Method(typeof(MatchPoitnsHUD), "UpdateVisuals", new Type[2]
             {
                 typeof(int),
                 typeof(Dictionary<int, int>)
             });
-            if (methodInfo != null)
+            if (updateVisuals != null)
             {
-                Patcher.Patch(methodInfo, T, "PointsPrefix", null);
+                Patcher.Patch(updateVisuals, T, "PointsPrefix", null);
             }
-            MethodInfo methodInfo2 = AccessTools.Method(typeof(RoundManager), "NextRoundCall");
-            if (!(methodInfo2 != null))
+            MethodInfo nextRound = AccessTools.Method(typeof(RoundManager), "NextRoundCall");
+            if (!(nextRound != null))
             {
                 return;
             }
             try
             {
-                Plugin.Harmony.Patch(methodInfo2, null, null, new HarmonyMethod(AccessTools.Method(T, "RoundArraysTranspiler")));
+                Plugin.Harmony.Patch(nextRound, null, null, new HarmonyMethod(AccessTools.Method(T, "RoundArraysTranspiler")));
             }
             catch (Exception ex)
             {
@@ -200,15 +200,15 @@ namespace Strafth
         // The end of round screen keeps names and scores in arrays of 4, indexed by player id: made 8 long.
         private static IEnumerable<CodeInstruction> RoundArraysTranspiler(IEnumerable<CodeInstruction> instructions)
         {
-            var list = new List<CodeInstruction>(instructions);
-            for (int i = 0; i + 1 < list.Count; i++)
+            var code = new List<CodeInstruction>(instructions);
+            for (int i = 0; i + 1 < code.Count; i++)
             {
-                if (list[i].opcode != OpCodes.Ldc_I4_4 || list[i + 1].opcode != OpCodes.Newarr) continue;
-                var type = list[i + 1].operand as Type;
+                if (code[i].opcode != OpCodes.Ldc_I4_4 || code[i + 1].opcode != OpCodes.Newarr) continue;
+                var type = code[i + 1].operand as Type;
                 if (type != typeof(string) && type != typeof(int)) continue;
-                list[i] = new CodeInstruction(OpCodes.Ldc_I4_S, (sbyte)MaxPlayers).MoveLabelsFrom(list[i]);
+                code[i] = new CodeInstruction(OpCodes.Ldc_I4_S, (sbyte)MaxPlayers).MoveLabelsFrom(code[i]);
             }
-            return list;
+            return code;
         }
 
 
@@ -220,11 +220,11 @@ namespace Strafth
             }
             try
             {
-                SteamLobby instance = SteamLobby.Instance;
-                if (!(instance == null))
+                SteamLobby lobby = SteamLobby.Instance;
+                if (!(lobby == null))
                 {
-                    __instance.SetMaximumClients(Mathf.Max(1, instance.maxPlayers - 1));
-                    Plugin.Log.LogInfo("Server open for " + instance.maxPlayers + " players");
+                    __instance.SetMaximumClients(Mathf.Max(1, lobby.maxPlayers - 1));
+                    Plugin.Log.LogInfo("Server open for " + lobby.maxPlayers + " players");
                 }
             }
             catch (Exception ex)
@@ -251,21 +251,21 @@ namespace Strafth
         {
             try
             {
-                SteamLobby instance = SteamLobby.Instance;
-                if (instance == null || (!InstanceFinder.IsOffline && !InstanceFinder.IsServer))
+                SteamLobby lobby = SteamLobby.Instance;
+                if (lobby == null || (!InstanceFinder.IsOffline && !InstanceFinder.IsServer))
                 {
                     return;
                 }
-                if (instance.maxPlayers < 8)
+                if (lobby.maxPlayers < 8)
                 {
-                    if (ToMax(instance))
+                    if (ToMax(lobby))
                     {
-                        Plugin.Log.LogInfo("Lobby room for " + instance.maxPlayers + " players");
+                        Plugin.Log.LogInfo("Lobby room for " + lobby.maxPlayers + " players");
                     }
                 }
                 else if (InstanceFinder.IsServer && InstanceFinder.TransportManager != null && InstanceFinder.TransportManager.Transport != null)
                 {
-                    InstanceFinder.TransportManager.Transport.SetMaximumClients(instance.maxPlayers - 1);
+                    InstanceFinder.TransportManager.Transport.SetMaximumClients(lobby.maxPlayers - 1);
                 }
             }
             catch (Exception ex)
@@ -283,12 +283,12 @@ namespace Strafth
                 return false;
             }
             Expand(maxPlayersDropdown);
-            int num = maxPlayersDropdown.options.FindIndex((TMP_Dropdown.OptionData o) => o.text == 8 + " Players");
-            if (num < 0)
+            int eight = maxPlayersDropdown.options.FindIndex((TMP_Dropdown.OptionData o) => o.text == 8 + " Players");
+            if (eight < 0)
             {
                 return false;
             }
-            maxPlayersDropdown.SetValueWithoutNotify(num);
+            maxPlayersDropdown.SetValueWithoutNotify(eight);
             maxPlayersDropdown.RefreshShownValue();
             sl.SetMaxPlayers(maxPlayersDropdown);
             return true;

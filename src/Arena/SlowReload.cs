@@ -14,14 +14,14 @@ namespace Strafth
 
         private void LateUpdate()
         {
-            Animator animator = ((Gun != null) ? Gun.animator : null);
-            if (!(animator == null))
+            Animator anim = ((Gun != null) ? Gun.animator : null);
+            if (!(anim == null))
             {
                 bool isReloading = Gun.isReloading;
                 if (isReloading != slowed)
                 {
                     slowed = isReloading;
-                    animator.speed = (isReloading ? 1f / Longer : 1f);
+                    anim.speed = (isReloading ? 1f / Longer : 1f);
                 }
             }
         }

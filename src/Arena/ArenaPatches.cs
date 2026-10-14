@@ -54,14 +54,14 @@ namespace Strafth
             {
                 Patcher.Patch(item7, T, "SkipForArenaGun", null);
             }
-            string[] array = new string[3] { "CameraAnimation", "CameraRevolverAnimation", "AltCameraRevolverAnimation" };
-            foreach (string method in array)
+            string[] cameraKicks = new string[3] { "CameraAnimation", "CameraRevolverAnimation", "AltCameraRevolverAnimation" };
+            foreach (string method in cameraKicks)
             {
                 Patcher.Pre(typeof(Weapon), method, T, "SkipForTunedGun");
             }
             Patcher.Pre(typeof(ItemBehaviour), "Start", T, "ItemStartPrefix", "ItemStartPostfix");
-            array = new string[5] { "IncreaseHeadshotsAmount", "IncreaseBodyshotsAmount", "IncreaseKillsAmount", "RecordAchievementKill", "RecordAchievementHat" };
-            foreach (string method2 in array)
+            cameraKicks = new string[5] { "IncreaseHeadshotsAmount", "IncreaseBodyshotsAmount", "IncreaseKillsAmount", "RecordAchievementKill", "RecordAchievementHat" };
+            foreach (string method2 in cameraKicks)
             {
                 Patcher.Pre(typeof(Settings), method2, T, "SkipInArena");
             }

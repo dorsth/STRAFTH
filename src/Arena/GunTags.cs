@@ -76,9 +76,9 @@ namespace Strafth
                 w.headMultiplier = 1f;
                 if (!(w is Shotgun))
                 {
-                    float num = ((kind == GunKind.Shotgun) ? 0.55f : 0.75f);
-                    w.minSpread *= num;
-                    w.maxSpread *= num;
+                    float scale = ((kind == GunKind.Shotgun) ? 0.55f : 0.75f);
+                    w.minSpread *= scale;
+                    w.maxSpread *= scale;
                 }
                 break;
             case GunKind.Webley:
@@ -175,10 +175,10 @@ namespace Strafth
         {
             if (!(w == null) && !(w.GetComponent<SlowReload>() != null))
             {
-                FieldInfo fieldInfo = AccessTools.Field(w.GetType(), "reloadTime");
-                if (!(fieldInfo == null) && !(fieldInfo.FieldType != typeof(float)))
+                FieldInfo reloadField = AccessTools.Field(w.GetType(), "reloadTime");
+                if (!(reloadField == null) && !(reloadField.FieldType != typeof(float)))
                 {
-                    fieldInfo.SetValue(w, (float)fieldInfo.GetValue(w) * SlowReload.Longer);
+                    reloadField.SetValue(w, (float)reloadField.GetValue(w) * SlowReload.Longer);
                     w.gameObject.AddComponent<SlowReload>().Gun = w;
                 }
             }

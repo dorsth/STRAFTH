@@ -188,21 +188,21 @@ namespace Strafth
             GameObject gameObject = new GameObject("ST_Light");
             gameObject.transform.SetParent(Root.transform, worldPositionStays: false);
             gameObject.transform.rotation = Quaternion.Euler(58f, 35f, 0f);
-            Light light2 = gameObject.AddComponent<Light>();
-            light2.type = LightType.Directional;
-            light2.intensity = 0.75f;
-            light2.color = new Color(1f, 0.98f, 0.94f);
-            light2.shadows = LightShadows.None;
+            Light fill = gameObject.AddComponent<Light>();
+            fill.type = LightType.Directional;
+            fill.intensity = 0.75f;
+            fill.color = new Color(1f, 0.98f, 0.94f);
+            fill.shadows = LightShadows.None;
             if (Roofed)
             {
-                foreach (MeshRenderer renderer in renderers)
+                foreach (MeshRenderer r in renderers)
                 {
-                    if (!(renderer == null))
+                    if (!(r == null))
                     {
-                        renderer.shadowCastingMode = ShadowCastingMode.Off;
-                        renderer.receiveShadows = false;
-                        renderer.lightProbeUsage = LightProbeUsage.Off;
-                        renderer.reflectionProbeUsage = ReflectionProbeUsage.Off;
+                        r.shadowCastingMode = ShadowCastingMode.Off;
+                        r.receiveShadows = false;
+                        r.lightProbeUsage = LightProbeUsage.Off;
+                        r.reflectionProbeUsage = ReflectionProbeUsage.Off;
                     }
                 }
             }
@@ -340,12 +340,12 @@ namespace Strafth
 
         private GameObject Loose(Vector3 min, Vector3 max, string name)
         {
-            bool flag = hasExtent;
+            bool had = hasExtent;
             Bounds extent = Extent;
-            Vector3 vector = (min + max) * 0.5f;
-            GameObject gameObject = Piece(vector, Quaternion.identity, max - min, vector);
+            Vector3 center = (min + max) * 0.5f;
+            GameObject gameObject = Piece(center, Quaternion.identity, max - min, center);
             Extent = extent;
-            hasExtent = flag;
+            hasExtent = had;
             if (name != null)
             {
                 gameObject.name = name;
@@ -369,9 +369,9 @@ namespace Strafth
 
         public MeshRenderer Plate(Vector3 min, Vector3 max)
         {
-            MeshRenderer component = Loose(min, max, "ST_Plate").GetComponent<MeshRenderer>();
-            renderers.Remove(component);
-            return component;
+            MeshRenderer mr = Loose(min, max, "ST_Plate").GetComponent<MeshRenderer>();
+            renderers.Remove(mr);
+            return mr;
         }
 
 
@@ -430,15 +430,15 @@ namespace Strafth
 
         public void HiddenRamp(Vector3 from, Vector3 to, float width, float thick = 0.3f)
         {
-            Vector3 vector = to - from;
-            float magnitude = vector.magnitude;
+            Vector3 span = to - from;
+            float magnitude = span.magnitude;
             if (!(magnitude < 0.01f))
             {
-                Quaternion quaternion = Quaternion.LookRotation(vector / magnitude, Vector3.up);
+                Quaternion rot = Quaternion.LookRotation(span / magnitude, Vector3.up);
                 GameObject gameObject = new GameObject("ST_Slope");
                 gameObject.transform.SetParent(Root.transform, worldPositionStays: false);
-                gameObject.transform.localPosition = (from + to) * 0.5f - quaternion * Vector3.up * (thick * 0.5f);
-                gameObject.transform.localRotation = quaternion;
+                gameObject.transform.localPosition = (from + to) * 0.5f - rot * Vector3.up * (thick * 0.5f);
+                gameObject.transform.localRotation = rot;
                 gameObject.layer = layer;
                 try
                 {

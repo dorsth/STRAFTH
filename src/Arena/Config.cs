@@ -61,11 +61,11 @@ namespace Strafth
             DuelRounds = c.Bind("Multiplayer", "Vamp 1v1 first to", 10, new ConfigDescription("Rounds to win, 10 to 30.", new AcceptableValueRange<int>(10, 30)));
             LgRounds = c.Bind("Multiplayer", "Vamp LG 1v1 rounds to win", 5, new ConfigDescription("Rounds to win, 5 to 20.", new AcceptableValueRange<int>(5, 20)));
             InstagibFrags = c.Bind("Multiplayer", "Instagib frag limit", 30, new ConfigDescription("Kills to win, 20 to 50.", new AcceptableValueRange<int>(20, 50)));
-            string[] array = new string[4] { "kusma", "smith", "shotgun", "rocket launcher" };
-            SmashKeys = new ConfigEntry<KeyCode>[array.Length];
-            for (int i = 0; i < array.Length; i++)
+            string[] guns = new string[4] { "kusma", "smith", "shotgun", "rocket launcher" };
+            SmashKeys = new ConfigEntry<KeyCode>[guns.Length];
+            for (int i = 0; i < guns.Length; i++)
             {
-                SmashKeys[i] = c.Bind("Smash keys", "Slot " + (i + 1) + " " + array[i], (KeyCode)(49 + i), "Takes out the " + array[i] + " in smash.");
+                SmashKeys[i] = c.Bind("Smash keys", "Slot " + (i + 1) + " " + guns[i], (KeyCode)(49 + i), "Takes out the " + guns[i] + " in smash.");
             }
         }
 

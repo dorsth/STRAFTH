@@ -108,17 +108,17 @@ namespace Strafth.AimTrainer
             req.SetRequestHeader("Content-Type", "application/json");
             req.timeout = 15;
             yield return req.SendWebRequest();
-            string text = req.downloadHandler != null ? req.downloadHandler.text : null;
+            string reply = req.downloadHandler != null ? req.downloadHandler.text : null;
             string line;
             int rank, total;
-            if (Num(text, "rank", out rank) && Num(text, "total", out total))
+            if (Num(reply, "rank", out rank) && Num(reply, "total", out total))
             {
-                bool improved = text.Contains("\"improved\":true");
+                bool improved = reply.Contains("\"improved\":true");
                 line = (improved ? "new best on strafth.com: #" : "strafth.com: still #") + rank + " of " + total;
             }
             else
             {
-                var m = text != null ? Regex.Match(text, "\"error\":\"([^\"]*)\"") : Match.Empty;
+                var m = reply != null ? Regex.Match(reply, "\"error\":\"([^\"]*)\"") : Match.Empty;
                 line = m.Success ? "not posted: " + m.Groups[1].Value : "strafth.com can't be reached";
                 if (!m.Success) Plugin.Log.LogInfo("Leaderboard: " + (req.error ?? "no answer"));
             }

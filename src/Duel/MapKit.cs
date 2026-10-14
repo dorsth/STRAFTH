@@ -10,10 +10,10 @@ namespace Strafth.Duels
     {
         public static float PingPong(double t, double period, double dwell, double phase)
         {
-            double num = ((t / period + phase) % 1.0 + 1.0) % 1.0 * period;
-            double num2 = period / 2.0 - dwell;
-            double num3 = ((num < dwell) ? 0.0 : ((num < dwell + num2) ? Smooth((num - dwell) / num2) : ((!(num < 2.0 * dwell + num2)) ? (1.0 - Smooth((num - 2.0 * dwell - num2) / num2)) : 1.0)));
-            return (float)num3;
+            double at = ((t / period + phase) % 1.0 + 1.0) % 1.0 * period;
+            double travel = period / 2.0 - dwell;
+            double k = ((at < dwell) ? 0.0 : ((at < dwell + travel) ? Smooth((at - dwell) / travel) : ((!(at < 2.0 * dwell + travel)) ? (1.0 - Smooth((at - 2.0 * dwell - travel) / travel)) : 1.0)));
+            return (float)k;
         }
 
         public static double Smooth(double x)

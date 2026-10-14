@@ -77,11 +77,11 @@ namespace Strafth.Duels
         {
             get
             {
-                if (!ColorUtility.TryParseHtmlString("#" + Cfg.PadColor.Value, out var color))
+                if (!ColorUtility.TryParseHtmlString("#" + Cfg.PadColor.Value, out var tint))
                 {
                     return UI.Txt;
                 }
-                return color;
+                return tint;
             }
             set
             {

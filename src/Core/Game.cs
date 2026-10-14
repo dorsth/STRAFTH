@@ -327,47 +327,47 @@ namespace Strafth
         private static void LogGunStats()
         {
             CultureInfo invariantCulture = CultureInfo.InvariantCulture;
-            List<string> list = new List<string>();
-            foreach (KeyValuePair<string, GameObject> item in SpawnerManager.NameToWeaponDict)
+            List<string> lines = new List<string>();
+            foreach (KeyValuePair<string, GameObject> pair in SpawnerManager.NameToWeaponDict)
             {
-                Weapon weapon = ((item.Value != null) ? item.Value.GetComponent<Weapon>() : null);
+                Weapon weapon = ((pair.Value != null) ? pair.Value.GetComponent<Weapon>() : null);
                 if (weapon == null)
                 {
                     continue;
                 }
-                ItemBehaviour component = item.Value.GetComponent<ItemBehaviour>();
-                string text;
+                ItemBehaviour ib = pair.Value.GetComponent<ItemBehaviour>();
+                string kind;
                 if (!(weapon is LargeRaycastGun))
                 {
-                    text = ((!(weapon.GetType() == typeof(Gun))) ? weapon.GetType().Name : "thin");
+                    kind = ((!(weapon.GetType() == typeof(Gun))) ? weapon.GetType().Name : "thin");
                 }
                 else
                 {
-                    bool num = BoxCastField != null && (bool)BoxCastField.GetValue(weapon);
-                    Vector3 vector = ((BoxSize != null) ? ((Vector3)BoxSize.GetValue(weapon)) : Vector3.zero);
-                    text = (num ? ("fat, box " + vector.x.ToString("0.###", invariantCulture) + " x " + vector.y.ToString("0.###", invariantCulture) + " x " + vector.z.ToString("0.###", invariantCulture)) : "thin");
+                    bool boxCast = BoxCastField != null && (bool)BoxCastField.GetValue(weapon);
+                    Vector3 box = ((BoxSize != null) ? ((Vector3)BoxSize.GetValue(weapon)) : Vector3.zero);
+                    kind = (boxCast ? ("fat, box " + box.x.ToString("0.###", invariantCulture) + " x " + box.y.ToString("0.###", invariantCulture) + " x " + box.z.ToString("0.###", invariantCulture)) : "thin");
                 }
                 if (weapon is Shotgun && PelletsField != null)
                 {
-                    text = text + " x" + Convert.ToString(PelletsField.GetValue(weapon), invariantCulture) + " pellets";
+                    kind = kind + " x" + Convert.ToString(PelletsField.GetValue(weapon), invariantCulture) + " pellets";
                 }
                 if (weapon is DualLauncher && LaunchedProjectile != null)
                 {
                     PredictedProjectile predictedProjectile = LaunchedProjectile.GetValue(weapon) as PredictedProjectile;
                     if (predictedProjectile != null)
                     {
-                        text = text + ", projectile size " + Convert.ToString((ProjSize != null) ? ProjSize.GetValue(predictedProjectile) : "?", invariantCulture) + "m, blast radius " + Convert.ToString((ProjBlast != null) ? ProjBlast.GetValue(predictedProjectile) : "?", invariantCulture) + "m, blast damage " + Convert.ToString((ProjDamage != null) ? ProjDamage.GetValue(predictedProjectile) : "?", invariantCulture);
+                        kind = kind + ", projectile size " + Convert.ToString((ProjSize != null) ? ProjSize.GetValue(predictedProjectile) : "?", invariantCulture) + "m, blast radius " + Convert.ToString((ProjBlast != null) ? ProjBlast.GetValue(predictedProjectile) : "?", invariantCulture) + "m, blast damage " + Convert.ToString((ProjDamage != null) ? ProjDamage.GetValue(predictedProjectile) : "?", invariantCulture);
                     }
                 }
                 if (weapon.reloadWeapon)
                 {
-                    text = text + ", mag " + weapon.ammoCharge.ToString(invariantCulture);
+                    kind = kind + ", mag " + weapon.ammoCharge.ToString(invariantCulture);
                 }
-                string text2 = ((weapon.timeBetweenFire > 0f) ? Mathf.RoundToInt(60f / weapon.timeBetweenFire).ToString(invariantCulture) : "?");
-                list.Add(((component != null) ? component.weaponName : item.Key) + ": " + text + " | damage " + (weapon.damage * 25f).ToString("0.#", invariantCulture) + " | head x" + weapon.headMultiplier.ToString("0.##", invariantCulture) + " | " + text2 + " rpm");
+                string rpm = ((weapon.timeBetweenFire > 0f) ? Mathf.RoundToInt(60f / weapon.timeBetweenFire).ToString(invariantCulture) : "?");
+                lines.Add(((ib != null) ? ib.weaponName : pair.Key) + ": " + kind + " | damage " + (weapon.damage * 25f).ToString("0.#", invariantCulture) + " | head x" + weapon.headMultiplier.ToString("0.##", invariantCulture) + " | " + rpm + " rpm");
             }
-            list.Sort(StringComparer.OrdinalIgnoreCase);
-            Plugin.Log.LogInfo("Gun stats (bullets, damage out of 100 health, headshot multiplier, fire rate):\n  " + string.Join("\n  ", list));
+            lines.Sort(StringComparer.OrdinalIgnoreCase);
+            Plugin.Log.LogInfo("Gun stats (bullets, damage out of 100 health, headshot multiplier, fire rate):\n  " + string.Join("\n  ", lines));
         }
 
         public static GameObject FindWeapon(string wanted)
@@ -454,11 +454,11 @@ namespace Strafth
         {
             get
             {
-                SteamLobby instance = SteamLobby.Instance;
-                LobbyController instance2 = LobbyController.Instance;
-                if (instance != null && instance.inSteamLobby && SceneMotor.Instance != null && InMainMenu && !EnterSceneSent && !string.IsNullOrEmpty(EnteringMap) && InstanceFinder.IsServer && InstanceFinder.IsClient && instance2 != null)
+                SteamLobby lobby = SteamLobby.Instance;
+                LobbyController controller = LobbyController.Instance;
+                if (lobby != null && lobby.inSteamLobby && SceneMotor.Instance != null && InMainMenu && !EnterSceneSent && !string.IsNullOrEmpty(EnteringMap) && InstanceFinder.IsServer && InstanceFinder.IsClient && controller != null)
                 {
-                    return instance2.LocalPlayerController != null;
+                    return controller.LocalPlayerController != null;
                 }
                 return false;
             }
@@ -469,12 +469,12 @@ namespace Strafth
         {
             get
             {
-                MapsManager instance = MapsManager.Instance;
-                if (instance == null || instance.allMaps == null)
+                MapsManager maps = MapsManager.Instance;
+                if (maps == null || maps.allMaps == null)
                 {
                     return null;
                 }
-                Map[] allMaps = instance.allMaps;
+                Map[] allMaps = maps.allMaps;
                 foreach (Map map in allMaps)
                 {
                     if (map != null && map.isUnlocked && !map.isAltMap)
@@ -507,12 +507,12 @@ namespace Strafth
 
         public static string PlainName(ulong steamId)
         {
-            string text = Tags.Replace(NameOf(steamId) ?? "", "").Trim();
-            if (text.Length <= 0)
+            string name = Tags.Replace(NameOf(steamId) ?? "", "").Trim();
+            if (name.Length <= 0)
             {
                 return "player";
             }
-            return text;
+            return name;
         }
 
 
@@ -524,9 +524,9 @@ namespace Strafth
 
         public static void PatchEnterScene()
         {
-            foreach (MethodInfo item in Patcher.Find((Type t, MethodInfo m) => t == typeof(SceneMotor) && m.Name.StartsWith("RpcLogic___EnterScene", StringComparison.Ordinal)))
+            foreach (MethodInfo method in Patcher.Find((Type t, MethodInfo m) => t == typeof(SceneMotor) && m.Name.StartsWith("RpcLogic___EnterScene", StringComparison.Ordinal)))
             {
-                Patcher.Patch(item, typeof(Game), null, "EnterSceneRan");
+                Patcher.Patch(method, typeof(Game), null, "EnterSceneRan");
             }
         }
 
@@ -562,14 +562,14 @@ namespace Strafth
 
         public static bool RetryLobby()
         {
-            SteamLobby instance = SteamLobby.Instance;
-            if (instance == null || instance.inSteamLobby || !InMainMenu)
+            SteamLobby lobby = SteamLobby.Instance;
+            if (lobby == null || lobby.inSteamLobby || !InMainMenu)
             {
                 return false;
             }
             try
             {
-                instance.CreateLobbyDirect();
+                lobby.CreateLobbyDirect();
                 return true;
             }
             catch (Exception ex)
