@@ -438,6 +438,7 @@ namespace Strafth.Duels
 
         public void HostStart(DuelMode mode)
         {
+            if (Ban.Stop()) return;
             if (!CanHost(out var why))
             {
                 Game.Notify(why);
@@ -591,6 +592,7 @@ namespace Strafth.Duels
 
         private void OnStart(ulong from, string[] f)
         {
+            if (Ban.Banned) return;
             if (f.Length < 6 || from != Game.HostSteamId)
             {
                 return;

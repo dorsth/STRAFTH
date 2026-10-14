@@ -119,6 +119,7 @@ namespace Strafth.AimTrainer
 
         public void RequestStart(ScenarioId id)
         {
+            if (Ban.Stop()) return;
             if (!Game.CanTrain(out var why))
             {
                 Game.Notify(why);

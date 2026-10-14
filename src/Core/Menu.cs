@@ -151,6 +151,7 @@ namespace Strafth
         // Opens the menu on a page, or on the first tab.
         public void Open(MenuPage target = null)
         {
+            if (Ban.Stop()) return;
             bool wasOpen = open;
             open = true;
             page = target ?? RootOf(Tabs[0]);

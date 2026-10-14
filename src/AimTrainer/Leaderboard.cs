@@ -45,7 +45,7 @@ namespace Strafth.AimTrainer
         // length later, so a score can't be posted without playing for it.
         public static void RequestTicket(MonoBehaviour host, ScenarioDef d)
         {
-            if (host == null || d == null || !Cfg.ShareScores.Value || Net.Me == 0) return;
+            if (host == null || d == null || !Cfg.ShareScores.Value || Net.Me == 0 || Ban.Banned) return;
             host.StartCoroutine(GetTicket(Site + "/api/ticket?steam=" + Net.Me.ToString(CultureInfo.InvariantCulture) + "&scenario=" + d.Id));
         }
 
@@ -62,7 +62,7 @@ namespace Strafth.AimTrainer
 
         public static void Post(MonoBehaviour host, ScenarioDef d, float score, float acc, int kills, string log)
         {
-            if (host == null || d == null || !Cfg.ShareScores.Value) return;
+            if (host == null || d == null || !Cfg.ShareScores.Value || Ban.Banned) return;
             ulong me = Net.Me;
             string token = Token();
             if (me == 0 || token == null) return;
