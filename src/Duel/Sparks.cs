@@ -5,15 +5,15 @@ using UnityEngine.Rendering;
 namespace Strafth.Duels
 {
     // Hit sparks like Quake Live's lightning gun: while your beam is on someone, small round blurry dots pop out of
-    // them where it hits, fall and fade within a third of a second. One particle system for all of them, made the
+    // them just above where it hits, fall and fade within a third of a second. One particle system for all of them, made the
     // first time it's needed; the dot is a tiny soft texture drawn big, which is what makes it look low res.
     internal static class Sparks
     {
         private static ParticleSystem ps;
         private static float nextAt;
 
-        // pale blue-white, like the impact of a lightning bolt
-        private static readonly Color Tint = new Color(0.78f, 0.9f, 1f, 1f);
+        // warm white
+        private static readonly Color Tint = new Color(1f, 0.93f, 0.8f, 1f);
         private const float Every = 0.045f;
 
         public static void Hit(Vector3 at, Vector3 beamDir)
@@ -25,13 +25,13 @@ namespace Strafth.Duels
             int n = Random.Range(1, 3);
             for (int i = 0; i < n; i++)
             {
-                // out of the body, back toward you and up a bit, then gravity takes it down
-                Vector3 v = (back * 1.6f + Random.insideUnitSphere * 1.4f + Vector3.up * Random.Range(0.2f, 0.8f)) * Random.Range(0.7f, 1.2f);
+                // out of the body a little above the hit, back toward you and up, then gravity takes it down
+                Vector3 v = (back * 1.4f + Random.insideUnitSphere * 1.3f + Vector3.up * Random.Range(1.2f, 2.2f)) * Random.Range(0.8f, 1.15f);
                 var e = new ParticleSystem.EmitParams
                 {
-                    position = at + back * 0.08f + Random.insideUnitSphere * 0.05f,
+                    position = at + back * 0.1f + Vector3.up * Random.Range(0.25f, 0.45f) + Random.insideUnitSphere * 0.06f,
                     velocity = v,
-                    startSize = Random.Range(0.07f, 0.12f),
+                    startSize = Random.Range(0.16f, 0.24f),
                     startLifetime = Random.Range(0.22f, 0.36f),
                     startColor = Tint,
                 };
@@ -77,7 +77,8 @@ namespace Strafth.Duels
             return true;
         }
 
-        // an 8 by 8 soft round dot, smoothed when drawn so it comes out blurry
+        // an 8 by 8 soft round dot that fades from the middle out (bell shaped), smoothed when drawn so it comes out
+        // blurry and a bit low res
         private static Texture2D Dot()
         {
             const int n = 8;
@@ -88,8 +89,9 @@ namespace Strafth.Duels
                 for (int x = 0; x < n; x++)
                 {
                     float dx = (x + 0.5f) / n * 2f - 1f, dy = (y + 0.5f) / n * 2f - 1f;
-                    float a = Mathf.Clamp01(1f - Mathf.Sqrt(dx * dx + dy * dy));
-                    px[y * n + x] = new Color(1f, 1f, 1f, a * a * (3f - 2f * a));
+                    float d2 = dx * dx + dy * dy;
+                    float a = Mathf.Exp(-3.2f * d2) * Mathf.Clamp01(1f - Mathf.Sqrt(d2));
+                    px[y * n + x] = new Color(1f, 1f, 1f, 0.9f * a);
                 }
             }
             tex.SetPixels(px);
