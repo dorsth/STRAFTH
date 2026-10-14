@@ -109,10 +109,6 @@ namespace Strafth.Duels
                     ui.Rebuild();
                 });
             }
-            if (mode.Id == DuelMode.VampLg1v1)
-            {
-                ui.Toggle("lg netcode", null, Cfg.LgNetcode.Value, v => Cfg.LgNetcode.Value = v);
-            }
             if (mode.Instagib)
             {
                 int minutes = ((Cfg.InstagibMinutes.Value > 0) ? Mathf.Clamp(Cfg.InstagibMinutes.Value, 5, 30) : 0);

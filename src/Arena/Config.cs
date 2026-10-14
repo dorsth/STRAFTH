@@ -57,7 +57,6 @@ namespace Strafth
             InstagibMinutes = c.Bind("Multiplayer", "Instagib time limit", 10, new ConfigDescription("Minutes, 5 to 30, or 0 for no time limit.", new AcceptableValueRange<int>(0, 30)));
             HitNumbers = c.Bind("Smash", "Knockback numbers", defaultValue: true, "Show how hard your hits launch, as numbers coming off the players you hit.");
             SmashDetailed = c.Bind("Smash", "Detailed scoreboard", defaultValue: false, "The smash scoreboard with hits, accuracy, percent dealt and knockouts per gun. Off: the simple one, lives, percent, knockouts and damage.");
-            LgNetcode = c.Bind("Multiplayer", "Vamp lg 1v1 netcode", defaultValue: true, "Being tried out in vamp lg 1v1: the other player's movement comes straight from them, many times a second, and is shown with as little delay as your connection allows. Off: the game's own movement.");
             SmashTeams = c.Bind("Multiplayer", "Smash teams", defaultValue: false, "Smash in teams (the host picks them in the menu) instead of free for all.");
             DuelRounds = c.Bind("Multiplayer", "Vamp 1v1 first to", 10, new ConfigDescription("Rounds to win, 10 to 30.", new AcceptableValueRange<int>(10, 30)));
             LgRounds = c.Bind("Multiplayer", "Vamp LG 1v1 rounds to win", 5, new ConfigDescription("Rounds to win, 5 to 20.", new AcceptableValueRange<int>(5, 20)));
@@ -85,7 +84,6 @@ namespace Strafth
 
 
         public static ConfigEntry<bool> SmashDetailed;
-        public static ConfigEntry<bool> LgNetcode;
     }
 
     // The look of the floor or the walls.

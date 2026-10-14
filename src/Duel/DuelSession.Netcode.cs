@@ -5,20 +5,21 @@ using UnityEngine;
 
 namespace Strafth.Duels
 {
-    // Vamp lg 1v1 netcode (being tried out, only in that mode, "lg netcode" in its menu page).
+    // STRAFTH's own netcode, in every STRAFTH multiplayer mode.
     //
     // STRAFTAT moves other players with FishNet's network transform: their position goes to the lobby host and on to
     // you at the game's tick rate, and is shown from a buffer that keeps them a couple of ticks in the past, with no
     // real prediction (the developers say as much). For a lightning gun duel that means tracking a player who is
-    // where they were a moment ago: you can walk behind someone and on their screen you're not there yet.
+    // where they were a moment ago: you can walk behind someone and on their screen you're not there yet, and a
+    // shot that's on them on your screen can be off where they really are.
     //
     // Here every STRAFTH player in the match also sends their own position, speed, facing and turning straight to
     // the others, 64 times a second, as small unreliable Steam messages (a late one is dropped, never waited for),
     // and measures the ping to them. The other side doesn't show them where the last message says, it shows them
     // where they are now: the last message moved on by their speed for the time it took to arrive. When a new
     // message disagrees with the guess (they changed direction), the difference is eased out over a few frames
-    // instead of jumping. Your beam checks hits against exactly what you see. If messages stop, the game's own
-    // movement takes over again.
+    // instead of jumping. Every shot (the game's guns and the lightning beam alike) checks its hit against exactly
+    // what you see. If messages stop (a player without STRAFTH 1.7.3), the game's own movement takes over again.
     internal sealed partial class DuelSession
     {
         private const float PoseInterval = 1f / 64f;
@@ -47,7 +48,7 @@ namespace Strafth.Duels
         private float lastYaw, lastYawAt;
         private bool netcodeTold;
 
-        private bool NetcodeMode { get { return arena != null && Mode.Id == DuelMode.VampLg1v1; } }
+        private bool NetcodeMode { get { return arena != null; } }
 
         private void NetcodeAwake()
         {
@@ -162,7 +163,7 @@ namespace Strafth.Duels
         // checks for hits and again just before the frame is drawn.
         private void ApplyPoses()
         {
-            if (!NetcodeMode || !Cfg.LgNetcode.Value || remotePoses.Count == 0) return;
+            if (!NetcodeMode || remotePoses.Count == 0) return;
             bool moved = false;
             float k = Mathf.Exp(-Time.unscaledDeltaTime / EaseTime);
             double now = Time.realtimeSinceStartupAsDouble;
@@ -197,14 +198,13 @@ namespace Strafth.Duels
         {
             if (netcodeTold || Time.time - startedAt < 4f) return;
             netcodeTold = true;
-            if (!Cfg.LgNetcode.Value) { Game.Notify("lg netcode is off, the game's own movement"); return; }
             foreach (ulong id in roster)
             {
                 if (id == Net.Me) continue;
                 if (remotePoses.TryGetValue(id, out var r) && Time.realtimeSinceStartupAsDouble - r.LastRecv < 1.0)
-                    Game.Notify("lg netcode on, " + Game.PlainName(id) + " at " + Mathf.RoundToInt(r.Rtt * 1000f) + " ms");
+                    Game.Notify("netcode on, " + Game.PlainName(id) + " at " + Mathf.RoundToInt(r.Rtt * 1000f) + " ms");
                 else
-                    Game.Notify("lg netcode: nothing from " + Game.PlainName(id) + ", they need STRAFTH 1.6.6");
+                    Game.Notify("netcode: nothing from " + Game.PlainName(id) + ", they need STRAFTH 1.7.3");
             }
         }
     }

@@ -1266,6 +1266,8 @@ namespace Strafth.Duels
         // about to hit looks, since a killing hit hides them on your side right after (see Spare).
         public void OnShot(Weapon w, Vector3 origin, Vector3 dir)
         {
+            // the game checks this shot's hit right after: the other players where you see them
+            if (arena != null && gear.Holds(w)) ApplyPoses();
             if (arena == null || !gear.Holds(w))
             {
                 return;
