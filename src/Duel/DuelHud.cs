@@ -114,15 +114,15 @@ namespace Strafth.Duels
             winnerName.color = UI.Txt;
             if (team > 0)
             {
-                List<string> list = new List<string>();
-                foreach (ulong item in duel.Roster)
+                List<string> lines = new List<string>();
+                foreach (ulong id in duel.Roster)
                 {
-                    if (duel.TeamOf(item) == team)
+                    if (duel.TeamOf(id) == team)
                     {
-                        list.Add(Game.PlainName(item));
+                        lines.Add(Game.PlainName(id));
                     }
                 }
-                SetText(winnerTag, (duel.TeamOf(Net.Me) == team) ? ("your team wins  ·  " + string.Join(", ", list)) : string.Join(", ", list));
+                SetText(winnerTag, (duel.TeamOf(Net.Me) == team) ? ("your team wins  ·  " + string.Join(", ", lines)) : string.Join(", ", lines));
                 SetText(winnerName, DuelSession.TeamName(team) + " team");
                 winnerName.color = DuelSession.TeamColor(team);
             }
@@ -191,43 +191,43 @@ namespace Strafth.Duels
             UI.Prepare();
             canvas = UI.MakeCanvas("ST_DuelHud", 450);
             Object.Destroy(canvas.GetComponent<GraphicRaycaster>());
-            RectTransform rectTransform = (RectTransform)canvas.transform;
-            line = Centered(rectTransform, 24f, UI.Txt, new Vector2(0.5f, 0.5f), new Vector2(0f, -90f), new Vector2(900f, 40f));
+            RectTransform root = (RectTransform)canvas.transform;
+            line = Centered(root, 24f, UI.Txt, new Vector2(0.5f, 0.5f), new Vector2(0f, -90f), new Vector2(900f, 40f));
             line.gameObject.SetActive(value: false);
-            top = Centered(rectTransform, 22f, UI.Txt, new Vector2(0.5f, 1f), new Vector2(0f, -36f), new Vector2(900f, 36f));
-            status = Centered(rectTransform, 18f, UI.A(UI.Txt, 0.6f), new Vector2(0.5f, 1f), new Vector2(0f, -66f), new Vector2(700f, 30f));
-            count = Centered(rectTransform, 150f, UI.Txt, new Vector2(0.5f, 0.5f), new Vector2(0f, 140f), new Vector2(400f, 220f));
-            pct = UI.Label(rectTransform, "", 64f, Color.white, TextAlignmentOptions.Center, UI.HudFont);
-            RectTransform rectTransform2 = pct.rectTransform;
-            Vector2 anchorMin = (rectTransform2.anchorMax = new Vector2(0.5f, 0f));
-            rectTransform2.anchorMin = anchorMin;
-            rectTransform2.sizeDelta = new Vector2(400f, 90f);
-            rectTransform2.anchoredPosition = new Vector2(0f, 80f);
+            top = Centered(root, 22f, UI.Txt, new Vector2(0.5f, 1f), new Vector2(0f, -36f), new Vector2(900f, 36f));
+            status = Centered(root, 18f, UI.A(UI.Txt, 0.6f), new Vector2(0.5f, 1f), new Vector2(0f, -66f), new Vector2(700f, 30f));
+            count = Centered(root, 150f, UI.Txt, new Vector2(0.5f, 0.5f), new Vector2(0f, 140f), new Vector2(400f, 220f));
+            pct = UI.Label(root, "", 64f, Color.white, TextAlignmentOptions.Center, UI.HudFont);
+            RectTransform pctRt = pct.rectTransform;
+            Vector2 anchorMin = (pctRt.anchorMax = new Vector2(0.5f, 0f));
+            pctRt.anchorMin = anchorMin;
+            pctRt.sizeDelta = new Vector2(400f, 90f);
+            pctRt.anchoredPosition = new Vector2(0f, 80f);
             pct.gameObject.SetActive(value: false);
-            watched = Centered(rectTransform, 28f, UI.Txt, new Vector2(0.5f, 0f), new Vector2(0f, 168f), new Vector2(700f, 40f));
+            watched = Centered(root, 28f, UI.Txt, new Vector2(0.5f, 0f), new Vector2(0f, 168f), new Vector2(700f, 40f));
             watched.gameObject.SetActive(value: false);
             for (int i = 0; i < hitNums.Length; i++)
             {
-                TextMeshProUGUI textMeshProUGUI = UI.Label(rectTransform, "", 28f, Color.white, TextAlignmentOptions.Center, UI.HudFont);
-                RectTransform rectTransform3 = textMeshProUGUI.rectTransform;
-                anchorMin = (textMeshProUGUI.rectTransform.anchorMax = Vector2.zero);
-                rectTransform3.anchorMin = anchorMin;
-                textMeshProUGUI.rectTransform.sizeDelta = new Vector2(160f, 50f);
-                textMeshProUGUI.enableWordWrapping = false;
-                textMeshProUGUI.outlineWidth = 0.22f;
-                textMeshProUGUI.outlineColor = new Color32(0, 0, 0, 220);
-                textMeshProUGUI.fontMaterial.EnableKeyword("OUTLINE_ON");
-                textMeshProUGUI.gameObject.SetActive(value: false);
+                TextMeshProUGUI label = UI.Label(root, "", 28f, Color.white, TextAlignmentOptions.Center, UI.HudFont);
+                RectTransform labelRt = label.rectTransform;
+                anchorMin = (label.rectTransform.anchorMax = Vector2.zero);
+                labelRt.anchorMin = anchorMin;
+                label.rectTransform.sizeDelta = new Vector2(160f, 50f);
+                label.enableWordWrapping = false;
+                label.outlineWidth = 0.22f;
+                label.outlineColor = new Color32(0, 0, 0, 220);
+                label.fontMaterial.EnableKeyword("OUTLINE_ON");
+                label.gameObject.SetActive(value: false);
                 hitNums[i] = new HitNum
                 {
-                    Text = textMeshProUGUI
+                    Text = label
                 };
             }
             count.gameObject.SetActive(value: false);
-            banner = UI.Node("winner", rectTransform);
-            RectTransform rectTransform4 = banner;
+            banner = UI.Node("winner", root);
+            RectTransform bannerRt = banner;
             anchorMin = (banner.anchorMax = new Vector2(0.5f, 1f));
-            rectTransform4.anchorMin = anchorMin;
+            bannerRt.anchorMin = anchorMin;
             banner.pivot = new Vector2(0.5f, 1f);
             banner.sizeDelta = new Vector2(1000f, BannerH);
             banner.anchoredPosition = new Vector2(0f, -96f);
@@ -240,14 +240,14 @@ namespace Strafth.Duels
             winnerName.enableWordWrapping = false;
             winnerName.overflowMode = TextOverflowModes.Ellipsis;
             banner.gameObject.SetActive(value: false);
-            Image image = UI.Glass(rectTransform, 0.88f);
-            board = image.rectTransform;
-            RectTransform rectTransform5 = board;
+            Image boardBox = UI.Glass(root, 0.88f);
+            board = boardBox.rectTransform;
+            RectTransform boardRt = board;
             anchorMin = (board.anchorMax = new Vector2(0.5f, 0.5f));
-            rectTransform5.anchorMin = anchorMin;
-            Image image2 = UI.Panel(image.transform, Color.clear, UI.Round);
-            UI.Fill(image2.rectTransform, 1f);
-            rows = image2.rectTransform;
+            boardRt.anchorMin = anchorMin;
+            Image rowsBox = UI.Panel(boardBox.transform, Color.clear, UI.Round);
+            UI.Fill(rowsBox.rectTransform, 1f);
+            rows = rowsBox.rectTransform;
             // header: map over the mode in small, the mode big, facts in pills and the clock on the right
             sub = UI.Label(rows, "", 15f, UI.Dim);
             sub.enableWordWrapping = false;
@@ -271,27 +271,27 @@ namespace Strafth.Duels
             for (int k = 0; k < 8; k++)
             {
                 Row row = new Row();
-                RectTransform rectTransform6 = UI.Node("row", rows);
-                UI.At(rectTransform6, 0f, 0f, W, RowH);
-                row.Root = rectTransform6.gameObject;
-                row.Rt = rectTransform6;
-                row.Bar = UI.Panel(rectTransform6, UI.RowBack, UI.RoundSmall);
+                RectTransform rowRt = UI.Node("row", rows);
+                UI.At(rowRt, 0f, 0f, W, RowH);
+                row.Root = rowRt.gameObject;
+                row.Rt = rowRt;
+                row.Bar = UI.Panel(rowRt, UI.RowBack, UI.RoundSmall);
                 UI.At(row.Bar.rectTransform, 16f, 0f, W - 32f, RowH);
-                row.Highlight = UI.Accent(rectTransform6);
+                row.Highlight = UI.Accent(rowRt);
                 UI.At(row.Highlight.rectTransform, 16f, 0f, W - 32f, RowH);
-                row.Place = UI.Label(rectTransform6, "", 17f, UI.Dim, TextAlignmentOptions.Center);
+                row.Place = UI.Label(rowRt, "", 17f, UI.Dim, TextAlignmentOptions.Center);
                 UI.At(row.Place.rectTransform, 24f, 0f, 30f, RowH);
-                row.Frame = UI.Panel(rectTransform6, UI.Tint(0.2f), UI.RoundSmall);
+                row.Frame = UI.Panel(rowRt, UI.Tint(0.2f), UI.RoundSmall);
                 UI.At(row.Frame.rectTransform, 62f, 6f, 32f, 32f);
-                row.Avatar = UI.Node("avatar", rectTransform6).gameObject.AddComponent<RawImage>();
+                row.Avatar = UI.Node("avatar", rowRt).gameObject.AddComponent<RawImage>();
                 row.Avatar.raycastTarget = false;
                 UI.At(row.Avatar.rectTransform, 62f, 6f, 32f, 32f);
-                row.Name = UI.Label(rectTransform6, "", 20f, UI.Txt);
+                row.Name = UI.Label(rowRt, "", 20f, UI.Txt);
                 row.Name.enableWordWrapping = false;
                 UI.At(row.Name.rectTransform, 106f, 0f, 310f, RowH);
                 for (int l = 0; l < 4; l++)
                 {
-                    row.Cells[l] = UI.Label(rectTransform6, "", l == 0 ? 24f : 18f, l == 0 ? UI.Txt : UI.Mix(0.82f), TextAlignmentOptions.Center);
+                    row.Cells[l] = UI.Label(rowRt, "", l == 0 ? 24f : 18f, l == 0 ? UI.Txt : UI.Mix(0.82f), TextAlignmentOptions.Center);
                     row.Cells[l].enableWordWrapping = false;
                     UI.At(row.Cells[l].rectTransform, CellX[l], 0f, CellW[l], RowH);
                 }
@@ -299,53 +299,53 @@ namespace Strafth.Duels
             }
             watchers = UI.Label(rows, "", 15f, UI.Dim);
             board.gameObject.SetActive(value: false);
-            BuildStats(rectTransform);
-            Image image3 = UI.Glass(rectTransform);
-            livesPanel = image3.rectTransform;
-            RectTransform rectTransform7 = livesPanel;
+            BuildStats(root);
+            Image livesBox = UI.Glass(root);
+            livesPanel = livesBox.rectTransform;
+            RectTransform livesRt = livesPanel;
             anchorMin = (livesPanel.anchorMax = new Vector2(1f, 1f));
-            rectTransform7.anchorMin = anchorMin;
+            livesRt.anchorMin = anchorMin;
             livesPanel.pivot = new Vector2(1f, 1f);
             livesPanel.anchoredPosition = new Vector2(-24f, -24f);
             for (int m = 0; m < 8; m++)
             {
                 LifeRow lifeRow = new LifeRow();
-                RectTransform rectTransform8 = UI.Node("life", livesPanel);
-                UI.At(rectTransform8, 0f, 10f + (float)m * 30f, 380f, 28f);
-                lifeRow.Root = rectTransform8.gameObject;
-                lifeRow.Rt = rectTransform8;
-                lifeRow.Mark = UI.Panel(rectTransform8, UI.Txt);
+                RectTransform life = UI.Node("life", livesPanel);
+                UI.At(life, 0f, 10f + (float)m * 30f, 380f, 28f);
+                lifeRow.Root = life.gameObject;
+                lifeRow.Rt = life;
+                lifeRow.Mark = UI.Panel(life, UI.Txt);
                 UI.At(lifeRow.Mark.rectTransform, 6f, 5f, 3f, 18f);
                 lifeRow.Mark.enabled = false;
-                lifeRow.Name = UI.Label(rectTransform8, "", 18f, UI.Txt);
+                lifeRow.Name = UI.Label(life, "", 18f, UI.Txt);
                 UI.MainFont(lifeRow.Name);
                 UI.At(lifeRow.Name.rectTransform, 14f, 0f, 170f, 28f);
                 lifeRow.Name.enableWordWrapping = false;
                 lifeRow.Name.overflowMode = TextOverflowModes.Ellipsis;
-                lifeRow.Pct = UI.Label(rectTransform8, "", 18f, UI.Txt, TextAlignmentOptions.MidlineRight, UI.HudFont);
+                lifeRow.Pct = UI.Label(life, "", 18f, UI.Txt, TextAlignmentOptions.MidlineRight, UI.HudFont);
                 UI.At(lifeRow.Pct.rectTransform, 184f, 0f, 70f, 28f);
-                lifeRow.Out = UI.Label(rectTransform8, "out", 18f, UI.Mix(0.35f), TextAlignmentOptions.MidlineRight);
+                lifeRow.Out = UI.Label(life, "out", 18f, UI.Mix(0.35f), TextAlignmentOptions.MidlineRight);
                 UI.At(lifeRow.Out.rectTransform, 260f, 0f, 106f, 28f);
                 for (int n = 0; n < 5; n++)
                 {
-                    lifeRow.Pips[n] = UI.Panel(rectTransform8, UI.Txt, UI.RoundSmall);
+                    lifeRow.Pips[n] = UI.Panel(life, UI.Txt, UI.RoundSmall);
                 }
                 lifeRows[m] = lifeRow;
             }
-            for (int num = 0; num < teamHeads.Length; num++)
+            for (int made = 0; made < teamHeads.Length; made++)
             {
                 TeamHead teamHead = new TeamHead();
-                RectTransform rectTransform9 = UI.Node("team", livesPanel);
-                UI.At(rectTransform9, 0f, 0f, 380f, 26f);
-                teamHead.Root = rectTransform9.gameObject;
-                teamHead.Rt = rectTransform9;
-                teamHead.Name = UI.Label(rectTransform9, "", 17f, UI.Txt);
+                RectTransform team = UI.Node("team", livesPanel);
+                UI.At(team, 0f, 0f, 380f, 26f);
+                teamHead.Root = team.gameObject;
+                teamHead.Rt = team;
+                teamHead.Name = UI.Label(team, "", 17f, UI.Txt);
                 UI.MainFont(teamHead.Name);
                 UI.At(teamHead.Name.rectTransform, 14f, 0f, 200f, 26f);
-                teamHead.Left = UI.Label(rectTransform9, "", 17f, UI.Txt, TextAlignmentOptions.MidlineRight);
+                teamHead.Left = UI.Label(team, "", 17f, UI.Txt, TextAlignmentOptions.MidlineRight);
                 UI.At(teamHead.Left.rectTransform, 200f, 0f, 166f, 26f);
                 teamHead.Root.SetActive(value: false);
-                teamHeads[num] = teamHead;
+                teamHeads[made] = teamHead;
             }
             livesPanel.gameObject.SetActive(value: false);
         }
@@ -361,12 +361,12 @@ namespace Strafth.Duels
                 this.line.gameObject.SetActive(value: false);
             }
             float countdownLeft = duel.CountdownLeft;
-            bool flag = countdownLeft > 0f && !duel.Over && !Cover.Up;
-            if (count.gameObject.activeSelf != flag)
+            bool counting = countdownLeft > 0f && !duel.Over && !Cover.Up;
+            if (count.gameObject.activeSelf != counting)
             {
-                count.gameObject.SetActive(flag);
+                count.gameObject.SetActive(counting);
             }
-            if (flag)
+            if (counting)
             {
                 SetText(count, Mathf.CeilToInt(countdownLeft).ToString(CultureInfo.InvariantCulture));
             }
@@ -394,18 +394,18 @@ namespace Strafth.Duels
                 }
                 SetText(status, s);
             }
-            bool flag2 = duel.Mode.Smash && !duel.Spectating;
-            if (pct.gameObject.activeSelf != flag2)
+            bool smashPlayer = duel.Mode.Smash && !duel.Spectating;
+            if (pct.gameObject.activeSelf != smashPlayer)
             {
-                pct.gameObject.SetActive(flag2);
+                pct.gameObject.SetActive(smashPlayer);
             }
-            if (flag2)
+            if (smashPlayer)
             {
                 SetText(pct, duel.PctText);
-                Color color = DuelSession.PctColor(duel.LineOf(Net.Me).Pct);
-                if (pct.color != color)
+                Color pctColor = DuelSession.PctColor(duel.LineOf(Net.Me).Pct);
+                if (pct.color != pctColor)
                 {
-                    pct.color = color;
+                    pct.color = pctColor;
                 }
             }
             ulong watchedId = duel.WatchedId;
@@ -414,18 +414,18 @@ namespace Strafth.Duels
             {
                 watched.gameObject.SetActive(watchedId != 0);
             }
-            int num = ((watchedId != 0L) ? (smash ? Mathf.RoundToInt(duel.LineOf(watchedId).Pct) : duel.HealthShown(watchedId)) : 0);
-            int num2 = ((smash && watchedId != 0L) ? duel.LineOf(watchedId).State : 0);
-            if (watchedId != 0L && (watchedId != shownWatched || num != shownWatchedPct || num2 != shownWatchedState))
+            int shown = ((watchedId != 0L) ? (smash ? Mathf.RoundToInt(duel.LineOf(watchedId).Pct) : duel.HealthShown(watchedId)) : 0);
+            int state = ((smash && watchedId != 0L) ? duel.LineOf(watchedId).State : 0);
+            if (watchedId != 0L && (watchedId != shownWatched || shown != shownWatchedPct || state != shownWatchedState))
             {
                 DuelSession.Line line = duel.LineOf(watchedId);
                 shownWatched = watchedId;
-                shownWatchedPct = num;
-                shownWatchedState = num2;
-                Color color2 = (duel.TeamsOn ? DuelSession.TeamColor(duel.TeamOf(watchedId)) : UI.Txt);
-                string text = ((!smash) ? (num.ToString(CultureInfo.InvariantCulture) + " hp") : ((num2 == 0) ? (num.ToString(CultureInfo.InvariantCulture) + "%") : "-"));
-                Color color3 = ((!smash) ? UI.Txt : ((num2 == 0) ? DuelSession.PctColor(line.Pct) : UI.Dim));
-                SetText(watched, "<color=#" + ColorUtility.ToHtmlStringRGB(color2) + ">" + duel.ShownName(watchedId) + "</color>   <color=#" + ColorUtility.ToHtmlStringRGB(color3) + ">" + text + "</color>");
+                shownWatchedPct = shown;
+                shownWatchedState = state;
+                Color nameColor = (duel.TeamsOn ? DuelSession.TeamColor(duel.TeamOf(watchedId)) : UI.Txt);
+                string info = ((!smash) ? (shown.ToString(CultureInfo.InvariantCulture) + " hp") : ((state == 0) ? (shown.ToString(CultureInfo.InvariantCulture) + "%") : "-"));
+                Color infoColor = ((!smash) ? UI.Txt : ((state == 0) ? DuelSession.PctColor(line.Pct) : UI.Dim));
+                SetText(watched, "<color=#" + ColorUtility.ToHtmlStringRGB(nameColor) + ">" + duel.ShownName(watchedId) + "</color>   <color=#" + ColorUtility.ToHtmlStringRGB(infoColor) + ">" + info + "</color>");
             }
             bool smash2 = duel.Mode.Smash;
             if (livesPanel.gameObject.activeSelf != smash2)
@@ -442,26 +442,26 @@ namespace Strafth.Duels
             {
                 TryWinnerPic();
             }
-            bool flag3 = results != null || (!Shell.IsOpen && !Game.Typing && UnityInput.Current.GetKey(KeyCode.Tab));
-            bool flag4 = duel.Mode.Smash && Cfg.SmashDetailed.Value;
-            bool flag5 = flag3 && flag4;
-            bool flag6 = flag3 && !flag4;
-            if (board.gameObject.activeSelf != flag6)
+            bool showBoard = results != null || (!Shell.IsOpen && !Game.Typing && UnityInput.Current.GetKey(KeyCode.Tab));
+            bool detailed = duel.Mode.Smash && Cfg.SmashDetailed.Value;
+            bool showStats = showBoard && detailed;
+            bool showList = showBoard && !detailed;
+            if (board.gameObject.activeSelf != showList)
             {
-                board.gameObject.SetActive(flag6);
+                board.gameObject.SetActive(showList);
                 dirty = true;
             }
-            if (stats.gameObject.activeSelf != flag5)
+            if (stats.gameObject.activeSelf != showStats)
             {
-                stats.gameObject.SetActive(flag5);
+                stats.gameObject.SetActive(showStats);
                 dirty = true;
             }
-            if (flag3 && Time.unscaledTime >= nextAvatarTry)
+            if (showBoard && Time.unscaledTime >= nextAvatarTry)
             {
                 nextAvatarTry = Time.unscaledTime + 1f;
-                foreach (ulong item in duel.Roster)
+                foreach (ulong id in duel.Roster)
                 {
-                    if ((!avatars.TryGetValue(item, out var value) || !(value != null)) && AvatarOf(item) != null)
+                    if ((!avatars.TryGetValue(id, out var value) || !(value != null)) && AvatarOf(id) != null)
                     {
                         dirty = true;
                     }
@@ -474,11 +474,11 @@ namespace Strafth.Duels
                 {
                     FillLives();
                 }
-                if (flag5)
+                if (showStats)
                 {
                     FillStats();
                 }
-                else if (flag3)
+                else if (showBoard)
                 {
                     Fill();
                 }
@@ -558,7 +558,7 @@ namespace Strafth.Duels
         private void Fill()
         {
             List<ulong> all = Sorted(false);
-            List<ulong> list = all.Count > MaxRows ? all.GetRange(0, MaxRows) : all;
+            List<ulong> shown = all.Count > MaxRows ? all.GetRange(0, MaxRows) : all;
             bool smash = duel.Mode.Smash;
             bool gg = duel.Mode.GunGame;
             CultureInfo inv = CultureInfo.InvariantCulture;
@@ -582,11 +582,11 @@ namespace Strafth.Duels
             for (int j = 0; j < MaxRows; j++)
             {
                 Row row = boardRows[j];
-                bool on = j < list.Count;
+                bool on = j < shown.Count;
                 if (row.Root.activeSelf != on) row.Root.SetActive(on);
                 if (!on) continue;
                 UI.At(row.Rt, 0f, y + j * RowStep, W, RowH);
-                ulong id = list[j];
+                ulong id = shown[j];
                 DuelSession.Line line = duel.LineOf(id);
                 bool me = id == Net.Me;
                 row.Highlight.enabled = me;
@@ -628,13 +628,13 @@ namespace Strafth.Duels
                     SetText(row.Cells[3], line.Shots > 0 ? PageUI.Pct((float)line.Hits / line.Shots) : "-");
                 }
             }
-            y += list.Count * RowStep;
+            y += shown.Count * RowStep;
 
-            string text = WatchList();
-            watchers.gameObject.SetActive(text.Length > 0);
-            if (text.Length > 0)
+            string watching = WatchList();
+            watchers.gameObject.SetActive(watching.Length > 0);
+            if (watching.Length > 0)
             {
-                SetText(watchers, text);
+                SetText(watchers, watching);
                 UI.At(watchers.rectTransform, 28f, y + 4f, W - 56f, 30f);
                 y += 40f;
             }
@@ -701,57 +701,57 @@ namespace Strafth.Duels
         // Who's still in, with a dot per life left. Out of lives: dimmed.
         private void FillLives()
         {
-            float num = 10f;
+            float x = 10f;
             int i = 0;
             if (!duel.TeamsOn)
             {
-                TeamHead[] array = teamHeads;
-                foreach (TeamHead teamHead in array)
+                TeamHead[] heads = teamHeads;
+                foreach (TeamHead teamHead in heads)
                 {
                     if (teamHead.Root.activeSelf)
                     {
                         teamHead.Root.SetActive(value: false);
                     }
                 }
-                foreach (ulong item in Sorted())
+                foreach (ulong id in Sorted())
                 {
-                    LifeLine(i++, item, num, teams: false);
-                    num += 30f;
+                    LifeLine(i++, id, x, teams: false);
+                    x += 30f;
                 }
             }
             else
             {
                 int k = 0;
-                foreach (int item2 in TeamOrder())
+                foreach (int team in TeamOrder())
                 {
                     if (k >= teamHeads.Length)
                     {
                         break;
                     }
-                    int num2 = TeamLives(item2);
+                    int lives = TeamLives(team);
                     TeamHead teamHead2 = teamHeads[k++];
                     if (!teamHead2.Root.activeSelf)
                     {
                         teamHead2.Root.SetActive(value: true);
                     }
-                    UI.At(teamHead2.Rt, 0f, num, 380f, 26f);
-                    Color color = ((num2 > 0) ? DuelSession.TeamColor(item2) : UI.Mix(0.35f));
+                    UI.At(teamHead2.Rt, 0f, x, 380f, 26f);
+                    Color col = ((lives > 0) ? DuelSession.TeamColor(team) : UI.Mix(0.35f));
                     TextMeshProUGUI name = teamHead2.Name;
-                    Color color3 = (teamHead2.Left.color = color);
-                    name.color = color3;
-                    SetText(teamHead2.Name, DuelSession.TeamName(item2).ToUpperInvariant());
-                    SetText(teamHead2.Left, (num2 > 0) ? (num2.ToString(CultureInfo.InvariantCulture) + ((num2 == 1) ? " life" : " lives")) : "out");
-                    num += 26f;
-                    foreach (ulong item3 in TeamPlayers(item2))
+                    Color col2 = (teamHead2.Left.color = col);
+                    name.color = col2;
+                    SetText(teamHead2.Name, DuelSession.TeamName(team).ToUpperInvariant());
+                    SetText(teamHead2.Left, (lives > 0) ? (lives.ToString(CultureInfo.InvariantCulture) + ((lives == 1) ? " life" : " lives")) : "out");
+                    x += 26f;
+                    foreach (ulong id in TeamPlayers(team))
                     {
                         if (i >= lifeRows.Length)
                         {
                             break;
                         }
-                        LifeLine(i++, item3, num, teams: true);
-                        num += 30f;
+                        LifeLine(i++, id, x, teams: true);
+                        x += 30f;
                     }
-                    num += 8f;
+                    x += 8f;
                 }
                 for (; k < teamHeads.Length; k++)
                 {
@@ -760,7 +760,7 @@ namespace Strafth.Duels
                         teamHeads[k].Root.SetActive(value: false);
                     }
                 }
-                num -= 8f;
+                x -= 8f;
             }
             for (; i < lifeRows.Length; i++)
             {
@@ -769,7 +769,7 @@ namespace Strafth.Duels
                     lifeRows[i].Root.SetActive(value: false);
                 }
             }
-            livesPanel.sizeDelta = new Vector2(380f, num + 10f);
+            livesPanel.sizeDelta = new Vector2(380f, x + 10f);
         }
 
         private Texture2D AvatarOf(ulong id)
@@ -975,8 +975,8 @@ namespace Strafth.Duels
             }
             float unscaledTime = Time.unscaledTime;
             HitNum hitNum = null;
-            HitNum[] array = hitNums;
-            foreach (HitNum hitNum2 in array)
+            HitNum[] nums = hitNums;
+            foreach (HitNum hitNum2 in nums)
             {
                 if (hitNum2 != null && hitNum2.Victim == victim && unscaledTime - hitNum2.Born < HitMerge)
                 {
@@ -992,8 +992,8 @@ namespace Strafth.Duels
             }
             else
             {
-                array = hitNums;
-                foreach (HitNum hitNum3 in array)
+                nums = hitNums;
+                foreach (HitNum hitNum3 in nums)
                 {
                     if (hitNum == null || hitNum3.Born < hitNum.Born)
                     {
@@ -1040,33 +1040,33 @@ namespace Strafth.Duels
             }
             float unscaledTime = Time.unscaledTime;
             float scaleFactor = canvas.scaleFactor;
-            HitNum[] array = hitNums;
-            foreach (HitNum hitNum in array)
+            HitNum[] nums = hitNums;
+            foreach (HitNum hitNum in nums)
             {
-                float num = (unscaledTime - hitNum.Born) / HitLife;
-                bool flag = num >= 0f && num < 1f && camera != null;
-                Vector3 vector = Vector3.zero;
-                if (flag)
+                float age = (unscaledTime - hitNum.Born) / HitLife;
+                bool visible = age >= 0f && age < 1f && camera != null;
+                Vector3 screen = Vector3.zero;
+                if (visible)
                 {
-                    vector = camera.WorldToScreenPoint(hitNum.At);
-                    flag = vector.z > 0.1f;
+                    screen = camera.WorldToScreenPoint(hitNum.At);
+                    visible = screen.z > 0.1f;
                 }
-                if (hitNum.Text.gameObject.activeSelf != flag)
+                if (hitNum.Text.gameObject.activeSelf != visible)
                 {
-                    hitNum.Text.gameObject.SetActive(flag);
+                    hitNum.Text.gameObject.SetActive(visible);
                 }
-                if (flag)
+                if (visible)
                 {
-                    float num2 = 1f - (1f - num) * (1f - num);
-                    float x = vector.x + hitNum.Side * (18f + 32f * num2) * scaleFactor;
-                    float y = vector.y + (12f + 40f * num2) * scaleFactor;
+                    float rise = 1f - (1f - age) * (1f - age);
+                    float x = screen.x + hitNum.Side * (18f + 32f * rise) * scaleFactor;
+                    float y = screen.y + (12f + 40f * rise) * scaleFactor;
                     hitNum.Text.rectTransform.position = new Vector3(x, y, 0f);
-                    float num3 = Mathf.Lerp(1f, 0.72f, Mathf.InverseLerp(8f, 60f, vector.z));
-                    float num4 = ((num < 0.1f) ? Mathf.Lerp(1.35f, 1f, num / 0.1f) : 1f);
-                    hitNum.Text.rectTransform.localScale = Vector3.one * (num4 * num3);
-                    Color color = hitNum.Text.color;
-                    color.a = ((num < 0.5f) ? 1f : (1f - (num - 0.5f) / 0.5f));
-                    hitNum.Text.color = color;
+                    float size = Mathf.Lerp(1f, 0.72f, Mathf.InverseLerp(8f, 60f, screen.z));
+                    float pop = ((age < 0.1f) ? Mathf.Lerp(1.35f, 1f, age / 0.1f) : 1f);
+                    hitNum.Text.rectTransform.localScale = Vector3.one * (pop * size);
+                    Color col = hitNum.Text.color;
+                    col.a = ((age < 0.5f) ? 1f : (1f - (age - 0.5f) / 0.5f));
+                    hitNum.Text.color = col;
                 }
             }
         }
@@ -1081,39 +1081,39 @@ namespace Strafth.Duels
             }
             UI.At(lifeRow.Rt, 0f, y, 380f, 28f);
             DuelSession.Line line = duel.LineOf(id);
-            bool flag = line.State == 2 || line.Lives <= 0;
-            Color color = (flag ? UI.Mix(0.35f) : ((id == Net.Me) ? UI.Txt : UI.Mix(0.8f)));
+            bool isOut = line.State == 2 || line.Lives <= 0;
+            Color col = (isOut ? UI.Mix(0.35f) : ((id == Net.Me) ? UI.Txt : UI.Mix(0.8f)));
             int team = (teams ? duel.TeamOf(id) : 0);
-            if (teams && !flag)
+            if (teams && !isOut)
             {
-                color = DuelSession.TeamColor(team);
+                col = DuelSession.TeamColor(team);
             }
             lifeRow.Mark.enabled = teams;
             if (teams)
             {
-                lifeRow.Mark.color = UI.A(DuelSession.TeamColor(team), flag ? 0.35f : 1f);
+                lifeRow.Mark.color = UI.A(DuelSession.TeamColor(team), isOut ? 0.35f : 1f);
             }
-            float num = (teams ? 18f : 14f);
-            UI.At(lifeRow.Name.rectTransform, num, 0f, 184f - num, 28f);
-            lifeRow.Name.color = color;
+            float size = (teams ? 18f : 14f);
+            UI.At(lifeRow.Name.rectTransform, size, 0f, 184f - size, 28f);
+            lifeRow.Name.color = col;
             SetText(lifeRow.Name, duel.ShownName(id));
-            lifeRow.Out.enabled = flag;
-            bool flag2 = !flag && line.State == 0;
-            SetText(lifeRow.Pct, flag2 ? (Mathf.RoundToInt(line.Pct).ToString(CultureInfo.InvariantCulture) + "%") : "");
-            if (flag2)
+            lifeRow.Out.enabled = isOut;
+            bool alive = !isOut && line.State == 0;
+            SetText(lifeRow.Pct, alive ? (Mathf.RoundToInt(line.Pct).ToString(CultureInfo.InvariantCulture) + "%") : "");
+            if (alive)
             {
                 lifeRow.Pct.color = DuelSession.PctColor(line.Pct);
             }
-            int num2 = Mathf.Clamp(duel.Mode.Lives, 1, 5);
+            int max = Mathf.Clamp(duel.Mode.Lives, 1, 5);
             for (int i = 0; i < 5; i++)
             {
-                bool flag3 = !flag && i < num2;
-                lifeRow.Pips[i].enabled = flag3;
-                if (flag3)
+                bool shown = !isOut && i < max;
+                lifeRow.Pips[i].enabled = shown;
+                if (shown)
                 {
-                    UI.At(lifeRow.Pips[i].rectTransform, 352f - (float)(num2 - 1 - i) * 18f, 8f, 12f, 12f);
-                    bool flag4 = i >= num2 - Mathf.Min(num2, line.Lives);
-                    lifeRow.Pips[i].color = ((!flag4) ? UI.Mix(0.2f) : ((line.State == 1) ? UI.Mix(0.55f) : UI.Txt));
+                    UI.At(lifeRow.Pips[i].rectTransform, 352f - (float)(max - 1 - i) * 18f, 8f, 12f, 12f);
+                    bool has = i >= max - Mathf.Min(max, line.Lives);
+                    lifeRow.Pips[i].color = ((!has) ? UI.Mix(0.2f) : ((line.State == 1) ? UI.Mix(0.55f) : UI.Txt));
                 }
             }
         }
@@ -1121,36 +1121,36 @@ namespace Strafth.Duels
 
         private int TeamLives(int team)
         {
-            int num = 0;
-            foreach (ulong item in duel.Roster)
+            int lives = 0;
+            foreach (ulong id in duel.Roster)
             {
-                if (duel.TeamOf(item) == team)
+                if (duel.TeamOf(id) == team)
                 {
-                    num += Mathf.Max(0, duel.LineOf(item).Lives);
+                    lives += Mathf.Max(0, duel.LineOf(id).Lives);
                 }
             }
-            return num;
+            return lives;
         }
 
 
         private List<int> TeamOrder()
         {
-            List<int> list = new List<int>();
-            foreach (ulong item in duel.Roster)
+            List<int> teams = new List<int>();
+            foreach (ulong id in duel.Roster)
             {
-                int num = duel.TeamOf(item);
-                if (num > 0 && !list.Contains(num))
+                int team = duel.TeamOf(id);
+                if (team > 0 && !teams.Contains(team))
                 {
-                    list.Add(num);
+                    teams.Add(team);
                 }
             }
             int mine = duel.TeamOf(Net.Me);
-            list.Sort(delegate(int a, int b)
+            teams.Sort(delegate(int a, int b)
             {
-                int num2 = TeamLives(b).CompareTo(TeamLives(a));
-                if (num2 != 0)
+                int byLives = TeamLives(b).CompareTo(TeamLives(a));
+                if (byLives != 0)
                 {
-                    return num2;
+                    return byLives;
                 }
                 if (a == mine)
                 {
@@ -1158,41 +1158,41 @@ namespace Strafth.Duels
                 }
                 return (b == mine) ? 1 : a.CompareTo(b);
             });
-            return list;
+            return teams;
         }
 
 
         private List<ulong> TeamPlayers(int team)
         {
-            List<ulong> list = new List<ulong>();
-            foreach (ulong item in duel.Roster)
+            List<ulong> ids = new List<ulong>();
+            foreach (ulong id in duel.Roster)
             {
-                if (duel.TeamOf(item) == team)
+                if (duel.TeamOf(id) == team)
                 {
-                    list.Add(item);
+                    ids.Add(id);
                 }
             }
-            list.Sort(delegate(ulong a, ulong b)
+            ids.Sort(delegate(ulong a, ulong b)
             {
                 DuelSession.Line line = duel.LineOf(a);
                 DuelSession.Line line2 = duel.LineOf(b);
-                int num = line2.Lives.CompareTo(line.Lives);
-                return (num == 0) ? line.Pct.CompareTo(line2.Pct) : num;
+                int byLives = line2.Lives.CompareTo(line.Lives);
+                return (byLives == 0) ? line.Pct.CompareTo(line2.Pct) : byLives;
             });
-            return list;
+            return ids;
         }
 
 
         private void BuildStats(RectTransform root)
         {
-            Image image = UI.Glass(root, 0.8f);
-            stats = image.rectTransform;
-            RectTransform rectTransform = stats;
+            Image box = UI.Glass(root, 0.8f);
+            stats = box.rectTransform;
+            RectTransform statsRt = stats;
             Vector2 anchorMin = (stats.anchorMax = new Vector2(0.5f, 0.5f));
-            rectTransform.anchorMin = anchorMin;
-            Image image2 = UI.Panel(image.transform, Color.clear, UI.Round);
-            UI.Fill(image2.rectTransform, 1f);
-            statsWin = image2.rectTransform;
+            statsRt.anchorMin = anchorMin;
+            Image inner = UI.Panel(box.transform, Color.clear, UI.Round);
+            UI.Fill(inner.rectTransform, 1f);
+            statsWin = inner.rectTransform;
             statsTitle = UI.Label(statsWin, "", 30f, UI.Txt);
             statsSub = UI.Label(statsWin, "", 18f, UI.Dim, TextAlignmentOptions.MidlineRight);
             for (int i = 0; i <= 4; i++)
@@ -1227,22 +1227,22 @@ namespace Strafth.Duels
                 {
                     for (int n = 0; n < 4; n++)
                     {
-                        TextMeshProUGUI textMeshProUGUI = UI.Label(statBlock.Root, "", (m == 0) ? 23f : 17f, UI.Txt, TextAlignmentOptions.Center);
+                        TextMeshProUGUI cell = UI.Label(statBlock.Root, "", (m == 0) ? 23f : 17f, UI.Txt, TextAlignmentOptions.Center);
                         if (m == 0)
                         {
-                            textMeshProUGUI.fontStyle = FontStyles.Bold;
+                            cell.fontStyle = FontStyles.Bold;
                         }
-                        textMeshProUGUI.enableWordWrapping = false;
-                        textMeshProUGUI.fontSizeMax = textMeshProUGUI.fontSize;
-                        textMeshProUGUI.fontSizeMin = textMeshProUGUI.fontSize * 0.7f;
-                        textMeshProUGUI.enableAutoSizing = true;
-                        statBlock.Cells[m, n] = textMeshProUGUI;
+                        cell.enableWordWrapping = false;
+                        cell.fontSizeMax = cell.fontSize;
+                        cell.fontSizeMin = cell.fontSize * 0.7f;
+                        cell.enableAutoSizing = true;
+                        statBlock.Cells[m, n] = cell;
                     }
                 }
                 statBlock.Root.gameObject.SetActive(value: false);
                 blocks[k] = statBlock;
             }
-            for (int num = 0; num < teamTitles.Length; num++)
+            for (int made = 0; made < teamTitles.Length; made++)
             {
                 TeamTitle teamTitle = new TeamTitle
                 {
@@ -1252,7 +1252,7 @@ namespace Strafth.Duels
                 teamTitle.Name.enableWordWrapping = false;
                 teamTitle.Bar.gameObject.SetActive(value: false);
                 teamTitle.Name.gameObject.SetActive(value: false);
-                teamTitles[num] = teamTitle;
+                teamTitles[made] = teamTitle;
             }
             statsWatchers = UI.Label(statsWin, "", 16f, UI.Dim);
             stats.gameObject.SetActive(value: false);
@@ -1261,208 +1261,208 @@ namespace Strafth.Duels
 
         private List<Group> Groups()
         {
-            List<Group> list = new List<Group>();
+            List<Group> groups = new List<Group>();
             if (duel.TeamsOn)
             {
-                foreach (int item in TeamOrder())
+                foreach (int team in TeamOrder())
                 {
                     Group group = new Group
                     {
-                        Team = item
+                        Team = team
                     };
-                    group.Ids.AddRange(TeamPlayers(item));
+                    group.Ids.AddRange(TeamPlayers(team));
                     if (group.Ids.Count > 0)
                     {
-                        list.Add(group);
+                        groups.Add(group);
                     }
                 }
                 Group group2 = new Group();
-                foreach (ulong item2 in Sorted())
+                foreach (ulong id in Sorted())
                 {
-                    if (duel.TeamOf(item2) == 0)
+                    if (duel.TeamOf(id) == 0)
                     {
-                        group2.Ids.Add(item2);
+                        group2.Ids.Add(id);
                     }
                 }
                 if (group2.Ids.Count > 0)
                 {
-                    list.Add(group2);
+                    groups.Add(group2);
                 }
             }
             else
             {
                 Group group3 = new Group();
                 group3.Ids.AddRange(Sorted());
-                list.Add(group3);
+                groups.Add(group3);
             }
-            return list;
+            return groups;
         }
 
 
         private void FillStats()
         {
-            List<Group> list = Groups();
-            int num = 0;
-            foreach (Group item in list)
+            List<Group> groups = Groups();
+            int players = 0;
+            foreach (Group g in groups)
             {
-                num += item.Ids.Count;
+                players += g.Ids.Count;
             }
             bool teamsOn = duel.TeamsOn;
-            bool flag = ((!teamsOn) ? (num == 2) : (list.Count == 2 && list[0].Ids.Count <= 4 && list[1].Ids.Count <= 4));
-            List<ulong> list2 = null;
-            List<ulong> list3 = null;
-            if (flag)
+            bool versus = ((!teamsOn) ? (players == 2) : (groups.Count == 2 && groups[0].Ids.Count <= 4 && groups[1].Ids.Count <= 4));
+            List<ulong> left = null;
+            List<ulong> right = null;
+            if (versus)
             {
                 if (teamsOn)
                 {
-                    int num2 = ((list[1].Team == duel.TeamOf(Net.Me)) ? 1 : 0);
-                    list2 = list[num2].Ids;
-                    list3 = list[1 - num2].Ids;
+                    int mine = ((groups[1].Team == duel.TeamOf(Net.Me)) ? 1 : 0);
+                    left = groups[mine].Ids;
+                    right = groups[1 - mine].Ids;
                 }
                 else
                 {
-                    List<ulong> ids = list[0].Ids;
-                    int num3 = ((ids.Count > 1 && ids[1] == Net.Me) ? 1 : 0);
-                    list2 = new List<ulong> { ids[num3] };
-                    list3 = new List<ulong> { ids[1 - num3] };
+                    List<ulong> ids = groups[0].Ids;
+                    int mine = ((ids.Count > 1 && ids[1] == Net.Me) ? 1 : 0);
+                    left = new List<ulong> { ids[mine] };
+                    right = new List<ulong> { ids[1 - mine] };
                 }
             }
-            int num4 = (flag ? Mathf.Max(list2.Count, list3.Count) : num);
-            float[] array = ((flag ? (num4 == 1) : (num <= 4)) ? WideW : NarrowW);
-            float num5 = 0f;
-            float[] array2 = array;
-            foreach (float num6 in array2)
+            int perSide = (versus ? Mathf.Max(left.Count, right.Count) : players);
+            float[] cw = ((versus ? (perSide == 1) : (players <= 4)) ? WideW : NarrowW);
+            float bw = 0f;
+            float[] widths = cw;
+            foreach (float w in widths)
             {
-                num5 += num6;
+                bw += w;
             }
-            float num7 = 60f;
-            float num8 = num7 + (teamsOn ? 30f : 0f);
-            float num9 = num8 + 58f;
-            float num10 = num9 + 26f;
-            float num11 = num10 + 42f;
-            string text = WatchList();
-            float num12 = num11 + 160f + 14f + ((text.Length > 0) ? 34f : 0f);
-            List<KeyValuePair<ulong, float>> list4 = new List<KeyValuePair<ulong, float>>();
-            HashSet<ulong> hashSet = new HashSet<ulong>();
-            List<KeyValuePair<int, Vector2>> list5 = new List<KeyValuePair<int, Vector2>>();
-            float num14;
-            float num15;
-            if (flag)
+            float yTeams = 60f;
+            float yHead = yTeams + (teamsOn ? 30f : 0f);
+            float yLabels = yHead + 58f;
+            float yTotal = yLabels + 26f;
+            float yGuns = yTotal + 42f;
+            string watching = WatchList();
+            float totalH = yGuns + 160f + 14f + ((watching.Length > 0) ? 34f : 0f);
+            List<KeyValuePair<ulong, float>> places = new List<KeyValuePair<ulong, float>>();
+            HashSet<ulong> mirrored = new HashSet<ulong>();
+            List<KeyValuePair<int, Vector2>> teamSpans = new List<KeyValuePair<int, Vector2>>();
+            float totalW;
+            float labelX;
+            if (versus)
             {
-                float num13 = (float)num4 * num5 + (float)(num4 - 1) * 12f;
-                num14 = 48f + num13 * 2f + 150f + 24f;
-                num15 = 24f + num13 + 12f;
-                for (int j = 0; j < list2.Count; j++)
+                float sideW = (float)perSide * bw + (float)(perSide - 1) * 12f;
+                totalW = 48f + sideW * 2f + 150f + 24f;
+                labelX = 24f + sideW + 12f;
+                for (int j = 0; j < left.Count; j++)
                 {
-                    list4.Add(new KeyValuePair<ulong, float>(list2[j], num15 - 12f - (float)(j + 1) * num5 - (float)j * 12f));
+                    places.Add(new KeyValuePair<ulong, float>(left[j], labelX - 12f - (float)(j + 1) * bw - (float)j * 12f));
                 }
-                for (int k = 0; k < list3.Count; k++)
+                for (int k = 0; k < right.Count; k++)
                 {
-                    list4.Add(new KeyValuePair<ulong, float>(list3[k], num15 + 150f + 12f + (float)k * (num5 + 12f)));
-                    hashSet.Add(list3[k]);
+                    places.Add(new KeyValuePair<ulong, float>(right[k], labelX + 150f + 12f + (float)k * (bw + 12f)));
+                    mirrored.Add(right[k]);
                 }
                 if (teamsOn)
                 {
-                    list5.Add(new KeyValuePair<int, Vector2>(duel.TeamOf(list2[0]), new Vector2(num15 - 12f - (float)list2.Count * num5 - (float)(list2.Count - 1) * 12f, num15 - 12f)));
-                    list5.Add(new KeyValuePair<int, Vector2>(duel.TeamOf(list3[0]), new Vector2(num15 + 150f + 12f, num15 + 150f + 12f + (float)list3.Count * num5 + (float)(list3.Count - 1) * 12f)));
+                    teamSpans.Add(new KeyValuePair<int, Vector2>(duel.TeamOf(left[0]), new Vector2(labelX - 12f - (float)left.Count * bw - (float)(left.Count - 1) * 12f, labelX - 12f)));
+                    teamSpans.Add(new KeyValuePair<int, Vector2>(duel.TeamOf(right[0]), new Vector2(labelX + 150f + 12f, labelX + 150f + 12f + (float)right.Count * bw + (float)(right.Count - 1) * 12f)));
                 }
             }
             else
             {
-                num15 = 24f;
-                float num16 = 186f;
-                for (int l = 0; l < list.Count; l++)
+                labelX = 24f;
+                float nextX = 186f;
+                for (int l = 0; l < groups.Count; l++)
                 {
                     if (l > 0)
                     {
-                        num16 += 20f;
+                        nextX += 20f;
                     }
-                    float x = num16;
-                    foreach (ulong id in list[l].Ids)
+                    float x = nextX;
+                    foreach (ulong id in groups[l].Ids)
                     {
-                        list4.Add(new KeyValuePair<ulong, float>(id, num16));
-                        num16 += num5 + 12f;
+                        places.Add(new KeyValuePair<ulong, float>(id, nextX));
+                        nextX += bw + 12f;
                     }
-                    if (teamsOn && list[l].Team > 0)
+                    if (teamsOn && groups[l].Team > 0)
                     {
-                        list5.Add(new KeyValuePair<int, Vector2>(list[l].Team, new Vector2(x, num16 - 12f)));
+                        teamSpans.Add(new KeyValuePair<int, Vector2>(groups[l].Team, new Vector2(x, nextX - 12f)));
                     }
                 }
-                num14 = num16 - 12f + 24f;
+                totalW = nextX - 12f + 24f;
             }
-            stats.sizeDelta = new Vector2(num14 + 2f, num12 + 2f);
+            stats.sizeDelta = new Vector2(totalW + 2f, totalH + 2f);
             SetText(statsTitle, results ?? duel.Mode.Name);
-            UI.At(statsTitle.rectTransform, 24f, 12f, num14 - 48f, 40f);
+            UI.At(statsTitle.rectTransform, 24f, 12f, totalW - 48f, 40f);
             SetText(statsSub, (results != null) ? (duel.Mode.Name + "   " + duel.Stage.Name) : duel.Stage.Name);
-            UI.At(statsSub.rectTransform, num14 - 24f - 400f, 12f, 400f, 40f);
+            UI.At(statsSub.rectTransform, totalW - 24f - 400f, 12f, 400f, 40f);
             for (int m = 0; m <= 4; m++)
             {
                 bands[m].enabled = m == 0 || m % 2 == 0;
-                float num17 = ((m == 0) ? num10 : (num11 + (float)(m - 1) * 40f));
-                UI.At(bands[m].rectTransform, 12f, num17 + 2f, num14 - 24f, ((m == 0) ? 42f : 40f) - 4f);
+                float y = ((m == 0) ? yTotal : (yGuns + (float)(m - 1) * 40f));
+                UI.At(bands[m].rectTransform, 12f, y + 2f, totalW - 24f, ((m == 0) ? 42f : 40f) - 4f);
             }
-            UI.At(totalLine.rectTransform, 12f, num10 + 42f - 3f, num14 - 24f, 2f);
-            UI.At(totalLabel.rectTransform, num15, num10, 150f, 42f);
+            UI.At(totalLine.rectTransform, 12f, yTotal + 42f - 3f, totalW - 24f, 2f);
+            UI.At(totalLabel.rectTransform, labelX, yTotal, 150f, 42f);
             for (int n = 0; n < 4; n++)
             {
-                Texture2D texture2D = GunIcons.Of(n);
-                icons[n].texture = texture2D;
-                icons[n].enabled = texture2D != null;
-                float num18 = 26f;
-                float num19 = ((texture2D != null) ? (num18 * (float)texture2D.width / (float)texture2D.height) : num18);
-                if (num19 > 134f)
+                Texture2D icon = GunIcons.Of(n);
+                icons[n].texture = icon;
+                icons[n].enabled = icon != null;
+                float iconH = 26f;
+                float iconW = ((icon != null) ? (iconH * (float)icon.width / (float)icon.height) : iconH);
+                if (iconW > 134f)
                 {
-                    num18 *= 134f / num19;
-                    num19 = 134f;
+                    iconH *= 134f / iconW;
+                    iconW = 134f;
                 }
-                UI.At(icons[n].rectTransform, num15 + (150f - num19) * 0.5f, num11 + (float)n * 40f + (40f - num18) * 0.5f, num19, num18);
+                UI.At(icons[n].rectTransform, labelX + (150f - iconW) * 0.5f, yGuns + (float)n * 40f + (40f - iconH) * 0.5f, iconW, iconH);
             }
-            for (int num20 = 0; num20 < teamTitles.Length; num20++)
+            for (int t = 0; t < teamTitles.Length; t++)
             {
-                TeamTitle teamTitle = teamTitles[num20];
-                bool flag2 = num20 < list5.Count;
-                if (teamTitle.Bar.gameObject.activeSelf != flag2)
+                TeamTitle teamTitle = teamTitles[t];
+                bool on = t < teamSpans.Count;
+                if (teamTitle.Bar.gameObject.activeSelf != on)
                 {
-                    teamTitle.Bar.gameObject.SetActive(flag2);
-                    teamTitle.Name.gameObject.SetActive(flag2);
+                    teamTitle.Bar.gameObject.SetActive(on);
+                    teamTitle.Name.gameObject.SetActive(on);
                 }
-                if (flag2)
+                if (on)
                 {
-                    int key = list5[num20].Key;
-                    Vector2 value = list5[num20].Value;
-                    int num21 = TeamLives(key);
-                    Color color = ((num21 > 0) ? DuelSession.TeamColor(key) : UI.Mix(0.35f));
+                    int key = teamSpans[t].Key;
+                    Vector2 value = teamSpans[t].Value;
+                    int lives = TeamLives(key);
+                    Color col = ((lives > 0) ? DuelSession.TeamColor(key) : UI.Mix(0.35f));
                     Image bar = teamTitle.Bar;
-                    Color color3 = (teamTitle.Name.color = color);
-                    bar.color = color3;
-                    UI.At(teamTitle.Bar.rectTransform, value.x, num7 + 30f - 6f, value.y - value.x, 3f);
-                    UI.At(teamTitle.Name.rectTransform, value.x, num7, value.y - value.x, 24f);
-                    SetText(teamTitle.Name, DuelSession.TeamName(key).ToUpperInvariant() + "   <size=15>" + ((num21 > 0) ? (num21.ToString(CultureInfo.InvariantCulture) + ((num21 == 1) ? " life" : " lives")) : "out") + "</size>");
+                    Color col2 = (teamTitle.Name.color = col);
+                    bar.color = col2;
+                    UI.At(teamTitle.Bar.rectTransform, value.x, yTeams + 30f - 6f, value.y - value.x, 3f);
+                    UI.At(teamTitle.Name.rectTransform, value.x, yTeams, value.y - value.x, 24f);
+                    SetText(teamTitle.Name, DuelSession.TeamName(key).ToUpperInvariant() + "   <size=15>" + ((lives > 0) ? (lives.ToString(CultureInfo.InvariantCulture) + ((lives == 1) ? " life" : " lives")) : "out") + "</size>");
                 }
             }
-            int num22 = 0;
-            for (int num23 = 0; num23 < list4.Count; num23++)
+            int blockAt = 0;
+            for (int p = 0; p < places.Count; p++)
             {
-                if (num22 >= blocks.Length)
+                if (blockAt >= blocks.Length)
                 {
                     break;
                 }
-                ulong key2 = list4[num23].Key;
-                int rank = ((!teamsOn && !flag) ? (num23 + 1) : 0);
-                Block(blocks[num22++], key2, list4[num23].Value, num5, array, hashSet.Contains(key2), rank, num8, num9, num10, num11, num12);
+                ulong key2 = places[p].Key;
+                int rank = ((!teamsOn && !versus) ? (p + 1) : 0);
+                Block(blocks[blockAt++], key2, places[p].Value, bw, cw, mirrored.Contains(key2), rank, yHead, yLabels, yTotal, yGuns, totalH);
             }
-            for (; num22 < blocks.Length; num22++)
+            for (; blockAt < blocks.Length; blockAt++)
             {
-                if (blocks[num22].Root.gameObject.activeSelf)
+                if (blocks[blockAt].Root.gameObject.activeSelf)
                 {
-                    blocks[num22].Root.gameObject.SetActive(value: false);
+                    blocks[blockAt].Root.gameObject.SetActive(value: false);
                 }
             }
-            statsWatchers.gameObject.SetActive(text.Length > 0);
-            if (text.Length > 0)
+            statsWatchers.gameObject.SetActive(watching.Length > 0);
+            if (watching.Length > 0)
             {
-                SetText(statsWatchers, text);
-                UI.At(statsWatchers.rectTransform, 24f, num11 + 160f + 8f, num14 - 48f, 28f);
+                SetText(statsWatchers, watching);
+                UI.At(statsWatchers.rectTransform, 24f, yGuns + 160f + 8f, totalW - 48f, 28f);
             }
         }
 
@@ -1491,11 +1491,11 @@ namespace Strafth.Duels
             UI.At(bl.Root, x, 0f, bw, height);
             CultureInfo invariantCulture = CultureInfo.InvariantCulture;
             DuelSession.Line line = duel.LineOf(id);
-            bool flag = line.State == 2;
-            Texture2D texture2D = AvatarOf(id);
-            bl.Avatar.texture = texture2D;
-            bl.Avatar.enabled = texture2D != null;
-            bl.Frame.enabled = texture2D == null;
+            bool isOut = line.State == 2;
+            Texture2D avatar = AvatarOf(id);
+            bl.Avatar.texture = avatar;
+            bl.Avatar.enabled = avatar != null;
+            bl.Frame.enabled = avatar == null;
             float x2 = (mirrored ? (bw - 40f) : 0f);
             float x3 = (mirrored ? 0f : 48f);
             UI.At(bl.Avatar.rectTransform, x2, yHead + 6f, 40f, 40f);
@@ -1506,83 +1506,83 @@ namespace Strafth.Duels
             name.alignment = alignment;
             UI.At(bl.Name.rectTransform, x3, yHead + 2f, bw - 48f, 28f);
             UI.At(bl.Info.rectTransform, x3, yHead + 28f, bw - 48f, 22f);
-            bl.Name.color = ((duel.TeamsOn && !flag) ? DuelSession.TeamColor(duel.TeamOf(id)) : (flag ? UI.Mix(0.4f) : UI.Txt));
+            bl.Name.color = ((duel.TeamsOn && !isOut) ? DuelSession.TeamColor(duel.TeamOf(id)) : (isOut ? UI.Mix(0.4f) : UI.Txt));
             SetText(bl.Name, duel.ShownName(id));
-            string text = (flag ? "out" : (line.Lives.ToString(invariantCulture) + ((line.Lives == 1) ? " life" : " lives")));
+            string info = (isOut ? "out" : (line.Lives.ToString(invariantCulture) + ((line.Lives == 1) ? " life" : " lives")));
             if (rank > 0)
             {
-                text = "#" + rank.ToString(invariantCulture) + "   " + text;
+                info = "#" + rank.ToString(invariantCulture) + "   " + info;
             }
             if (line.State == 0)
             {
-                text = text + "   <color=#" + ColorUtility.ToHtmlStringRGB(DuelSession.PctColor(line.Pct)) + ">" + Mathf.RoundToInt(line.Pct).ToString(invariantCulture) + "%</color>";
+                info = info + "   <color=#" + ColorUtility.ToHtmlStringRGB(DuelSession.PctColor(line.Pct)) + ">" + Mathf.RoundToInt(line.Pct).ToString(invariantCulture) + "%</color>";
             }
-            SetText(bl.Info, text);
-            float[] array = new float[4];
-            float num = 0f;
+            SetText(bl.Info, info);
+            float[] colX = new float[4];
+            float colAt = 0f;
             for (int i = 0; i < 4; i++)
             {
-                int num2 = (mirrored ? (3 - i) : i);
-                array[num2] = num;
-                num += cw[num2];
+                int col = (mirrored ? (3 - i) : i);
+                colX[col] = colAt;
+                colAt += cw[col];
             }
             for (int j = 0; j < 4; j++)
             {
-                bool flag2 = cw[j] > 0f;
-                bl.Labels[j].gameObject.SetActive(flag2);
-                if (flag2)
+                bool shown = cw[j] > 0f;
+                bl.Labels[j].gameObject.SetActive(shown);
+                if (shown)
                 {
-                    UI.At(bl.Labels[j].rectTransform, array[j], yLabels, cw[j], 26f);
+                    UI.At(bl.Labels[j].rectTransform, colX[j], yLabels, cw[j], 26f);
                 }
             }
             for (int k = 0; k <= 4; k++)
             {
-                int num5;
-                int num4;
-                float num6;
-                int num3;
+                int shots;
+                int hits;
+                float dealt;
+                int kos;
                 if (k == 0)
                 {
-                    num5 = (num4 = (num3 = 0));
-                    num6 = 0f;
+                    shots = (hits = (kos = 0));
+                    dealt = 0f;
                     for (int l = 0; l < 4; l++)
                     {
-                        num5 += line.GunShots[l];
-                        num4 += line.GunHits[l];
-                        num6 += line.GunDealt[l];
+                        shots += line.GunShots[l];
+                        hits += line.GunHits[l];
+                        dealt += line.GunDealt[l];
                     }
-                    num3 = line.Kills;
+                    kos = line.Kills;
                 }
                 else
                 {
-                    num5 = line.GunShots[k - 1];
-                    num4 = line.GunHits[k - 1];
-                    num3 = line.GunKos[k - 1];
-                    num6 = line.GunDealt[k - 1];
+                    shots = line.GunShots[k - 1];
+                    hits = line.GunHits[k - 1];
+                    kos = line.GunKos[k - 1];
+                    dealt = line.GunDealt[k - 1];
                 }
                 float y = ((k == 0) ? yTotal : (yGuns + (float)(k - 1) * 40f));
                 float h = ((k == 0) ? 42f : 40f);
-                string[] array2 = new string[4]
+                string[] cells = new string[4]
                 {
-                    Short(num4) + "/" + Short(num5),
-                    (num5 > 0) ? (Mathf.RoundToInt(100f * (float)num4 / (float)num5).ToString(invariantCulture) + "%") : "-",
-                    Short(Mathf.RoundToInt(num6)) + "%",
-                    num3.ToString(invariantCulture)
+                    Short(hits) + "/" + Short(shots),
+                    (shots > 0) ? (Mathf.RoundToInt(100f * (float)hits / (float)shots).ToString(invariantCulture) + "%") : "-",
+                    Short(Mathf.RoundToInt(dealt)) + "%",
+                    kos.ToString(invariantCulture)
                 };
-                bool flag3 = num5 == 0 && num6 <= 0f && num3 == 0;
+                bool empty = shots == 0 && dealt <= 0f && kos == 0;
                 for (int m = 0; m < 4; m++)
                 {
-                    TextMeshProUGUI textMeshProUGUI = bl.Cells[k, m];
-                    bool flag4 = cw[m] > 0f;
-                    if (textMeshProUGUI.gameObject.activeSelf != flag4)
+                    TextMeshProUGUI cell = bl.Cells[k, m];
+                    bool shown = cw[m] > 0f;
+                    if (cell.gameObject.activeSelf != shown)
                     {
-                        textMeshProUGUI.gameObject.SetActive(flag4);
+                        cell.gameObject.SetActive(shown);
                     }
-                    if (flag4)
+                    if (shown)
                     {
-                        UI.At(textMeshProUGUI.rectTransform, array[m], y, cw[m], h);
-                        SetText(textMeshProUGUI, array2[m]);
-                        textMeshProUGUI.color = (flag3 ? UI.Mix((k == 0) ? 0.45f : 0.3f) : ((k == 0) ? UI.Txt : GunTxt));
+                        UI.At(cell.rectTransform, colX[m], y, cw[m], h);
+                        SetText(cell, cells[m]);
+                        cell.color = (empty ? UI.Mix((k == 0) ? 0.45f : 0.3f) : ((k == 0) ? UI.Txt : GunTxt));
                     }
                 }
             }
