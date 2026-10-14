@@ -2418,6 +2418,7 @@ namespace Strafth.Duels
                 StartCoroutine(DespawnLater(left));
             }
             remotePoses.Clear();
+            netcodeTold = false;
             SmashLeave();
             if (gear.Has) StartCoroutine(gear.Remove());
             if (teleportBack && p != null) HomeBox.Send(p);
@@ -3371,6 +3372,15 @@ namespace Strafth.Duels
                 return Vector3.zero;
             }
             Vector3 eye = ph.transform.position + Vector3.up * 1.5f;
+            if (guns.TryGetValue(id, out var gunGo) && gunGo != null)
+            {
+                Weapon gun = gunGo.GetComponent<Weapon>() ?? gunGo.GetComponentInChildren<Weapon>();
+                Transform sp = gun != null ? gun.shootPoint : null;
+                if (sp != null && sp.gameObject.activeInHierarchy && (sp.position - eye).sqrMagnitude < 4f)
+                {
+                    return sp.position;
+                }
+            }
             Vector3 aim = aimAt - eye;
             aim = ((aim.sqrMagnitude > 0.0001f) ? aim.normalized : ph.transform.forward);
             Transform transform = HandOf(id, ph);
@@ -3389,6 +3399,18 @@ namespace Strafth.Duels
             if (cam == null)
             {
                 return Vector3.zero;
+            }
+            Transform sp = w != null ? w.shootPoint : null;
+            if (sp != null && sp.gameObject.activeInHierarchy && (sp.position - cam.transform.position).sqrMagnitude < 9f)
+            {
+                Camera weaponCam = WeaponCamera(p);
+                int spLayer = sp.gameObject.layer;
+                if (weaponCam != null && weaponCam != cam && (weaponCam.cullingMask & (1 << spLayer)) != 0)
+                {
+                    drawBy = weaponCam;
+                    layer = spLayer;
+                }
+                return sp.position;
             }
             if (w != null)
             {

@@ -10,54 +10,92 @@ namespace Strafth.Duels
     // STRAFTAT moves other players with FishNet's network transform: their position goes to the lobby host and on to
     // you at the game's tick rate, and is shown from a buffer that keeps them a couple of ticks in the past, with no
     // real prediction (the developers say as much). For a lightning gun duel that means tracking a player who is
-    // where they were a moment ago, and who stutters when a packet comes late.
+    // where they were a moment ago: you can walk behind someone and on their screen you're not there yet.
     //
-    // Here every STRAFTH player in the match also sends their own position, speed and facing straight to the
-    // others, 64 times a second, as small unreliable Steam messages (a late one is dropped, never waited for).
-    // The other side shows them from a buffer only as deep as the connection needs right now (about one message
-    // plus the jitter it has seen), curves between messages with their speed, and guesses ahead a little when one
-    // is missing. Your beam checks hits against exactly what you see, as before. If messages stop, the game's own
+    // Here every STRAFTH player in the match also sends their own position, speed, facing and turning straight to
+    // the others, 64 times a second, as small unreliable Steam messages (a late one is dropped, never waited for),
+    // and measures the ping to them. The other side doesn't show them where the last message says, it shows them
+    // where they are now: the last message moved on by their speed for the time it took to arrive. When a new
+    // message disagrees with the guess (they changed direction), the difference is eased out over a few frames
+    // instead of jumping. Your beam checks hits against exactly what you see. If messages stop, the game's own
     // movement takes over again.
     internal sealed partial class DuelSession
     {
         private const float PoseInterval = 1f / 64f;
-        private const float MaxAhead = 0.1f;
+        // how far ahead a player is ever guessed, and how fast a wrong guess is eased out
+        private const float MaxAhead = 0.15f;
+        private const float EaseTime = 0.06f;
         private const float StaleAfter = 0.5f;
 
-        private sealed class PoseSnap { public double T; public Vector3 Pos, Vel; public float Yaw; }
+        private sealed class PoseSnap { public double T; public Vector3 Pos, Vel; public float Yaw, YawRate; }
 
         private sealed class RemotePose
         {
             public readonly List<PoseSnap> Snaps = new List<PoseSnap>();
             public double Offset = double.MaxValue, LastRecv;
-            public float Jitter = 0.01f;
             public int LastSeq = -1;
+            // round trip in seconds, 0 until measured
+            public float Rtt;
+            // the eased-out difference between the old guess and the new one
+            public Vector3 Ease;
+            public float EaseYaw;
         }
 
         private readonly Dictionary<ulong, RemotePose> remotePoses = new Dictionary<ulong, RemotePose>();
-        private double nextPose;
+        private double nextPose, nextPing;
         private int poseSeq;
+        private float lastYaw, lastYawAt;
+        private bool netcodeTold;
 
         private bool NetcodeMode { get { return arena != null && Mode.Id == DuelMode.VampLg1v1; } }
 
-        private void NetcodeAwake() { Net.On("ps", OnPose); }
+        private void NetcodeAwake()
+        {
+            Net.On("ps", OnPose);
+            // ping: "pg" goes out with our clock, "pr" comes back with it
+            Net.On("pg", delegate (ulong from, string[] f) { if (f.Length > 0) Net.SendFast(from, "pr", new[] { f[0] }); });
+            Net.On("pr", delegate (ulong from, string[] f)
+            {
+                if (f.Length == 0 || !remotePoses.TryGetValue(from, out var r)) return;
+                float rtt = (float)(Time.realtimeSinceStartupAsDouble - double.Parse(f[0], CultureInfo.InvariantCulture));
+                if (rtt < 0f || rtt > 1f) return;
+                // leans toward the lower readings, a single slow one doesn't push everyone ahead
+                r.Rtt = r.Rtt <= 0f ? rtt : (rtt < r.Rtt ? Mathf.Lerp(r.Rtt, rtt, 0.5f) : Mathf.Lerp(r.Rtt, rtt, 0.1f));
+            });
+        }
 
-        // Your own position, speed and facing to everyone else in the match.
+        // Your own position, speed, facing and turning to everyone else in the match, and now and then a ping.
         private void SendPose(FirstPersonController p)
         {
-            if (!NetcodeMode || Spectating || p == null) return;
+            if (!NetcodeMode || p == null) return;
+            TellNetcode();
+            if (Spectating) return;
             double now = Time.realtimeSinceStartupAsDouble;
+            if (now >= nextPing)
+            {
+                nextPing = now + 0.5;
+                string[] ping = { now.ToString("0.0000", CultureInfo.InvariantCulture) };
+                foreach (ulong id in Everyone)
+                {
+                    if (id != Net.Me) Net.SendFast(id, "pg", ping);
+                }
+            }
             if (now < nextPose) return;
             nextPose = System.Math.Max(nextPose + PoseInterval, now - PoseInterval);
             Vector3 pos = arena.Local(p.transform.position);
             Vector3 vel = p.characterController != null ? p.characterController.velocity : Vector3.zero;
+            float yaw = p.transform.eulerAngles.y;
+            float dt = Time.time - lastYawAt;
+            float yawRate = dt > 0.001f && dt < 0.1f ? Mathf.DeltaAngle(lastYaw, yaw) / dt : 0f;
+            lastYaw = yaw;
+            lastYawAt = Time.time;
             CultureInfo ic = CultureInfo.InvariantCulture;
             string[] f =
             {
                 (poseSeq++).ToString(ic), now.ToString("0.0000", ic),
                 pos.x.ToString("0.###", ic), pos.y.ToString("0.###", ic), pos.z.ToString("0.###", ic),
                 vel.x.ToString("0.##", ic), vel.y.ToString("0.##", ic), vel.z.ToString("0.##", ic),
-                p.transform.eulerAngles.y.ToString("0.#", ic),
+                yaw.ToString("0.#", ic), Mathf.Clamp(yawRate, -2000f, 2000f).ToString("0", ic),
             };
             foreach (ulong id in Everyone)
             {
@@ -75,12 +113,11 @@ namespace Strafth.Duels
             r.LastSeq = seq;
             double sent = double.Parse(f[1], CultureInfo.InvariantCulture);
             double recv = Time.realtimeSinceStartupAsDouble;
-            // the smallest gap between their clock and ours is the fastest a message ever came: the others
-            // came that much later. It creeps up slowly so a clock drifting or a route getting slower is followed.
+            // the smallest gap between their clock and ours is the fastest a message ever came. It creeps up
+            // slowly so a clock drifting or a route getting slower is followed.
             double gap = recv - sent;
             if (r.Offset == double.MaxValue) r.Offset = gap;
             else r.Offset = System.Math.Min(r.Offset + (recv - r.LastRecv) * 0.002, gap);
-            r.Jitter = Mathf.Max((float)(gap - r.Offset), r.Jitter - (float)(recv - r.LastRecv) * 0.02f);
             r.LastRecv = recv;
             var s = new PoseSnap
             {
@@ -88,68 +125,56 @@ namespace Strafth.Duels
                 Pos = new Vector3(Float(f[2]), Float(f[3]), Float(f[4])),
                 Vel = new Vector3(Float(f[5]), Float(f[6]), Float(f[7])),
                 Yaw = Float(f[8]),
+                YawRate = f.Length > 9 ? Float(f[9]) : 0f,
             };
-            int at = r.Snaps.Count;
-            while (at > 0 && r.Snaps[at - 1].T > s.T) at--;
-            r.Snaps.Insert(at, s);
-            while (r.Snaps.Count > 2 && r.Snaps[0].T < sent - 1.0) r.Snaps.RemoveAt(0);
+            // what we were showing a moment ago, so the new guess can be eased in from there
+            bool had = Predict(r, out var before, out var yawBefore);
+            r.Snaps.Add(s);
+            r.Snaps.Sort((a, b) => a.T.CompareTo(b.T));
+            while (r.Snaps.Count > 8) r.Snaps.RemoveAt(0);
+            if (had && Predict(r, out var after, out var yawAfter))
+            {
+                Vector3 jump = before + r.Ease - after;
+                // a respawn or a teleport is shown as the jump it is
+                if (jump.sqrMagnitude > 9f) { r.Ease = Vector3.zero; r.EaseYaw = 0f; }
+                else { r.Ease = jump; r.EaseYaw = Mathf.DeltaAngle(yawAfter, yawBefore + r.EaseYaw); }
+            }
         }
 
-        // Where a player is to be shown right now, false when there's nothing fresh to show.
-        private static bool PoseNow(RemotePose r, out Vector3 pos, out float yaw)
+        // Where a player is right now, by the newest message moved on for the time since they sent it.
+        private static bool Predict(RemotePose r, out Vector3 pos, out float yaw)
         {
             pos = Vector3.zero;
             yaw = 0f;
+            if (r.Snaps.Count == 0) return false;
             double now = Time.realtimeSinceStartupAsDouble;
-            if (r.Snaps.Count == 0 || now - r.LastRecv > StaleAfter) return false;
-            float delay = Mathf.Clamp(PoseInterval * 1.25f + r.Jitter, 0.012f, 0.12f);
-            double t = now - r.Offset - delay;
-            var list = r.Snaps;
-            PoseSnap last = list[list.Count - 1];
-            if (t >= last.T)
-            {
-                float ahead = Mathf.Min((float)(t - last.T), MaxAhead);
-                pos = last.Pos + last.Vel * ahead;
-                yaw = last.Yaw;
-                return true;
-            }
-            if (t <= list[0].T)
-            {
-                pos = list[0].Pos;
-                yaw = list[0].Yaw;
-                return true;
-            }
-            int i = list.Count - 2;
-            while (i > 0 && list[i].T > t) i--;
-            PoseSnap a = list[i], b = list[i + 1];
-            float span = (float)(b.T - a.T);
-            float k = span > 1e-4f ? Mathf.Clamp01((float)(t - a.T) / span) : 1f;
-            if ((b.Pos - a.Pos).sqrMagnitude > 25f)
-            {
-                // a respawn or a teleport: a jump, not a slide through the arena
-                pos = k < 1f ? a.Pos : b.Pos;
-                yaw = k < 1f ? a.Yaw : b.Yaw;
-                return true;
-            }
-            // a curve through both positions that leaves and arrives with their speeds
-            float k2 = k * k, k3 = k2 * k;
-            pos = (2f * k3 - 3f * k2 + 1f) * a.Pos + (k3 - 2f * k2 + k) * span * a.Vel + (-2f * k3 + 3f * k2) * b.Pos + (k3 - k2) * span * b.Vel;
-            yaw = Mathf.LerpAngle(a.Yaw, b.Yaw, k);
+            float oneWay = r.Rtt > 0f ? r.Rtt * 0.5f : 0.03f;
+            // their clock now: our clock less the gap to theirs, plus the trip the fastest message still took
+            double theirNow = now - r.Offset + oneWay;
+            PoseSnap last = r.Snaps[r.Snaps.Count - 1];
+            float ahead = Mathf.Clamp((float)(theirNow - last.T), 0f, MaxAhead);
+            pos = last.Pos + last.Vel * ahead;
+            yaw = last.Yaw + Mathf.Clamp(last.YawRate, -1500f, 1500f) * Mathf.Min(ahead, 0.08f);
             return true;
         }
 
-        // Puts the other players where the stream says, over the game's own movement for them. Runs before your beam
+        // Puts the other players where they are now, over the game's own movement for them. Runs before your beam
         // checks for hits and again just before the frame is drawn.
         private void ApplyPoses()
         {
             if (!NetcodeMode || !Cfg.LgNetcode.Value || remotePoses.Count == 0) return;
             bool moved = false;
+            float k = Mathf.Exp(-Time.unscaledDeltaTime / EaseTime);
+            double now = Time.realtimeSinceStartupAsDouble;
             foreach (var kv in remotePoses)
             {
-                if (kv.Key == Net.Me || !PoseNow(kv.Value, out var local, out var yaw)) continue;
+                RemotePose r = kv.Value;
+                r.Ease *= k;
+                r.EaseYaw *= k;
+                if (kv.Key == Net.Me || now - r.LastRecv > StaleAfter || !Predict(r, out var local, out var yaw)) continue;
                 FirstPersonController fpc = Game.PlayerOf(kv.Key);
                 if (fpc == null) continue;
-                fpc.transform.SetPositionAndRotation(arena.World(local), Quaternion.Euler(0f, yaw, 0f));
+                fpc.transform.SetPositionAndRotation(arena.World(local + r.Ease), Quaternion.Euler(0f, yaw + r.EaseYaw, 0f));
                 moved = true;
             }
             if (moved) Physics.SyncTransforms();
@@ -158,7 +183,29 @@ namespace Strafth.Duels
         // after a respawn the old positions are of no use
         private void ForgetPoses(ulong id)
         {
-            if (remotePoses.TryGetValue(id, out var r)) r.Snaps.Clear();
+            if (remotePoses.TryGetValue(id, out var r))
+            {
+                r.Snaps.Clear();
+                r.Ease = Vector3.zero;
+                r.EaseYaw = 0f;
+            }
+        }
+
+        // A few seconds into a match, one line in the game's log saying whether it's running and at what ping, or
+        // why not, so you know what you're feeling.
+        private void TellNetcode()
+        {
+            if (netcodeTold || Time.time - startedAt < 4f) return;
+            netcodeTold = true;
+            if (!Cfg.LgNetcode.Value) { Game.Notify("lg netcode is off, the game's own movement"); return; }
+            foreach (ulong id in roster)
+            {
+                if (id == Net.Me) continue;
+                if (remotePoses.TryGetValue(id, out var r) && Time.realtimeSinceStartupAsDouble - r.LastRecv < 1.0)
+                    Game.Notify("lg netcode on, " + Game.PlainName(id) + " at " + Mathf.RoundToInt(r.Rtt * 1000f) + " ms");
+                else
+                    Game.Notify("lg netcode: nothing from " + Game.PlainName(id) + ", they need STRAFTH 1.6.6");
+            }
         }
     }
 }
