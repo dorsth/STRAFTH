@@ -5,20 +5,21 @@ using UnityEngine.Rendering;
 namespace Strafth.Duels
 {
     // Hit sparks like Quake Live's lightning gun: while your beam is on someone, round blurry dots pop out of them
-    // just above where it hits, about 8 a second, then fall and fade within about half a second. One particle system for all of them, made the
+    // just above where it hits, 5 a second, then fall and fade within about half a second. One particle system for all of them, made the
     // first time it's needed; the dot is a tiny soft texture drawn big, which is what makes it look low res.
     internal static class Sparks
     {
         private static ParticleSystem ps;
-        private static int hitCount;
+        private static float nextAt;
 
         // warm white
         private static readonly Color Tint = new Color(1f, 0.93f, 0.8f, 1f);
 
         public static void Hit(Vector3 at, Vector3 beamDir)
         {
-            // one every fifth hit of the beam (it hits about 39 times a second, so about 8 a second)
-            if (++hitCount % 5 != 0) return;
+            // 5 a second while the beam is on someone
+            if (Time.time < nextAt) return;
+            nextAt = Time.time + 0.2f;
             if (ps == null && !Make()) return;
             Vector3 back = -beamDir.normalized;
             {
