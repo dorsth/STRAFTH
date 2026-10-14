@@ -25,19 +25,19 @@ namespace Strafth.Duels
             DuelSession duel = DuelSession.I;
             ui.Crumb();
             float y = ui.Y;
-            bool flag = InstanceFinder.IsServer || (Game.InMainMenu && InstanceFinder.IsOffline);
-            bool flag2 = DuelSession.Active && duel.Mode == mode;
-            if (flag && duel != null)
+            bool host = InstanceFinder.IsServer || (Game.InMainMenu && InstanceFinder.IsOffline);
+            bool running = DuelSession.Active && duel.Mode == mode;
+            if (host && duel != null)
             {
                 duel.Hello();
             }
             ui.Text(mode.Name, 34f, UI.Txt, 0f, y, 590f, 44f);
             string desc = mode.Desc;
-            TextMeshProUGUI textMeshProUGUI = ui.Text(desc, 18f, UI.Mix(0.6f), 0f, y + 48f, 590f, 72f, TextAlignmentOptions.TopLeft);
-            textMeshProUGUI.characterSpacing = 0f;
-            float num = Mathf.Min(72f, textMeshProUGUI.GetPreferredValues(desc, 590f, 0f).y);
+            TextMeshProUGUI descText = ui.Text(desc, 18f, UI.Mix(0.6f), 0f, y + 48f, 590f, 72f, TextAlignmentOptions.TopLeft);
+            descText.characterSpacing = 0f;
+            float descH = Mathf.Min(72f, descText.GetPreferredValues(desc, 590f, 0f).y);
             string why;
-            if (flag2)
+            if (running)
             {
                 UI.At((RectTransform)UI.Btn(ui.Root, duel.IsHost ? "end" : "leave", 24f, delegate
                 {
@@ -45,34 +45,34 @@ namespace Strafth.Duels
                     ui.Rebuild();
                 }, filled: true).transform, 620f, y + 4f, 190f, 54f);
             }
-            else if (flag && !DuelSession.Active && DuelSession.CanHost(out why))
+            else if (host && !DuelSession.Active && DuelSession.CanHost(out why))
             {
                 UI.At((RectTransform)UI.Btn(ui.Root, "start", 24f, delegate
                 {
                     duel.HostStart(mode.Id);
                 }, filled: true).transform, 620f, y + 4f, 190f, 54f);
             }
-            y += 56f + num;
+            y += 56f + descH;
             ui.Tags(mode.Tags, 0f, y);
             ui.Y = y + 48f;
             if (mode.Rounds)
             {
                 if (mode.Stages.Length > 1)
                 {
-                    List<string> names2 = new List<string> { "random" };
+                    List<string> eventNames = new List<string> { "random" };
                     Stage[] stages = mode.Stages;
                     foreach (Stage stage in stages)
                     {
-                        names2.Add(stage.Name);
+                        eventNames.Add(stage.Name);
                     }
                     string cur = Vamp1v1Maps.Renamed(Cfg.Event.Value);
-                    if (!names2.Contains(cur))
+                    if (!eventNames.Contains(cur))
                     {
                         cur = "random";
                     }
                     ui.Pick("events", cur, delegate(int step)
                     {
-                        Cfg.Event.Value = ArenaFeature.Step(names2, cur, step);
+                        Cfg.Event.Value = ArenaFeature.Step(eventNames, cur, step);
                         ui.Rebuild();
                     });
                 }
@@ -88,16 +88,16 @@ namespace Strafth.Duels
             }
             else if (mode.PickMap)
             {
-                List<string> names = new List<string>();
+                List<string> mapNames = new List<string>();
                 Stage[] stages = mode.Stages;
-                foreach (Stage stage2 in stages)
+                foreach (Stage stage in stages)
                 {
-                    names.Add(stage2.Name);
+                    mapNames.Add(stage.Name);
                 }
                 Stage picked = mode.Stages[mode.PickedStage()];
                 ui.Pick("map", picked.Label, delegate(int step)
                 {
-                    mode.MapSetting().Value = ArenaFeature.Step(names, picked.Name, step);
+                    mode.MapSetting().Value = ArenaFeature.Step(mapNames, picked.Name, step);
                     ui.Rebuild();
                 });
             }
@@ -111,14 +111,14 @@ namespace Strafth.Duels
             }
             if (mode.Instagib)
             {
-                int num2 = ((Cfg.InstagibMinutes.Value > 0) ? Mathf.Clamp(Cfg.InstagibMinutes.Value, 5, 30) : 0);
+                int minutes = ((Cfg.InstagibMinutes.Value > 0) ? Mathf.Clamp(Cfg.InstagibMinutes.Value, 5, 30) : 0);
                 int frags = Mathf.Clamp(Cfg.InstagibFrags.Value, 20, 50);
-                int at = Array.IndexOf(TimeSteps, num2);
+                int at = Array.IndexOf(TimeSteps, minutes);
                 if (at < 0)
                 {
                     at = 1;
                 }
-                ui.Pick("time limit", (num2 == 0) ? "∞" : (num2 + " minutes"), delegate(int step)
+                ui.Pick("time limit", (minutes == 0) ? "∞" : (minutes + " minutes"), delegate(int step)
                 {
                     Cfg.InstagibMinutes.Value = TimeSteps[(at + step + TimeSteps.Length) % TimeSteps.Length];
                     ui.Rebuild();
@@ -129,7 +129,7 @@ namespace Strafth.Duels
                     ui.Rebuild();
                 });
             }
-            Players(ui, duel, flag);
+            Players(ui, duel, host);
         }
 
         private static readonly int[] TimeSteps = { 5, 10, 15, 20, 25, 30, 0 };
@@ -140,37 +140,37 @@ namespace Strafth.Duels
 
         private void Players(PageUI ui, DuelSession duel, bool host)
         {
-            bool flag = mode.Spectators && host && !DuelSession.Active && duel != null;
-            bool flag2 = mode.Smash && Cfg.SmashTeams.Value && host && !DuelSession.Active && duel != null;
-            ui.Header(flag ? "players  ·  click to pick" : (flag2 ? "players  ·  click to set teams" : "players"));
-            List<ulong> list = new List<ulong>();
-            List<ulong> list2 = new List<ulong>();
+            bool picking = mode.Spectators && host && !DuelSession.Active && duel != null;
+            bool teams = mode.Smash && Cfg.SmashTeams.Value && host && !DuelSession.Active && duel != null;
+            ui.Header(picking ? "players  ·  click to pick" : (teams ? "players  ·  click to set teams" : "players"));
+            List<ulong> plays = new List<ulong>();
+            List<ulong> watches = new List<ulong>();
             if (host && duel != null && !DuelSession.Active)
             {
-                duel.Split(mode, list, list2);
+                duel.Split(mode, plays, watches);
             }
-            List<ClientInstance> list3 = new List<ClientInstance>(Game.Clients);
-            if (list3.Count > 8)
+            List<ClientInstance> clients = new List<ClientInstance>(Game.Clients);
+            if (clients.Count > 8)
             {
-                list3.RemoveRange(8, list3.Count - 8);
+                clients.RemoveRange(8, clients.Count - 8);
             }
-            bool flag3 = list3.Count > 4;
-            float num = (flag3 ? 399f : 810f);
+            bool twoColumns = clients.Count > 4;
+            float colW = (twoColumns ? 399f : 810f);
             float y = ui.Y;
-            for (int i = 0; i < list3.Count; i++)
+            for (int i = 0; i < clients.Count; i++)
             {
-                ulong playerSteamID = list3[i].PlayerSteamID;
-                bool num2 = playerSteamID == Net.Me;
-                string text = (DuelSession.Active ? (duel.Roster.Contains(playerSteamID) ? ((playerSteamID == Net.Me) ? "you, playing" : "playing") : ((!duel.Watchers.Contains(playerSteamID)) ? "not in it" : ((playerSteamID == Net.Me) ? "you, spectating" : "spectating"))) : ((!host) ? ((playerSteamID == Net.Me) ? "you" : "") : ((duel == null) ? "no strafth" : ((list.Contains(playerSteamID) && flag2) ? (((playerSteamID == Net.Me) ? "you, " : "") + DuelSession.TeamName(duel.TeamPick(playerSteamID))) : (list.Contains(playerSteamID) ? ((!mode.Spectators) ? ((playerSteamID == Net.Me) ? "you" : "ready") : ((playerSteamID == Net.Me) ? "you, plays" : "plays")) : ((!list2.Contains(playerSteamID)) ? (duel.OtherVersion(playerSteamID) ? "other strafth version" : "no strafth") : ((playerSteamID == Net.Me) ? "you, spectates" : "spectates")))))));
-                float x = ((flag3 && i >= 4) ? (num + 12f) : 0f);
-                float y2 = y + (float)(flag3 ? (i % 4) : i) * RowStep;
-                if (num2)
+                ulong id = clients[i].PlayerSteamID;
+                bool isMe = id == Net.Me;
+                string status = (DuelSession.Active ? (duel.Roster.Contains(id) ? ((id == Net.Me) ? "you, playing" : "playing") : ((!duel.Watchers.Contains(id)) ? "not in it" : ((id == Net.Me) ? "you, spectating" : "spectating"))) : ((!host) ? ((id == Net.Me) ? "you" : "") : ((duel == null) ? "no strafth" : ((plays.Contains(id) && teams) ? (((id == Net.Me) ? "you, " : "") + DuelSession.TeamName(duel.TeamPick(id))) : (plays.Contains(id) ? ((!mode.Spectators) ? ((id == Net.Me) ? "you" : "ready") : ((id == Net.Me) ? "you, plays" : "plays")) : ((!watches.Contains(id)) ? (duel.OtherVersion(id) ? "other strafth version" : "no strafth") : ((id == Net.Me) ? "you, spectates" : "spectates")))))));
+                float x = ((twoColumns && i >= 4) ? (colW + 12f) : 0f);
+                float rowY = y + (float)(twoColumns ? (i % 4) : i) * RowStep;
+                if (isMe)
                 {
-                    UI.At(UI.Accent(ui.Root).rectTransform, x, y2, num, RowH);
+                    UI.At(UI.Accent(ui.Root).rectTransform, x, rowY, colW, RowH);
                 }
-                ulong who = playerSteamID;
+                ulong who = id;
                 UnityAction onClick = null;
-                if (flag && (list.Contains(playerSteamID) || list2.Contains(playerSteamID)))
+                if (picking && (plays.Contains(id) || watches.Contains(id)))
                 {
                     onClick = delegate
                     {
@@ -178,7 +178,7 @@ namespace Strafth.Duels
                         ui.Rebuild();
                     };
                 }
-                if (flag2 && list.Contains(playerSteamID))
+                if (teams && plays.Contains(id))
                 {
                     onClick = delegate
                     {
@@ -186,24 +186,24 @@ namespace Strafth.Duels
                         ui.Rebuild();
                     };
                 }
-                bool flag4 = flag2 && list.Contains(playerSteamID);
-                Button button = UI.Btn(ui.Root, flag4 ? Game.PlainName(playerSteamID) : Game.NameOf(playerSteamID), 20f, onClick);
-                UI.At((RectTransform)button.transform, x, y2, num, RowH);
-                TextMeshProUGUI textMeshProUGUI = (flag4 ? button.GetComponentInChildren<TextMeshProUGUI>() : null);
-                if (textMeshProUGUI != null)
+                bool teamColored = teams && plays.Contains(id);
+                Button button = UI.Btn(ui.Root, teamColored ? Game.PlainName(id) : Game.NameOf(id), 20f, onClick);
+                UI.At((RectTransform)button.transform, x, rowY, colW, RowH);
+                TextMeshProUGUI nameText = (teamColored ? button.GetComponentInChildren<TextMeshProUGUI>() : null);
+                if (nameText != null)
                 {
-                    textMeshProUGUI.color = DuelSession.TeamColor(duel.TeamPick(playerSteamID));
+                    nameText.color = DuelSession.TeamColor(duel.TeamPick(id));
                 }
-                TextMeshProUGUI textMeshProUGUI2 = UI.Label(button.transform, text, 16f, text.Contains("play") ? UI.Txt : UI.Mix(0.55f), TextAlignmentOptions.MidlineRight);
-                if (flag2 && list.Contains(playerSteamID))
+                TextMeshProUGUI statusText = UI.Label(button.transform, status, 16f, status.Contains("play") ? UI.Txt : UI.Mix(0.55f), TextAlignmentOptions.MidlineRight);
+                if (teams && plays.Contains(id))
                 {
-                    textMeshProUGUI2.color = DuelSession.TeamColor(duel.TeamPick(playerSteamID));
+                    statusText.color = DuelSession.TeamColor(duel.TeamPick(id));
                 }
-                UI.Fill(textMeshProUGUI2.rectTransform);
-                textMeshProUGUI2.margin = new Vector4(0f, 0f, 16f, 0f);
+                UI.Fill(statusText.rectTransform);
+                statusText.margin = new Vector4(0f, 0f, 16f, 0f);
             }
-            int num3 = (flag3 ? Mathf.Min(4, list3.Count) : list3.Count);
-            ui.Y = y + (float)num3 * RowStep;
+            int rows = (twoColumns ? Mathf.Min(4, clients.Count) : clients.Count);
+            ui.Y = y + (float)rows * RowStep;
         }
     }
 }

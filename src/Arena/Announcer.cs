@@ -89,20 +89,20 @@ namespace Strafth
             {
                 return;
             }
-            List<Waiting> list = I.queue;
-            for (int i = 0; i < list.Count; i++)
+            List<Waiting> pending = I.queue;
+            for (int i = 0; i < pending.Count; i++)
             {
-                if (!(list[i].Kind != kind))
+                if (!(pending[i].Kind != kind))
                 {
-                    if (list[i].Rank > rank)
+                    if (pending[i].Rank > rank)
                     {
                         return;
                     }
-                    list.RemoveAt(i);
+                    pending.RemoveAt(i);
                     break;
                 }
             }
-            list.Add(new Waiting
+            pending.Add(new Waiting
             {
                 Line = line,
                 Rank = rank,
@@ -148,18 +148,18 @@ namespace Strafth
             {
                 return;
             }
-            Waiting waiting = queue[0];
-            foreach (Waiting item in queue)
+            Waiting next = queue[0];
+            foreach (Waiting other in queue)
             {
-                if (item.Rank > waiting.Rank)
+                if (other.Rank > next.Rank)
                 {
-                    waiting = item;
+                    next = other;
                 }
             }
-            queue.Remove(waiting);
+            queue.Remove(next);
             if (!Off)
             {
-                Play(waiting.Line);
+                Play(next.Line);
             }
         }
 
@@ -169,16 +169,16 @@ namespace Strafth
             {
                 Load();
             }
-            AudioClip audioClip = clips[(int)line];
-            if (!(audioClip == null))
+            AudioClip clip = clips[(int)line];
+            if (!(clip == null))
             {
-                float num = Cfg.AnnouncerVolume.Value * Boost;
-                int num2 = Mathf.Max(1, Mathf.CeilToInt(num - 0.001f));
-                for (int i = 0; i < num2; i++)
+                float volume = Cfg.AnnouncerVolume.Value * Boost;
+                int shots = Mathf.Max(1, Mathf.CeilToInt(volume - 0.001f));
+                for (int i = 0; i < shots; i++)
                 {
-                    src.PlayOneShot(audioClip, num / (float)num2);
+                    src.PlayOneShot(clip, volume / (float)shots);
                 }
-                busyUntil = Time.unscaledTime + audioClip.length + Gap;
+                busyUntil = Time.unscaledTime + clip.length + Gap;
             }
         }
 
@@ -209,9 +209,9 @@ namespace Strafth
         {
             try
             {
-                AudioClip audioClip = AudioClip.Create("ST_" + line, samples, 1, 32000, stream: false);
-                audioClip.SetData(Decode(data, samples), 0);
-                clips[(int)line] = audioClip;
+                AudioClip clip = AudioClip.Create("ST_" + line, samples, 1, 32000, stream: false);
+                clip.SetData(Decode(data, samples), 0);
+                clips[(int)line] = clip;
             }
             catch (Exception ex)
             {
@@ -221,48 +221,48 @@ namespace Strafth
 
         private static float[] Decode(byte[] data, int samples)
         {
-            float[] array = new float[samples];
-            int num = 0;
-            int num2 = 0;
+            float[] pcm = new float[samples];
+            int sample = 0;
+            int index = 0;
             for (int i = 0; i < samples; i++)
             {
-                int num3 = data[i >> 1];
-                int num4 = (((i & 1) == 0) ? (num3 & 0xF) : (num3 >> 4));
-                int num5 = Steps[num2];
-                int num6 = num5 >> 3;
-                if (((uint)num4 & 4u) != 0)
+                int packed = data[i >> 1];
+                int code = (((i & 1) == 0) ? (packed & 0xF) : (packed >> 4));
+                int step = Steps[index];
+                int delta = step >> 3;
+                if (((uint)code & 4u) != 0)
                 {
-                    num6 += num5;
+                    delta += step;
                 }
-                if (((uint)num4 & 2u) != 0)
+                if (((uint)code & 2u) != 0)
                 {
-                    num6 += num5 >> 1;
+                    delta += step >> 1;
                 }
-                if (((uint)num4 & (true ? 1u : 0u)) != 0)
+                if (((uint)code & (true ? 1u : 0u)) != 0)
                 {
-                    num6 += num5 >> 2;
+                    delta += step >> 2;
                 }
-                num = ((((uint)num4 & 8u) != 0) ? (num - num6) : (num + num6));
-                if (num > 32767)
+                sample = ((((uint)code & 8u) != 0) ? (sample - delta) : (sample + delta));
+                if (sample > 32767)
                 {
-                    num = 32767;
+                    sample = 32767;
                 }
-                else if (num < -32768)
+                else if (sample < -32768)
                 {
-                    num = -32768;
+                    sample = -32768;
                 }
-                num2 += IndexMove[num4 & 7];
-                if (num2 < 0)
+                index += IndexMove[code & 7];
+                if (index < 0)
                 {
-                    num2 = 0;
+                    index = 0;
                 }
-                else if (num2 > 88)
+                else if (index > 88)
                 {
-                    num2 = 88;
+                    index = 88;
                 }
-                array[i] = (float)num / 32768f;
+                pcm[i] = (float)sample / 32768f;
             }
-            return array;
+            return pcm;
         }
     }
 }

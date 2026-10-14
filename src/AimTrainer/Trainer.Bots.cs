@@ -101,25 +101,25 @@ namespace Strafth.AimTrainer
             float dt = Mathf.Min(Time.deltaTime, 0.05f);
             Vector3 position = p.transform.position;
             Vector3 eye = ((p.playerCamera != null) ? p.playerCamera.transform.position : (position + Vector3.up * 1.6f));
-            for (int num = bots.Count - 1; num >= 0; num--)
+            for (int i = bots.Count - 1; i >= 0; i--)
             {
-                Bot bot = bots[num];
+                Bot bot = bots[i];
                 if (bot.Go == null || bot.Health == null)
                 {
-                    bots.RemoveAt(num);
+                    bots.RemoveAt(i);
                 }
                 else
                 {
                     if (!bot.Dead)
                     {
-                        float num2 = bot.Health.sync___get_value_health();
-                        if (num2 <= 0f)
+                        float health = bot.Health.sync___get_value_health();
+                        if (health <= 0f)
                         {
                             bot.Dead = true;
                             bot.DeadAt = t;
                             OnBotKilled(bot, t);
                         }
-                        else if (bot.Immortal && num2 < bot.MaxHealth * 0.9f)
+                        else if (bot.Immortal && health < bot.MaxHealth * 0.9f)
                         {
                             bot.Health.sync___set_value_health(bot.MaxHealth, asServer: true);
                         }
@@ -129,13 +129,13 @@ namespace Strafth.AimTrainer
                         if (t - bot.DeadAt >= 0f)
                         {
                             Despawn(bot);
-                            bots.RemoveAt(num);
+                            bots.RemoveAt(i);
                         }
                     }
                     else if (bot.Expire > 0f && t > bot.Expire && state == RunState.Running)
                     {
                         Despawn(bot);
-                        bots.RemoveAt(num);
+                        bots.RemoveAt(i);
                         nextSpawnAt = t + UnityEngine.Random.Range(0.2f, 0.4f);
                     }
                     else
@@ -206,14 +206,14 @@ namespace Strafth.AimTrainer
         // Unpredictable dodging: line strafes of random length, circle strafes, pauses, slide jumps, jumps and crouches.
         private void DodgeMove(Bot b, float t, Vector3 pp, Dodge st)
         {
-            Vector3 vector = pp - b.T.position;
-            vector.y = 0f;
-            float magnitude = vector.magnitude;
-            Vector3 vector2 = ((magnitude > 0.01f) ? (vector / magnitude) : Vector3.forward);
-            Vector3 vector3 = Vector3.Cross(Vector3.up, vector2);
+            Vector3 to = pp - b.T.position;
+            to.y = 0f;
+            float dist = to.magnitude;
+            Vector3 dir = ((dist > 0.01f) ? (to / dist) : Vector3.forward);
+            Vector3 right = Vector3.Cross(Vector3.up, dir);
             if (t >= b.SegEnd && (b.Grounded || t > b.SegEnd + 2f))
             {
-                NewSegment(b, t, vector2, vector3, st);
+                NewSegment(b, t, dir, right, st);
             }
             if (b.JumpAt > 0f && t >= b.JumpAt)
             {
@@ -247,29 +247,29 @@ namespace Strafth.AimTrainer
                 b.Heading = Vector3.zero;
                 return;
             }
-            Vector3 vector4 = ((b.Mode == MoveMode.Circle) ? (vector3 * b.Sign) : b.SegDir);
-            float num = b.Radial;
-            if (magnitude < cur.MinDist)
+            Vector3 along = ((b.Mode == MoveMode.Circle) ? (right * b.Sign) : b.SegDir);
+            float radial = b.Radial;
+            if (dist < cur.MinDist)
             {
-                num = -0.9f;
+                radial = -0.9f;
             }
-            else if (magnitude > cur.MaxDist)
+            else if (dist > cur.MaxDist)
             {
-                num = 0.9f;
+                radial = 0.9f;
             }
-            Vector3 wish = vector4 + vector2 * num;
+            Vector3 wish = along + dir * radial;
             if (cur.Spread > 4f)
             {
                 foreach (Bot bot in bots)
                 {
                     if (bot != b && !bot.Dead && !(bot.T == null))
                     {
-                        Vector3 vector5 = b.T.position - bot.T.position;
-                        vector5.y = 0f;
-                        float magnitude2 = vector5.magnitude;
-                        if (magnitude2 < cur.Spread * 0.75f && magnitude2 > 0.01f)
+                        Vector3 away = b.T.position - bot.T.position;
+                        away.y = 0f;
+                        float gap = away.magnitude;
+                        if (gap < cur.Spread * 0.75f && gap > 0.01f)
                         {
-                            wish += vector5 / magnitude2 * (1.6f * (1f - magnitude2 / (cur.Spread * 0.75f)) + 0.4f);
+                            wish += away / gap * (1.6f * (1f - gap / (cur.Spread * 0.75f)) + 0.4f);
                         }
                     }
                 }
@@ -280,16 +280,16 @@ namespace Strafth.AimTrainer
             {
                 b.Sign = -b.Sign;
                 b.SegDir = -b.SegDir;
-                vector4 = -vector4;
-                wish = vector4 + vector2 * num;
+                along = -along;
+                wish = along + dir * radial;
                 if (Outside(b, b.T.position + wish.normalized * ahead, 0.3f))
                 {
-                    Vector3 vector6 = arena.World(new Vector3((b.ZoneMin.x + b.ZoneMax.x) * 0.5f, 0f, (b.ZoneMin.y + b.ZoneMax.y) * 0.5f)) - b.T.position;
-                    vector6.y = 0f;
-                    wish = vector6.normalized;
+                    Vector3 toCenter = arena.World(new Vector3((b.ZoneMin.x + b.ZoneMax.x) * 0.5f, 0f, (b.ZoneMin.y + b.ZoneMax.y) * 0.5f)) - b.T.position;
+                    toCenter.y = 0f;
+                    wish = toCenter.normalized;
                 }
             }
-            if (st.Smooth && b.Mode != MoveMode.Slide) wish = Steer(b, wish, vector2, Mathf.Min(Time.deltaTime, 0.05f));
+            if (st.Smooth && b.Mode != MoveMode.Slide) wish = Steer(b, wish, dir, Mathf.Min(Time.deltaTime, 0.05f));
             else b.Heading = wish;
             b.Wish = wish;
             b.WishSpeed = ((b.Crouch && !b.Sliding) ? 5f : b.SegSpeed);
@@ -333,17 +333,17 @@ namespace Strafth.AimTrainer
 
         private static void NewSegment(Bot b, float t, Vector3 dir, Vector3 right, Dodge st)
         {
-            float value = UnityEngine.Random.value;
-            float num = 0f;
+            float roll = UnityEngine.Random.value;
+            float odds = 0f;
             b.JumpAt = 0f;
             b.Radial = UnityEngine.Random.Range(-0.25f, 0.25f);
-            if (value < (num += st.Pause))
+            if (roll < (odds += st.Pause))
             {
                 b.Mode = MoveMode.Pause;
                 b.SegEnd = t + UnityEngine.Random.Range(0.08f, 0.22f);
                 return;
             }
-            if (value < (num += st.Circle))
+            if (roll < (odds += st.Circle))
             {
                 b.Mode = MoveMode.Circle;
                 b.Sign = ((!(UnityEngine.Random.value < 0.5f)) ? 1 : (-1));
@@ -355,7 +355,7 @@ namespace Strafth.AimTrainer
                 }
                 return;
             }
-            if (b.Grounded && value < (num += st.Slide))
+            if (b.Grounded && roll < (odds += st.Slide))
             {
                 b.Mode = MoveMode.Slide;
                 b.SegDir = (right * (b.Sign = ((!(UnityEngine.Random.value < 0.5f)) ? 1 : (-1))) + dir * UnityEngine.Random.Range(-0.3f, 0.3f)).normalized;
@@ -385,10 +385,10 @@ namespace Strafth.AimTrainer
             }
             b.Mode = MoveMode.Strafe;
             b.Sign = ((UnityEngine.Random.value < 0.78f) ? (-b.Sign) : b.Sign);
-            float num2 = ((UnityEngine.Random.value < 0.35f) ? UnityEngine.Random.Range(-0.45f, 0.45f) : 0f);
-            b.SegDir = (right * b.Sign + dir * num2).normalized;
-            bool flag = UnityEngine.Random.value < st.Long;
-            b.SegEnd = t + (flag ? UnityEngine.Random.Range(0.55f, 1.1f) : UnityEngine.Random.Range(st.TapMin, st.TapMax));
+            float drift = ((UnityEngine.Random.value < 0.35f) ? UnityEngine.Random.Range(-0.45f, 0.45f) : 0f);
+            b.SegDir = (right * b.Sign + dir * drift).normalized;
+            bool longOne = UnityEngine.Random.value < st.Long;
+            b.SegEnd = t + (longOne ? UnityEngine.Random.Range(0.55f, 1.1f) : UnityEngine.Random.Range(st.TapMin, st.TapMax));
             b.SegSpeed = ((UnityEngine.Random.value < st.Walk) ? 7f : st.Speed);
             if (UnityEngine.Random.value < st.Jump)
             {
@@ -404,7 +404,7 @@ namespace Strafth.AimTrainer
         private void Evolved(Bot b, float t)
         {
             Dodge move = cur.Move;
-            Vector3 vector = arena.Local(b.T.position);
+            Vector3 pos = arena.Local(b.T.position);
             if (b.Tier == b.TargetTier && t >= b.NextAct && b.Grounded)
             {
                 if (b.Tier == 0)
@@ -437,8 +437,8 @@ namespace Strafth.AimTrainer
                 {
                     b.Sign = -b.Sign;
                 }
-                bool flag = UnityEngine.Random.value < move.Long;
-                b.SegEnd = t + (flag ? UnityEngine.Random.Range(0.55f, 1f) : UnityEngine.Random.Range(move.TapMin, move.TapMax));
+                bool longOne = UnityEngine.Random.value < move.Long;
+                b.SegEnd = t + (longOne ? UnityEngine.Random.Range(0.55f, 1f) : UnityEngine.Random.Range(move.TapMin, move.TapMax));
                 b.SegSpeed = ((UnityEngine.Random.value < move.Pause) ? 0f : 8.5f);
                 if (b.Tier == b.TargetTier && UnityEngine.Random.value < move.Jump)
                 {
@@ -447,18 +447,18 @@ namespace Strafth.AimTrainer
                 b.CrouchUntil = ((UnityEngine.Random.value < move.Crouch) ? (t + UnityEngine.Random.Range(0.2f, 0.4f)) : 0f);
             }
             b.Crouch = t < b.CrouchUntil;
-            if ((b.Sign > 0 && vector.x > b.ZoneMax.x - 2f) || (b.Sign < 0 && vector.x < b.ZoneMin.x + 2f))
+            if ((b.Sign > 0 && pos.x > b.ZoneMax.x - 2f) || (b.Sign < 0 && pos.x < b.ZoneMin.x + 2f))
             {
                 b.Sign = -b.Sign;
             }
-            float num = TierZ[b.TargetTier] - vector.z;
-            float num2 = ((t < b.HoldZUntil) ? 0f : Mathf.Clamp(num * 1.2f, -1f, 1f));
-            if (Mathf.Abs(num) < 0.35f)
+            float dz = TierZ[b.TargetTier] - pos.z;
+            float zMove = ((t < b.HoldZUntil) ? 0f : Mathf.Clamp(dz * 1.2f, -1f, 1f));
+            if (Mathf.Abs(dz) < 0.35f)
             {
                 b.Tier = b.TargetTier;
             }
-            b.Wish = new Vector3((b.SegSpeed > 0f) ? ((float)b.Sign) : 0f, 0f, num2);
-            b.WishSpeed = (b.Crouch ? 5f : Mathf.Max(b.SegSpeed, (Mathf.Abs(num2) > 0.1f) ? 8.5f : 0f));
+            b.Wish = new Vector3((b.SegSpeed > 0f) ? ((float)b.Sign) : 0f, 0f, zMove);
+            b.WishSpeed = (b.Crouch ? 5f : Mathf.Max(b.SegSpeed, (Mathf.Abs(zMove) > 0.1f) ? 8.5f : 0f));
         }
 
         // Leaps almost nonstop: a short slide into the next leap right after landing. Only big leaps, mostly
@@ -562,16 +562,16 @@ namespace Strafth.AimTrainer
         {
             Vector3 wish = b.Wish;
             wish.y = 0f;
-            Vector3 b2 = ((wish.sqrMagnitude > 0.0001f) ? (wish.normalized * b.WishSpeed) : Vector3.zero);
-            float num = ((b.Grounded || b.Climb) ? Bot.Accel : Bot.AirAccel);
-            b.Vel = Vector3.Lerp(b.Vel, b2, 1f - Mathf.Exp((0f - num) * dt));
+            Vector3 target = ((wish.sqrMagnitude > 0.0001f) ? (wish.normalized * b.WishSpeed) : Vector3.zero);
+            float accel = ((b.Grounded || b.Climb) ? Bot.Accel : Bot.AirAccel);
+            b.Vel = Vector3.Lerp(b.Vel, target, 1f - Mathf.Exp((0f - accel) * dt));
             b.Vel.y = 0f;
             if (b.Grounded && !b.Sliding)
             {
-                Vector3 vector = new Vector3(b.Vel.x, 0f, b.Vel.z);
-                if (vector.magnitude > 8.5f)
+                Vector3 flat = new Vector3(b.Vel.x, 0f, b.Vel.z);
+                if (flat.magnitude > 8.5f)
                 {
-                    b.Vel = vector.normalized * 8.5f;
+                    b.Vel = flat.normalized * 8.5f;
                 }
             }
             if (b.Grounded && b.VY < 0f)
@@ -579,15 +579,15 @@ namespace Strafth.AimTrainer
                 b.VY = -6f;
             }
             b.VY -= ((b.VY > 0f) ? 20f : 30f) * dt;
-            Vector3 vector2 = b.Vel + new Vector3(b.Impact.x, 0f, b.Impact.z);
-            if (b.Grounded && !b.Sliding && vector2.magnitude > 8.5f)
+            Vector3 move = b.Vel + new Vector3(b.Impact.x, 0f, b.Impact.z);
+            if (b.Grounded && !b.Sliding && move.magnitude > 8.5f)
             {
-                vector2 = vector2.normalized * 8.5f;
+                move = move.normalized * 8.5f;
             }
-            Vector3 vector3 = vector2 * dt;
-            vector3.y = b.VY * dt;
+            Vector3 step = move * dt;
+            step.y = b.VY * dt;
             Vector3 position = b.T.position;
-            Vector3 l = arena.Local(position + vector3);
+            Vector3 l = arena.Local(position + step);
             if (l.x < b.ZoneMin.x || l.x > b.ZoneMax.x)
             {
                 b.Vel.x = 0f;
@@ -599,25 +599,25 @@ namespace Strafth.AimTrainer
                 b.Impact.z = 0f;
             }
             l = Clamp(l, b.ZoneMin, b.ZoneMax);
-            Vector3 vector4 = arena.World(l) - position;
-            vector3.x = vector4.x;
-            vector3.z = vector4.z;
-            CollisionFlags collisionFlags = b.CC.Move(vector3);
-            bool flag = b.CC.isGrounded || (collisionFlags & CollisionFlags.Below) != 0;
+            Vector3 clamped = arena.World(l) - position;
+            step.x = clamped.x;
+            step.z = clamped.z;
+            CollisionFlags collisionFlags = b.CC.Move(step);
+            bool grounded = b.CC.isGrounded || (collisionFlags & CollisionFlags.Below) != 0;
             if ((collisionFlags & CollisionFlags.Above) != 0 && b.VY > 0f)
             {
                 b.VY = 0f;
             }
-            if (flag && !b.Grounded)
+            if (grounded && !b.Grounded)
             {
                 b.AirSince = Clock;
             }
-            b.Grounded = flag;
-            if (flag)
+            b.Grounded = grounded;
+            if (grounded)
             {
                 b.Impact.y = 0f;
             }
-            b.Impact = Vector3.Lerp(b.Impact, Vector3.zero, ((!flag) ? 0.5f : (b.Sliding ? 2f : 5f)) * dt);
+            b.Impact = Vector3.Lerp(b.Impact, Vector3.zero, ((!grounded) ? 0.5f : (b.Sliding ? 2f : 5f)) * dt);
             if (b.Impact.magnitude < 0.2f)
             {
                 b.Impact = Vector3.zero;

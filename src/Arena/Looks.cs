@@ -224,28 +224,28 @@ namespace Strafth
         {
             return Fill(delegate(int x, int y)
             {
-                int num = x % 128;
-                int num2 = y % 128;
-                int num3 = x / 128 * 2 + y / 128;
-                if (num == 0 || num2 == 0)
+                int tx = x % 128;
+                int ty = y % 128;
+                int tile = x / 128 * 2 + y / 128;
+                if (tx == 0 || ty == 0)
                 {
                     return Grey(0.8f);
                 }
-                float num4 = 0.935f + 0.025f * Hash(num3 * 7 + 1, 3) - 0.035f * Mathf.Max(0f, Fbm(x, y, 4, 5, 50 + num3));
-                float f = (Hash(num3 * 13 + 5, 9) + 0.5f) * MathF.PI;
-                float num5 = Mathf.Cos(f);
-                float num6 = Mathf.Sin(f);
-                float num7 = Mathf.Abs(Mathf.Sin(((float)num * num5 + (float)num2 * num6) / 128f * MathF.PI * 2f * (1.5f + Hash(num3, 4)) + 3f * Fbm(x, y, 4, 5, 60 + num3)));
-                float num8 = Mathf.Abs(Mathf.Sin(((float)num * num6 - (float)num2 * num5) / 128f * MathF.PI * 3f + 2.5f * Fbm(x, y, 8, 4, 70 + num3)));
-                int px = ((int)(((float)num * num5 + (float)num2 * num6) * 0.5f) % 256 + 256) % 256;
-                int py = ((int)(((float)num * num6 - (float)num2 * num5) * 5f) % 256 + 256) % 256;
-                float num9 = ((Hash(num3, 11) > -0.1f) ? (Mathf.Max(0f, Fbm(px, py, 8, 4, 80 + num3)) * 0.07f) : 0f);
-                num4 -= Mathf.Pow(1f - num7, 40f) * 0.16f + Mathf.Pow(1f - num8, 80f) * 0.1f + num9;
-                if (num == 1 || num2 == 1)
+                float shade = 0.935f + 0.025f * Hash(tile * 7 + 1, 3) - 0.035f * Mathf.Max(0f, Fbm(x, y, 4, 5, 50 + tile));
+                float angle = (Hash(tile * 13 + 5, 9) + 0.5f) * MathF.PI;
+                float cos = Mathf.Cos(angle);
+                float sin = Mathf.Sin(angle);
+                float veins = Mathf.Abs(Mathf.Sin(((float)tx * cos + (float)ty * sin) / 128f * MathF.PI * 2f * (1.5f + Hash(tile, 4)) + 3f * Fbm(x, y, 4, 5, 60 + tile)));
+                float fine = Mathf.Abs(Mathf.Sin(((float)tx * sin - (float)ty * cos) / 128f * MathF.PI * 3f + 2.5f * Fbm(x, y, 8, 4, 70 + tile)));
+                int px = ((int)(((float)tx * cos + (float)ty * sin) * 0.5f) % 256 + 256) % 256;
+                int py = ((int)(((float)tx * sin - (float)ty * cos) * 5f) % 256 + 256) % 256;
+                float speckle = ((Hash(tile, 11) > -0.1f) ? (Mathf.Max(0f, Fbm(px, py, 8, 4, 80 + tile)) * 0.07f) : 0f);
+                shade -= Mathf.Pow(1f - veins, 40f) * 0.16f + Mathf.Pow(1f - fine, 80f) * 0.1f + speckle;
+                if (tx == 1 || ty == 1)
                 {
-                    num4 -= 0.03f;
+                    shade -= 0.03f;
                 }
-                return Grey(num4);
+                return Grey(shade);
             });
         }
 
@@ -260,18 +260,18 @@ namespace Strafth
         public static Material Solid(Color c)
         {
             Shader shader = Plain();
-            Material material = ((shader != null) ? new Material(shader) : new Material(Shader.Find("Sprites/Default")));
-            material.name = "AT_Solid";
-            material.color = c;
-            if (material.HasProperty("_Glossiness"))
+            Material mat = ((shader != null) ? new Material(shader) : new Material(Shader.Find("Sprites/Default")));
+            mat.name = "AT_Solid";
+            mat.color = c;
+            if (mat.HasProperty("_Glossiness"))
             {
-                material.SetFloat("_Glossiness", 0.15f);
+                mat.SetFloat("_Glossiness", 0.15f);
             }
-            if (material.HasProperty("_Metallic"))
+            if (mat.HasProperty("_Metallic"))
             {
-                material.SetFloat("_Metallic", 0f);
+                mat.SetFloat("_Metallic", 0f);
             }
-            return material;
+            return mat;
         }
     }
 }
