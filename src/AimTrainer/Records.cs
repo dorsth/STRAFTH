@@ -20,7 +20,10 @@ namespace Strafth.AimTrainer
     {
         private static readonly Dictionary<ScenarioId, Record> map = new Dictionary<ScenarioId, Record>();
         private static string file;
-        private const string Version = "#scores v2";
+        private const string Version = "#scores v3";
+        private const string OldVersion = "#scores v2";
+        // the last line of a v3 file: a signature over everything above it, so an edited file is noticed
+        private const string SigTag = "#sig|";
 
         public static void Load(string path)
         {
@@ -28,10 +31,23 @@ namespace Strafth.AimTrainer
             try
             {
                 if (!File.Exists(file)) return;
-                var lines = File.ReadAllLines(file);
+                string text = File.ReadAllText(file);
+                var lines = text.Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries);
+                // edited by hand: its scores aren't used (the file is kept next to it, ".edited")
+                if (lines.Length > 0 && lines[0] == Version)
+                {
+                    int cut = text.LastIndexOf(SigTag, StringComparison.Ordinal);
+                    string id = Leaderboard.InstallId();
+                    if (cut < 0 || id == null || text.Substring(cut + SigTag.Length).Trim() != RunLog.Sign(id, text.Substring(0, cut)))
+                    {
+                        Plugin.Log.LogWarning("Stats file was edited, its scores are left out");
+                        try { File.Copy(file, file + ".edited", true); } catch { }
+                        return;
+                    }
+                }
                 // tracking (and the old duel) used to score per second on target, now per hit. those old scores don't compare,
                 // so they're left out (and kept in a backup file)
-                bool perSecond = lines.Length > 0 && lines[0] != Version;
+                bool perSecond = lines.Length > 0 && lines[0] != Version && lines[0] != OldVersion;
                 if (perSecond) try { File.Copy(file, file + ".old", true); } catch { }
                 foreach (var line in lines)
                 {
@@ -100,7 +116,10 @@ namespace Strafth.AimTrainer
                     }
                     sb.Append('\n');
                 }
-                File.WriteAllText(file, sb.ToString());
+                string body = sb.ToString();
+                string id = Leaderboard.InstallId();
+                if (id != null) body += SigTag + RunLog.Sign(id, body) + "\n";
+                File.WriteAllText(file, body);
             }
             catch (Exception e) { Plugin.Log.LogWarning("Could not save stats: " + e.Message); }
         }

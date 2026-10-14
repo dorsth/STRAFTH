@@ -136,6 +136,7 @@ namespace Strafth.AimTrainer
             stats.Shots++;
             if (!onBot)
             {
+                RunLog.Shot(RunTime, 0, false, AimError(origin, dir));
                 return;
             }
             bot.LastHead = head;
@@ -148,6 +149,7 @@ namespace Strafth.AimTrainer
             {
                 stats.Points += PerHit * (head ? cur.HeadMult : 1f);
             }
+            RunLog.Shot(RunTime, head ? 2 : 1, counts, AimError(origin, dir));
         }
 
         // ---------------------------------------------------------- scenario logic
@@ -214,6 +216,7 @@ namespace Strafth.AimTrainer
                 {
                     stats.Points += 100f * (b.LastHead ? cur.HeadMult : 1f);
                 }
+                RunLog.Kill(RunTime, b.LastHead, t - b.Born);
             }
         }
 
@@ -336,7 +339,13 @@ namespace Strafth.AimTrainer
                 b.Leaper = leapers < 2;
             }
             b.Frozen = state != RunState.Running;
-            if (state == RunState.Running && !InSight(pos)) SpawnSound(pos);
+            b.Born = Clock;
+            if (state == RunState.Running)
+            {
+                bool seen = InSight(pos);
+                if (!seen) SpawnSound(pos);
+                RunLog.Spawn(RunTime, seen);
+            }
             return b;
         }
 

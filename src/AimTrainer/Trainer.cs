@@ -230,6 +230,8 @@ namespace Strafth.AimTrainer
                 return;
             }
             ClearRun();
+            RunLog.Ticket = null;
+            Leaderboard.RequestTicket(this, def);
             if (arena == null)
             {
                 Gear.DropHeld(localPlayer);
@@ -283,6 +285,7 @@ namespace Strafth.AimTrainer
 
         private void ClearRun()
         {
+            RunLog.Stop();
             state = RunState.None;
             menuPause = halted = false;
             for (int i = bots.Count - 1; i >= 0; i--) Despawn(bots[i]);
@@ -361,8 +364,9 @@ namespace Strafth.AimTrainer
             float score = ScoreNow();
             float acc = AccuracyNow();
             float high = Records.Get(cur.Id).High;
+            string log = RunLog.Finish(Game.LocalPlayer, Duration, high);
             bool newHigh = Records.Add(cur.Id, score, acc);
-            Leaderboard.Post(this, cur, score, acc, stats.Kills);
+            Leaderboard.Post(this, cur, score, acc, stats.Kills, log);
             last = new Result
             {
                 Id = cur.Id,
@@ -465,6 +469,7 @@ namespace Strafth.AimTrainer
                     countTick = -1;
                     state = RunState.Running;
                     runEnd = clock + Duration;
+                    RunLog.Begin();
                     foreach (Bot bot in bots)
                     {
                         bot.Frozen = false;
@@ -477,6 +482,7 @@ namespace Strafth.AimTrainer
                 UpdateBots(localPlayer, clock);
                 if (state == RunState.Running)
                 {
+                    LogFrame(localPlayer, clock);
                     ScenarioTick(clock);
                     if (clock >= runEnd)
                     {
@@ -485,6 +491,29 @@ namespace Strafth.AimTrainer
                 }
             }
             UpdateHud(clock);
+        }
+
+        // Seconds into the run.
+        private float RunTime { get { return Clock - (runEnd - Duration); } }
+
+        // The run log's frame: the view, and whether the crosshair is on a player.
+        private void LogFrame(FirstPersonController p, float clock)
+        {
+            Camera cam = p.playerCamera;
+            bool on = cam != null && RayBot(cam.transform.position, cam.transform.forward, out _, out _);
+            RunLog.Frame(p, clock - (runEnd - Duration), on);
+        }
+
+        // How far the crosshair is from the nearest player's chest, in degrees.
+        private float AimError(Vector3 origin, Vector3 dir)
+        {
+            float best = 180f;
+            foreach (var b in bots)
+            {
+                if (b.Dead || b.T == null) continue;
+                best = Mathf.Min(best, Vector3.Angle(dir, b.T.position + Vector3.up * 1.2f - origin));
+            }
+            return best;
         }
 
         // Freezes the bots' animations along with the run.

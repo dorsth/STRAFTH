@@ -41,7 +41,26 @@ namespace Strafth.AimTrainer
             return me != 0 ? Site + "/#/player/" + me.ToString(CultureInfo.InvariantCulture) : Site;
         }
 
-        public static void Post(MonoBehaviour host, ScenarioDef d, float score, float acc, int kills)
+        // Asks strafth.com for a ticket when a run starts: the post at the end has to bring it back, at least a run's
+        // length later, so a score can't be posted without playing for it.
+        public static void RequestTicket(MonoBehaviour host, ScenarioDef d)
+        {
+            if (host == null || d == null || !Cfg.ShareScores.Value || Net.Me == 0) return;
+            host.StartCoroutine(GetTicket(Site + "/api/ticket?steam=" + Net.Me.ToString(CultureInfo.InvariantCulture) + "&scenario=" + d.Id));
+        }
+
+        private static IEnumerator GetTicket(string url)
+        {
+            var req = UnityWebRequest.Get(url);
+            req.timeout = 10;
+            yield return req.SendWebRequest();
+            string reply = req.downloadHandler != null ? req.downloadHandler.text : null;
+            var m = reply != null ? Regex.Match(reply, "\"ticket\":\"([0-9a-f]{32,64})\"") : null;
+            if (m != null && m.Success) RunLog.Ticket = m.Groups[1].Value;
+            req.Dispose();
+        }
+
+        public static void Post(MonoBehaviour host, ScenarioDef d, float score, float acc, int kills, string log)
         {
             if (host == null || d == null || !Cfg.ShareScores.Value) return;
             ulong me = Net.Me;
@@ -61,6 +80,16 @@ namespace Strafth.AimTrainer
             Field(sb, "version", Plugin.Version, true);
             float cm = TrueSensCm();
             if (cm > 0f) Field(sb, "cm", cm.ToString("0.##", CultureInfo.InvariantCulture), false);
+            // the ticket from the start of the run, the full run log and the signature over all of it
+            string ticket = RunLog.Ticket ?? "";
+            string scoreText = score.ToString("0.###", CultureInfo.InvariantCulture);
+            string accText = Mathf.Clamp01(acc).ToString("0.#####", CultureInfo.InvariantCulture);
+            string logHash = RunLog.Sha(log ?? "");
+            Field(sb, "ticket", ticket, true);
+            Field(sb, "log", log ?? "", true);
+            string signed = string.Join("|", new[] { me.ToString(CultureInfo.InvariantCulture), d.Id.ToString(), d.Rules.ToString(CultureInfo.InvariantCulture),
+                scoreText, accText, kills.ToString(CultureInfo.InvariantCulture), ticket, logHash });
+            Field(sb, "sig", RunLog.Sign(token, signed), true);
             sb.Length--;
             sb.Append('}');
             lines[d.Id] = "posting to strafth.com";
@@ -111,7 +140,11 @@ namespace Strafth.AimTrainer
             string reply = req.downloadHandler != null ? req.downloadHandler.text : null;
             string line;
             int rank, total;
-            if (Num(reply, "rank", out rank) && Num(reply, "total", out total))
+            if (reply != null && reply.Contains("\"held\":true"))
+            {
+                line = "strafth.com: held for a look before it goes on the board";
+            }
+            else if (Num(reply, "rank", out rank) && Num(reply, "total", out total))
             {
                 bool improved = reply.Contains("\"improved\":true");
                 line = (improved ? "new best on strafth.com: #" : "strafth.com: still #") + rank + " of " + total;
@@ -138,6 +171,9 @@ namespace Strafth.AimTrainer
         private static string token;
 
         // made once, kept next to the settings
+        // This install's id, also what the stats file is signed with.
+        public static string InstallId() { return Token(); }
+
         private static string Token()
         {
             if (token != null) return token;

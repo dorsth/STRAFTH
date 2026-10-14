@@ -16,9 +16,22 @@ namespace Strafth.AimTrainer
         private static readonly System.Type T = typeof(TrainerPatches);
         private static readonly FieldInfo CurrentInput = AccessTools.Field(typeof(FirstPersonController), "currentInput");
 
+        public static void LookPrefix(FirstPersonController __instance, out Vector2 __state)
+        {
+            __state = new Vector2(__instance.transform.eulerAngles.y, __instance.rotationX);
+        }
+
+        public static void LookPostfix(FirstPersonController __instance, Vector2 __state)
+        {
+            if (!RunLog.On || __instance != Game.LocalPlayer) return;
+            RunLog.MouseLook(Mathf.DeltaAngle(__state.x, __instance.transform.eulerAngles.y), __instance.rotationX - __state.y);
+        }
+
         public static void Apply()
         {
             Patcher.Pre(typeof(PlayerHealth), "Awake", T, nameof(HealthAwakePrefix), nameof(HealthAwakePostfix));
+            // the run log: how far the game's own mouse look turned your view
+            Patcher.Pre(typeof(FirstPersonController), "HandleMouseLook", T, nameof(LookPrefix), nameof(LookPostfix));
 
             // Bot copies of these would hook the game's shared input actions. Skip them on bots only.
             foreach (var t in new[] { typeof(FirstPersonController), typeof(PlayerPickup), typeof(PlayerShoot), typeof(FPArms) })

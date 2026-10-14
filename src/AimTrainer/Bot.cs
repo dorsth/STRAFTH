@@ -28,6 +28,8 @@ namespace Strafth.AimTrainer
         public List<Renderer> Unseen;
         public int ShowFrame;
         public float ShowAt;
+        // when it appeared (trainer clock), for the run log
+        public float Born;
         public float DeadAt,Expire = -1f;
         public Vector2 ZoneMin,ZoneMax;
 
