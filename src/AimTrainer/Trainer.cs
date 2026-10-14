@@ -668,30 +668,30 @@ namespace Strafth.AimTrainer
         }
 
 
+        // Whether any part of a body standing there is on your screen with nothing of the arena in the way. Feet,
+        // middle and head are each checked against the whole view (up and down too, not just left and right).
         internal static bool InSightOf(Arena arena, Vector3 feet)
         {
             FirstPersonController localPlayer = Game.LocalPlayer;
-            Camera camera = ((localPlayer != null) ? localPlayer.playerCamera : null);
-            if (camera == null)
+            Camera camera = localPlayer != null ? localPlayer.playerCamera : null;
+            if (camera == null) return true;
+            Vector3 eye = camera.transform.position;
+            foreach (float up in SightHeights)
             {
-                return true;
-            }
-            Vector3 position = camera.transform.position;
-            Vector3 to = feet + Vector3.up * 1.2f - position;
-            float halfFov = Mathf.Atan(Mathf.Tan(camera.fieldOfView * 0.5f * (MathF.PI / 180f)) * camera.aspect) * 57.29578f;
-            if (Vector3.Angle(camera.transform.forward, to) > halfFov + 3f)
-            {
-                return false;
-            }
-            RaycastHit[] hits = Physics.RaycastAll(position, to.normalized, to.magnitude, -1, QueryTriggerInteraction.Ignore);
-            foreach (RaycastHit hit in hits)
-            {
-                if (arena != null && arena.Owns(hit.collider))
+                Vector3 point = feet + Vector3.up * up;
+                Vector3 vp = camera.WorldToViewportPoint(point);
+                if (vp.z <= 0f || vp.x < -0.02f || vp.x > 1.02f || vp.y < -0.02f || vp.y > 1.02f) continue;
+                Vector3 to = point - eye;
+                bool blocked = false;
+                foreach (RaycastHit hit in Physics.RaycastAll(eye, to.normalized, to.magnitude, -1, QueryTriggerInteraction.Ignore))
                 {
-                    return false;
+                    if (arena != null && arena.Owns(hit.collider)) { blocked = true; break; }
                 }
+                if (!blocked) return true;
             }
-            return true;
+            return false;
         }
+
+        private static readonly float[] SightHeights = { 0.3f, 1.1f, 1.8f };
     }
 }

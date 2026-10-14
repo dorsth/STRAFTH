@@ -366,8 +366,11 @@ namespace Strafth.AimTrainer
             a.spatialBlend = 1f;
             a.rolloffMode = AudioRolloffMode.Linear;
             a.minDistance = 4f;
-            a.maxDistance = 70f;
+            a.maxDistance = 90f;
             a.dopplerLevel = 0f;
+            // never the one Unity drops when a lot is playing at once (guns, hits): it used to go silent in busy moments
+            a.priority = 0;
+            a.ignoreListenerPause = true;
             var sm = SoundManager.Instance;
             a.volume = (sm != null && sm._effectsSource != null ? sm._effectsSource.volume : 1f) * 0.9f;
             a.Play();
