@@ -1,0 +1,163 @@
+// STRAFTH - a STRAFTAT mod (BepInEx 5). Dorsth was here.
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Text;
+using System.Text.RegularExpressions;
+using BepInEx;
+using BepInEx.Configuration;
+using Steamworks;
+using UnityEngine;
+using UnityEngine.Networking;
+
+namespace Strafth.AimTrainer
+{
+    // The public leaderboards on strafth.com. A finished trainer run is posted in the background (setting on by
+    // default, in settings / general), under your Steam name. Only finished 60 second runs, never anything else.
+    //
+    // Your Steam account is claimed on the board by a random id this install makes once and keeps in the config
+    // folder, so nobody else can post under your name once you have.
+    internal static class Leaderboard
+    {
+        public const string Site = "https://strafth.com";
+
+        // the line under a run's result: where it placed, or why it wasn't posted
+        private static readonly Dictionary<ScenarioId, string> lines = new Dictionary<ScenarioId, string>();
+
+        public static string LineFor(ScenarioId id)
+        {
+            string s;
+            return lines.TryGetValue(id, out s) ? s : null;
+        }
+
+        // The scenario's board on the website.
+        public static string BoardUrl(ScenarioId id) { return Site + "/#/scenario/" + id; }
+
+        public static string ProfileUrl()
+        {
+            ulong me = Net.Me;
+            return me != 0 ? Site + "/#/player/" + me.ToString(CultureInfo.InvariantCulture) : Site;
+        }
+
+        public static void Post(MonoBehaviour host, ScenarioDef d, float score, float acc, int kills)
+        {
+            if (host == null || d == null || !Cfg.ShareScores.Value) return;
+            ulong me = Net.Me;
+            string token = Token();
+            if (me == 0 || token == null) return;
+            string name = "";
+            try { name = SteamFriends.GetPersonaName(); } catch { }
+            var sb = new StringBuilder("{");
+            Field(sb, "steam", me.ToString(CultureInfo.InvariantCulture), true);
+            Field(sb, "token", token, true);
+            Field(sb, "name", name, true);
+            Field(sb, "scenario", d.Id.ToString(), true);
+            Field(sb, "rules", d.Rules.ToString(CultureInfo.InvariantCulture), false);
+            Field(sb, "score", score.ToString("0.###", CultureInfo.InvariantCulture), false);
+            Field(sb, "acc", Mathf.Clamp01(acc).ToString("0.#####", CultureInfo.InvariantCulture), false);
+            Field(sb, "kills", kills.ToString(CultureInfo.InvariantCulture), false);
+            Field(sb, "version", Plugin.Version, true);
+            float cm = TrueSensCm();
+            if (cm > 0f) Field(sb, "cm", cm.ToString("0.##", CultureInfo.InvariantCulture), false);
+            sb.Length--;
+            sb.Append('}');
+            lines[d.Id] = "posting to strafth.com";
+            host.StartCoroutine(Send(d.Id, sb.ToString()));
+        }
+
+        // cm/360 from Dorsth's TrueSens mod, when it's installed and on: 0 otherwise
+        private const string TrueSensGuid = "dorsth.straftat.truesens";
+
+        private static float TrueSensCm()
+        {
+            try
+            {
+                PluginInfo info;
+                if (!BepInEx.Bootstrap.Chainloader.PluginInfos.TryGetValue(TrueSensGuid, out info) || info.Instance == null) return 0f;
+                var cfg = info.Instance.Config;
+                ConfigEntry<bool> on;
+                ConfigEntry<float> cm;
+                if (!cfg.TryGetEntry(new ConfigDefinition("Sensitivity", "Enabled"), out on) || !on.Value) return 0f;
+                if (!cfg.TryGetEntry(new ConfigDefinition("Sensitivity", "cm/360"), out cm)) return 0f;
+                return cm.Value;
+            }
+            catch { return 0f; }
+        }
+
+        private static void Field(StringBuilder sb, string key, string value, bool quote)
+        {
+            sb.Append('"').Append(key).Append("\":");
+            if (!quote) { sb.Append(value).Append(','); return; }
+            sb.Append('"');
+            foreach (char c in value ?? "")
+            {
+                if (c == '"' || c == '\\') sb.Append('\\').Append(c);
+                else if (c < 0x20) sb.Append("\\u").Append(((int)c).ToString("x4"));
+                else sb.Append(c);
+            }
+            sb.Append("\",");
+        }
+
+        private static IEnumerator Send(ScenarioId id, string body)
+        {
+            var req = new UnityWebRequest(Site + "/api/submit", "POST");
+            req.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(body));
+            req.downloadHandler = new DownloadHandlerBuffer();
+            req.SetRequestHeader("Content-Type", "application/json");
+            req.timeout = 15;
+            yield return req.SendWebRequest();
+            string text = req.downloadHandler != null ? req.downloadHandler.text : null;
+            string line;
+            int rank, total;
+            if (Num(text, "rank", out rank) && Num(text, "total", out total))
+            {
+                bool improved = text.Contains("\"improved\":true");
+                line = (improved ? "new best on strafth.com: #" : "strafth.com: still #") + rank + " of " + total;
+            }
+            else
+            {
+                var m = text != null ? Regex.Match(text, "\"error\":\"([^\"]*)\"") : Match.Empty;
+                line = m.Success ? "not posted: " + m.Groups[1].Value : "strafth.com can't be reached";
+                if (!m.Success) Plugin.Log.LogInfo("Leaderboard: " + (req.error ?? "no answer"));
+            }
+            req.Dispose();
+            lines[id] = line;
+            if (Shell.IsOpen) Shell.I.Rebuild();
+        }
+
+        private static bool Num(string json, string key, out int v)
+        {
+            v = 0;
+            if (string.IsNullOrEmpty(json)) return false;
+            var m = Regex.Match(json, "\"" + key + "\":(\\d+)");
+            return m.Success && int.TryParse(m.Groups[1].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out v);
+        }
+
+        private static string token;
+
+        // made once, kept next to the settings
+        private static string Token()
+        {
+            if (token != null) return token;
+            string path = Path.Combine(Paths.ConfigPath, Plugin.Guid + ".leaderboard.id");
+            try
+            {
+                if (File.Exists(path))
+                {
+                    string t = File.ReadAllText(path).Trim().ToLowerInvariant();
+                    if (Regex.IsMatch(t, "^[0-9a-f]{32,64}$")) return token = t;
+                }
+                string fresh = Guid.NewGuid().ToString("N") + Guid.NewGuid().ToString("N");
+                File.WriteAllText(path, fresh);
+                return token = fresh;
+            }
+            catch (Exception e)
+            {
+                Plugin.Log.LogWarning("Leaderboard id: " + e.Message);
+                return null;
+            }
+        }
+    }
+}

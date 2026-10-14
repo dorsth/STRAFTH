@@ -1,0 +1,74 @@
+// STRAFTH - a STRAFTAT mod (BepInEx 5). Dorsth was here.
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Strafth
+{
+    // While a multiplayer arena is up, cameras only draw out to 320m: the map far below doesn't need drawing. The
+    // game's own view distance comes back when the match ends.
+    internal static class FarView
+    {
+        private const float Far = 320f;
+
+        private static readonly Dictionary<Camera, float> was = new Dictionary<Camera, float>();
+
+        private static readonly Dictionary<Camera, float[]> wasLayers = new Dictionary<Camera, float[]>();
+
+        private static readonly Dictionary<Camera, bool> wasSpherical = new Dictionary<Camera, bool>();
+
+        private static float[] limited;
+
+        public static void Limit()
+        {
+            HomeBox.Hide(hide: true);
+            if (limited == null)
+            {
+                limited = new float[32];
+                for (int i = 0; i < 32; i++)
+                {
+                    limited[i] = 320f;
+                }
+            }
+            Camera[] allCameras = Camera.allCameras;
+            foreach (Camera camera in allCameras)
+            {
+                if (!(camera == null) && !(camera.farClipPlane <= 320f))
+                {
+                    if (!was.ContainsKey(camera))
+                    {
+                        was[camera] = camera.farClipPlane;
+                        wasLayers[camera] = camera.layerCullDistances;
+                        wasSpherical[camera] = camera.layerCullSpherical;
+                    }
+                    camera.farClipPlane = 320f;
+                    camera.layerCullSpherical = true;
+                    camera.layerCullDistances = limited;
+                }
+            }
+        }
+
+        public static void Restore()
+        {
+            HomeBox.Hide(hide: false);
+            foreach (KeyValuePair<Camera, float> wa in was)
+            {
+                Camera key = wa.Key;
+                if (!(key == null))
+                {
+                    key.farClipPlane = wa.Value;
+                    if (wasLayers.TryGetValue(key, out var value) && value != null)
+                    {
+                        key.layerCullDistances = value;
+                    }
+                    if (wasSpherical.TryGetValue(key, out var value2))
+                    {
+                        key.layerCullSpherical = value2;
+                    }
+                }
+            }
+            was.Clear();
+            wasLayers.Clear();
+            wasSpherical.Clear();
+        }
+    }
+}

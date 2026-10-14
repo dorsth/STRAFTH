@@ -1,0 +1,100 @@
+// STRAFTH - a STRAFTAT mod (BepInEx 5). Dorsth was here.
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using Object = UnityEngine.Object;
+
+namespace Strafth
+{
+    // A full screen cover with STRAFTH on it, for starting something from the main menu: the game has to open a map
+    // first, the cover hides it until you're in the arena.
+    internal static class Cover
+    {
+        // a short hold once you're in (the first frames of a new map stutter), then a slow, eased fade
+        private const float Hold = 0.12f,Fade = 0.55f;
+        private static Canvas canvas;
+        private static CanvasGroup group;
+        private static float until,fadeAt = -1f,faded;
+        private static bool leftMenu;
+
+        public static bool Up { get { return canvas != null && canvas.gameObject.activeSelf; } }
+
+        // seconds until the cover is fully gone, so a countdown can start right after it
+        public static float Left
+        {
+            get
+            {
+                if (!Up) return 0f;
+                return fadeAt < 0f ? Hold + Fade : Mathf.Max(0f, Fade - faded);
+            }
+        }
+
+        // Stays up until Hide, at most this many seconds.
+        public static void Show(float maxSeconds)
+        {
+            Build();
+            group.alpha = 1f;
+            canvas.gameObject.SetActive(true);
+            until = Time.unscaledTime + maxSeconds;
+            fadeAt = -1f;
+            leftMenu = false;
+        }
+
+        public static void Hide()
+        {
+            if (Up && fadeAt < 0f) { fadeAt = Time.unscaledTime; faded = -Hold; }
+        }
+
+        private static void Build()
+        {
+            if (canvas != null) return;
+            UI.Prepare();
+            canvas = UI.MakeCanvas("ST_Cover", 31990);
+            Object.Destroy(canvas.GetComponent<GraphicRaycaster>());
+            group = canvas.gameObject.AddComponent<CanvasGroup>();
+            group.blocksRaycasts = false;
+            group.interactable = false;
+            canvas.gameObject.AddComponent<Runner>();
+            var root = (RectTransform)canvas.transform;
+
+            var bg = UI.Panel(root, UI.Bg, null);
+            bg.raycastTarget = false;
+            UI.Fill(bg.rectTransform);
+
+            var title = UI.Label(root, "STRAFTH", 72f, UI.Txt, TextAlignmentOptions.Center);
+            var trt = title.rectTransform;
+            trt.anchorMin = trt.anchorMax = new Vector2(0.5f, 0.5f);
+            trt.sizeDelta = new Vector2(900f, 100f);
+            trt.anchoredPosition = new Vector2(0f, 20f);
+
+            var sub = UI.Label(root, "loading", 20f, UI.Mix(0.5f), TextAlignmentOptions.Center);
+            UI.Secondary(sub);
+            var srt = sub.rectTransform;
+            srt.anchorMin = srt.anchorMax = new Vector2(0.5f, 0.5f);
+            srt.sizeDelta = new Vector2(600f, 30f);
+            srt.anchoredPosition = new Vector2(0f, -44f);
+            canvas.gameObject.SetActive(false);
+        }
+
+        private sealed class Runner : MonoBehaviour
+        {
+            private void Update()
+            {
+                float now = Time.unscaledTime;
+                if (fadeAt >= 0f)
+                {
+                    // counted per frame and capped, so a long loading frame can't skip the fade
+                    faded += Mathf.Min(Time.unscaledDeltaTime, 1f / 30f);
+                    float k = Mathf.Clamp01(faded / Fade);
+                    if (k < 1f) { group.alpha = 1f - k * k * (3f - 2f * k); return; }
+                    fadeAt = -1f;
+                    gameObject.SetActive(false);
+                    return;
+                }
+                // never stuck: gone after its time, or once you're back in the main menu after the map
+                if (!Game.InMainMenu) leftMenu = true;
+                if (now > until || (leftMenu && Game.InMainMenu)) Hide();
+            }
+        }
+    }
+}

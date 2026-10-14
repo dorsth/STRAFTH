@@ -1,0 +1,4803 @@
+// STRAFTH - a STRAFTAT mod (BepInEx 5). Dorsth was here.
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Reflection;
+using FishNet;
+using FishNet.Object;
+using HarmonyLib;
+using Strafth.AimTrainer;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using Object = UnityEngine.Object;
+using TMPro;
+using FishNet.Component.Transforming;
+using FishNet.Managing.Client;
+using FishNet.Managing.Timing;
+using UnityEngine.InputSystem;
+using UnityEngine.Rendering;
+
+namespace Strafth.Duels
+{
+    // The multiplayer modes (vamp playground, vamp 1v1, instagib, smash) for the players in your game who have
+    // STRAFTH. The host (whoever hosts explore mode) runs it: picks the spot, hands out the guns, keeps score,
+    // decides kills and when the match is over. Every player builds the arena on their own side, the same way the
+    // trainer does, with their own visuals settings.
+    //
+    // Nobody actually dies. A hit that would kill is turned into a respawn: the victim gets full health back on the
+    // spawn point furthest from the others, the killer heals to full. In the vamp modes every hit also heals the
+    // shooter, in instagib every hit kills. In vamp 1v1 a kill ends the round instead, and both start over on the
+    // next event after a 3 second countdown. Smash has no health at all, see DuelSession.Smash.cs.
+    //
+    // Players with STRAFTH who aren't playing (vamp 1v1 is for two, the host picks them) spectate: they're in the
+    // arena on a spot of their own, nobody sees or hits them. See DuelSession.Watch.cs.
+    internal sealed partial class DuelSession : MonoBehaviour
+    {
+        public static DuelSession I;
+        // bumped when the messages change, so players on different versions don't end up in a game together
+        private static readonly string Protocol = "6-" + typeof(DuelSession).Assembly.ManifestModule.ModuleVersionId.ToString("N").Substring(0, 8);
+        // how long the scores stay up after a match, before everyone goes home
+        private const float ResultsTime = 10f;
+        // the 3, 2, 1 before a match and between vamp 1v1 rounds
+        private const float CountdownTime = 3f;
+        // the game counts health in quarters: 4 is 100
+        public const float FullHealth = 8f;
+
+        public static bool Active { get { return I != null && I.arena != null; } }
+        public bool IsHost { get { return arena != null && host == Net.Me; } }
+        public IList<ulong> Roster { get { return roster; } }
+        public IList<ulong> Watchers { get { return specs; } }
+        // you're watching, not playing
+        public bool Spectating { get; private set; }
+        // where a duel gun that shows up without a parent is put (see ArenaPatches.ItemStartPrefix)
+        public Transform Shelf { get { return arena != null && arena.Root != null ? arena.Root.transform : null; } }
+        public bool InArenaSpace(Vector3 world)
+        {
+            if (arena == null) return false;
+            Vector3 l = arena.Local(world);
+            Vector3 half = Mode.Space;
+            // open arenas: anything flying around over the void counts too
+            float pad = Stage.Open ? 30f : 0f;
+            return Mathf.Abs(l.x) < half.x + pad && Mathf.Abs(l.z) < half.z + pad
+                   && l.y > (Stage.Open ? Stage.KillY - 10f : -5f) && l.y < half.y * 2f + pad;
+        }
+        // the mode being played (or last played), and the arena and gun of this round
+        public ModeDef Mode { get; private set; } = VampMap.Def;
+        public Stage Stage { get { return Mode.Stages[Mathf.Clamp(stageIndex, 0, Mode.Stages.Length - 1)]; } }
+        private int stageIndex;
+        // this match's time limit (seconds) and kills to win, from the host (instagib's are picked in the menu)
+        private float timeLimit;
+        private int killLimit;
+
+        public static void Limits(ModeDef def, out float time, out int kills)
+        {
+            time = def.TimeLimit;
+            kills = def.KillLimit;
+            if (def.Rounds)
+            {
+                kills = (def.Beam ? Mathf.Clamp(def.RoundsSetting().Value / 5 * 5, 5, 20) : Mathf.Clamp(def.RoundsSetting().Value / 5 * 5, 10, 30));
+            }
+            if (def.Instagib)
+            {
+                int value = Cfg.InstagibMinutes.Value;
+                time = ((value <= 0) ? 0f : ((float)Mathf.Clamp(value, 5, 30) * 60f));
+                kills = Mathf.Clamp(Cfg.InstagibFrags.Value, 20, 50);
+            }
+        }
+        // the match is decided, the scores are showing
+        public bool Over { get { return overAt >= 0f; } }
+        private float overAt = -1f;
+        // host only: the event picked for the whole match, or -1 for random ones
+        private int fixedStage = -1;
+
+        // A player's line on the scoreboard. In smash kills are knockouts and deaths are falls.
+        internal sealed class Line
+        {
+            public int Kills,Deaths,Shots,Hits,Lives;
+            // gun game: the gun you're on (0 is the first) and assists toward the next one
+            public int Level,Assists;
+            public float Pct;
+            // 0 playing, 1 knocked out and coming back, 2 out of lives
+            public int State;
+
+
+            public readonly int[] GunShots = new int[4];
+
+
+            public readonly int[] GunHits = new int[4];
+
+
+            public readonly int[] GunKos = new int[4];
+
+
+            public readonly float[] GunDealt = new float[4];
+        }
+        public readonly Dictionary<ulong, Line> Board = new Dictionary<ulong, Line>();
+
+        // the countdown everyone stands still for, while it runs
+        public static bool Frozen { get { return I != null && I.arena != null && Time.time < I.countdownEnd; } }
+        public float CountdownLeft { get { return countdownEnd - Time.time; } }
+        private float countdownEnd = -1f;
+        private int countdownTick = -1;
+
+        private Arena arena;
+        private ulong host;
+        private readonly List<ulong> roster = new List<ulong>();
+        private readonly List<ulong> specs = new List<ulong>();
+        private readonly Gear gear = new Gear();
+        private float nextTend;
+        private DuelHud hud;
+        private Vector3 specSpot;
+
+        // host: the two players picked for vamp 1v1 in the menu (the rest of the lobby watches)
+        public readonly List<ulong> Picks = new List<ulong>();
+
+        // the gun the host spawned for us, waiting to show up on our side
+        private int pendingGun = -1;
+        private float pendingSince,pendingSeen = -1f,nextGunCheck,lastAskedGun;
+
+        // your own shots, reported to the host for the accuracy column
+        private int shots,hits,sentShots = -1,sentHits = -1;
+        private float nextReport;
+
+        // host only
+        private readonly HashSet<ulong> modded = new HashSet<ulong>();
+        private readonly Dictionary<ulong, GameObject> guns = new Dictionary<ulong, GameObject>();
+        private readonly List<Weapon> gunWeapons = new List<Weapon>();
+
+        private void RefreshGunList()
+        {
+            gunWeapons.Clear();
+            foreach (var go in guns.Values) { var w = go != null ? go.GetComponent<Weapon>() : null; if (w != null) gunWeapons.Add(w); }
+            foreach (var kit in hostKits.Values)
+                foreach (var go in kit) { var w = go != null ? go.GetComponent<Weapon>() : null; if (w != null) gunWeapons.Add(w); }
+        }
+        private readonly Dictionary<ulong, KeyValuePair<ulong, float>> lastHit = new Dictionary<ulong, KeyValuePair<ulong, float>>();
+        private readonly Dictionary<ulong, float> fragAt = new Dictionary<ulong, float>();
+        private readonly HashSet<ulong> giving = new HashSet<ulong>();
+        private float normalHealth = 4f,boardDirtyAt = -1f,nextPrune,lastHello = -10f;
+        // right after a duel ends, hits still on their way to the host shouldn't turn into real deaths
+        private readonly List<ulong> lastRoster = new List<ulong>();
+        private float endedAt = -10f;
+
+        private void Awake()
+        {
+            I = this;
+            SceneManager.activeSceneChanged += OnSceneChanged;
+            Net.On("hi", delegate(ulong from, string[] f)
+            {
+                Net.Send(from, "hey", Protocol, Plugin.Version);
+            });
+            Net.On("hey", OnHey);
+            Net.On("start", OnStart);
+            Net.On("gun", delegate(ulong from, string[] f)
+            {
+                if (FromHost(from) && f.Length != 0)
+                {
+                    pendingGun = Int(f[0]);
+                    pendingSince = Time.time;
+                    pendingSeen = -1f;
+                }
+            });
+            Net.On("at", delegate(ulong from, string[] f)
+            {
+                if (FromHost(from) && Active && f.Length > 1)
+                {
+                    PlaceRemote(ULong(f[0]), Int(f[1]), (f.Length > 2) ? Int(f[2]) : 0);
+                }
+            });
+            Net.On("spawn", delegate(ulong from, string[] f)
+            {
+                if (FromHost(from) && f.Length > 1)
+                {
+                    Respawn(Int(f[0]), ULong(f[1]), (f.Length > 2) ? Float(f[2]) : 0f, (f.Length > 3) ? Int(f[3]) : 0);
+                }
+            });
+            Net.On("frag", delegate(ulong from, string[] f)
+            {
+                if (FromHost(from) && f.Length != 0 && hud != null)
+                {
+                    hud.Say("you killed " + Game.NameOf(ULong(f[0])));
+                }
+            });
+            Net.On("board", OnBoard);
+            Net.On("end", delegate(ulong from, string[] f)
+            {
+                if (FromHost(from))
+                {
+                    Leave(teleportBack: true);
+                }
+            });
+            Net.On("stage", OnStage);
+            Net.On("over", delegate(ulong from, string[] f)
+            {
+                if (FromHost(from) && f.Length != 0)
+                {
+                    OnOver(ULong(f[0]), (f.Length > 1) ? Int(f[1]) : 0);
+                }
+            });
+            Net.On("home", delegate(ulong from, string[] f)
+            {
+                if (from == Game.HostSteamId && !Active)
+                {
+                    Cover.Show(40f);
+                }
+            });
+            Net.On("nostart", delegate(ulong from, string[] f)
+            {
+                if (from == Game.HostSteamId && !Active)
+                {
+                    HomeBox.Fallback();
+                }
+            });
+            Net.On("acc", OnAccuracy);
+            Net.On("bye", delegate(ulong from, string[] f)
+            {
+                if (IsHost)
+                {
+                    RemoveMember(from);
+                }
+            });
+            Net.On("needgun", delegate(ulong from, string[] f)
+            {
+                if (IsHost && roster.Contains(from) && !Mode.Smash)
+                {
+                    StartCoroutine(GiveGun(from));
+                }
+            });
+            Net.On("fell", delegate(ulong from, string[] f)
+            {
+                if (IsHost && roster.Contains(from))
+                {
+                    HostFell(from);
+                }
+            });
+            Net.On("specs", delegate(ulong from, string[] f)
+            {
+                if (FromHost(from))
+                {
+                    ReadSpecs((f.Length != 0) ? f[0] : "");
+                }
+            });
+            SmashAwake();
+            BeamAwake();
+            GunGameAwake();
+        }
+
+        private void OnDestroy()
+        {
+            SceneManager.activeSceneChanged -= OnSceneChanged;
+            if (I == this) I = null;
+        }
+
+        private bool FromHost(ulong from) { return arena != null && from == host; }
+
+        private static int Int(string s) { int v; int.TryParse(s, NumberStyles.Integer, CultureInfo.InvariantCulture, out v); return v; }
+        private static ulong ULong(string s) { ulong v; ulong.TryParse(s, NumberStyles.Integer, CultureInfo.InvariantCulture, out v); return v; }
+        private static float Float(string s) { float v; float.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out v); return v; }
+
+        // everyone in the match, players and spectators
+        private IEnumerable<ulong> Everyone
+        {
+            get
+            {
+                foreach (var id in roster) yield return id;
+                foreach (var id in specs) if (!roster.Contains(id)) yield return id;
+            }
+        }
+
+        private void SendEveryone(string kind, params object[] fields)
+        {
+            foreach (var id in new List<ulong>(Everyone)) Net.Send(id, kind, fields);
+        }
+
+        // ---------------------------------------------------------- lobby
+
+        // Asks everyone in the game whether they have STRAFTH. The answers come back as "hey".
+        public void Hello()
+        {
+            if (Time.unscaledTime - lastHello < 3f) return;
+            lastHello = Time.unscaledTime;
+            modded.RemoveWhere(id => !Game.InGame(id));
+            otherVersion.RemoveWhere(id => !Game.InGame(id));
+            foreach (var id in new List<ulong>(asked.Keys)) if (!Game.InGame(id)) asked.Remove(id);
+            modded.Add(Net.Me);
+            foreach (var c in Game.Clients) if (c.PlayerSteamID != Net.Me) Net.Send(c.PlayerSteamID, "hi");
+        }
+
+        public bool HasMod(ulong id) { return id == Net.Me || modded.Contains(id); }
+
+        // Has STRAFTH but another version, so can't play with you.
+        public bool OtherVersion(ulong id) { return !HasMod(id) && otherVersion.Contains(id); }
+
+        // only players on the same version can play together
+        private void OnHey(ulong from, string[] f)
+        {
+            bool flag = f.Length != 0 && f[0] == Protocol;
+            if (flag ? (modded.Add(from) | otherVersion.Remove(from)) : (otherVersion.Add(from) | modded.Remove(from)))
+            {
+                Plugin.Log.LogInfo(Game.NameOf(from) + " has STRAFTH" + ((f.Length > 1) ? (" " + f[1]) : "") + (flag ? "" : ", another version"));
+                if (Shell.IsOpen)
+                {
+                    Shell.I.Rebuild();
+                }
+            }
+        }
+
+        private readonly HashSet<ulong> otherVersion = new HashSet<ulong>();
+        private readonly Dictionary<ulong, int> asked = new Dictionary<ulong, int>();
+        private float nextAsk;
+
+        // Keeps asking the players in your game who haven't answered yet, so nobody is missed when a message gets
+        // lost or they were still joining: every 2 seconds at first, then every 15. On the other side, a player
+        // with STRAFTH tells the host they have it every few seconds after joining.
+        private void TickHello()
+        {
+            if (Time.unscaledTime < nextAsk)
+            {
+                return;
+            }
+            nextAsk = Time.unscaledTime + 2f;
+            if (InstanceFinder.IsServer)
+            {
+                foreach (ClientInstance client in Game.Clients)
+                {
+                    ulong playerSteamID = client.PlayerSteamID;
+                    if (playerSteamID != Net.Me && playerSteamID != 0L && !modded.Contains(playerSteamID) && !otherVersion.Contains(playerSteamID))
+                    {
+                        asked.TryGetValue(playerSteamID, out var value);
+                        asked[playerSteamID] = value + 1;
+                        if (value < 10 || value % 8 == 0)
+                        {
+                            Net.Send(playerSteamID, "hi");
+                        }
+                        if (value == 10)
+                        {
+                            Plugin.Log.LogInfo("No answer from " + Game.NameOf(playerSteamID) + ", they probably don't have STRAFTH.");
+                        }
+                    }
+                }
+                return;
+            }
+            ulong hostSteamId = Game.HostSteamId;
+            if (hostSteamId != 0L && hostSteamId != Net.Me && Game.InGame(hostSteamId))
+            {
+                asked.TryGetValue(hostSteamId, out var value2);
+                if (value2 < 6)
+                {
+                    asked[hostSteamId] = value2 + 1;
+                    Net.Send(hostSteamId, "hey", Protocol, Plugin.Version);
+                }
+            }
+        }
+
+        // Whether you can start one: from the main menu (it opens a map first, your lobby comes along) or in explore mode.
+        public static bool CanHost(out string why)
+        {
+            why = null;
+            if (Game.InMainMenu) return Game.CanEnterExplore(out why);
+            if (!InstanceFinder.IsServer || !Game.InExploration) { why = "go back to the main menu, or host a map in explore mode"; return false; }
+            if (Game.LocalPlayer == null) { why = "spawn in first"; return false; }
+            return true;
+        }
+
+        // Who would play and who would watch if the host started this mode now, for the menu and for the start.
+        public void Split(ModeDef def, List<ulong> players, List<ulong> watchers)
+        {
+            players.Clear();
+            watchers.Clear();
+            var ready = new List<ulong> { Net.Me };
+            foreach (var c in Game.Clients)
+                if (c.PlayerSteamID != Net.Me && modded.Contains(c.PlayerSteamID) && !ready.Contains(c.PlayerSteamID)) ready.Add(c.PlayerSteamID);
+            if (def.Spectators)
+            {
+                // the host's picks first, the rest of the lobby fills in
+                Picks.RemoveAll(id => !ready.Contains(id));
+                foreach (var id in Picks) if (players.Count < def.MaxPlayers) players.Add(id);
+            }
+            foreach (var id in ready)
+            {
+                if (players.Contains(id)) continue;
+                if (players.Count < def.MaxPlayers) players.Add(id);
+                else watchers.Add(id);
+            }
+        }
+
+        // The host picks who plays vamp 1v1: a click on a watcher swaps them in for the player picked longest ago.
+        public void TogglePick(ulong id)
+        {
+            var players = new List<ulong>();
+            var watchers = new List<ulong>();
+            Split(Vamp1v1Maps.Def, players, watchers);
+            if (players.Contains(id))
+            {
+                // taking someone out only makes sense when someone else is waiting
+                if (watchers.Count == 0) return;
+                Picks.Clear();
+                foreach (var p in players) if (p != id) Picks.Add(p);
+                Picks.Add(watchers[0]);
+                return;
+            }
+            Picks.Clear();
+            Picks.AddRange(players);
+            if (Picks.Count >= 2) Picks.RemoveAt(0);
+            Picks.Add(id);
+        }
+
+        // ---------------------------------------------------------- starting
+
+        private string[] lateStart;
+        private ulong lateFrom;
+        private float lateUntil;
+        private DuelMode? pendingMode;
+        private bool pendingLeftMenu;
+        private float pendingUntil,pendingStartAt = -1f;
+        // the players already told to put the cover up
+        private readonly HashSet<ulong> homed = new HashSet<ulong>();
+
+        public void HostStart(DuelMode mode)
+        {
+            if (!CanHost(out var why))
+            {
+                Game.Notify(why);
+                return;
+            }
+            Lobby.MakeRoom();
+            if (Shell.IsOpen)
+            {
+                Shell.I.Close(byUser: false);
+            }
+            if (Game.InMainMenu)
+            {
+                if (!Game.EnterExplore())
+                {
+                    return;
+                }
+                pendingMode = mode;
+                pendingUntil = Time.unscaledTime + 90f;
+                pendingStartAt = -1f;
+                pendingLeftMenu = false;
+                homed.Clear();
+                homed.Add(Net.Me);
+                foreach (ClientInstance client in Game.Clients)
+                {
+                    if (client.PlayerSteamID != Net.Me && modded.Contains(client.PlayerSteamID) && homed.Add(client.PlayerSteamID))
+                    {
+                        Net.Send(client.PlayerSteamID, "home");
+                    }
+                }
+                Cover.Show(95f);
+            }
+            else
+            {
+                StartNow(mode);
+            }
+        }
+
+        private void TickPending()
+        {
+            if (lateStart != null)
+            {
+                if (Time.unscaledTime > lateUntil) { Net.Send(lateFrom, "bye"); lateStart = null; HomeBox.Fallback(); }
+                else if (Game.LocalPlayer != null) { var f = lateStart; lateStart = null; OnStart(lateFrom, f); }
+            }
+            if (pendingMode == null) return;
+            string why;
+            if (!Game.InMainMenu) pendingLeftMenu = true;
+            // back in the menu after the map, or taking too long: forget it
+            if (Time.unscaledTime > pendingUntil || (Game.InMainMenu && pendingLeftMenu))
+            {
+                if (!Game.InMainMenu) Game.Notify("it didn't start");
+                pendingMode = null;
+                NoStart();
+                return;
+            }
+            if (Game.InMainMenu || !CanHost(out why)) { pendingStartAt = -1f; return; }
+            if (pendingStartAt < 0f)
+            {
+                // the others need to load in and answer: at least 3 seconds, at most 15
+                pendingStartAt = Time.unscaledTime;
+                lastHello = -10f;
+                Hello();
+                return;
+            }
+            float waited = Time.unscaledTime - pendingStartAt;
+            // anyone with the mod we didn't know about in the menu gets the cover once they're in
+            foreach (var c in Game.Clients)
+                if (c.PlayerSteamID != Net.Me && HasMod(c.PlayerSteamID) && Game.PlayerOf(c.PlayerSteamID) != null && homed.Add(c.PlayerSteamID))
+                    Net.Send(c.PlayerSteamID, "home");
+            if (waited < 3f) return;
+            if (waited < 15f)
+            {
+                if (waited - Mathf.Floor(waited) < Time.unscaledDeltaTime) { lastHello = -10f; Hello(); }
+                foreach (var c in Game.Clients)
+                    if (c.PlayerSteamID != Net.Me && (!HasMod(c.PlayerSteamID) || Game.PlayerOf(c.PlayerSteamID) == null)) return;
+            }
+            var mode = pendingMode.Value;
+            pendingMode = null;
+            StartNow(mode);
+        }
+
+        // It didn't start: you and everyone told to wait for it go to the box.
+        private void NoStart()
+        {
+            foreach (var id in homed) if (id != Net.Me) Net.Send(id, "nostart");
+            homed.Clear();
+            HomeBox.Fallback();
+        }
+
+        private void StartNow(DuelMode mode)
+        {
+            ModeDef modeDef = ModeDef.Get(mode);
+            if (Active)
+            {
+                Leave(teleportBack: false);
+            }
+            if (Trainer.I != null && Trainer.I.InArena)
+            {
+                Trainer.I.LeaveArena(teleportBack: true);
+            }
+            List<ulong> list = new List<ulong>();
+            List<ulong> list2 = new List<ulong>();
+            Split(modeDef, list, list2);
+            if (list.Count < 2 && ((modeDef.Rounds && !modeDef.Beam) || modeDef.Smash))
+            {
+                Game.Notify(modeDef.Name + " needs a second player with strafth");
+                NoStart();
+                return;
+            }
+            fixedStage = -1;
+            int num;
+            if (modeDef.Rounds)
+            {
+                string b = Vamp1v1Maps.Renamed(Cfg.Event.Value);
+                for (int i = 0; i < modeDef.Stages.Length; i++)
+                {
+                    if (string.Equals(modeDef.Stages[i].Name, b, StringComparison.OrdinalIgnoreCase))
+                    {
+                        fixedStage = i;
+                    }
+                }
+                if (modeDef.Stages.Length == 1)
+                {
+                    fixedStage = 0;
+                }
+                eventBag.Clear();
+                num = ((fixedStage >= 0) ? fixedStage : UnityEngine.Random.Range(0, modeDef.Stages.Length));
+                if (fixedStage < 0)
+                {
+                    RefillEvents(modeDef.Stages.Length, num, withCurrent: false);
+                }
+            }
+            else
+            {
+                num = modeDef.PickedStage();
+            }
+            GameObject gameObject = Game.CharacterPrefab();
+            PlayerHealth playerHealth = ((gameObject != null) ? gameObject.GetComponent<PlayerHealth>() : null);
+            if (playerHealth != null && playerHealth.health > 0f)
+            {
+                normalHealth = playerHealth.health;
+            }
+            Arena.GroundStyle(Game.LocalPlayer, out var layer, out var text);
+            Vector3 vector = Arena.FindSpace(modeDef.Space);
+            List<ulong> list3 = new List<ulong>(list);
+            list3.AddRange(list2);
+            Limits(modeDef, out var time, out var kills);
+            Net.SendAll(list3, "start", vector.x, vector.y, vector.z, layer, text, string.Join(",", list), (int)modeDef.Id, num, string.Join(",", list2), PickVariants(), time, kills, TeamsFor(modeDef, list));
+            StartCoroutine(HostSetup());
+        }
+
+        private void OnStart(ulong from, string[] f)
+        {
+            if (f.Length < 6 || from != Game.HostSteamId)
+            {
+                return;
+            }
+            List<ulong> list = new List<ulong>();
+            string[] array = f[5].Split(',');
+            for (int i = 0; i < array.Length; i++)
+            {
+                ulong num = ULong(array[i]);
+                if (num != 0L)
+                {
+                    list.Add(num);
+                }
+            }
+            List<ulong> list2 = new List<ulong>();
+            if (f.Length > 8)
+            {
+                array = f[8].Split(',');
+                for (int i = 0; i < array.Length; i++)
+                {
+                    ulong num2 = ULong(array[i]);
+                    if (num2 != 0L)
+                    {
+                        list2.Add(num2);
+                    }
+                }
+            }
+            int num3 = list.IndexOf(Net.Me);
+            if (num3 < 0 && !list2.Contains(Net.Me))
+            {
+                HomeBox.Fallback();
+                return;
+            }
+            FirstPersonController localPlayer = Game.LocalPlayer;
+            if (localPlayer == null)
+            {
+                lateStart = f;
+                lateFrom = from;
+                lateUntil = Time.unscaledTime + 20f;
+                return;
+            }
+            lateStart = null;
+            if (Active)
+            {
+                Leave(teleportBack: false);
+            }
+            if (Trainer.I != null && Trainer.I.InArena)
+            {
+                Trainer.I.LeaveArena(teleportBack: true);
+            }
+            host = from;
+            Mode = ModeDef.Get((f.Length > 6) ? ((DuelMode)Int(f[6])) : DuelMode.Vamp);
+            stageIndex = ((f.Length > 7) ? Mathf.Clamp(Int(f[7]), 0, Mode.Stages.Length - 1) : 0);
+            gear.Tuned = Stage.Tuned;
+            gear.ShowAlways = Stage.ShowAlways;
+            overAt = -1f;
+            roster.Clear();
+            roster.AddRange(list);
+            specs.Clear();
+            specs.AddRange(list2);
+            Spectating = num3 < 0;
+            Board.Clear();
+            foreach (ulong item in list)
+            {
+                Board[item] = new Line
+                {
+                    Lives = Mode.Lives
+                };
+            }
+            shots = (hits = 0);
+            sentShots = (sentHits = -1);
+            for (int j = 0; j < 4; j++)
+            {
+                gunShots[j] = (gunHits[j] = 0);
+            }
+            pendingGun = -1;
+            nextGunCheck = Time.time + 5f;
+            startedAt = Time.time;
+            nextScan = 0f;
+            graceUntil = -1f;
+            fellSent = false;
+            SmashReset();
+            ResetCallouts();
+            ResetBoost(Mode.Bounce);
+            Gear.DropHeld(localPlayer);
+            ReadVariants((f.Length > 9) ? f[9] : null);
+            timeLimit = ((f.Length > 10) ? Float(f[10]) : Mode.TimeLimit);
+            killLimit = ((f.Length > 11) ? Int(f[11]) : Mode.KillLimit);
+            ReadTeams((f.Length > 12) ? f[12] : null);
+            arena = new Arena(new Vector3(Float(f[0]), Float(f[1]), Float(f[2])), Int(f[3]), f[4]);
+            if (!BuildStage())
+            {
+                return;
+            }
+            try
+            {
+                Skies.Apply(Cfg.Sky.Value);
+                if (Spectating)
+                {
+                    GoWatch(localPlayer);
+                }
+                else
+                {
+                    SpawnAt(localPlayer, StartSpawn(Net.Me));
+                }
+                PlaceOthers();
+            }
+            catch (Exception ex)
+            {
+                Plugin.Log.LogError("Duel start failed: " + ex);
+                Game.Notify("the match failed to start, check the log");
+                Leave(teleportBack: true);
+                return;
+            }
+            Cover.Hide();
+            gear.ApplyViewmodel(localPlayer);
+            if (hud == null)
+            {
+                hud = new DuelHud(this);
+            }
+            hud.Show(on: true);
+            if (Spectating)
+            {
+                hud.Say("you're spectating");
+            }
+            StartCountdown();
+            if (Shell.IsOpen)
+            {
+                Shell.I.Close(byUser: false);
+            }
+        }
+
+        private bool BuildStage()
+        {
+            try
+            {
+                Stage.Build(arena);
+                if (Stage.Movers != null)
+                {
+                    Mover[] movers = Stage.Movers;
+                    foreach (Mover mover in movers)
+                    {
+                        arena.Mover(mover.Min, mover.Max, mover.At);
+                    }
+                }
+                if (BoostOn && !Stage.Open && !arena.Roofed && arena.HasExtent)
+                {
+                    Bounds extent = arena.Extent;
+                    arena.Invisible(new Vector3(extent.min.x, extent.max.y, extent.min.z), new Vector3(extent.max.x, extent.max.y + 1f, extent.max.z));
+                }
+                screen = null;
+                if (Mode.Rounds)
+                {
+                    float num = Stage.Half.x + (Stage.Open ? 6f : 1f);
+                    float y = (Stage.Open ? (Stage.KillY + 2f) : (-0.5f));
+                    float y2 = (Stage.Open ? 14f : (Stage.Half.y * 2f));
+                    screen = arena.Panel(new Vector3(0f - num, y, -0.3f), new Vector3(num, y2, 0.3f));
+                    screen.SetActive(value: false);
+                }
+                arena.ApplyLook();
+                Dressing.Pads(arena, Stage.Pads);
+                specSpot = Dressing.SpectatorSpot(arena, !arena.Roofed || Spectating);
+                Physics.SyncTransforms();
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Plugin.Log.LogError("Duel arena failed: " + ex);
+                Game.Notify("the arena failed to load, check the log");
+                Cover.Hide();
+                Leave(teleportBack: true);
+                HomeBox.Fallback();
+                return false;
+            }
+        }
+
+        // 3, 2, 1: nobody moves or shoots until it's done (see Frozen), and the host counts no hits.
+        private void StartCountdown()
+        {
+            // after the loading screen has faded out, when there is one
+            countdownEnd = Time.time + Cover.Left + CountdownTime;
+            countdownTick = 4;
+            if (screen != null) screen.SetActive(true);
+            var p = Game.LocalPlayer;
+            if (p != null) Gear.StopPush(p.GetComponent<CustomAddForce>());
+        }
+
+        private void TickCountdown()
+        {
+            if (countdownTick < 0)
+            {
+                return;
+            }
+            float num = countdownEnd - Time.time;
+            int num2 = Mathf.CeilToInt(num);
+            if (num > 0f)
+            {
+                if (num2 >= 1 && num2 < countdownTick)
+                {
+                    countdownTick = num2;
+                    Sounds.Tick();
+                }
+                return;
+            }
+            countdownTick = -1;
+            if (screen != null)
+            {
+                screen.SetActive(value: false);
+            }
+            Sounds.Go();
+            CallFight();
+        }
+
+        // During the countdown: the game counts as paused (no shooting), the cursor stays locked.
+        public static void CountdownCursor(PauseManager pm)
+        {
+            if (!Frozen || Shell.IsOpen || TrainerPatches.PauseMenuOpen(pm)) return;
+            pm.pause = true;
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
+        }
+
+        // Once the host's own arena is up: a gun for everyone and full duel health.
+        private IEnumerator HostSetup()
+        {
+            float until = Time.time + 3f;
+            while (arena == null && Time.time < until) yield return null;
+            graceUntil = Time.time + CountdownTime + 0.2f;
+            // the others need a moment to build their arena too, their gun lands in it
+            yield return new WaitForSeconds(0.5f);
+            if (!IsHost) yield break;
+            if (Mode.Smash) StartCoroutine(HostKits());
+            else foreach (var id in roster.ToArray()) yield return GiveGun(id);
+            foreach (var id in roster) SetHealth(id, Mode.Smash ? SmashHealth : MaxHealth);
+            foreach (var id in specs) SetHealth(id, MaxHealth);
+            SendBoard();
+            // gun game: everyone's second gun waits in the locker from the start
+            if (Mode.GunGame) foreach (var id in roster.ToArray()) PrepareNext(id);
+        }
+
+        private IEnumerator GiveGun(ulong id)
+        {
+            if (regearing || !giving.Add(id)) yield break;
+            try { yield return SpawnGun(id); }
+            finally { giving.Remove(id); }
+        }
+
+        private IEnumerator SpawnGun(ulong id)
+        {
+            GameObject old;
+            if (guns.TryGetValue(id, out old)) { guns.Remove(id); Gear.Despawn(old); }
+            string weapon = Stage.Weapon;
+            int level = LevelOf(id);
+            GameObject prefab;
+            if (Mode.GunGame) { weapon = GunGame.NameAt(level); prefab = GunGame.Prefab(level); }
+            else prefab = Game.FindWeapon(weapon);
+            if (prefab == null || arena == null) { Game.Notify("could not find the " + weapon.ToLowerInvariant()); yield break; }
+            int idx = roster.IndexOf(id);
+            Vector3 at = arena.World(Stage.Spawns[Mathf.Max(0, idx) % Stage.Spawns.Length]) + Vector3.up;
+            GameObject go;
+            try
+            {
+                go = Object.Instantiate(prefab, at, Quaternion.identity, arena.Root.transform);
+                InstanceFinder.ServerManager.Spawn(go);
+            }
+            catch (Exception e) { Plugin.Log.LogError("Duel gun spawn failed: " + e); yield break; }
+            var nob = go.GetComponent<NetworkObject>();
+            for (int i = 0; i < 90 && go != null && nob != null && !nob.IsSpawned; i++) yield return null;
+            if (go == null || nob == null || !IsHost) yield break;
+            guns[id] = go;
+            RefreshGunList();
+            Gear.SetVolume(go.GetComponent<Weapon>());
+            // everyone's copy of the gun should be set up before it's picked up, or it ends up hanging off the hand
+            yield return new WaitForSeconds(0.5f);
+            if (go == null || !IsHost) yield break;
+            // the round moved on to another gun meanwhile: the new round hands out its own
+            if (Mode.GunGame ? LevelOf(id) != level : Stage.Weapon != weapon) { if (guns.TryGetValue(id, out old) && old == go) guns.Remove(id); Gear.Despawn(go); RefreshGunList(); yield break; }
+            Net.Send(id, "gun", nob.ObjectId);
+        }
+
+        private bool regearing;
+
+        // A round on another gun: the new guns are made for everyone at once and handed out in the same frame,
+        // the old ones go a moment after, once they've been put down.
+        private IEnumerator RegearAll(int next)
+        {
+            regearing = true;
+            var old = new List<GameObject>();
+            try
+            {
+                // a gun handed out right now finishes first, and the host's own rebuild lands next frame
+                float wait = Time.time + 3f;
+                while (giving.Count > 0 && Time.time < wait) yield return null;
+                yield return new WaitForSeconds(0.1f);
+                if (!IsHost || arena == null || stageIndex != next) yield break;
+                var st = Mode.Stages[next];
+                var prefab = Game.FindWeapon(st.Weapon);
+                if (prefab == null) { Game.Notify("could not find the " + st.Weapon.ToLowerInvariant()); yield break; }
+                old.AddRange(guns.Values);
+                guns.Clear();
+                var made = new Dictionary<ulong, NetworkObject>();
+                foreach (var id in roster)
+                {
+                    int idx = roster.IndexOf(id);
+                    try
+                    {
+                        var go = Object.Instantiate(prefab, arena.World(st.Spawns[idx % st.Spawns.Length]) + Vector3.up, Quaternion.identity, arena.Root.transform);
+                        InstanceFinder.ServerManager.Spawn(go);
+                        var nob = go.GetComponent<NetworkObject>();
+                        if (nob != null) { made[id] = nob; guns[id] = go; }
+                    }
+                    catch (Exception e) { Plugin.Log.LogError("Duel gun spawn failed: " + e); }
+                }
+                for (int i = 0; i < 90; i++)
+                {
+                    bool all = true;
+                    foreach (var nob in made.Values) if (nob != null && !nob.IsSpawned) all = false;
+                    if (all) break;
+                    yield return null;
+                }
+                RefreshGunList();
+                foreach (var go in guns.Values) if (go != null) Gear.SetVolume(go.GetComponent<Weapon>());
+                yield return new WaitForSeconds(0.5f);
+                if (!IsHost || stageIndex != next) yield break;
+                foreach (var kv in made) if (kv.Value != null) Net.Send(kv.Key, "gun", kv.Value.ObjectId);
+            }
+            finally { regearing = false; }
+            yield return new WaitForSeconds(1f);
+            foreach (var go in old) Gear.Despawn(go);
+        }
+
+        // ---------------------------------------------------------- every frame
+
+        private void Update()
+        {
+            TickHello();
+            if (arena == null)
+            {
+                TickPending();
+                return;
+            }
+            Arena.Tick();
+            FarView.Limit();
+            FirstPersonController localPlayer = Game.LocalPlayer;
+            if (localPlayer == null && IsHost)
+            {
+                HostEnd();
+                return;
+            }
+            if (localPlayer == null || !Game.InSession(host))
+            {
+                Leave(teleportBack: false);
+                return;
+            }
+            if (PauseManager.BetweenRounds)
+            {
+                PauseManager.BetweenRounds = false;
+            }
+            TickCountdown();
+            TickCallouts();
+            TickMovers(localPlayer);
+            int num;
+            if (!Spectating)
+            {
+                num = ((!SmashDown) ? 1 : 0);
+                if (num != 0)
+                {
+                    CheckFall(localPlayer);
+                    goto IL_00a2;
+                }
+            }
+            else
+            {
+                num = 0;
+            }
+            KeepWatching(localPlayer);
+            goto IL_00a2;
+            IL_00a2:
+            if (num != 0)
+            {
+                gear.Maintain(localPlayer);
+                TakePendingGun(localPlayer);
+                CheckGun(localPlayer);
+                TickPads(localPlayer);
+            }
+            if (Mode.OneShot || Spectating)
+            {
+                HudLock.Force(localPlayer);
+            }
+            if (Mode.Smash)
+            {
+                SmashTick(localPlayer);
+            }
+            else
+            {
+                TickOutCam(localPlayer);
+            }
+            TickBoost(localPlayer);
+            TickBeam(localPlayer);
+            shields.Tick();
+            if (Time.time >= nextReport)
+            {
+                nextReport = Time.time + 0.5f;
+                if (shots != sentShots || hits != sentHits)
+                {
+                    sentShots = shots;
+                    sentHits = hits;
+                    Net.Send(host, "acc", shots, hits, string.Join("_", gunShots), string.Join("_", gunHits));
+                }
+            }
+            if (IsHost)
+            {
+                HostTick();
+            }
+            if (Time.time >= nextGuard)
+            {
+                nextGuard = Time.time + 0.2f;
+                Guard();
+            }
+            if (Time.time >= nextTend)
+            {
+                nextTend = Time.time + 0.5f;
+                TendOthers();
+                Bodies.SweepHats(arena);
+            }
+            if (hud != null)
+            {
+                hud.Update();
+            }
+        }
+
+        private void LateUpdate()
+        {
+            if (arena != null)
+            {
+                KeepPlaced();
+                if (Mode.Smash)
+                {
+                    SmashLateUpdate();
+                }
+                else
+                {
+                    KeepOutCam();
+                }
+                DrawBeams();
+                if (hud != null)
+                {
+                    hud.TickHitNumbers();
+                }
+            }
+        }
+
+        private float nextGuard;
+        private bool fellSent;
+
+        // Out over the walls or through the floor. A closed room just puts you back on a spawn. Off an open arena
+        // it's a death: the round in vamp 1v1 (the host decides), a lost life in smash.
+        private void CheckFall(FirstPersonController p)
+        {
+            if (ModeLocks.AdminFlying)
+            {
+                return;
+            }
+            Vector3 l = arena.Local(p.transform.position);
+            if (Mode.Smash)
+            {
+                SmashBlastCheck(p, l);
+            }
+            else if (!Stage.Open)
+            {
+                if (l.y < -10f)
+                {
+                    SpawnAt(p, Mathf.Max(0, roster.IndexOf(Net.Me)) % Stage.Spawns.Length);
+                }
+            }
+            else if (l.y > Stage.KillY)
+            {
+                fellSent = false;
+            }
+            else if (fellSent && l.y < Stage.KillY - 40f)
+            {
+                fellSent = false;
+                SpawnAt(p, Mathf.Max(0, roster.IndexOf(Net.Me)) % Stage.Spawns.Length);
+            }
+            else if (!fellSent && !Over)
+            {
+                fellSent = true;
+                if (Mode.Rounds)
+                {
+                    Net.Send(host, "fell");
+                }
+                else
+                {
+                    SpawnAt(p, Mathf.Max(0, roster.IndexOf(Net.Me)) % Stage.Spawns.Length);
+                }
+            }
+        }
+
+        // A jump pad under you launches you, once per landing on it.
+        private float padReadyAt;
+
+        private void TickPads(FirstPersonController p)
+        {
+            var pads = Stage.Pads;
+            if (pads == null || Frozen || Time.time < padReadyAt) return;
+            Vector3 l = arena.Local(p.transform.position);
+            foreach (var pad in pads)
+            {
+                if (Mathf.Abs(l.x - pad.Center.x) > pad.Half.x || Mathf.Abs(l.z - pad.Center.z) > pad.Half.y) continue;
+                if (l.y < pad.Center.y - 0.3f || l.y > pad.Center.y + 1.2f) continue;
+                Knock.Launch(p, pad.Launch, true);
+                padReadyAt = Time.time + 0.6f;
+                Sounds.Tick();
+                return;
+            }
+        }
+
+        // The host spawned our gun, it shows up here a moment later. Once it's here and set up, it goes in our hand.
+        private void TakePendingGun(FirstPersonController p)
+        {
+            if (pendingGun < 0) return;
+            if (Time.time - pendingSince > 10f) { pendingGun = -1; return; }
+            NetworkObject nob;
+            var cm = InstanceFinder.ClientManager;
+            if (cm == null || !cm.Objects.Spawned.TryGetValue(pendingGun, out nob) || nob == null) return;
+            // give the gun's own Start a moment to find its grips
+            if (pendingSeen < 0f) pendingSeen = Time.time;
+            if (Time.time - pendingSeen < 0.15f) return;
+            var pickup = p.GetComponent<PlayerPickup>();
+            var go = nob.gameObject;
+            if (pickup == null || go.GetComponent<Weapon>() == null) { pendingGun = -1; return; }
+            pendingGun = -1;
+            Gear.DropHeld(p);
+            gear.Forget();
+            gear.HideNew(go);
+            // set up like in the trainer: the yangtse kicks from the same spot every shot, the silenzzio kicks less,
+            // the havoc gets its steady spread. Gun game's guns stay as the game has them.
+            if (!Mode.GunGame) Trainer.SetUpWeapon(go.GetComponent<Weapon>(), Stage.Gun);
+            else if (GunGame.IsImpetus(go.GetComponent<Weapon>())) GunGame.Gild(go);
+            gear.Set(go, true);
+            if (!Gear.Equip(pickup, go, true)) Game.Notify("could not put the gun in your hand, check the log");
+            gear.ApplyViewmodel(p);
+        }
+
+        // If the gun is gone from your hand, ask the host for a new one.
+        private void CheckGun(FirstPersonController p)
+        {
+            if (Mode.Smash || Time.time < nextGunCheck || pendingGun >= 0) return;
+            nextGunCheck = Time.time + 1f;
+            var pickup = p.GetComponent<PlayerPickup>();
+            if (pickup == null) return;
+            if (gear.Right != null && pickup.sync___get_value_objInHand() == gear.Right) return;
+            if (Time.time - lastAskedGun < 4f) return;
+            lastAskedGun = Time.time;
+            Net.Send(host, "needgun");
+        }
+
+        private void HostTick()
+        {
+            foreach (var w in gunWeapons)
+                if (w != null && w.sync___get_value_currentAmmo() < 500) w.sync___set_value_currentAmmo(1000, true);
+            if (Time.time >= nextPrune)
+            {
+                nextPrune = Time.time + 1f;
+                foreach (var id in roster.ToArray()) if (!Game.InSession(id)) RemoveMember(id);
+                foreach (var id in specs.ToArray()) if (!Game.InSession(id)) RemoveMember(id);
+            }
+            if (Mode.Smash) HostSmashTick();
+            if (boardDirtyAt >= 0f && Time.time >= boardDirtyAt) SendBoard();
+            if (Over)
+            {
+                if (Time.time - overAt > ResultsTime) HostEnd();
+            }
+            else if (timeLimit > 0f && Time.time - startedAt >= timeLimit + CountdownTime) EndMatch(Leader());
+        }
+
+        // The other players on your side: their guns play at your gun volume (or not at all in the vamp modes) and
+        // leave no blood, and they get the outline from your visuals settings.
+        private readonly List<PlayerSetup> outlined = new List<PlayerSetup>();
+        private readonly HashSet<Weapon> tended = new HashSet<Weapon>();
+        private float nextScan,startedAt;
+        private bool lastOutline;
+
+        // Looking through every gun and player is the expensive part: often in the first seconds while guns are
+        // handed out, then every few seconds for a gun that was handed out again. Each one is set up only once.
+        private void TendOthers()
+        {
+            bool flag = Cfg.Outlines.Value || TeamsOn;
+            if (flag != lastOutline)
+            {
+                lastOutline = flag;
+                if (!flag)
+                {
+                    ClearOutlines();
+                }
+                nextScan = 0f;
+            }
+            if (Time.time < nextScan)
+            {
+                return;
+            }
+            nextScan = Time.time + ((Time.time - startedAt < 10f) ? 0.5f : 3f);
+            Weapon[] array = UnityEngine.Object.FindObjectsOfType<Weapon>();
+            foreach (Weapon weapon in array)
+            {
+                if (!tended.Contains(weapon))
+                {
+                    PlayerHealth playerHealth = HolderOf(weapon);
+                    if (!((playerHealth != null) ? (!IsMember(playerHealth)) : (!InArenaSpace(weapon.transform.position))))
+                    {
+                        tended.Add(weapon);
+                        Gear.SetVolume(weapon);
+                        Gear.Bloodless(weapon);
+                        MuteIfEnemy(weapon);
+                        if (Mode.GunGame && GunGame.IsImpetus(weapon)) GunGame.Gild(weapon.gameObject);
+                    }
+                }
+            }
+            if (!flag)
+            {
+                return;
+            }
+            PlayerPickup[] array2 = UnityEngine.Object.FindObjectsOfType<PlayerPickup>();
+            foreach (PlayerPickup playerPickup in array2)
+            {
+                PlayerSetup component = playerPickup.GetComponent<PlayerSetup>();
+                if (!(component == null) && !outlined.Contains(component))
+                {
+                    PlayerHealth component2 = playerPickup.GetComponent<PlayerHealth>();
+                    if (IsMember(component2) && Game.SteamOf(component2) != Net.Me)
+                    {
+                        Bodies.Outline(component, on: true, clear: false, TeamsOn ? TeamOutline(TeamOf(Game.SteamOf(component2))) : OutlineHandler.EnemyColor);
+                        outlined.Add(component);
+                    }
+                }
+            }
+        }
+
+        private void ClearOutlines()
+        {
+            foreach (var s in outlined) if (s != null) Bodies.Outline(s, false, true);
+            outlined.Clear();
+        }
+
+        // In the vamp modes the other players' guns are quieter than yours: you still hear that someone is shooting
+        // and from where, but your own shots and hits stand out. Their bullets flying past or hitting the walls
+        // stay silent (see NoteImpact).
+        private const float EnemyShotVolume = 0.6f;
+        public void MuteIfEnemy(Weapon w)
+        {
+            if (w == null || !Active)
+            {
+                return;
+            }
+            AudioSource audioSource = ((w.audio != null) ? w.audio : w.GetComponent<AudioSource>());
+            if (audioSource == null)
+            {
+                return;
+            }
+            if (audioSource.mute)
+            {
+                audioSource.mute = false;
+            }
+            if (!(Mode.Vamp <= 0f) && !Mine(w))
+            {
+                float num = Gear.GunVolumeNow() * 0.6f;
+                if (Mathf.Abs(audioSource.volume - num) > 0.001f)
+                {
+                    audioSource.volume = num;
+                }
+            }
+        }
+
+        // ---------------------------------------------------------- shots
+
+        // Bullet impacts from your own gun, so the vamp modes can tell them from the others': an impact spawned
+        // within a frame or two of your own gun spawning one is yours, the rest are silent.
+        private int ownImpactFrame = -10;
+        public void NoteImpact(Weapon w) { if (Active && gear.Holds(w)) ownImpactFrame = Time.frameCount; }
+        public bool MuteImpactNow { get { return Active && Mode.Vamp > 0f && Time.frameCount - ownImpactFrame > 2; } }
+
+        // Your own shot, before the gun works out the hit. Counts it for accuracy, and remembers how the player it's
+        // about to hit looks, since a killing hit hides them on your side right after (see Spare).
+        public void OnShot(Weapon w, Vector3 origin, Vector3 dir)
+        {
+            if (arena == null || !gear.Holds(w))
+            {
+                return;
+            }
+            if (!Mode.Smash && Time.time < myImmuneUntil)
+            {
+                myImmuneUntil = 0f;
+                Net.Send(host, "unshield");
+            }
+            bool flag = w is Shotgun && w == pelletGun && pelletFrame == Time.frameCount;
+            int num = (Mode.Smash ? GunIndex(GunTags.KindOf(w)) : (-1));
+            if (!flag)
+            {
+                pelletGun = w;
+                pelletFrame = Time.frameCount;
+                pelletHit = false;
+                shots++;
+                if (num >= 0)
+                {
+                    gunShots[num]++;
+                }
+            }
+            if (!Physics.Raycast(origin, dir, out var hitInfo, float.PositiveInfinity, w.playerLayer) || hitInfo.transform.gameObject.layer != 11)
+            {
+                return;
+            }
+            PlayerHealth componentInParent = hitInfo.transform.GetComponentInParent<PlayerHealth>();
+            if (!(componentInParent == null) && IsMember(componentInParent) && !(componentInParent.gameObject == w.rootObject) && (!flag || !pelletHit))
+            {
+                pelletHit = true;
+                hits++;
+                if (num >= 0)
+                {
+                    gunHits[num]++;
+                }
+            }
+        }
+
+        private Weapon pelletGun;
+        private int pelletFrame = -1;
+        private bool pelletHit;
+
+        private static GameObject Arms(PlayerHealth ph)
+        {
+            try { return ph.controller.playerPickupScript.fpArms.gameObject; } catch { return null; }
+        }
+
+        // The gun is about to blow up a player it just killed on your side. In a duel they respawn instead, so skip
+        // the ragdoll and put back what the gun hid.
+        public bool Spare(PlayerHealth ph)
+        {
+            if (!IsMember(ph)) return false;
+            Unhide(ph);
+            return true;
+        }
+
+        // In the duel you're in (on your side, the roster comes from the host).
+        public bool IsMember(PlayerHealth ph)
+        {
+            if (!Active || ph == null || Game.IsBot(ph)) return false;
+            return roster.Contains(Game.SteamOf(ph));
+        }
+
+        public bool IsWatcher(PlayerHealth ph)
+        {
+            if (!Active || ph == null || Game.IsBot(ph)) return false;
+            ulong id = Game.SteamOf(ph);
+            return specs.Contains(id) && !roster.Contains(id);
+        }
+
+        // ---------------------------------------------------------- the kill feed
+
+        // set while the host writes a kill feed line, so it isn't held back with the game's own (see
+        // ArenaPatches.KillLogPrefix)
+        public static bool OwnFeedLine;
+
+        private static void Feed(string line)
+        {
+            var pm = PauseManager.Instance;
+            if (pm == null) return;
+            try { OwnFeedLine = true; pm.WriteLog(line); }
+            catch (Exception e) { Plugin.Log.LogWarning("Kill feed: " + e.Message); }
+            finally { OwnFeedLine = false; }
+        }
+
+        // a name in the kill feed's colors: the one who died in one, whoever did it in the other
+        private string FeedName(ulong id, bool victim)
+        {
+            if (TeamsOn)
+            {
+                return "<b><color=#" + ColorUtility.ToHtmlStringRGB(TeamColor(TeamOf(id))) + ">" + Game.PlainName(id) + "</color></b>";
+            }
+            PauseManager instance = PauseManager.Instance;
+            string text = ((instance == null) ? "ffffff" : (victim ? instance.selfNameLogColor : instance.enemyNameLogColor));
+            return "<b><color=#" + text + ">" + Game.NameOf(id) + "</color></b>";
+        }
+
+        private void FeedKill(ulong victim, ulong killer, bool fell)
+        {
+            string text = FeedName(victim, victim: true);
+            bool flag = killer != 0L && killer != victim;
+            if (fell)
+            {
+                Feed(flag ? (text + " was knocked into the void by " + FeedName(killer, victim: false)) : (text + " fell into the void"));
+                return;
+            }
+            if (!flag)
+            {
+                Feed(text + " died");
+                return;
+            }
+            string weapon = Mode.GunGame ? GunGame.NameAt(LevelOf(killer)) : Stage.Weapon;
+            bool flag2 = weapon.Length > 0 && "aeiouAEIOU".IndexOf(weapon[0]) >= 0;
+            Feed(text + " was killed with " + (flag2 ? "an" : "a") + " <b><color=white>" + weapon + "</color></b> by " + FeedName(killer, victim: false));
+        }
+
+        private static readonly Dictionary<Type, MethodInfo> giveDamage = new Dictionary<Type, MethodInfo>();
+
+        // The shooter's side of a kill: instead of killing them here, send the host a hit that's surely lethal.
+        // The host turns it into a respawn.
+        public bool ShooterKill(Weapon w, PlayerHealth victim)
+        {
+            if (IsWatcher(victim)) return false;
+            if (!IsMember(victim)) return true;
+            Unhide(victim);
+            if (Mode.Smash) return false;
+            // spawn protection: the host won't count it, so the kill feed doesn't either
+            if (shields.Has(Game.SteamOf(victim))) return false;
+            MethodInfo gd = null;
+            if (w != null && !giveDamage.TryGetValue(w.GetType(), out gd))
+            {
+                gd = AccessTools.Method(w.GetType(), "GiveDamage", new[] { typeof(float), typeof(PlayerHealth), typeof(string) });
+                giveDamage[w.GetType()] = gd;
+            }
+            try
+            {
+                if (gd != null) gd.Invoke(w, new object[] { 999f, victim, "Body_Col" });
+                else victim.RemoveHealth(999f);
+            }
+            catch (Exception e) { Plugin.Log.LogWarning("Duel kill failed: " + e.Message); }
+            return false;
+        }
+
+        // ---------------------------------------------------------- the host decides hits and kills
+
+        private bool Running { get { return IsHost && InstanceFinder.IsServer; } }
+
+        private ulong Member(PlayerHealth ph)
+        {
+            if (ph == null || Game.IsBot(ph)) return 0;
+            ulong id = Game.SteamOf(ph);
+            return roster.Contains(id) ? id : 0;
+        }
+
+        // Just after a respawn, hits still coming in for the old spot don't count (the shooter's side may not have
+        // the new health yet and keeps sending killing hits).
+        private bool JustFragged(ulong id)
+        {
+            float t;
+            if (Over || Time.time < graceUntil) return true;
+            if (immuneUntil.TryGetValue(id, out t) && Time.time < t) return true;
+            return fragAt.TryGetValue(id, out t) && Time.time - t < 0.4f;
+        }
+
+        // the start of a round, see NextRound
+        private float graceUntil = -1f;
+
+        // The duel just ended and a killing hit was still on its way: no real death, just back to normal health.
+        private bool AfterEnd(PlayerHealth victim, float damage)
+        {
+            if (!InstanceFinder.IsServer || Time.time - endedAt > 2f || victim == null || Game.IsBot(victim)) return false;
+            if (!lastRoster.Contains(Game.SteamOf(victim)) || victim.sync___get_value_health() - damage > 0f) return false;
+            victim.sync___set_value_health(normalHealth, true);
+            return true;
+        }
+
+        // A hit from a gun. Heals the shooter for part of it, and turns a killing hit into a respawn.
+        public bool HostDamage(Weapon w, float damage, PlayerHealth victim)
+        {
+            if (!Running) return !AfterEnd(victim, damage);
+            if (IsWatcher(victim)) return false;
+            ulong vid = Member(victim);
+            if (vid == 0) return true;
+            // smash has no damage, hits come in as knockback (DuelSession.Smash)
+            if (Mode.Smash || JustFragged(vid)) return false;
+            var shooter = w != null && w.rootObject != null ? w.rootObject.GetComponent<PlayerHealth>() : null;
+            ulong sid = Member(shooter);
+            float hp = victim.sync___get_value_health();
+            if (Mode.OneShot && sid != 0 && sid != vid) { Frag(vid, sid); return false; }
+            // gun game: the golden impetus does no damage of its own, any hit with it kills
+            if (Mode.GunGame && sid != 0 && sid != vid && GunGame.IsImpetus(w) && LevelOf(sid) >= GunGame.Last)
+            {
+                ggKillWeapon = w;
+                Frag(vid, sid);
+                return false;
+            }
+            if (sid != 0 && sid != vid)
+            {
+                float dealt = Mathf.Clamp(damage, 0f, Mathf.Max(0f, hp));
+                if (Mode.Vamp > 0f) shooter.sync___set_value_health(Mathf.Min(FullHealth, shooter.sync___get_value_health() + dealt * Mode.Vamp), true);
+                lastHit[vid] = new KeyValuePair<ulong, float>(sid, Time.time);
+                NoteDealt(vid, sid, dealt);
+            }
+            if (hp - damage > 0f) return true;
+            ggKillWeapon = w;
+            Frag(vid, sid);
+            return false;
+        }
+
+        // The game's own kill, if one gets through.
+        public bool HostKill(Weapon w, PlayerHealth victim)
+        {
+            if (!Running) return !AfterEnd(victim, 999f);
+            if (IsWatcher(victim)) return false;
+            ulong vid = Member(victim);
+            if (vid == 0) return true;
+            if (Mode.Smash || JustFragged(vid)) return false;
+            var shooter = w != null && w.rootObject != null ? w.rootObject.GetComponent<PlayerHealth>() : null;
+            ggKillWeapon = w;
+            Frag(vid, Member(shooter));
+            return false;
+        }
+
+        // Damage from anything else. If it kills, whoever hit them last in the past few seconds gets the kill.
+        public bool HostRemoveHealth(PlayerHealth victim, float damage)
+        {
+            // gun game: a rocket on its shooter's side takes no health there, only the host's counts (your own
+            // rocket could otherwise kill you for real on your side)
+            if (!Running) return !(Active && Mode.GunGame && IsMember(victim)) && !AfterEnd(victim, damage);
+            if (IsWatcher(victim)) return false;
+            ulong vid = Member(victim);
+            if (vid == 0) return true;
+            if (Mode.Smash || JustFragged(vid)) return false;
+            KeyValuePair<ulong, float> lh;
+            bool recent = lastHit.TryGetValue(vid, out lh) && Time.time - lh.Value < 5f;
+            float hp = victim.sync___get_value_health();
+            if (recent && Time.time - lh.Value < 0.5f) NoteDealt(vid, lh.Key, Mathf.Clamp(damage, 0f, Mathf.Max(0f, hp)));
+            if (hp - damage > 0f) return true;
+            Frag(vid, recent ? lh.Key : 0);
+            return false;
+        }
+
+        // Fell off an open arena: a death, credited to whoever hit them last.
+        private void HostFell(ulong id)
+        {
+            if (Over || Time.time < graceUntil || Mode.Smash) return;
+            KeyValuePair<ulong, float> lh;
+            ulong killer = lastHit.TryGetValue(id, out lh) && Time.time - lh.Value < 5f ? lh.Key : 0;
+            Frag(id, killer, true);
+        }
+
+        private void Frag(ulong victim, ulong killer, bool fell = false)
+        {
+            if (Mode.GunGame) { GgFrag(victim, killer, fell); return; }
+            FeedKill(victim, killer, fell);
+            Line v, k;
+            bool won = false;
+            if (Board.TryGetValue(victim, out v)) v.Deaths++;
+            if (killer != 0 && killer != victim && Board.TryGetValue(killer, out k))
+            {
+                k.Kills++;
+                won = killLimit > 0 && k.Kills >= killLimit;
+                SetHealth(killer, MaxHealth);
+                if (!Mode.Rounds) Net.Send(killer, "frag", victim);
+            }
+            if (won) { EndMatch(killer); return; }
+            // in rounds, any death (a fall too) ends the round: the other one gets the point
+            if (Mode.Rounds)
+            {
+                if (killer == 0 || killer == victim)
+                    foreach (var id in roster)
+                        if (id != victim && Board.TryGetValue(id, out k)) { killer = id; k.Kills++; if (killLimit > 0 && k.Kills >= killLimit) { EndMatch(id); return; } break; }
+                NextRound(killer, victim);
+                return;
+            }
+            RespawnVictim(victim, killer);
+        }
+
+        // Back to full health on the spawn furthest from everyone, with a moment of spawn protection.
+        private void RespawnVictim(ulong victim, ulong killer)
+        {
+            lastHit.Remove(victim);
+            fragAt[victim] = Time.time;
+            SetHealth(victim, MaxHealth);
+            var ph = HealthOf(victim);
+            if (ph != null)
+            {
+                ph.sync___set_value_isShot(false, true);
+                // a rocket marks whoever it's about to kill as killed, which would make the next real hit fatal for real
+                if (Mode.GunGame) ph.sync___set_value_isKilled(false, true);
+            }
+            // a moment of spawn protection, shown as rings around them; it ends early if they shoot
+            immuneUntil[victim] = Time.time + SpawnShield;
+            int at = FarSpawn(victim), spot = UnityEngine.Random.Range(0, 3);
+            Net.Send(victim, "spawn", at, killer, SpawnShield, spot);
+            SendEveryone("at", victim, at, spot);
+            SendEveryone("shield", victim, SpawnShield);
+            boardDirtyAt = Time.time;
+        }
+
+        // ---------------------------------------------------------- rounds and the end of a match
+
+        // Everyone back to their own spawn on the next event (or the same one, if the host picked one), full health,
+        // and a 3 second countdown before it goes.
+        // Random events, dealt like cards: every event comes up once in a shuffled order before any comes up again,
+        // and never the same one twice in a row (pure random kept landing on the same two or three).
+        private readonly List<int> eventBag = new List<int>();
+
+        private void RefillEvents(int count, int current, bool withCurrent)
+        {
+            eventBag.Clear();
+            for (int i = 0; i < count; i++) if (i != current) eventBag.Add(i);
+            for (int i = eventBag.Count - 1; i > 0; i--)
+            {
+                int j = UnityEngine.Random.Range(0, i + 1);
+                int t = eventBag[i]; eventBag[i] = eventBag[j]; eventBag[j] = t;
+            }
+            // the one just played goes back in somewhere after the first pick (at the start of a match it's
+            // already had its turn in this round of events)
+            if (withCurrent && count > 1) eventBag.Insert(UnityEngine.Random.Range(1, eventBag.Count + 1), current);
+        }
+
+        private void NextRound(ulong winner, ulong loser)
+        {
+            int next = stageIndex;
+            if (fixedStage >= 0) next = fixedStage;
+            else if (Mode.Stages.Length > 1)
+            {
+                if (eventBag.Count == 0) RefillEvents(Mode.Stages.Length, stageIndex, true);
+                next = eventBag[0];
+                eventBag.RemoveAt(0);
+            }
+            lastHit.Clear();
+            foreach (var id in roster)
+            {
+                fragAt[id] = Time.time;
+                SetHealth(id, FullHealth);
+                var ph = HealthOf(id);
+                if (ph != null) ph.sync___set_value_isShot(false, true);
+            }
+            bool newGun = Mode.Stages[next].Weapon != Stage.Weapon;
+            // nobody takes damage until the countdown is done (the new guns are handed out during it)
+            graceUntil = Time.time + CountdownTime + 0.2f;
+            SendBoard();
+            SendEveryone("stage", next, winner, loser, PickVariants());
+            if (newGun) StartCoroutine(RegearAll(next));
+        }
+
+        private void OnStage(ulong from, string[] f)
+        {
+            if (!FromHost(from) || f.Length < 3 || Over) return;
+            int next = Mathf.Clamp(Int(f[0]), 0, Mode.Stages.Length - 1);
+            ulong winner = ULong(f[1]), loser = ULong(f[2]);
+            bool newGun = Mode.Stages[next].Weapon != Stage.Weapon;
+            stageIndex = next;
+            gear.Tuned = Stage.Tuned;
+            gear.ShowAlways = Stage.ShowAlways;
+            fellSent = false;
+            ReadVariants(f.Length > 3 ? f[3] : null);
+
+            KeepNetworkObjects();
+            // the old layout goes at the end of the frame, its walls shouldn't push us around until then
+            if (arena.Root != null) arena.Root.SetActive(false);
+            if (!BuildStage()) return;
+            var p = Game.LocalPlayer;
+            if (p == null) return;
+            if (Spectating) GoWatch(p);
+            else
+            {
+                SpawnAt(p, Mathf.Max(0, roster.IndexOf(Net.Me)) % Stage.Spawns.Length);
+                if (newGun) nextGunCheck = Time.time + 5f;
+                else { gear.ReloadHeld(); StartCoroutine(Regrab()); }
+                gear.ApplyViewmodel(p);
+            }
+            PlaceOthers();
+            StartCountdown();
+            if (hud != null)
+            {
+                string who = winner == Net.Me ? "you won the round" : loser == Net.Me ? "you lost the round" : Game.NameOf(winner) + " won the round";
+                hud.Say(who + ", next up " + Stage.Name);
+                hud.BoardChanged();
+            }
+        }
+
+        // A gun lying in the arena is the host's network object: it's taken out before the arena goes, so it's
+        // despawned the normal way instead of destroyed with the walls. Only the outer one, not ones inside a gun.
+        private void KeepNetworkObjects()
+        {
+            if (arena == null || arena.Root == null) return;
+            foreach (var nob in arena.Root.GetComponentsInChildren<NetworkObject>(true))
+            {
+                var up = nob.transform.parent;
+                if (up != null && up.GetComponentInParent<NetworkObject>() == null) nob.transform.SetParent(null, true);
+            }
+        }
+
+        // Most kills, or nobody on a tie.
+        private ulong Leader()
+        {
+            if (Mode.GunGame) return GgLeader();
+            ulong best = 0;
+            int most = -1;
+            bool tie = false;
+            foreach (var id in roster)
+            {
+                Line l;
+                if (!Board.TryGetValue(id, out l)) continue;
+                if (l.Kills > most) { most = l.Kills; best = id; tie = false; }
+                else if (l.Kills == most) tie = true;
+            }
+            return tie ? 0 : best;
+        }
+
+        // The host calls the match: final scores and the winner go out, everyone gets the results.
+        // team: the winning team in a team match, 0 otherwise
+        private void EndMatch(ulong winner, int team = 0)
+        {
+            if (Over) return;
+            overAt = Time.time;
+            foreach (var id in roster) SetHealth(id, Mode.Smash ? SmashHealth : MaxHealth);
+            SendBoard();
+            SendEveryone("over", winner, team);
+        }
+
+        private void OnOver(ulong winner, int team)
+        {
+            if (overAt < 0f || !IsHost)
+            {
+                overAt = Time.time;
+            }
+            bool flag = ((team > 0) ? (TeamOf(Net.Me) == team) : (winner == Net.Me));
+            string text = ((team <= 0) ? ((winner == 0L) ? "draw" : ((winner == Net.Me) ? "you win" : (Game.NameOf(winner) + " wins"))) : (flag ? "your team wins" : (TeamName(team) + " team wins")));
+            if (hud != null)
+            {
+                hud.Results(text, winner, team);
+            }
+            if ((winner != 0L || team > 0) && roster.Contains(Net.Me))
+            {
+                Sounds.MatchEnd(flag);
+                CallEnd(flag);
+            }
+        }
+
+        // ---------------------------------------------------------- teams (smash)
+
+        // the host's picks in the menu, before a match: team 1 to 4 per player
+        private readonly Dictionary<ulong, int> teamPicks = new Dictionary<ulong, int>();
+        // this match's teams, empty in free for all
+        private readonly Dictionary<ulong, int> teams = new Dictionary<ulong, int>();
+        public const int MaxTeams = 4;
+
+        public bool TeamsOn { get { return teams.Count > 0; } }
+        public int TeamOf(ulong id) { int t; return teams.TryGetValue(id, out t) ? t : 0; }
+        public bool SameTeam(ulong a, ulong b) { return TeamsOn && a != b && TeamOf(a) != 0 && TeamOf(a) == TeamOf(b); }
+
+        // The host's pick for a player, or, without one, alternating 1, 2, 1, 2 in lobby order.
+        public int TeamPick(ulong id)
+        {
+            int t;
+            if (teamPicks.TryGetValue(id, out t)) return t;
+            int i = 0;
+            foreach (var c in Game.Clients) { if (c.PlayerSteamID == id) break; i++; }
+            return i % 2 + 1;
+        }
+
+        public void CycleTeam(ulong id) { teamPicks[id] = TeamPick(id) % MaxTeams + 1; }
+
+        private string TeamsFor(ModeDef def, List<ulong> ids)
+        {
+            if (!def.Smash || !Cfg.SmashTeams.Value) return "";
+            var parts = new List<string>();
+            foreach (var id in ids) parts.Add(id.ToString(CultureInfo.InvariantCulture) + ":" + TeamPick(id).ToString(CultureInfo.InvariantCulture));
+            return string.Join(",", parts);
+        }
+
+        private void ReadTeams(string s)
+        {
+            teams.Clear();
+            if (string.IsNullOrEmpty(s)) return;
+            foreach (var part in s.Split(','))
+            {
+                var kv = part.Split(':');
+                if (kv.Length == 2) teams[ULong(kv[0])] = Mathf.Clamp(Int(kv[1]), 1, MaxTeams);
+            }
+            // everyone on one team isn't a team match
+            var distinct = new HashSet<int>(teams.Values);
+            if (distinct.Count < 2) teams.Clear();
+        }
+
+        public static Color TeamColor(int team)
+        {
+            return team switch
+            {
+                1 => new Color(0.38f, 0.62f, 1f),
+                2 => new Color(1f, 0.82f, 0.32f),
+                3 => new Color(0.95f, 0.38f, 0.35f),
+                4 => new Color(0.42f, 0.86f, 0.48f),
+                _ => UI.Txt,
+            };
+        }
+
+        // The line at the top: time left and the kill limit, the score and the event in vamp 1v1, or who's left in
+        // smash.
+        public string TopLine()
+        {
+            if (Over) return "";
+            if (Mode.Rounds)
+            {
+                if (roster.Count >= 2 && Spectating)
+                {
+                    var a = LineOf(roster[0]);
+                    var b = LineOf(roster[1]);
+                    return Game.NameOf(roster[0]) + "  " + a.Kills + " - " + b.Kills + "  " + Game.NameOf(roster[1]) + "   " + Stage.Name;
+                }
+                int mine = 0, theirs = 0;
+                foreach (var kv in Board) { if (kv.Key == Net.Me) mine = kv.Value.Kills; else theirs = Mathf.Max(theirs, kv.Value.Kills); }
+                return mine + " - " + theirs + "   " + Stage.Name + "   first to " + killLimit;
+            }
+            if (Mode.Smash) return Stage.Name + "   " + AliveCount() + " left";
+            if (Mode.GunGame) return GgTopLine();
+            string s = "";
+            if (timeLimit > 0f)
+            {
+                float elapsed = Mathf.Max(0f, Time.time - startedAt - CountdownTime);
+                int left = Mathf.Max(0, Mathf.CeilToInt(timeLimit - elapsed));
+                s = (left / 60) + ":" + (left % 60).ToString("00", CultureInfo.InvariantCulture);
+            }
+            if (killLimit > 0) s += (s.Length > 0 ? "   " : "") + "first to " + killLimit;
+            return s;
+        }
+
+        // For the scoreboard: the time left ("" with no time limit), and the match's limit in a few words.
+        public string ClockText()
+        {
+            if (Over || timeLimit <= 0f) return "";
+            float elapsed = Mathf.Max(0f, Time.time - startedAt - CountdownTime);
+            int left = Mathf.Max(0, Mathf.CeilToInt(timeLimit - elapsed));
+            return (left / 60) + ":" + (left % 60).ToString("00", CultureInfo.InvariantCulture);
+        }
+
+        public string LimitText()
+        {
+            if (Mode.Smash) return Mode.Lives + (Mode.Lives == 1 ? " life" : " lives");
+            if (Mode.GunGame) return GunGame.Count + " guns";
+            return killLimit > 0 ? "first to " + killLimit : "";
+        }
+
+        public Line LineOf(ulong id)
+        {
+            Line l;
+            return Board.TryGetValue(id, out l) ? l : new Line();
+        }
+
+        // Where to respawn: out of sight of everyone still playing if any spawn is, and far from them. Not always the
+        // single best one, a random pick among the few best, so nobody can stand and wait on the spawn they know
+        // comes next.
+        private int FarSpawn(ulong who)
+        {
+            var others = new List<Vector3>();
+            foreach (var id in roster)
+            {
+                if (id == who) continue;
+                Line l;
+                if (Board.TryGetValue(id, out l) && l.State != 0) continue;
+                var p = Game.PlayerOf(id);
+                if (p != null) others.Add(p.transform.position);
+            }
+            int n = Stage.Spawns.Length;
+            var score = new float[n];
+            var order = new List<int>();
+            for (int i = 0; i < n; i++)
+            {
+                Vector3 s = arena.World(Stage.Spawns[i]);
+                float near = 999f;
+                bool seen = false;
+                foreach (var o in others)
+                {
+                    near = Mathf.Min(near, Vector3.Distance(o, s));
+                    if (!seen && Sees(o + Vector3.up * 1.6f, s + Vector3.up * 1.2f)) seen = true;
+                }
+                // a hidden spawn always beats a seen one, then the further the better
+                score[i] = near - (seen ? 1000f : 0f);
+                order.Add(i);
+            }
+            order.Sort((x, y) => score[y].CompareTo(score[x]));
+            float top = score[order[0]];
+            int pool = 1;
+            while (pool < order.Count && pool < 3 && score[order[pool]] > top - Mathf.Max(6f, Mathf.Abs(top) * 0.35f) && (score[order[pool]] < -500f) == (top < -500f)) pool++;
+            return order[UnityEngine.Random.Range(0, pool)];
+        }
+
+        // Nothing of the arena between two points.
+        private bool Sees(Vector3 from, Vector3 to)
+        {
+            Vector3 d = to - from;
+            float len = d.magnitude;
+            if (len < 0.01f) return true;
+            foreach (var h in Physics.RaycastAll(from, d / len, len, ~0, QueryTriggerInteraction.Ignore))
+                if (arena.Owns(h.collider)) return false;
+            return true;
+        }
+
+        private static PlayerHealth HealthOf(ulong id)
+        {
+            var p = Game.PlayerOf(id);
+            return p != null ? p.GetComponent<PlayerHealth>() : null;
+        }
+
+        private static void SetHealth(ulong id, float hp)
+        {
+            var ph = HealthOf(id);
+            if (ph == null) return;
+            ph.sync___set_value_health(hp, true);
+            ph.fullHealth = hp;
+        }
+
+        public void ApplyViewmodelSetting() { if (Active) gear.ApplyViewmodel(Game.LocalPlayer); }
+
+        public void RetuneWeapons()
+        {
+            gear.Retune();
+            tended.RemoveWhere(w => w == null);
+            foreach (var w in tended) { Gear.Bloodless(w); Gear.SetVolume(w); MuteIfEnemy(w); }
+        }
+
+        public bool IsDuelGun(Weapon w)
+        {
+            if (w == null || arena == null) return false;
+            if (gear.Holds(w)) return true;
+            foreach (var go in guns.Values) if (go != null && go == w.gameObject) return true;
+            foreach (var kit in hostKits.Values) foreach (var go in kit) if (go != null && go == w.gameObject) return true;
+            return false;
+        }
+
+        // Whether this duel gun gets the trainer's tuning (no reloads): by its kind when it has one.
+        public bool TunedGun(Weapon w)
+        {
+            GunKind k;
+            if (GunTags.TryKind(w, out k)) return !Scenarios.Vanilla(k);
+            if (Mode.Smash) { GunKind hk; return hostKinds.TryGetValue(w.gameObject, out hk) && !Scenarios.Vanilla(hk); }
+            return Stage.Tuned;
+        }
+
+        // ---------------------------------------------------------- scores
+
+        private void OnAccuracy(ulong from, string[] f)
+        {
+            if (!IsHost || f.Length < 2 || !Board.TryGetValue(from, out var value))
+            {
+                return;
+            }
+            value.Shots = Mathf.Max(0, Int(f[0]));
+            value.Hits = Mathf.Clamp(Int(f[1]), 0, value.Shots);
+            if (f.Length > 3)
+            {
+                string[] array = f[2].Split('_');
+                string[] array2 = f[3].Split('_');
+                for (int i = 0; i < 4 && i < array.Length && i < array2.Length; i++)
+                {
+                    value.GunShots[i] = Mathf.Max(0, Int(array[i]));
+                    value.GunHits[i] = Mathf.Clamp(Int(array2[i]), 0, value.GunShots[i]);
+                }
+            }
+            if (boardDirtyAt < 0f)
+            {
+                boardDirtyAt = Time.time + 0.5f;
+            }
+        }
+
+        // Everyone's line, sent to everyone: "id:kills:deaths:shots:hits:pct:lives:state" joined by commas.
+        private void SendBoard()
+        {
+            boardDirtyAt = -1f;
+            List<string> list = new List<string>();
+            CultureInfo invariantCulture = CultureInfo.InvariantCulture;
+            foreach (ulong item in roster)
+            {
+                if (Board.TryGetValue(item, out var value))
+                {
+                    string[] array = new string[4];
+                    for (int i = 0; i < 4; i++)
+                    {
+                        array[i] = value.GunShots[i] + "/" + value.GunHits[i] + "/" + value.GunKos[i] + "/" + value.GunDealt[i].ToString("0.#", invariantCulture);
+                    }
+                    list.Add(item + ":" + value.Kills + ":" + value.Deaths + ":" + value.Shots + ":" + value.Hits + ":" + value.Pct.ToString("0.#", invariantCulture) + ":" + value.Lives + ":" + value.State + ":" + string.Join("_", array) + ":" + value.Level + ":" + value.Assists);
+                }
+            }
+            string text = string.Join(",", list);
+            foreach (ulong item2 in new List<ulong>(Everyone))
+            {
+                if (item2 != Net.Me)
+                {
+                    Net.Send(item2, "board", text);
+                }
+            }
+            if (hud != null)
+            {
+                hud.BoardChanged();
+            }
+        }
+
+        private void OnBoard(ulong from, string[] f)
+        {
+            if (!FromHost(from) || IsHost || f.Length < 1)
+            {
+                return;
+            }
+            float pct = LineOf(Net.Me).Pct;
+            Board.Clear();
+            roster.Clear();
+            string[] array = f[0].Split(',');
+            for (int i = 0; i < array.Length; i++)
+            {
+                string[] array2 = array[i].Split(':');
+                if (array2.Length < 5)
+                {
+                    continue;
+                }
+                ulong num = ULong(array2[0]);
+                if (num == 0L)
+                {
+                    continue;
+                }
+                roster.Add(num);
+                Line line = new Line
+                {
+                    Kills = Int(array2[1]),
+                    Deaths = Int(array2[2]),
+                    Shots = Int(array2[3]),
+                    Hits = Int(array2[4])
+                };
+                if (array2.Length >= 8)
+                {
+                    line.Pct = Float(array2[5]);
+                    line.Lives = Int(array2[6]);
+                    line.State = Int(array2[7]);
+                }
+                if (array2.Length >= 9)
+                {
+                    string[] array3 = array2[8].Split('_');
+                    for (int j = 0; j < 4 && j < array3.Length; j++)
+                    {
+                        string[] array4 = array3[j].Split('/');
+                        if (array4.Length >= 4)
+                        {
+                            line.GunShots[j] = Int(array4[0]);
+                            line.GunHits[j] = Int(array4[1]);
+                            line.GunKos[j] = Int(array4[2]);
+                            line.GunDealt[j] = Float(array4[3]);
+                        }
+                    }
+                }
+                if (array2.Length >= 11)
+                {
+                    line.Level = Mathf.Clamp(Int(array2[9]), 0, GunGame.Last);
+                    line.Assists = Int(array2[10]);
+                }
+                Board[num] = line;
+            }
+            if (Mode.Smash && Board.ContainsKey(Net.Me) && Time.time - lastKbAt < 0.5f)
+            {
+                Board[Net.Me].Pct = pct;
+            }
+            if (hud != null)
+            {
+                hud.BoardChanged();
+            }
+        }
+
+        private void ReadSpecs(string list)
+        {
+            specs.Clear();
+            foreach (var s in list.Split(',')) { ulong id = ULong(s); if (id != 0) specs.Add(id); }
+            if (hud != null) hud.BoardChanged();
+        }
+
+        // ---------------------------------------------------------- respawning
+
+        // seconds of spawn protection after a respawn in vamp and instagib
+        private const float SpawnShield = 2f;
+
+        private void Respawn(int index, ulong killer, float immune, int variant)
+        {
+            var p = Game.LocalPlayer;
+            if (p == null || arena == null || Spectating) return;
+            if (Mode.Smash) { SmashRespawn(p, index, immune, variant); return; }
+            myImmuneUntil = Time.time + Mathf.Max(0f, immune);
+            SpawnAt(p, index, variant);
+            gear.ReloadHeld();
+            if (hud != null) hud.Say(killer != 0 && killer != Net.Me ? "killed by " + Game.NameOf(killer) : "respawned");
+            StartCoroutine(Regrab());
+        }
+
+        // A respawn picks the gun up again, the way the game does, so everyone sees it held right in the new spot.
+        private IEnumerator Regrab()
+        {
+            yield return null;
+            var p = Game.LocalPlayer;
+            var pickup = p != null ? p.GetComponent<PlayerPickup>() : null;
+            if (pickup == null || gear.Right == null || pickup.sync___get_value_objInHand() != gear.Right) yield break;
+            Gear.Equip(pickup, gear.Right, true);
+            gear.ApplyViewmodel(p);
+        }
+
+        // ---------------------------------------------------------- spawn spots
+
+        // the wall between the islands, up during the countdown
+        private GameObject screen;
+        // which of a spawn's spots each spawn uses this round (stages with SpawnOffsets), from the host
+        private readonly int[] variants = new int[32];
+
+        // Host: new spots for this round. The two sides never get the same one, so they don't line up.
+        private string PickVariants()
+        {
+            var v = new int[Lobby.MaxPlayers];
+            for (int i = 0; i < v.Length; i++) v[i] = UnityEngine.Random.Range(0, 3);
+            if (v[1] == v[0]) v[1] = (v[0] + UnityEngine.Random.Range(1, 3)) % 3;
+            return string.Join(",", Array.ConvertAll(v, x => x.ToString(CultureInfo.InvariantCulture)));
+        }
+
+        private void ReadVariants(string s)
+        {
+            for (int i = 0; i < variants.Length; i++) variants[i] = 0;
+            if (string.IsNullOrEmpty(s)) return;
+            var parts = s.Split(',');
+            for (int i = 0; i < parts.Length && i < variants.Length; i++) variants[i] = Mathf.Max(0, Int(parts[i]));
+        }
+
+        // a little to the left and back, the spot itself, a little to the right and forward
+        private static readonly Vector3[] SmallOffsets = new Vector3[3]
+        {
+            new Vector3(-1.5f, 0f, 0.5f),
+            Vector3.zero,
+            new Vector3(1.5f, 0f, -0.5f)
+        };
+
+        // A spawn and one of the spots around it. A spot that would put you inside something is skipped for the
+        // next one, the spawn itself if none fit; every side works it out the same way from the same layout.
+        private Vector3 SpawnPos(int index, int variant)
+        {
+            var s = Stage.Spawns[index];
+            var offs = Stage.SpawnOffsets ?? SmallOffsets;
+            for (int k = 0; k < offs.Length; k++)
+            {
+                var c = s + offs[(Mathf.Max(0, variant) + k) % offs.Length];
+                if (Clear(c)) return c;
+            }
+            return s;
+        }
+
+        private int VariantOf(int index) { return index >= 0 && index < variants.Length ? variants[index] : 0; }
+
+        private static readonly Collider[] clearHits = new Collider[16];
+
+        private bool Clear(Vector3 local)
+        {
+            Vector3 w = arena.World(local);
+            int n = Physics.OverlapCapsuleNonAlloc(w + Vector3.up * 0.55f, w + Vector3.up * 1.6f, 0.4f, clearHits, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++) if (arena.Owns(clearHits[i])) return false;
+            // and something to stand on
+            return Physics.Raycast(w + Vector3.up * 0.5f, Vector3.down, 1.5f, ~0, QueryTriggerInteraction.Ignore);
+        }
+
+        // Everyone else in the match on their spot, on your side (see PlaceRemote).
+        private void PlaceOthers()
+        {
+            foreach (ulong item in roster)
+            {
+                if (item != Net.Me)
+                {
+                    int index = StartSpawn(item);
+                    PlaceRemote(item, index, VariantOf(index));
+                }
+            }
+        }
+
+        private static readonly FieldInfo NtGoalQueue = AccessTools.Field(typeof(NetworkTransform), "_goalDataQueue");
+        private static readonly FieldInfo NtQueueReady = AccessTools.Field(typeof(NetworkTransform), "_queueReady");
+        private static readonly FieldInfo NtCurrentGoal = AccessTools.Field(typeof(NetworkTransform), "_currentGoalData");
+        private static readonly FieldInfo NtLastFromServer = AccessTools.Field(typeof(NetworkTransform), "_lastReceivedServerTransformData");
+        private static readonly FieldInfo NtLastFromClient = AccessTools.Field(typeof(NetworkTransform), "_lastReceivedClientTransformData");
+
+        // Someone else just spawned: their body goes to the spot on your side right away, and their network movement
+        // starts over from there. Waiting for their own update could leave them where they were, or somewhere their
+        // movement had guessed, until they moved or turned (an "invisible" player who showed up on their first input).
+        private void PlaceRemote(ulong id, int index, int variant)
+        {
+            if (id == Net.Me || arena == null || !roster.Contains(id) || Stage.Spawns.Length == 0)
+            {
+                return;
+            }
+            FirstPersonController firstPersonController = Game.PlayerOf(id);
+            if (firstPersonController == null)
+            {
+                return;
+            }
+            index = Mathf.Clamp(index, 0, Stage.Spawns.Length - 1);
+            Vector3 vector = arena.World(SpawnPos(index, variant));
+            Quaternion rotation = Quaternion.Euler(0f, ModeDef.Yaw(Stage.Spawns[index]), 0f);
+            try
+            {
+                Transform transform = firstPersonController.transform;
+                CharacterController component = firstPersonController.GetComponent<CharacterController>();
+                int num;
+                if (component != null)
+                {
+                    num = (component.enabled ? 1 : 0);
+                    if (num != 0)
+                    {
+                        component.enabled = false;
+                    }
+                }
+                else
+                {
+                    num = 0;
+                }
+                transform.SetPositionAndRotation(vector, rotation);
+                if (num != 0)
+                {
+                    component.enabled = true;
+                }
+                NetworkTransform[] componentsInChildren = firstPersonController.GetComponentsInChildren<NetworkTransform>(includeInactive: true);
+                foreach (NetworkTransform networkTransform in componentsInChildren)
+                {
+                    if (!(networkTransform.transform != transform))
+                    {
+                        object obj = ((NtGoalQueue != null) ? NtGoalQueue.GetValue(networkTransform) : null);
+                        obj?.GetType().GetMethod("Clear").Invoke(obj, null);
+                        if (NtQueueReady != null)
+                        {
+                            NtQueueReady.SetValue(networkTransform, false);
+                        }
+                        SetTdPosition((NtLastFromServer != null) ? NtLastFromServer.GetValue(networkTransform) : null, transform.localPosition, transform.localRotation);
+                        SetTdPosition((NtLastFromClient != null) ? NtLastFromClient.GetValue(networkTransform) : null, transform.localPosition, transform.localRotation);
+                        object obj2 = ((NtCurrentGoal != null) ? NtCurrentGoal.GetValue(networkTransform) : null);
+                        FieldInfo fieldInfo = obj2?.GetType().GetField("Transforms");
+                        SetTdPosition((fieldInfo != null) ? fieldInfo.GetValue(obj2) : null, transform.localPosition, transform.localRotation);
+                    }
+                }
+                Physics.SyncTransforms();
+                if (Mode.Instagib && !Spectating && !Trainer.InSightOf(arena, vector))
+                {
+                    Trainer.SpawnSound(vector);
+                }
+            }
+            catch (Exception ex)
+            {
+                Plugin.Log.LogWarning("Placing " + id + " failed: " + ex.Message);
+            }
+            Unhide(firstPersonController.GetComponent<PlayerHealth>());
+        }
+
+        private static void SetTdPosition(object td, Vector3 pos, Quaternion rot)
+        {
+            if (td == null) return;
+            var tt = td.GetType();
+            var fp = tt.GetField("Position");
+            if (fp != null) fp.SetValue(td, pos);
+            var fe = tt.GetField("ExtrapolatedPosition");
+            if (fe != null) fe.SetValue(td, pos);
+            var fr = tt.GetField("Rotation");
+            if (fr != null) fr.SetValue(td, rot);
+            var fs = tt.GetField("ExtrapolationState");
+            if (fs != null) fs.SetValue(td, Enum.ToObject(fs.FieldType, 0));
+        }
+
+        private void SpawnAt(FirstPersonController p, int index) { SpawnAt(p, index, VariantOf(index)); }
+
+        private void SpawnAt(FirstPersonController p, int index, int variant)
+        {
+            index = Mathf.Clamp(index, 0, Stage.Spawns.Length - 1);
+            Place(p, arena.World(SpawnPos(index, variant)), ModeDef.Yaw(Stage.Spawns[index]));
+        }
+
+        // A teleport that sticks: everyone sees you jump there instead of sliding through the walls on the way
+        // (Snap), and for a moment after, anything that pulls you off the spot puts you back on it.
+        private Vector3 placedAt;
+        private float placedYaw,placedUntil = -1f;
+
+        private void Place(FirstPersonController p, Vector3 at, float yaw)
+        {
+            Snap(p.gameObject);
+            Gear.Teleport(p, at, yaw);
+            foreach (var nt in p.GetComponentsInChildren<FishNet.Component.Transforming.NetworkTransform>(true)) nt.ForceSend();
+            StartCoroutine(Resend(p));
+            placedAt = at;
+            placedYaw = yaw;
+            placedUntil = Time.time + 0.35f;
+        }
+
+        private void KeepPlaced()
+        {
+            if (placedUntil < 0f) return;
+            if (Time.time > placedUntil) { placedUntil = -1f; return; }
+            var p = Game.LocalPlayer;
+            if (p == null) return;
+            Vector3 d = p.transform.position - placedAt;
+            // only a real jump away, never your own running in the first moment
+            if (new Vector2(d.x, d.z).magnitude > 6f || Mathf.Abs(d.y) > 4f) Gear.Teleport(p, placedAt, placedYaw);
+        }
+
+        // Players' network movement smooths every change of position, a teleport too: a respawn across the arena
+        // slid through walls on everyone else's screen, with the body and its hitboxes in the wrong place on the
+        // way. During a match a jump of more than a few meters is shown as a jump, on every player.
+        //
+        // It also guesses ahead (extrapolation): from the last two positions it keeps moving a player the same way
+        // until the next update. After a respawn those two positions are the old spot and the new one, so the guess
+        // put them twice that distance further on, inside a wall or outside the arena, and there they stayed,
+        // invisible, until they moved or turned enough to send another update (a slide, a shot). No guessing on
+        // anyone during a match.
+        private static readonly FieldInfo NtTeleport = AccessTools.Field(typeof(NetworkTransform), "_enableTeleport");
+        private static readonly FieldInfo NtThreshold = AccessTools.Field(typeof(NetworkTransform), "_teleportThreshold");
+        private static readonly FieldInfo NtExtrapolation = AccessTools.Field(typeof(NetworkTransform), "_extrapolation");
+
+        private sealed class NtWas { public bool Teleport; public float Threshold; public ushort Extrapolation; }
+        private readonly Dictionary<FishNet.Component.Transforming.NetworkTransform, NtWas> snapped = new Dictionary<NetworkTransform, NtWas>();
+
+        // bodies already done, so the few times a second this runs it doesn't look through them again
+        private readonly HashSet<GameObject> snappedBodies = new HashSet<GameObject>();
+
+        private void Snap(GameObject player)
+        {
+            if (player == null || NtTeleport == null || NtThreshold == null || !snappedBodies.Add(player)) return;
+            foreach (var nt in player.GetComponentsInChildren<FishNet.Component.Transforming.NetworkTransform>(true))
+            {
+                if (snapped.ContainsKey(nt)) continue;
+                try
+                {
+                    var was = new NtWas { Teleport = (bool)NtTeleport.GetValue(nt), Threshold = (float)NtThreshold.GetValue(nt) };
+                    if (NtExtrapolation != null) was.Extrapolation = (ushort)NtExtrapolation.GetValue(nt);
+                    snapped[nt] = was;
+                    NtTeleport.SetValue(nt, true);
+                    NtThreshold.SetValue(nt, 4f);
+                    if (NtExtrapolation != null) NtExtrapolation.SetValue(nt, (ushort)0);
+                }
+                catch { }
+            }
+        }
+
+        private void Unsnap()
+        {
+            foreach (var kv in snapped)
+            {
+                if (kv.Key == null) continue;
+                try
+                {
+                    NtTeleport.SetValue(kv.Key, kv.Value.Teleport);
+                    NtThreshold.SetValue(kv.Key, kv.Value.Threshold);
+                    if (NtExtrapolation != null) NtExtrapolation.SetValue(kv.Key, kv.Value.Extrapolation);
+                }
+                catch { }
+            }
+            snapped.Clear();
+            snappedBodies.Clear();
+        }
+
+        // Your new spot sent again a few times in the first second after a teleport, so a lost or late update
+        // can't leave you somewhere else on the others' screens.
+        private IEnumerator Resend(FirstPersonController p)
+        {
+            foreach (float wait in new[] { 0.1f, 0.25f, 0.5f, 1f })
+            {
+                yield return new WaitForSeconds(wait);
+                if (p == null || arena == null) yield break;
+                foreach (var nt in p.GetComponentsInChildren<FishNet.Component.Transforming.NetworkTransform>(true)) nt.ForceSend();
+            }
+        }
+
+        // ---------------------------------------------------------- leaving
+
+        // The host ends it for everyone.
+        public void HostEnd()
+        {
+            if (!IsHost) return;
+            foreach (var id in new List<ulong>(Everyone)) if (id != Net.Me) Net.Send(id, "end");
+            Leave(true);
+        }
+
+        // A player leaves on their own; the host takes their gun back.
+        public void LeaveSelf()
+        {
+            if (!Active) return;
+            if (IsHost) { HostEnd(); return; }
+            Net.Send(host, "bye");
+            Leave(true);
+        }
+
+        private void RemoveMember(ulong id)
+        {
+            if (id == Net.Me)
+            {
+                return;
+            }
+            if (specs.Remove(id))
+            {
+                SetHealth(id, normalHealth);
+                SendEveryone("specs", string.Join(",", specs));
+                if (!roster.Contains(id))
+                {
+                    return;
+                }
+            }
+            roster.Remove(id);
+            Board.Remove(id);
+            lastHit.Remove(id);
+            if (guns.TryGetValue(id, out var value))
+            {
+                guns.Remove(id);
+                Gear.Despawn(value);
+            }
+            HostDropKit(id);
+            DropNext(id);
+            ggDealt.Remove(id);
+            RefreshGunList();
+            SetHealth(id, normalHealth);
+            SendBoard();
+            if (Mode.Rounds && roster.Count < 2 && !Over)
+            {
+                EndMatch((roster.Count > 0) ? roster[0] : Net.Me);
+            }
+            if (Mode.Smash && !Over)
+            {
+                CheckSmashWinner();
+            }
+            if (!Mode.Rounds && !Mode.Smash && roster.Count < 2 && !Over)
+            {
+                EndMatch((roster.Count > 0) ? roster[0] : 0);
+            }
+        }
+
+        private void Leave(bool teleportBack)
+        {
+            if (arena == null) return;
+            var p = Game.LocalPlayer;
+            gear.RestoreViewmodel();
+            UnghostAll();
+            if (IsHost)
+            {
+                lastRoster.Clear();
+                lastRoster.AddRange(roster);
+                endedAt = Time.time;
+                foreach (var id in roster) SetHealth(id, normalHealth);
+                foreach (var id in specs) SetHealth(id, normalHealth);
+                // the others drop their gun when "end" reaches them, take the guns away a moment after
+                var left = new List<GameObject>();
+                foreach (var kv in guns) if (kv.Key != Net.Me) left.Add(kv.Value);
+                // every smash gun, your own spare ones too: your right hand's goes with gear.Remove
+                foreach (var kv in hostKits) foreach (var go in kv.Value) if (go != null && go != gear.Right) left.Add(go);
+                // gun game's next guns, still in the locker
+                foreach (var go in ggNext.Values) if (go != null) left.Add(go);
+                StartCoroutine(DespawnLater(left));
+            }
+            SmashLeave();
+            if (gear.Has) StartCoroutine(gear.Remove());
+            if (teleportBack && p != null) HomeBox.Send(p);
+            KeepNetworkObjects();
+            Cleanup();
+            Skies.Restore();
+        }
+
+        private static IEnumerator DespawnLater(List<GameObject> objects)
+        {
+            yield return new WaitForSeconds(0.6f);
+            foreach (var go in objects) Gear.Despawn(go);
+        }
+
+        private void Cleanup()
+        {
+            FarView.Restore();
+            ClearOutlines();
+            UnghostAll();
+            if (arena != null)
+            {
+                arena.Destroy();
+            }
+            arena = null;
+            gear.Reset();
+            Gear.RestoreTrails();
+            host = 0uL;
+            roster.Clear();
+            specs.Clear();
+            Spectating = false;
+            Board.Clear();
+            lastHit.Clear();
+            fragAt.Clear();
+            giving.Clear();
+            guns.Clear();
+            hostKits.Clear();
+            hostKinds.Clear();
+            ggNext.Clear();
+            ggNextLevel.Clear();
+            ggNextMade.Clear();
+            ggDealt.Clear();
+            ggKillWeapon = null;
+            gunWeapons.Clear();
+            tended.Clear();
+            armsDefault.Clear();
+            held.Clear();
+            animParams.Clear();
+            Unsnap();
+            placedUntil = -1f;
+            lastOutline = false;
+            pendingGun = -1;
+            boardDirtyAt = -1f;
+            overAt = -1f;
+            countdownEnd = -1f;
+            countdownTick = -1;
+            if (hud != null)
+            {
+                hud.Show(on: false);
+            }
+            HudLock.Restore();
+            SmashHud(on: false);
+            ResetBoost(on: false);
+            ClearBeams();
+        }
+
+        private void OnSceneChanged(Scene a, Scene b)
+        {
+            Cleanup();
+            modded.Clear();
+            otherVersion.Clear();
+            asked.Clear();
+            nextAsk = 0f;
+            StopAllCoroutines();
+        }
+
+        private sealed class BeamView
+        {
+            public GameObject Go;
+
+            public LineRenderer Line;
+
+            public LineRenderer Glow;
+
+            public LineRenderer Haze;
+
+            public AudioSource Hum;
+
+            public AudioSource Hum2;
+
+            public float Level;
+
+            public Vector3 End;
+
+            public Vector3 Shown;
+
+            public readonly Vector2[] Wobble = new Vector2[12];
+
+            public float Seen;
+
+            public float NextJitter;
+
+            public bool On;
+        }
+
+
+        private sealed class BoostShot
+        {
+            public Vector3 Pos;
+
+            public Vector3 Dir;
+
+            public float Age;
+        }
+
+
+        private const float BeamRange = 32f;
+
+
+        private const float BeamHit = 0.09f;
+
+
+        private const float BeamTick = 0.0256f;
+
+
+        private const float BeamDps = 3.5156252f;
+
+
+        private const float BeamFat = 0.14f;
+
+
+        private const float BeamSend = 0.1f;
+
+
+        private const float BeamShow = 0.05f;
+
+
+        private const float DecayFloor = 4f;
+
+
+        private const float DecayRate = 0.08f;
+
+
+        private const float DecayStep = 0.2f;
+
+
+        private static readonly RaycastHit[] beamHits = new RaycastHit[24];
+
+
+        private bool beaming;
+
+
+        private float beamNextTick;
+
+
+        private float beamNextSend;
+
+
+        private float beamNextShow;
+
+
+        private readonly Dictionary<ulong, float> beamDealt = new Dictionary<ulong, float>();
+
+
+        private readonly Dictionary<ulong, BeamView> beams = new Dictionary<ulong, BeamView>();
+
+
+        private static readonly RaycastHit[] beamBodies = new RaycastHit[16];
+
+
+        private float nextDecay;
+
+
+        private const int BeamPoints = 12;
+
+
+        private static readonly Vector3[] beamPts = new Vector3[12];
+
+
+        private readonly Dictionary<Weapon, KeyValuePair<Transform, Vector3>> barrels = new Dictionary<Weapon, KeyValuePair<Transform, Vector3>>();
+
+
+        private const float HandToBarrel = 1.1f;
+
+
+        private readonly Dictionary<ulong, Transform> hands = new Dictionary<ulong, Transform>();
+
+
+        private static readonly FieldInfo FpArmsField = AccessTools.Field(typeof(PlayerSetup), "fpArms");
+
+
+        private static readonly FieldInfo SetupCameras = AccessTools.Field(typeof(PlayerSetup), "cameras");
+
+
+        private static AudioClip hum;
+
+
+        private const float BoostSpeed = 70f;
+
+
+        private const float BoostEvery = 0.8f;
+
+
+        private const float BoostLife = 1.2f;
+
+
+        private readonly List<BoostShot> boostShots = new List<BoostShot>();
+
+
+        private readonly List<Weapon> unscoped = new List<Weapon>();
+
+
+        private float boostReady;
+
+
+        private const int RankEnd = 9;
+
+
+        private const int RankFight = 8;
+
+
+        private const int RankLife = 7;
+
+
+        private const int RankMulti = 6;
+
+
+        private const int RankStreak = 5;
+
+
+        private const int RankLimit = 4;
+
+
+        private const int RankKo = 4;
+
+
+        private const int RankLead = 3;
+
+
+        private const float ChainTime = 3f;
+
+
+        private int seenKills;
+
+
+        private int seenDeaths;
+
+
+        private int streak;
+
+
+        private int chain;
+
+
+        private int leadState;
+
+
+        private int limitCalled;
+
+
+        private float lastKillAt;
+
+
+        private bool minuteCalled;
+
+
+        private readonly int[] gunShots = new int[4];
+
+
+        private readonly int[] gunHits = new int[4];
+
+
+        private double clockOffset;
+
+
+        private bool clockSet;
+
+
+        private static readonly FieldInfo CamTimer = AccessTools.Field(typeof(KillCam), "timer");
+
+
+        private static readonly FieldInfo CamFree = AccessTools.Field(typeof(KillCam), "freeCam");
+
+
+        private static readonly FieldInfo CamHp = AccessTools.Field(typeof(KillCam), "playerHpText");
+
+
+        private static readonly FieldInfo CamName = AccessTools.Field(typeof(KillCam), "playerNameText");
+
+
+        private static readonly FieldInfo CamSwitch = AccessTools.Field(typeof(KillCam), "switchCamText");
+
+
+        private static readonly FieldInfo[] CamTexts = new FieldInfo[3] { CamHp, CamName, CamSwitch };
+
+
+        private bool outCam;
+
+
+        private GameObject outBody;
+
+
+        private Camera outPlayerCam;
+
+
+        private AudioListener outPlayerEar;
+
+
+        private GameObject outGraphics;
+
+
+        private const float BlastNear = 0.72f;
+
+
+        private const float HeadBonus = 1.25f;
+
+
+        private const float KusmaCap = 6f;
+
+
+        private const float KusmaGround = 0.5f;
+
+
+        private const float RocketSize = 0.12f;
+
+
+        private readonly Dictionary<ulong, int> lastGun = new Dictionary<ulong, int>();
+
+
+        private readonly HashSet<ulong> pendingHeads = new HashSet<ulong>();
+
+
+        private Weapon emptyGun;
+
+
+        private float emptySince;
+
+
+        private const float AirJumpKeep = 0.5f;
+
+
+        private const float AirJumpHeight = 1.4f;
+
+
+        private const float AirJumpPush = 6f;
+
+
+        private const float BendRate = 12.5f;
+
+
+        private const float BrakeRate = 0.25f;
+
+
+        private const float SteerBuild = 1.1f;
+
+
+        private float steerHeld;
+
+
+        private Vector3 steerWish;
+
+
+        private readonly HashSet<ulong> onGround = new HashSet<ulong>();
+
+
+        private int groundSent = -1;
+
+
+        private float groundAt = -10f;
+
+
+        private float groundSentAt;
+
+
+        private static readonly FieldInfo LeanLeft = AccessTools.Field(typeof(FirstPersonController), "isLeaningLeft");
+
+
+        private static readonly FieldInfo LeanRight = AccessTools.Field(typeof(FirstPersonController), "isLeaningRight");
+
+
+        private FirstPersonController leanOff;
+
+
+        private const float RocketLead = 1.1f;
+
+
+        private const float ShowAt = 1.2f;
+
+
+        private const float LightAt = 2.5f;
+
+
+        private bool speedLogged;
+
+
+        private const int BodyLayer = 2048;
+
+
+        private static readonly Color[] PctStops = new Color[5]
+        {
+            Color.white,
+            new Color(1f, 0.92f, 0.25f),
+            new Color(1f, 0.55f, 0.12f),
+            new Color(0.95f, 0.16f, 0.1f),
+            new Color(0.45f, 0.02f, 0.02f)
+        };
+
+
+        private static readonly float[] PctAt = new float[5] { 0f, 50f, 100f, 150f, 220f };
+
+
+        private readonly Dictionary<TextMeshProUGUI, string> tagTexts = new Dictionary<TextMeshProUGUI, string>();
+
+
+        private readonly Dictionary<PlayerHealth, List<Collider>> mates = new Dictionary<PlayerHealth, List<Collider>>();
+
+
+        private const int HitboxLayer = 11;
+
+
+        public bool BoostOn { get; private set; }
+
+
+        public static bool NoZoom
+        {
+            get
+            {
+                if (I != null && I.arena != null)
+                {
+                    return I.BoostOn;
+                }
+                return false;
+            }
+        }
+
+
+        public static bool WatchLocked
+        {
+            get
+            {
+                if (I != null)
+                {
+                    return I.outCam;
+                }
+                return false;
+            }
+        }
+
+
+        private bool OutOfLives
+        {
+            get
+            {
+                if (Mode.Smash)
+                {
+                    if (!Spectating)
+                    {
+                        return LineOf(Net.Me).State == 2;
+                    }
+                    return false;
+                }
+                if (Mode.Rounds)
+                {
+                    return Spectating;
+                }
+                return false;
+            }
+        }
+
+
+        public ulong WatchedId
+        {
+            get
+            {
+                KillCam killCam = (outCam ? Game.KillCam : null);
+                if (killCam == null || killCam.enemy == null || (CamFree != null && (bool)CamFree.GetValue(killCam)))
+                {
+                    return 0uL;
+                }
+                PlayerHealth componentInParent = killCam.enemy.GetComponentInParent<PlayerHealth>();
+                if (!(componentInParent != null))
+                {
+                    return 0uL;
+                }
+                return Game.SteamOf(componentInParent);
+            }
+        }
+
+
+        private void BeamAwake()
+        {
+            Net.On("lgb", OnBeam);
+            Net.On("lgd", delegate(ulong from, string[] f)
+            {
+                if (IsHost && f.Length > 1)
+                {
+                    HostBeam(from, ULong(f[0]), Float(f[1]));
+                }
+            });
+        }
+
+
+        private void TickBeam(FirstPersonController p)
+        {
+            HostDecay();
+            if (!Mode.Beam || arena == null)
+            {
+                if (beaming)
+                {
+                    StopBeam();
+                }
+                return;
+            }
+            Weapon rightW = gear.RightW;
+            Camera playerCamera = p.playerCamera;
+            bool flag = false;
+            if (rightW != null && playerCamera != null && GunTags.KindOf(rightW) == GunKind.Lightning && !Spectating && !Frozen && !Over && rightW.isActiveAndEnabled)
+            {
+                PauseManager instance = PauseManager.Instance;
+                bool num = (instance != null && (instance.pause || instance.chatting)) || Shell.IsOpen || Game.Typing;
+                InputAction inputAction = (rightW.invertFire ? p.fire2 : p.fire1);
+                PlayerHealth component = p.GetComponent<PlayerHealth>();
+                flag = !num && inputAction != null && inputAction.ReadValue<float>() > 0.1f && component != null && component.sync___get_value_health() > 0f;
+            }
+            if (!flag)
+            {
+                if (beaming)
+                {
+                    StopBeam();
+                }
+                return;
+            }
+            if (!beaming)
+            {
+                beaming = true;
+                beamNextTick = (beamNextSend = (beamNextShow = Time.time));
+                if (Time.time < myImmuneUntil)
+                {
+                    myImmuneUntil = 0f;
+                    Net.Send(host, "unshield");
+                }
+            }
+            Vector3 end;
+            ulong num2 = BeamAim(p, playerCamera, out end);
+            if (Time.time - beamNextTick > 0.25f)
+            {
+                beamNextTick = Time.time;
+            }
+            while (Time.time >= beamNextTick)
+            {
+                beamNextTick += 0.0256f;
+                shots++;
+                if (num2 != 0L)
+                {
+                    hits++;
+                    beamDealt.TryGetValue(num2, out var value);
+                    beamDealt[num2] = value + 0.09f;
+                }
+            }
+            if (Time.time >= beamNextSend)
+            {
+                beamNextSend = Time.time + 0.1f;
+                SendDealt();
+            }
+            Vector3 shown = arena.Local(end);
+            if (Time.time >= beamNextShow)
+            {
+                beamNextShow = Time.time + 0.05f;
+                CultureInfo invariantCulture = CultureInfo.InvariantCulture;
+                foreach (ulong item in new List<ulong>(Everyone))
+                {
+                    if (item != Net.Me)
+                    {
+                        Net.Send(item, "lgb", 1, shown.x.ToString("0.##", invariantCulture), shown.y.ToString("0.##", invariantCulture), shown.z.ToString("0.##", invariantCulture));
+                    }
+                }
+            }
+            BeamView beamView = View(Net.Me);
+            beamView.On = true;
+            beamView.Seen = Time.time;
+            beamView.End = (beamView.Shown = shown);
+        }
+
+
+        private void SendDealt()
+        {
+            if (beamDealt.Count == 0)
+            {
+                return;
+            }
+            CultureInfo invariantCulture = CultureInfo.InvariantCulture;
+            foreach (KeyValuePair<ulong, float> item in beamDealt)
+            {
+                if (IsHost)
+                {
+                    HostBeam(Net.Me, item.Key, item.Value);
+                    continue;
+                }
+                Net.Send(host, "lgd", item.Key, item.Value.ToString("0.###", invariantCulture));
+            }
+            beamDealt.Clear();
+            Sounds.Body();
+        }
+
+
+        private void StopBeam()
+        {
+            beaming = false;
+            SendDealt();
+            if (beams.TryGetValue(Net.Me, out var value))
+            {
+                value.On = false;
+            }
+            if (arena == null)
+            {
+                return;
+            }
+            foreach (ulong item in new List<ulong>(Everyone))
+            {
+                if (item != Net.Me)
+                {
+                    Net.Send(item, "lgb", 0);
+                }
+            }
+        }
+
+
+        private ulong BeamAim(FirstPersonController p, Camera cam, out Vector3 end)
+        {
+            Vector3 position = cam.transform.position;
+            Vector3 forward = cam.transform.forward;
+            end = position + forward * 32f;
+            Transform root = p.transform.root;
+            float num = 32f;
+            int num2 = Physics.RaycastNonAlloc(position, forward, beamHits, 32f, -1, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < num2; i++)
+            {
+                Collider collider = beamHits[i].collider;
+                if (!(collider == null) && !collider.transform.IsChildOf(root) && !(collider.GetComponentInParent<PlayerHealth>() != null) && beamHits[i].distance < num)
+                {
+                    num = beamHits[i].distance;
+                    end = beamHits[i].point;
+                }
+            }
+            num2 = Physics.SphereCastNonAlloc(position, 0.14f, forward, beamBodies, num, 2048, QueryTriggerInteraction.Collide);
+            float num3 = float.MaxValue;
+            ulong num4 = 0uL;
+            for (int j = 0; j < num2; j++)
+            {
+                Collider collider2 = beamBodies[j].collider;
+                if (!(collider2 == null) && !collider2.transform.IsChildOf(root) && !(beamBodies[j].distance >= num3))
+                {
+                    ulong num5 = Member(collider2.GetComponentInParent<PlayerHealth>());
+                    if (num5 != 0L && num5 != Net.Me)
+                    {
+                        num3 = beamBodies[j].distance;
+                        num4 = num5;
+                    }
+                }
+            }
+            if (num4 != 0L)
+            {
+                end = position + forward * Mathf.Max(0.5f, num3 + 0.14f);
+            }
+            return num4;
+        }
+
+
+        private void HostDecay()
+        {
+            if (!Running || !Mode.Beam || Over || Frozen || Time.time < graceUntil || Time.time < nextDecay)
+            {
+                return;
+            }
+            nextDecay = Time.time + 0.2f;
+            foreach (ulong item in roster)
+            {
+                PlayerHealth playerHealth = HealthOf(item);
+                if (!(playerHealth == null))
+                {
+                    float num = playerHealth.sync___get_value_health();
+                    if (num > 4f)
+                    {
+                        playerHealth.sync___set_value_health(Mathf.Max(4f, num - 0.016f), asServer: true);
+                    }
+                }
+            }
+        }
+
+
+        private void HostBeam(ulong from, ulong vid, float dmg)
+        {
+            if (!Running || !Mode.Beam || from == vid || !roster.Contains(from) || !roster.Contains(vid) || Over || Frozen || JustFragged(vid))
+            {
+                return;
+            }
+            dmg = Mathf.Clamp(dmg, 0f, 1.7578126f);
+            PlayerHealth playerHealth = HealthOf(vid);
+            PlayerHealth playerHealth2 = HealthOf(from);
+            if (playerHealth == null || playerHealth2 == null || dmg <= 0f)
+            {
+                return;
+            }
+            float num = playerHealth.sync___get_value_health();
+            if (!(num <= 0f) && !(playerHealth2.sync___get_value_health() <= 0f))
+            {
+                float num2 = Mathf.Min(dmg, num);
+                playerHealth2.sync___set_value_health(Mathf.Min(8f, playerHealth2.sync___get_value_health() + num2 * Mode.Vamp), asServer: true);
+                lastHit[vid] = new KeyValuePair<ulong, float>(from, Time.time);
+                if (num - dmg > 0f)
+                {
+                    playerHealth.sync___set_value_health(num - dmg, asServer: true);
+                }
+                else
+                {
+                    Frag(vid, from);
+                }
+            }
+        }
+
+
+        private void OnBeam(ulong from, string[] f)
+        {
+            if (arena == null || from == Net.Me || !roster.Contains(from) || f.Length == 0)
+            {
+                return;
+            }
+            BeamView beamView = View(from);
+            if (Int(f[0]) != 1 || f.Length < 4)
+            {
+                beamView.On = false;
+                return;
+            }
+            Vector3 vector = new Vector3(Float(f[1]), Float(f[2]), Float(f[3]));
+            if (!beamView.On)
+            {
+                beamView.Shown = vector;
+            }
+            beamView.End = vector;
+            beamView.On = true;
+            beamView.Seen = Time.time;
+        }
+
+
+        private BeamView View(ulong id)
+        {
+            if (beams.TryGetValue(id, out var value) && value.Go != null)
+            {
+                return value;
+            }
+            value = new BeamView
+            {
+                Go = new GameObject("ST_Beam")
+            };
+            if (arena != null && arena.Root != null)
+            {
+                value.Go.transform.SetParent(arena.Root.transform, worldPositionStays: false);
+            }
+            value.Haze = BeamLine(value.Go, "haze", 0.3f, new Color(0f, 0f, 0f, 0.1f), 0);
+            value.Glow = BeamLine(value.Go, "glow", 0.17f, new Color(0f, 0f, 0f, 0.24f), 1);
+            value.Line = BeamLine(value.Go, "core", 0.085f, new Color(0f, 0f, 0f, 0.97f), 2);
+            value.Hum = HumSource(value.Go, id == Net.Me);
+            value.Hum2 = HumSource(value.Go, id == Net.Me);
+            beams[id] = value;
+            return value;
+        }
+
+
+        private static LineRenderer BeamLine(GameObject parent, string name, float width, Color c, int order)
+        {
+            GameObject obj = new GameObject(name);
+            obj.transform.SetParent(parent.transform, worldPositionStays: false);
+            LineRenderer lineRenderer = obj.AddComponent<LineRenderer>();
+            lineRenderer.sharedMaterial = Shields.LineMaterial();
+            lineRenderer.useWorldSpace = true;
+            lineRenderer.positionCount = 12;
+            lineRenderer.widthMultiplier = width;
+            lineRenderer.widthCurve = new AnimationCurve(new Keyframe(0f, 0.45f), new Keyframe(0.08f, 1f), new Keyframe(1f, 1f));
+            Color startColor = (lineRenderer.endColor = c);
+            lineRenderer.startColor = startColor;
+            lineRenderer.numCapVertices = 4;
+            lineRenderer.sortingOrder = order;
+            lineRenderer.shadowCastingMode = ShadowCastingMode.Off;
+            lineRenderer.receiveShadows = false;
+            lineRenderer.enabled = false;
+            return lineRenderer;
+        }
+
+
+        private void DrawBeams()
+        {
+            if (beams.Count == 0)
+            {
+                return;
+            }
+            FirstPersonController localPlayer = Game.LocalPlayer;
+            foreach (KeyValuePair<ulong, BeamView> beam in beams)
+            {
+                BeamView value = beam.Value;
+                if (value.Go == null)
+                {
+                    continue;
+                }
+                bool flag = value.On && Time.time - value.Seen < 0.3f && arena != null;
+                Vector3 vector = Vector3.zero;
+                Camera camera = null;
+                Camera drawBy = null;
+                int layer = 0;
+                if (flag)
+                {
+                    if (beam.Key == Net.Me)
+                    {
+                        camera = ((localPlayer != null) ? localPlayer.playerCamera : null);
+                        vector = Muzzle(gear.RightW, camera, localPlayer, out drawBy, out layer);
+                    }
+                    else
+                    {
+                        vector = RemoteMuzzle(beam.Key, arena.World(value.Shown));
+                    }
+                    flag = vector != Vector3.zero;
+                }
+                if (!flag)
+                {
+                    if (value.Line.enabled)
+                    {
+                        value.Line.enabled = false;
+                        value.Glow.enabled = false;
+                        value.Haze.enabled = false;
+                    }
+                    if (value.Hum.isPlaying)
+                    {
+                        value.Level = Mathf.MoveTowards(value.Level, 0f, Time.deltaTime * 24f);
+                        SetHum(value);
+                        if (value.Level <= 0.001f)
+                        {
+                            value.Hum.Stop();
+                            value.Hum2.Stop();
+                        }
+                    }
+                    continue;
+                }
+                value.Shown = ((beam.Key == Net.Me) ? value.End : Vector3.Lerp(value.Shown, value.End, Mathf.Clamp01(Time.deltaTime * 25f)));
+                Vector3 vector2 = arena.World(value.Shown);
+                if (drawBy != null)
+                {
+                    Vector3 vector3 = camera.WorldToScreenPoint(vector2);
+                    vector2 = drawBy.ScreenToWorldPoint(new Vector3(vector3.x, vector3.y, Mathf.Clamp(vector3.z, 0.5f, drawBy.farClipPlane * 0.9f)));
+                }
+                if (value.Go.layer != layer)
+                {
+                    value.Go.layer = layer;
+                    foreach (Transform item in value.Go.transform)
+                    {
+                        item.gameObject.layer = layer;
+                    }
+                }
+                if (Time.time >= value.NextJitter)
+                {
+                    value.NextJitter = Time.time + 0.04f;
+                    for (int i = 0; i < 12; i++)
+                    {
+                        float num = Mathf.Sin((float)i / 11f * MathF.PI) * 0.03f;
+                        value.Wobble[i] = new Vector2(UnityEngine.Random.Range(0f - num, num), UnityEngine.Random.Range(0f - num, num));
+                    }
+                }
+                Vector3 vector4 = vector2 - vector;
+                Vector3 vector5 = Vector3.Cross(vector4, Vector3.up);
+                if (vector5.sqrMagnitude < 0.0001f)
+                {
+                    vector5 = Vector3.right;
+                }
+                vector5.Normalize();
+                Vector3 vector6 = Vector3.Cross(vector5, vector4.normalized);
+                for (int j = 0; j < 12; j++)
+                {
+                    float num2 = (float)j / 11f;
+                    beamPts[j] = vector + vector4 * num2 + vector5 * value.Wobble[j].x + vector6 * value.Wobble[j].y;
+                }
+                value.Line.SetPositions(beamPts);
+                value.Glow.SetPositions(beamPts);
+                value.Haze.SetPositions(beamPts);
+                if (!value.Line.enabled)
+                {
+                    value.Line.enabled = true;
+                    value.Glow.enabled = true;
+                    value.Haze.enabled = true;
+                }
+                value.Go.transform.position = vector;
+                float target = Mathf.Min(1.6f, Gear.GunVolumeNow() * ((beam.Key == Net.Me) ? 2.56f : 1.536f));
+                if (!value.Hum.isPlaying)
+                {
+                    value.Level = 0f;
+                    SetHum(value);
+                    value.Hum.Play();
+                    value.Hum2.Play();
+                }
+                value.Level = Mathf.MoveTowards(value.Level, target, Time.deltaTime * 40f);
+                SetHum(value);
+            }
+        }
+
+
+        private static GameObject[] SetupArms(PlayerSetup s)
+        {
+            if (!(FpArmsField != null))
+            {
+                return null;
+            }
+            return FpArmsField.GetValue(s) as GameObject[];
+        }
+
+
+        private Transform HandOf(ulong id, PlayerHealth ph)
+        {
+            if (hands.TryGetValue(id, out var value) && value != null)
+            {
+                return value;
+            }
+            if (ph == null)
+            {
+                return null;
+            }
+            PlayerSetup component = ph.GetComponent<PlayerSetup>();
+            GameObject[] array = ((component != null) ? SetupArms(component) : null);
+            Vector3 position = ph.transform.position;
+            float num = float.MaxValue;
+            Animator[] componentsInChildren = ph.GetComponentsInChildren<Animator>(includeInactive: true);
+            foreach (Animator an in componentsInChildren)
+            {
+                if (an == null || !an.isHuman)
+                {
+                    continue;
+                }
+                Transform boneTransform = an.GetBoneTransform(HumanBodyBones.RightHand);
+                Transform boneTransform2 = an.GetBoneTransform(HumanBodyBones.Hips);
+                bool flag = an.enabled && an.gameObject.activeInHierarchy;
+                bool flag2 = array != null && Array.Exists(array, (GameObject x) => x != null && (x.transform.IsChildOf(an.transform) || an.transform.IsChildOf(x.transform)));
+                if (!(boneTransform == null || !flag || flag2))
+                {
+                    float num2 = ((boneTransform2 != null) ? (boneTransform2.position.y - position.y) : 99f);
+                    if (num2 < num)
+                    {
+                        num = num2;
+                        value = boneTransform;
+                    }
+                }
+            }
+            if (value != null)
+            {
+                hands[id] = value;
+            }
+            return value;
+        }
+
+
+        private Vector3 RemoteMuzzle(ulong id, Vector3 aimAt)
+        {
+            PlayerHealth playerHealth = HealthOf(id);
+            if (playerHealth == null)
+            {
+                return Vector3.zero;
+            }
+            Vector3 vector = playerHealth.transform.position + Vector3.up * 1.5f;
+            Vector3 vector2 = aimAt - vector;
+            vector2 = ((vector2.sqrMagnitude > 0.0001f) ? vector2.normalized : playerHealth.transform.forward);
+            Transform transform = HandOf(id, playerHealth);
+            if (!(transform != null))
+            {
+                return vector + Vector3.down * 0.35f + vector2 * 0.5f;
+            }
+            return transform.position + vector2 * 1.1f;
+        }
+
+
+        private Vector3 Muzzle(Weapon w, Camera cam, FirstPersonController p, out Camera drawBy, out int layer)
+        {
+            drawBy = null;
+            layer = 0;
+            if (cam == null)
+            {
+                return Vector3.zero;
+            }
+            if (w != null)
+            {
+                if (!barrels.TryGetValue(w, out var value) || value.Key == null)
+                {
+                    value = Barrel(w, cam.transform.position, cam.transform.forward);
+                    if (value.Key != null)
+                    {
+                        barrels[w] = value;
+                    }
+                }
+                if (value.Key != null && value.Key.gameObject.activeInHierarchy)
+                {
+                    Vector3 vector = value.Key.TransformPoint(value.Value);
+                    if ((vector - cam.transform.position).sqrMagnitude < 9f)
+                    {
+                        Camera camera = WeaponCamera(p);
+                        int layer2 = value.Key.gameObject.layer;
+                        if (camera != null && camera != cam && (camera.cullingMask & (1 << layer2)) != 0)
+                        {
+                            drawBy = camera;
+                            layer = layer2;
+                        }
+                        return vector;
+                    }
+                }
+            }
+            return cam.transform.position + cam.transform.right * 0.22f - cam.transform.up * 0.2f + cam.transform.forward * 0.5f;
+        }
+
+
+        private static Camera WeaponCamera(FirstPersonController p)
+        {
+            if (p == null || SetupCameras == null)
+            {
+                return null;
+            }
+            PlayerSetup playerSetup = p.GetComponent<PlayerSetup>() ?? p.GetComponentInParent<PlayerSetup>();
+            Camera[] array = ((playerSetup != null) ? (SetupCameras.GetValue(playerSetup) as Camera[]) : null);
+            Camera camera = ((array != null && array.Length > 1) ? array[1] : null);
+            if (!(camera != null) || !camera.isActiveAndEnabled)
+            {
+                return null;
+            }
+            return camera;
+        }
+
+
+        private static KeyValuePair<Transform, Vector3> Barrel(Weapon w, Vector3 eye, Vector3 dir)
+        {
+            Transform key = null;
+            Vector3 value = Vector3.zero;
+            float num = float.MinValue;
+            Transform muzzleFlashPoint = w.muzzleFlashPoint;
+            MeshFilter[] componentsInChildren = w.GetComponentsInChildren<MeshFilter>(includeInactive: false);
+            foreach (MeshFilter meshFilter in componentsInChildren)
+            {
+                MeshRenderer component = meshFilter.GetComponent<MeshRenderer>();
+                Mesh sharedMesh = meshFilter.sharedMesh;
+                if (component == null || !component.enabled || component.forceRenderingOff || sharedMesh == null)
+                {
+                    continue;
+                }
+                Transform transform = meshFilter.transform;
+                if ((muzzleFlashPoint != null && transform.IsChildOf(muzzleFlashPoint)) || transform.GetComponentInParent<FlashPointObject>() != null || transform.GetComponentInParent<ParticleSystem>() != null)
+                {
+                    continue;
+                }
+                string text = (transform.name + " " + ((component.sharedMaterial != null) ? component.sharedMaterial.name : "")).ToLowerInvariant();
+                if (text.Contains("flash") || text.Contains("muzzle") || text.Contains("trail") || text.Contains("laser") || text.Contains("fx"))
+                {
+                    continue;
+                }
+                Vector3 dir2 = transform.InverseTransformDirection(dir);
+                float num2;
+                if (sharedMesh.isReadable && Tip(sharedMesh, dir2, out var tip))
+                {
+                    num2 = Vector3.Dot(transform.TransformPoint(tip) - eye, dir);
+                }
+                else
+                {
+                    Bounds bounds = sharedMesh.bounds;
+                    tip = bounds.center;
+                    float num3 = Mathf.Abs(dir2.x);
+                    float num4 = Mathf.Abs(dir2.y);
+                    float num5 = Mathf.Abs(dir2.z);
+                    if (num3 >= num4 && num3 >= num5)
+                    {
+                        tip.x += Mathf.Sign(dir2.x) * bounds.extents.x;
+                    }
+                    else if (num4 >= num5)
+                    {
+                        tip.y += Mathf.Sign(dir2.y) * bounds.extents.y;
+                    }
+                    else
+                    {
+                        tip.z += Mathf.Sign(dir2.z) * bounds.extents.z;
+                    }
+                    num2 = Vector3.Dot(transform.TransformPoint(tip) - eye, dir);
+                }
+                if (!(num2 <= num))
+                {
+                    num = num2;
+                    key = transform;
+                    value = tip;
+                }
+            }
+            return new KeyValuePair<Transform, Vector3>(key, value);
+        }
+
+
+        private static bool Tip(Mesh mesh, Vector3 dir, out Vector3 tip)
+        {
+            tip = Vector3.zero;
+            Vector3[] vertices;
+            try
+            {
+                vertices = mesh.vertices;
+            }
+            catch
+            {
+                return false;
+            }
+            if (vertices == null || vertices.Length == 0)
+            {
+                return false;
+            }
+            float num = float.MinValue;
+            Vector3[] array = vertices;
+            foreach (Vector3 lhs in array)
+            {
+                num = Mathf.Max(num, Vector3.Dot(lhs, dir));
+            }
+            Vector3 zero = Vector3.zero;
+            int num2 = 0;
+            array = vertices;
+            foreach (Vector3 vector in array)
+            {
+                if (Vector3.Dot(vector, dir) >= num - 0.02f)
+                {
+                    zero += vector;
+                    num2++;
+                }
+            }
+            if (num2 == 0)
+            {
+                return false;
+            }
+            tip = zero / num2;
+            return true;
+        }
+
+
+        private void ClearBeams()
+        {
+            foreach (BeamView value in beams.Values)
+            {
+                if (value.Go != null)
+                {
+                    UnityEngine.Object.Destroy(value.Go);
+                }
+            }
+            beams.Clear();
+            barrels.Clear();
+            hands.Clear();
+            beamDealt.Clear();
+            beaming = false;
+        }
+
+
+        private static AudioSource HumSource(GameObject go, bool yours)
+        {
+            AudioSource audioSource = go.AddComponent<AudioSource>();
+            audioSource.clip = HumClip();
+            audioSource.loop = true;
+            audioSource.playOnAwake = false;
+            audioSource.spatialBlend = (yours ? 0f : 1f);
+            audioSource.rolloffMode = AudioRolloffMode.Linear;
+            audioSource.minDistance = 4f;
+            audioSource.maxDistance = 45f;
+            audioSource.dopplerLevel = 0f;
+            return audioSource;
+        }
+
+
+        private static void SetHum(BeamView v)
+        {
+            float num = Mathf.Min(1f, v.Level);
+            float num2 = Mathf.Clamp01(v.Level - 1f);
+            if (Mathf.Abs(v.Hum.volume - num) > 0.0005f)
+            {
+                v.Hum.volume = num;
+            }
+            if (Mathf.Abs(v.Hum2.volume - num2) > 0.0005f)
+            {
+                v.Hum2.volume = num2;
+            }
+        }
+
+
+        private static AudioClip HumClip()
+        {
+            if (hum != null)
+            {
+                return hum;
+            }
+            float[] array = new float[44100];
+            for (int i = 0; i < 44100; i++)
+            {
+                float num = (float)i / 44100f;
+                float num2 = MathF.PI * 2f * num;
+                float num3 = Mathf.Sin(num2 * 98f) + 0.5f * Mathf.Sin(num2 * 196f) + 0.3f * Mathf.Sin(num2 * 294f) + 0.18f * Mathf.Sin(num2 * 392f) + 0.1f * Mathf.Sin(num2 * 490f);
+                float num4 = 0.45f * Mathf.Sin(num2 * 101f) + 0.2f * Mathf.Sin(num2 * 203f);
+                float num5 = 0.12f * Mathf.Sin(num2 * 587f + 0.8f * Mathf.Sin(num2 * 23f)) + 0.07f * Mathf.Sin(num2 * 881f + 0.6f * Mathf.Sin(num2 * 31f));
+                float num6 = 0.82f + 0.18f * Mathf.Sin(num2 * 14f);
+                array[i] = (num3 + num4 + num5) * num6 * 0.45f;
+            }
+            hum = AudioClip.Create("ST_LightningHum", 44100, 1, 44100, stream: false);
+            hum.SetData(array, 0);
+            UnityEngine.Object.DontDestroyOnLoad(hum);
+            return hum;
+        }
+
+
+        private void ResetBoost(bool on)
+        {
+            BoostOn = on;
+            boostShots.Clear();
+            boostReady = 0f;
+            Rescope();
+        }
+
+
+        private void TickBoost(FirstPersonController p)
+        {
+            if (!BoostOn)
+            {
+                return;
+            }
+            if (p.isZooming)
+            {
+                p.isZooming = false;
+            }
+            Unscope();
+            TickBoostShots(p);
+            if (Spectating || Frozen || Over || Time.time < boostReady || p.zoom == null)
+            {
+                return;
+            }
+            PauseManager instance = PauseManager.Instance;
+            if ((instance != null && (instance.pause || instance.chatting)) || Shell.IsOpen || Game.Typing || !p.zoom.WasPressedThisFrame())
+            {
+                return;
+            }
+            Camera playerCamera = p.playerCamera;
+            if (!(playerCamera == null))
+            {
+                boostReady = Time.time + 0.8f;
+                BoostShot boostShot = new BoostShot
+                {
+                    Pos = playerCamera.transform.position,
+                    Dir = playerCamera.transform.forward
+                };
+                if (!BoostFly(p, boostShot, boostShot.Dir * 1.1f))
+                {
+                    boostShots.Add(boostShot);
+                }
+            }
+        }
+
+
+        private void TickBoostShots(FirstPersonController p)
+        {
+            float deltaTime = Time.deltaTime;
+            for (int num = boostShots.Count - 1; num >= 0; num--)
+            {
+                BoostShot boostShot = boostShots[num];
+                boostShot.Age += deltaTime;
+                if (boostShot.Age > 1.2f || BoostFly(p, boostShot, boostShot.Dir * 70f * deltaTime))
+                {
+                    boostShots.RemoveAt(num);
+                }
+            }
+        }
+
+
+        private bool BoostFly(FirstPersonController p, BoostShot s, Vector3 step)
+        {
+            float magnitude = step.magnitude;
+            if (magnitude < 0.0001f)
+            {
+                return false;
+            }
+            Transform root = p.transform.root;
+            int num = Physics.SphereCastNonAlloc(s.Pos, 0.12f, step / magnitude, sweep, magnitude, -1, QueryTriggerInteraction.Ignore);
+            float num2 = float.MaxValue;
+            int num3 = -1;
+            for (int i = 0; i < num; i++)
+            {
+                Collider collider = sweep[i].collider;
+                if (!(collider == null) && !collider.transform.IsChildOf(root) && !(collider.GetComponentInParent<PlayerHealth>() != null) && sweep[i].distance < num2)
+                {
+                    num2 = sweep[i].distance;
+                    num3 = i;
+                }
+            }
+            if (num3 < 0)
+            {
+                s.Pos += step;
+                return false;
+            }
+            RaycastHit raycastHit = sweep[num3];
+            bool num4 = raycastHit.distance <= 0f;
+            Vector3 vector = (num4 ? s.Pos : raycastHit.point);
+            Vector3 vector2 = (num4 ? (-s.Dir) : raycastHit.normal);
+            Vector3 mid = (num4 ? (s.Pos - s.Dir * 0.35f) : (s.Pos + step / magnitude * raycastHit.distance + raycastHit.normal * 0.15f));
+            Ring(vector + vector2 * 0.03f, vector2, 0.9f);
+            RocketJumpFrom(vector, mid);
+            return true;
+        }
+
+
+        private void Unscope()
+        {
+            Weapon rightW = gear.RightW;
+            if (!(rightW == null) && rightW.ScopeAimWeapon)
+            {
+                rightW.ScopeAimWeapon = false;
+                unscoped.Add(rightW);
+            }
+        }
+
+
+        private void Rescope()
+        {
+            foreach (Weapon item in unscoped)
+            {
+                if (item != null)
+                {
+                    item.ScopeAimWeapon = true;
+                }
+            }
+            unscoped.Clear();
+        }
+
+
+        public static bool ZoomPrefix(FirstPersonController __instance)
+        {
+            if (!NoZoom)
+            {
+                return true;
+            }
+            __instance.isZooming = false;
+            return false;
+        }
+
+
+        private void ResetCallouts()
+        {
+            seenKills = (seenDeaths = (streak = (chain = (limitCalled = 0))));
+            lastKillAt = -10f;
+            leadState = -2;
+            minuteCalled = false;
+            Announcer.Clear();
+        }
+
+
+        private static void Call(Announcer.Line line, int rank, string kind, float life = 3f)
+        {
+            Announcer.Say(line, rank, kind, life);
+        }
+
+
+        private void CallFight()
+        {
+            Call(Announcer.Line.Fight, 8, "fight", 1.5f);
+        }
+
+
+        private void CallEnd(bool won)
+        {
+            Call(won ? Announcer.Line.Victory : Announcer.Line.Defeat, 9, "end", 6f);
+        }
+
+
+        private void AddStreak(int n)
+        {
+            int num = streak;
+            streak += n;
+            if (num < 15 && streak >= 15)
+            {
+                Call(Announcer.Line.Streak15, 5, "streak");
+            }
+            else if (num < 10 && streak >= 10)
+            {
+                Call(Announcer.Line.Streak10, 5, "streak");
+            }
+            else if (num < 5 && streak >= 5)
+            {
+                Call(Announcer.Line.Streak5, 5, "streak");
+            }
+        }
+
+
+        private int Chain(int n)
+        {
+            chain = ((Time.time - lastKillAt <= 3f) ? (chain + n) : n);
+            lastKillAt = Time.time;
+            return chain;
+        }
+
+
+        private void TickCallouts()
+        {
+            if (Mode.Smash || Spectating || !roster.Contains(Net.Me) || !Board.TryGetValue(Net.Me, out var value))
+            {
+                return;
+            }
+            if (value.Deaths > seenDeaths)
+            {
+                streak = 0;
+                chain = 0;
+            }
+            seenDeaths = value.Deaths;
+            if (value.Kills > seenKills)
+            {
+                int n = value.Kills - seenKills;
+                int num = Chain(n);
+                if (!Mode.Rounds)
+                {
+                    if (num >= 3)
+                    {
+                        Call(Announcer.Line.MultiKill, 6, "multi");
+                    }
+                    else if (num == 2)
+                    {
+                        Call(Announcer.Line.DoubleKill, 6, "multi");
+                    }
+                }
+                AddStreak(n);
+            }
+            seenKills = value.Kills;
+            if (Over)
+            {
+                return;
+            }
+            // who's in front: by kills, or in gun game by how far along the guns
+            bool gg = Mode.GunGame;
+            int mine = gg ? value.Level : value.Kills;
+            int num2 = 0;
+            foreach (KeyValuePair<ulong, Line> item in Board)
+            {
+                if (item.Key != Net.Me)
+                {
+                    num2 = Mathf.Max(num2, gg ? item.Value.Level : item.Value.Kills);
+                }
+            }
+            int kills = Mathf.Max(mine, num2);
+            if (roster.Count >= 2)
+            {
+                int num3 = ((mine > num2) ? 1 : ((mine != num2) ? (-1) : 0));
+                if (leadState != -2 && num3 != leadState)
+                {
+                    switch (num3)
+                    {
+                    case 1:
+                        Call(Announcer.Line.TakenLead, 3, "lead");
+                        break;
+                    case -1:
+                        if (leadState == 1)
+                        {
+                            Call(Announcer.Line.LostLead, 3, "lead");
+                        }
+                        break;
+                    }
+                }
+                leadState = num3;
+            }
+            // gun game: the golden impetus is the last frag, five guns before it five frags left
+            if (gg)
+            {
+                int left = GunGame.Last - kills;
+                if (left == 0 && (limitCalled & 2) == 0)
+                {
+                    limitCalled |= 3;
+                    Call(Announcer.Line.OneFragLeft, 4, "limit");
+                }
+                else if (left > 0 && left <= 4 && (limitCalled & 1) == 0)
+                {
+                    limitCalled |= 1;
+                    Call(Announcer.Line.FiveFragsLeft, 4, "limit");
+                }
+            }
+            else if (killLimit > 0 && !Mode.Rounds)
+            {
+                int num4 = killLimit - kills;
+                if (num4 == 1 && (limitCalled & 2) == 0)
+                {
+                    limitCalled |= 3;
+                    Call(Announcer.Line.OneFragLeft, 4, "limit");
+                }
+                else if (num4 > 1 && num4 <= 5 && killLimit > 5 && (limitCalled & 1) == 0)
+                {
+                    limitCalled |= 1;
+                    Call(Announcer.Line.FiveFragsLeft, 4, "limit");
+                }
+            }
+            if (!(timeLimit > 60f) || minuteCalled || countdownTick >= 0)
+            {
+                return;
+            }
+            float num5 = timeLimit - (Time.time - startedAt - 3f);
+            if (num5 <= 60f)
+            {
+                minuteCalled = true;
+                if (num5 > 50f)
+                {
+                    Call(Announcer.Line.OneMinute, 4, "time");
+                }
+            }
+        }
+
+
+        private void CallDown(ulong victim, ulong killer, int lives)
+        {
+            if (Spectating || !roster.Contains(Net.Me))
+            {
+                return;
+            }
+            if (victim == Net.Me)
+            {
+                streak = 0;
+                chain = 0;
+                if (lives == 1)
+                {
+                    Call(Announcer.Line.LastLife, 7, "life");
+                }
+            }
+            else if (killer == Net.Me && SidesLeft() > 1)
+            {
+                if (Chain(1) >= 2)
+                {
+                    Call(Announcer.Line.DoubleKnockout, 6, "multi");
+                }
+                else if (lives <= 0)
+                {
+                    Call(Announcer.Line.Eliminated, 5, "multi");
+                }
+                else
+                {
+                    Call(Announcer.Line.Knockout, 4, "multi");
+                }
+                AddStreak(1);
+            }
+        }
+
+
+        private int SidesLeft()
+        {
+            HashSet<ulong> hashSet = new HashSet<ulong>();
+            foreach (ulong item in roster)
+            {
+                if (LineOf(item).State != 2)
+                {
+                    int num = TeamOf(item);
+                    hashSet.Add((num > 0) ? ((ulong)num) : item);
+                }
+            }
+            return hashSet.Count;
+        }
+
+
+        private bool Mine(Weapon w)
+        {
+            if (gear.Holds(w))
+            {
+                return true;
+            }
+            PlayerHealth playerHealth = HolderOf(w);
+            if (playerHealth != null)
+            {
+                return Game.SteamOf(playerHealth) == Net.Me;
+            }
+            return false;
+        }
+
+
+        private static PlayerHealth HolderOf(Weapon w)
+        {
+            ItemBehaviour component = w.GetComponent<ItemBehaviour>();
+            if (!(component != null) || !(component.playerPickup != null))
+            {
+                return null;
+            }
+            return component.playerPickup.GetComponent<PlayerHealth>();
+        }
+
+
+        public string ShownName(ulong id)
+        {
+            if (!TeamsOn)
+            {
+                return Game.NameOf(id);
+            }
+            return Game.PlainName(id);
+        }
+
+
+        public static Color TeamOutline(int team)
+        {
+            return team switch
+            {
+                1 => new Color(0f, 0.95f, 1f),
+                2 => new Color(1f, 0.9f, 0f),
+                3 => new Color(1f, 0.08f, 0.08f),
+                4 => new Color(0.1f, 1f, 0.2f),
+                _ => OutlineHandler.EnemyColor,
+            };
+        }
+
+
+        public static string TeamName(int team)
+        {
+            return team switch
+            {
+                1 => "blue",
+                2 => "yellow",
+                3 => "red",
+                4 => "green",
+                _ => "team " + team,
+            };
+        }
+
+
+        public int HealthShown(ulong id)
+        {
+            PlayerHealth playerHealth = HealthOf(id);
+            if (!(playerHealth != null))
+            {
+                return 0;
+            }
+            return Mathf.Max(0, Mathf.CeilToInt(playerHealth.sync___get_value_health() * 25f - 0.01f));
+        }
+
+
+        private int StartSpawn(ulong id)
+        {
+            int num = Stage.Spawns.Length;
+            if (num == 0)
+            {
+                return 0;
+            }
+            int num2 = Mathf.Max(0, roster.IndexOf(id));
+            if (!TeamsOn)
+            {
+                return num2 % num;
+            }
+            int[] array = new int[num];
+            List<int> list = new List<int>();
+            for (int i = 1; i <= 4; i++)
+            {
+                List<ulong> list2 = new List<ulong>();
+                foreach (ulong item in roster)
+                {
+                    if (TeamOf(item) == i)
+                    {
+                        list2.Add(item);
+                    }
+                }
+                if (list2.Count == 0)
+                {
+                    continue;
+                }
+                int num3 = -1;
+                float num4 = -1f;
+                for (int j = 0; j < num; j++)
+                {
+                    if (array[j] != 0)
+                    {
+                        continue;
+                    }
+                    float num5 = float.MaxValue;
+                    foreach (int item2 in list)
+                    {
+                        num5 = Mathf.Min(num5, (Stage.Spawns[j] - Stage.Spawns[item2]).sqrMagnitude);
+                    }
+                    if (list.Count == 0)
+                    {
+                        num5 = -j;
+                    }
+                    if (num5 > num4)
+                    {
+                        num4 = num5;
+                        num3 = j;
+                    }
+                }
+                if (num3 < 0)
+                {
+                    break;
+                }
+                List<int> list3 = new List<int> { num3 };
+                array[num3] = i;
+                while (list3.Count < list2.Count)
+                {
+                    int num6 = -1;
+                    float num7 = float.MaxValue;
+                    for (int k = 0; k < num; k++)
+                    {
+                        if (array[k] == 0)
+                        {
+                            float sqrMagnitude = (Stage.Spawns[k] - Stage.Spawns[num3]).sqrMagnitude;
+                            if (sqrMagnitude < num7)
+                            {
+                                num7 = sqrMagnitude;
+                                num6 = k;
+                            }
+                        }
+                    }
+                    if (num6 < 0)
+                    {
+                        list3.Add(num3);
+                        continue;
+                    }
+                    array[num6] = i;
+                    list3.Add(num6);
+                }
+                list.AddRange(list3);
+                int num8 = list2.IndexOf(id);
+                if (num8 >= 0)
+                {
+                    return list3[num8];
+                }
+            }
+            return num2 % num;
+        }
+
+
+        private double SharedTime()
+        {
+            double unscaledTimeAsDouble = Time.unscaledTimeAsDouble;
+            TimeManager timeManager = InstanceFinder.TimeManager;
+            if (timeManager == null || timeManager.TickDelta <= 0.0)
+            {
+                return unscaledTimeAsDouble;
+            }
+            double num = (double)timeManager.Tick * timeManager.TickDelta - unscaledTimeAsDouble;
+            if (!clockSet || Math.Abs(num - clockOffset) > 0.5)
+            {
+                clockOffset = num;
+                clockSet = true;
+            }
+            else
+            {
+                clockOffset += (num - clockOffset) * Math.Min(1.0, (double)Time.unscaledDeltaTime * 0.5);
+            }
+            return unscaledTimeAsDouble + clockOffset;
+        }
+
+
+        private void TickMovers(FirstPersonController p)
+        {
+            if (arena == null || arena.Movers.Count == 0)
+            {
+                return;
+            }
+            CharacterController characterController = ((p != null) ? p.characterController : null);
+            bool flag = characterController != null && characterController.enabled && !Spectating && !SmashDown;
+            Arena.MovingPart movingPart = (flag ? Under(p) : null);
+            Vector3 vector = movingPart?.T.position ?? Vector3.zero;
+            double arg = SharedTime();
+            foreach (Arena.MovingPart mover in arena.Movers)
+            {
+                if (mover.T != null)
+                {
+                    mover.T.localPosition = mover.Home + mover.At(arg);
+                }
+            }
+            Physics.SyncTransforms();
+            if (!flag)
+            {
+                return;
+            }
+            if (movingPart != null && movingPart.T != null)
+            {
+                Vector3 motion = movingPart.T.position - vector;
+                if (motion.sqrMagnitude > 1E-08f)
+                {
+                    characterController.Move(motion);
+                }
+            }
+            PushOut(p, characterController);
+        }
+
+
+        private Arena.MovingPart Under(FirstPersonController p)
+        {
+            if (!Physics.Raycast(p.transform.position + Vector3.up * 0.3f, Vector3.down, out var hitInfo, 0.6f, -1, QueryTriggerInteraction.Ignore))
+            {
+                return null;
+            }
+            foreach (Arena.MovingPart mover in arena.Movers)
+            {
+                if (mover.C == hitInfo.collider)
+                {
+                    return mover;
+                }
+            }
+            return null;
+        }
+
+
+        private void PushOut(FirstPersonController p, CharacterController cc)
+        {
+            Bounds bounds = cc.bounds;
+            foreach (Arena.MovingPart mover in arena.Movers)
+            {
+                if (!(mover.C == null) && mover.C.bounds.Intersects(bounds) && Physics.ComputePenetration(cc, cc.transform.position, cc.transform.rotation, mover.C, mover.T.position, mover.T.rotation, out var direction, out var distance))
+                {
+                    p.transform.position += direction * (distance + 0.01f);
+                    Physics.SyncTransforms();
+                    bounds = cc.bounds;
+                }
+            }
+        }
+
+
+        private void TickOutCam(FirstPersonController p)
+        {
+            bool flag = OutOfLives && p != null && arena != null;
+            if (flag != outCam)
+            {
+                OutCam(flag, p);
+            }
+            if (!SmashDown)
+            {
+                return;
+            }
+            GameObject[] array = myKit;
+            foreach (GameObject gameObject in array)
+            {
+                Weapon weapon = ((gameObject != null) ? gameObject.GetComponent<Weapon>() : null);
+                if (weapon != null && (weapon.inRightHand || weapon.inLeftHand))
+                {
+                    weapon.inRightHand = false;
+                    weapon.inLeftHand = false;
+                    weapon.isClicked = false;
+                }
+            }
+        }
+
+
+        private void OutCam(bool on, FirstPersonController p = null)
+        {
+            KillCam killCam = Game.KillCam;
+            if (on)
+            {
+                if (!(killCam == null) && !(p == null))
+                {
+                    outCam = true;
+                    if (outBody == null)
+                    {
+                        outBody = new GameObject("ST_OutBody");
+                        new GameObject("Hips").transform.SetParent(outBody.transform, worldPositionStays: false);
+                    }
+                    outBody.transform.position = arena.World(specSpot);
+                    killCam.firstPosition = outBody.transform.position + Vector3.up * 2f;
+                    PlayerHealth component = p.GetComponent<PlayerHealth>();
+                    outGraphics = ((component != null) ? component.graphics : null);
+                    if (outGraphics != null && outGraphics.activeSelf)
+                    {
+                        outGraphics.SetActive(value: false);
+                    }
+                    else
+                    {
+                        outGraphics = null;
+                    }
+                    killCam.ragdoll = outBody.transform.Find("Hips");
+                    killCam.triggerLookAtBody = false;
+                    killCam.enemy = FirstToWatch();
+                    killCam.isDead = true;
+                    if (CamTimer != null)
+                    {
+                        CamTimer.SetValue(killCam, -1f);
+                    }
+                    if (CamFree != null)
+                    {
+                        CamFree.SetValue(killCam, false);
+                    }
+                    outPlayerCam = p.playerCamera;
+                    outPlayerEar = ((outPlayerCam != null) ? outPlayerCam.GetComponent<AudioListener>() : null);
+                    if (outPlayerCam != null)
+                    {
+                        outPlayerCam.enabled = false;
+                    }
+                    if (outPlayerEar != null)
+                    {
+                        outPlayerEar.enabled = false;
+                    }
+                    KeepOutCam();
+                }
+            }
+            else
+            {
+                if (!outCam)
+                {
+                    return;
+                }
+                outCam = false;
+                if (killCam != null)
+                {
+                    killCam.isDead = false;
+                    killCam.ragdoll = null;
+                    killCam.enemy = null;
+                    killCam.triggerLookAtBody = false;
+                    if (CamFree != null)
+                    {
+                        CamFree.SetValue(killCam, false);
+                    }
+                    FieldInfo[] camTexts = CamTexts;
+                    foreach (FieldInfo fieldInfo in camTexts)
+                    {
+                        TextMeshProUGUI textMeshProUGUI = ((fieldInfo != null) ? (fieldInfo.GetValue(killCam) as TextMeshProUGUI) : null);
+                        if (textMeshProUGUI != null)
+                        {
+                            textMeshProUGUI.text = "";
+                        }
+                    }
+                    Camera component2 = killCam.GetComponent<Camera>();
+                    if (component2 != null)
+                    {
+                        component2.enabled = false;
+                    }
+                    AudioListener component3 = killCam.GetComponent<AudioListener>();
+                    if (component3 != null)
+                    {
+                        component3.enabled = false;
+                    }
+                }
+                if (outPlayerCam != null)
+                {
+                    outPlayerCam.enabled = true;
+                }
+                if (outPlayerEar != null)
+                {
+                    outPlayerEar.enabled = true;
+                }
+                if (outGraphics != null)
+                {
+                    outGraphics.SetActive(value: true);
+                }
+                outPlayerCam = null;
+                outPlayerEar = null;
+                outGraphics = null;
+                if (outBody != null)
+                {
+                    UnityEngine.Object.Destroy(outBody);
+                }
+                outBody = null;
+            }
+        }
+
+
+        private void KeepOutCam()
+        {
+            if (!outCam)
+            {
+                return;
+            }
+            KillCam killCam = Game.KillCam;
+            if (!(killCam == null))
+            {
+                Camera component = killCam.GetComponent<Camera>();
+                if (component != null && !component.enabled)
+                {
+                    component.enabled = true;
+                }
+                AudioListener component2 = killCam.GetComponent<AudioListener>();
+                if (component2 != null && !component2.enabled)
+                {
+                    component2.enabled = true;
+                }
+                if (outPlayerCam != null && outPlayerCam.enabled)
+                {
+                    outPlayerCam.enabled = false;
+                }
+                if (outPlayerEar != null && outPlayerEar.enabled)
+                {
+                    outPlayerEar.enabled = false;
+                }
+            }
+        }
+
+
+        private Transform FirstToWatch()
+        {
+            foreach (ulong item in roster)
+            {
+                if (item != Net.Me && (!Mode.Smash || LineOf(item).State == 0))
+                {
+                    PlayerHealth playerHealth = HealthOf(item);
+                    if (playerHealth != null && playerHealth.graphics != null && playerHealth.graphics.activeInHierarchy)
+                    {
+                        return playerHealth.graphics.transform;
+                    }
+                }
+            }
+            return null;
+        }
+
+
+        public static void OutCamText(KillCam kc)
+        {
+            if (!WatchLocked || kc == null)
+            {
+                return;
+            }
+            FieldInfo[] camTexts = CamTexts;
+            foreach (FieldInfo fieldInfo in camTexts)
+            {
+                TextMeshProUGUI textMeshProUGUI = ((fieldInfo != null) ? (fieldInfo.GetValue(kc) as TextMeshProUGUI) : null);
+                if (textMeshProUGUI != null && textMeshProUGUI.text.Length > 0)
+                {
+                    textMeshProUGUI.text = "";
+                }
+            }
+        }
+
+
+        public static int GunIndex(GunKind k)
+        {
+            return Array.IndexOf(Kit, k);
+        }
+
+
+        private void TickAirControl(FirstPersonController p)
+        {
+            CharacterController characterController = ((p != null) ? p.characterController : null);
+            if (characterController == null || characterController.isGrounded || SmashDown || Frozen || p.move == null)
+            {
+                steerHeld = 0f;
+                return;
+            }
+            Vector2 vector = p.move.ReadValue<Vector2>();
+            Vector3 forward = p.transform.forward;
+            Vector3 right = p.transform.right;
+            forward.y = 0f;
+            right.y = 0f;
+            Vector3 vector2 = forward.normalized * vector.y + right.normalized * vector.x;
+            if (vector.sqrMagnitude < 0.01f || vector2.sqrMagnitude < 0.0001f)
+            {
+                steerHeld = 0f;
+                return;
+            }
+            vector2.Normalize();
+            if (steerHeld > 0f && Vector3.Angle(vector2, steerWish) > 60f)
+            {
+                steerHeld = 0f;
+            }
+            steerWish = vector2;
+            steerHeld += Time.deltaTime;
+            float num = Mathf.Pow(Mathf.Clamp01(steerHeld / 1.1f), 2.5f);
+            Knock.Steer(p, vector2, 12.5f * num * Time.deltaTime, 0.25f * num * Time.deltaTime);
+        }
+
+
+        private static void Ring(Vector3 at, Vector3 normal, float size)
+        {
+            try
+            {
+                GameObject gameObject = new GameObject("ST_Ring");
+                gameObject.transform.position = at;
+                gameObject.transform.rotation = Quaternion.FromToRotation(Vector3.up, (normal.sqrMagnitude > 0.0001f) ? normal : Vector3.up);
+                LineRenderer lineRenderer = gameObject.AddComponent<LineRenderer>();
+                lineRenderer.sharedMaterial = Shields.LineMaterial();
+                lineRenderer.useWorldSpace = false;
+                lineRenderer.loop = true;
+                lineRenderer.widthMultiplier = 0.08f;
+                lineRenderer.shadowCastingMode = ShadowCastingMode.Off;
+                lineRenderer.receiveShadows = false;
+                lineRenderer.positionCount = 28;
+                for (int i = 0; i < 28; i++)
+                {
+                    float f = (float)i / 28f * MathF.PI * 2f;
+                    lineRenderer.SetPosition(i, new Vector3(Mathf.Cos(f), 0f, Mathf.Sin(f)));
+                }
+                gameObject.AddComponent<PuffFade>().Size = size;
+            }
+            catch
+            {
+            }
+        }
+
+
+        private void ReportGround(FirstPersonController p)
+        {
+            CharacterController component = p.GetComponent<CharacterController>();
+            if (!(component == null))
+            {
+                if (component.isGrounded)
+                {
+                    groundAt = Time.time;
+                }
+                int num = ((!SmashDown && Time.time - groundAt < 0.1f) ? 1 : 0);
+                if (num != groundSent || !(Time.time - groundSentAt < 1f))
+                {
+                    groundSent = num;
+                    groundSentAt = Time.time;
+                    Net.Send(host, "gnd", num);
+                }
+            }
+        }
+
+
+        private void NoLean(FirstPersonController p)
+        {
+            if (p.leanLeft != null && p.leanLeft.enabled)
+            {
+                p.leanLeft.Disable();
+            }
+            if (p.leanRight != null && p.leanRight.enabled)
+            {
+                p.leanRight.Disable();
+            }
+            leanOff = p;
+            if (p.isLeaning)
+            {
+                if (LeanLeft != null)
+                {
+                    LeanLeft.SetValue(p, false);
+                }
+                if (LeanRight != null)
+                {
+                    LeanRight.SetValue(p, false);
+                }
+                p.isLeaning = false;
+            }
+        }
+
+
+        private void LeanBack()
+        {
+            FirstPersonController firstPersonController = leanOff;
+            leanOff = null;
+            if (!(firstPersonController == null) && firstPersonController.isActiveAndEnabled)
+            {
+                if (firstPersonController.leanLeft != null)
+                {
+                    firstPersonController.leanLeft.Enable();
+                }
+                if (firstPersonController.leanRight != null)
+                {
+                    firstPersonController.leanRight.Enable();
+                }
+            }
+        }
+
+
+        public bool SmashShooterHit(Weapon w, PlayerHealth victim, string part)
+        {
+            if (!SmashActive)
+            {
+                return false;
+            }
+            if (!gear.Holds(w) || Spectating || SmashDown || Frozen)
+            {
+                return true;
+            }
+            ulong num = Member(victim);
+            if (num == 0L || num == Net.Me)
+            {
+                return true;
+            }
+            pendingHits.TryGetValue(num, out var value);
+            pendingHits[num] = value + 1;
+            pendingKinds[num] = GunTags.KindOf(w);
+            if (part == "Head_Col" || part == "Neck_1_Col")
+            {
+                pendingHeads.Add(num);
+            }
+            return true;
+        }
+
+
+        private void SendHit(ulong victim, GunKind k, int count, Vector3 dir, float scale = 1f, bool head = false)
+        {
+            if (!SameTeam(Net.Me, victim))
+            {
+                CultureInfo invariantCulture = CultureInfo.InvariantCulture;
+                Net.Send(host, "sh", victim, (int)k, count, dir.x.ToString("0.###", invariantCulture), dir.y.ToString("0.###", invariantCulture), dir.z.ToString("0.###", invariantCulture), scale.ToString("0.###", invariantCulture), head ? 1 : 0);
+            }
+        }
+
+
+        private bool Fly(Rocket r, Vector3 step)
+        {
+            FirstPersonController localPlayer = Game.LocalPlayer;
+            Transform transform = ((localPlayer != null) ? localPlayer.transform.root : null);
+            float magnitude = step.magnitude;
+            if (magnitude < 0.0001f)
+            {
+                return false;
+            }
+            int num = Physics.SphereCastNonAlloc(r.Pos, 0.12f, step / magnitude, sweep, magnitude, -1, QueryTriggerInteraction.Ignore);
+            float num2 = float.MaxValue;
+            int num3 = -1;
+            for (int i = 0; i < num; i++)
+            {
+                Collider collider = sweep[i].collider;
+                if (!(collider == null) && (!(transform != null) || !collider.transform.IsChildOf(transform)) && !(collider.GetComponentInParent<PlayerHealth>() != null) && sweep[i].distance < num2)
+                {
+                    num2 = sweep[i].distance;
+                    num3 = i;
+                }
+            }
+            RaycastHit raycastHit = ((num3 >= 0) ? sweep[num3] : default(RaycastHit));
+            num = Physics.SphereCastNonAlloc(r.Pos, 0.12f, step / magnitude, sweep, magnitude, 2048, QueryTriggerInteraction.Collide);
+            PlayerHealth playerHealth = null;
+            RaycastHit raycastHit2 = default(RaycastHit);
+            for (int j = 0; j < num; j++)
+            {
+                Collider collider2 = sweep[j].collider;
+                if (!(collider2 == null) && (!(transform != null) || !collider2.transform.IsChildOf(transform)) && !(sweep[j].distance >= num2))
+                {
+                    PlayerHealth componentInParent = collider2.GetComponentInParent<PlayerHealth>();
+                    if (!(componentInParent == null))
+                    {
+                        num2 = sweep[j].distance;
+                        playerHealth = componentInParent;
+                        raycastHit2 = sweep[j];
+                    }
+                }
+            }
+            if (num3 < 0 && playerHealth == null)
+            {
+                r.Pos += step;
+                return false;
+            }
+            RaycastHit raycastHit3 = ((playerHealth != null) ? raycastHit2 : raycastHit);
+            bool num4 = raycastHit3.distance <= 0f;
+            Vector3 at = (num4 ? r.Pos : raycastHit3.point);
+            Vector3 mid = (num4 ? (r.Pos - r.Dir * 0.35f) : (r.Pos + step / magnitude * raycastHit3.distance + raycastHit3.normal * 0.15f));
+            ulong num5 = Member(playerHealth);
+            RocketBlast(at, mid, r.Dir, (num5 != Net.Me && num5 != 0L && LineOf(num5).State == 0) ? num5 : 0);
+            return true;
+        }
+
+
+        private void RocketBlast(Vector3 at, Vector3 mid, Vector3 dir, ulong direct)
+        {
+            bool flag = direct != 0L && !SameTeam(Net.Me, direct);
+            if (direct != 0L)
+            {
+                SendHit(direct, GunKind.Rocket, 1, dir);
+            }
+            foreach (ulong item in roster)
+            {
+                if (item == Net.Me || item == direct || LineOf(item).State != 0)
+                {
+                    continue;
+                }
+                FirstPersonController firstPersonController = Game.PlayerOf(item);
+                if (firstPersonController == null)
+                {
+                    continue;
+                }
+                float num = Vector3.Distance(NearestOnBody(firstPersonController.transform.position, at), at);
+                if (!(num > 4f) && Reaches(mid, firstPersonController.transform.position))
+                {
+                    Vector3 vector = firstPersonController.transform.position + Vector3.up * 0.9f - at;
+                    if (vector.sqrMagnitude < 0.01f)
+                    {
+                        vector = dir;
+                    }
+                    SendHit(item, GunKind.Rocket, 1, vector.normalized, Mathf.Lerp(0.72f, 0.32f, num / 4f));
+                    if (!SameTeam(Net.Me, item))
+                    {
+                        flag = true;
+                    }
+                }
+            }
+            if (flag)
+            {
+                hits++;
+                gunHits[3]++;
+            }
+            RocketJumpFrom(at, mid);
+        }
+
+
+        private bool Reaches(Vector3 mid, Vector3 feet)
+        {
+            if (!Sees(mid, feet + Vector3.up * 0.2f) && !Sees(mid, feet + Vector3.up * 0.9f))
+            {
+                return Sees(mid, feet + Vector3.up * 1.6f);
+            }
+            return true;
+        }
+
+
+        private void RocketJumpFrom(Vector3 at, Vector3 mid)
+        {
+            FirstPersonController localPlayer = Game.LocalPlayer;
+            if (!(localPlayer == null) && !SmashDown && !(Vector3.Distance(NearestOnBody(localPlayer.transform.position, at), at) > 4f) && Reaches(mid, localPlayer.transform.position))
+            {
+                Vector3 vector = localPlayer.transform.position + Vector3.up * 0.9f - at;
+                if (vector.sqrMagnitude < 0.0001f)
+                {
+                    vector = Vector3.up;
+                }
+                vector.Normalize();
+                if (vector.y < 0.45f)
+                {
+                    vector.y = 0.45f;
+                    vector.Normalize();
+                }
+                Knock.Launch(localPlayer, vector * 16f, replace: false);
+            }
+        }
+
+
+        public static Color Ramp(Color[] stops, float[] at, float v)
+        {
+            if (v <= at[0])
+            {
+                return stops[0];
+            }
+            for (int i = 1; i < at.Length; i++)
+            {
+                if (v <= at[i])
+                {
+                    return Color.Lerp(stops[i - 1], stops[i], (v - at[i - 1]) / (at[i] - at[i - 1]));
+                }
+            }
+            return stops[^1];
+        }
+
+
+        private void Untouchable(PlayerHealth ph, ulong id)
+        {
+            List<Collider> value;
+            if (!TeamsOn || !SameTeam(Net.Me, id))
+            {
+                if (!mates.TryGetValue(ph, out value))
+                {
+                    return;
+                }
+                foreach (Collider item in value)
+                {
+                    if (item != null)
+                    {
+                        item.enabled = true;
+                    }
+                }
+                mates.Remove(ph);
+                return;
+            }
+            if (!mates.TryGetValue(ph, out value))
+            {
+                value = new List<Collider>();
+                mates[ph] = value;
+            }
+            ph.GetComponentsInChildren(includeInactive: true, colBuf);
+            foreach (Collider item2 in colBuf)
+            {
+                if (item2.enabled && item2.gameObject.layer == 11 && !(item2 is CharacterController))
+                {
+                    item2.enabled = false;
+                    if (!value.Contains(item2))
+                    {
+                        value.Add(item2);
+                    }
+                }
+            }
+            colBuf.Clear();
+        }
+
+
+        private void TouchableAll()
+        {
+            foreach (KeyValuePair<PlayerHealth, List<Collider>> mate in mates)
+            {
+                foreach (Collider item in mate.Value)
+                {
+                    if (item != null)
+                    {
+                        item.enabled = true;
+                    }
+                }
+            }
+            mates.Clear();
+        }
+    }
+}

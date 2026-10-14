@@ -1,0 +1,911 @@
+// STRAFTH - a STRAFTAT mod (BepInEx 5). Dorsth was here.
+using System.Collections.Generic;
+using UnityEngine;
+using System.Globalization;
+
+namespace Strafth.AimTrainer
+{
+    // Saved in the config and the scores file by name. Ids of retired scenarios (CircleClicking, Flick, FarStrafes, Duel) stay so old files still read.
+    internal enum ScenarioId { 	GroundClicking,
+        PasuClicking,
+        SmithClicking,
+        CloseStrafes,
+        Tracking,
+        EvolvedTracking,
+        LeapTracking,
+        Switching,
+        SniperMoving,
+        Quickscopes,
+        Switch360,
+        SmithPeek,
+        RevolverPeek,
+        FgTargets,
+        KusmaStrafes,
+        KusmaSwitch,
+        FgFlick,
+        SawedFlat,
+        SawedRamp,
+        GroundPlaza,
+        FrogKilla,
+        TwoTargets,
+        BounceHouse
+}
+    // Duel is retired, kept so old scores still read
+    internal enum ScoreKind { 	Kills,
+        Clear,
+        Track
+}
+    internal enum GunKind { 	None,
+        Click,
+        Track,
+        Sniper,
+        Smith,
+        Revolver,
+        FG,
+        Kusma,
+        Yangtse,
+        SawedOff,
+        Havoc,
+        Shotgun,
+        Rocket,
+        Flamberge,
+        Webley,
+        Lightning,
+        AR
+}
+
+    // How a bot dodges. Chances are rolled at each new movement segment.
+    internal sealed class Dodge
+    {
+        // a player strafing on the ground at full speed covers 8.5m a second, bots never go faster than that
+        public float Speed = Bot.GroundSpeed,TapMin = 0.14f,TapMax = 0.5f;
+        public float Long,Pause,Circle,Slide,Jump,Crouch,Walk;
+        // part of the slides that go toward or away from you instead of to the side
+        public float SlideAny;
+        // part of the slides held for a second or two, no jump at the end
+        public float LongSlide;
+        // leaping bots (leaptrack, frog killa, bounce house): how far their leaps go, 1 is ar leaptrack's
+        public float LeapScale = 1f;
+        // switching strafe side the way players do it: a short step back or forward in between (a, s, d, then
+        // d, w, a), so the speed never drops instead of turning around on the spot
+        public bool Smooth;
+    }
+
+    internal sealed class ScenarioDef
+    {
+        public ScenarioId Id;
+        public string Title,Group,Desc;
+        public ScoreKind Kind;
+        public GunKind Gun;
+        public float HalfW,Back,Front,WallH = 8f;
+        public Vector2 ZoneMin,ZoneMax;
+        public float MinDist,MaxDist;
+        public int Count = 1;
+        public Vector3 Start;
+        public bool Tiers,Peek,Free,OneShot,Dual,Ramp;
+        public float HeadMult = 1f;
+        // headshots do the same damage as body shots with this scenario's gun
+        public bool NoHeadDamage;
+        // goes up when the scenario changes enough that old scores don't compare: the leaderboard starts a new
+        // board for it (keep in step with the site's scenarios.js)
+        public int Rules = 1;
+        public float Spread = 4f;
+        public Dodge Move;
+    }
+
+    internal static class Scenarios
+    {
+        public static readonly string[] Groups = new string[4] { "clicking", "tracking", "switching", "sniper" };
+
+        // Speeds are capped at real ground strafing speed (Bot.GroundSpeed), so the movement tuning here is about
+        // how often they change direction, jump and slide. Taps got longer and jumps rarer across the board, the
+        // clicking, peek and tracking ones the most: they were too hard.
+        public static readonly ScenarioDef[] All = new ScenarioDef[23]
+        {
+            new ScenarioDef
+            {
+                Id = ScenarioId.GroundClicking,
+                Title = "silenzzio ground strafes",
+                Group = "clicking",
+                Kind = ScoreKind.Kills,
+                Gun = GunKind.Click,
+                Desc = "three players strafing on the ground, mid range. headshots count as body shots.",
+                NoHeadDamage = true,
+                HalfW = 22f,
+                Back = 6f,
+                Front = 34f,
+                ZoneMin = new Vector2(-18f, 10f),
+                ZoneMax = new Vector2(18f, 30f),
+                MinDist = 12f,
+                MaxDist = 30f,
+                Count = 3,
+                Move = new Dodge
+                {
+                    TapMin = 0.22f,
+                    TapMax = 0.75f,
+                    Long = 0.22f,
+                    Pause = 0.12f,
+                    Circle = 0.1f,
+                    Slide = 0.02f,
+                    Crouch = 0.03f,
+                    Walk = 0.18f
+                }
+            },
+            new ScenarioDef
+            {
+                Id = ScenarioId.PasuClicking,
+                Title = "silenzzio jump strafes",
+                Group = "clicking",
+                Kind = ScoreKind.Kills,
+                Gun = GunKind.Click,
+                Desc = "two players jumping and slide jumping, close to mid range.",
+                HalfW = 17f,
+                Back = 6f,
+                Front = 25f,
+                ZoneMin = new Vector2(-13f, 6f),
+                ZoneMax = new Vector2(13f, 21f),
+                MinDist = 7f,
+                MaxDist = 20f,
+                Count = 2,
+                Move = new Dodge
+                {
+                    TapMin = 0.2f,
+                    TapMax = 0.6f,
+                    Long = 0.14f,
+                    Pause = 0.08f,
+                    Circle = 0.14f,
+                    Slide = 0.07f,
+                    Jump = 0.4f,
+                    Crouch = 0.02f,
+                    Walk = 0.08f
+                }
+            },
+            new ScenarioDef
+            {
+                Id = ScenarioId.FgTargets,
+                Title = "fg circle strafes",
+                Group = "clicking",
+                Kind = ScoreKind.Kills,
+                Gun = GunKind.FG,
+                Desc = "two players circle strafing around you.",
+                HalfW = 26f,
+                Back = 6f,
+                Front = 30f,
+                ZoneMin = new Vector2(-22f, 2f),
+                ZoneMax = new Vector2(22f, 26f),
+                MinDist = 9f,
+                MaxDist = 20f,
+                Count = 2,
+                Move = new Dodge
+                {
+                    TapMin = 0.35f,
+                    TapMax = 0.8f,
+                    Long = 0.22f,
+                    Pause = 0.06f,
+                    Circle = 0.5f,
+                    Slide = 0.04f,
+                    Jump = 0.14f,
+                    Crouch = 0.03f
+                }
+            },
+            new ScenarioDef
+            {
+                Id = ScenarioId.FgFlick,
+                Title = "fg reflex flicks",
+                Group = "clicking",
+                Kind = ScoreKind.Kills,
+                Gun = GunKind.FG,
+                Desc = "a player appears in front of you. kill it before it's gone.",
+                HalfW = 26f,
+                Back = 6f,
+                Front = 26f,
+                ZoneMin = new Vector2(-23f, 1f),
+                ZoneMax = new Vector2(23f, 23f),
+                MinDist = 8f,
+                MaxDist = 22f,
+                Move = new Dodge
+                {
+                    Speed = 4f,
+                    TapMin = 0.25f,
+                    TapMax = 0.6f,
+                    Long = 0.2f,
+                    Pause = 0.35f,
+                    Crouch = 0.05f
+                }
+            },
+            new ScenarioDef
+            {
+                Id = ScenarioId.SmithClicking,
+                Title = "smith ground strafes",
+                Group = "clicking",
+                Kind = ScoreKind.Kills,
+                Gun = GunKind.Smith,
+                Desc = "three players strafing on the ground, mid range.",
+                HalfW = 22f,
+                Back = 6f,
+                Front = 28f,
+                ZoneMin = new Vector2(-18f, 8f),
+                ZoneMax = new Vector2(18f, 24f),
+                MinDist = 9f,
+                MaxDist = 24f,
+                Count = 3,
+                Move = new Dodge
+                {
+                    TapMin = 0.25f,
+                    TapMax = 0.8f,
+                    Long = 0.28f,
+                    Pause = 0.14f,
+                    Circle = 0.1f,
+                    Slide = 0.02f,
+                    Jump = 0.05f,
+                    Crouch = 0.04f,
+                    Walk = 0.22f
+                }
+            },
+            new ScenarioDef
+            {
+                Id = ScenarioId.SmithPeek,
+                Title = "smith peeks",
+                Group = "clicking",
+                Kind = ScoreKind.Kills,
+                Gun = GunKind.Smith,
+                Desc = "you can move. one player behind cover at a time, peek its side. one hit kills.",
+                HalfW = 20f,
+                Back = 8f,
+                Front = 28f,
+                ZoneMin = new Vector2(-17f, 8f),
+                ZoneMax = new Vector2(17f, 26f),
+                MinDist = 4f,
+                MaxDist = 30f,
+                Count = 1,
+                Start = new Vector3(0f, 0f, -3f),
+                Peek = true,
+                Free = true,
+                OneShot = true,
+                HeadMult = 1.5f,
+                Move = new Dodge
+                {
+                    TapMin = 0.4f,
+                    TapMax = 0.95f,
+                    Long = 0.3f,
+                    Pause = 0.16f,
+                    Circle = 0.28f,
+                    Slide = 0.02f,
+                    Jump = 0.06f,
+                    Crouch = 0.04f,
+                    Walk = 0.25f
+                }
+            },
+            new ScenarioDef
+            {
+                Id = ScenarioId.RevolverPeek,
+                Title = "revolver peeks",
+                Group = "clicking",
+                Kind = ScoreKind.Kills,
+                Gun = GunKind.Revolver,
+                Dual = true,
+                OneShot = true,
+                Desc = "you can move. one player behind cover at a time, peek its side.",
+                HalfW = 20f,
+                Back = 8f,
+                Front = 28f,
+                ZoneMin = new Vector2(-17f, 8f),
+                ZoneMax = new Vector2(17f, 26f),
+                MinDist = 4f,
+                MaxDist = 30f,
+                Count = 1,
+                Start = new Vector3(0f, 0f, -3f),
+                Peek = true,
+                Free = true,
+                Move = new Dodge
+                {
+                    TapMin = 0.4f,
+                    TapMax = 0.95f,
+                    Long = 0.3f,
+                    Pause = 0.16f,
+                    Circle = 0.28f,
+                    Slide = 0.02f,
+                    Jump = 0.06f,
+                    Crouch = 0.04f,
+                    Walk = 0.25f
+                }
+            },
+            new ScenarioDef
+            {
+                Id = ScenarioId.SawedFlat,
+                Title = "double sawed off flat",
+                Group = "clicking",
+                Kind = ScoreKind.Track,
+                Gun = GunKind.SawedOff,
+                Dual = true,
+                Desc = "one player that can't die, slide jumping around you up close. every hit counts.",
+                HalfW = 12.6f,
+                Back = 5.4f,
+                Front = 14.4f,
+                ZoneMin = new Vector2(-9.9f, 2.7f),
+                ZoneMax = new Vector2(9.9f, 11.7f),
+                MinDist = 3.6f,
+                MaxDist = 8.1f,
+                Move = new Dodge
+                {
+                    TapMin = 0.12f,
+                    TapMax = 0.32f,
+                    Long = 0.03f,
+                    Pause = 0.03f,
+                    Circle = 0.06f,
+                    Slide = 0.45f,
+                    SlideAny = 0.45f,
+                    Jump = 0.25f,
+                    Crouch = 0.02f
+                }
+            },
+            new ScenarioDef
+            {
+                Id = ScenarioId.SawedRamp,
+                Title = "double sawed off ramp",
+                Group = "clicking",
+                Kind = ScoreKind.Track,
+                Gun = GunKind.SawedOff,
+                Dual = true,
+                Ramp = true,
+                Desc = "one player that can't die, strafing above you on a steep ramp. every hit counts.",
+                HalfW = 12.6f,
+                Back = RampBack,
+                Front = RampFront,
+                WallH = 15f,
+                ZoneMin = new Vector2(-9.9f, 2.7f),
+                ZoneMax = new Vector2(9.9f, 11.7f),
+                MinDist = 3.6f,
+                MaxDist = 8.1f,
+                Start = new Vector3(0f, RampHeight(0f) + 0.05f, 0f),
+                Move = new Dodge
+                {
+                    TapMin = 0.12f,
+                    TapMax = 0.35f,
+                    Long = 0.05f,
+                    Pause = 0.03f,
+                    Circle = 0.15f,
+                    Slide = 0.2f,
+                    SlideAny = 0.3f,
+                    Jump = 0.06f,
+                    Crouch = 0.03f,
+                    Walk = 0.06f
+                }
+            },
+            new ScenarioDef
+            {
+                Id = ScenarioId.CloseStrafes,
+                Title = "yangtse close strafes",
+                Group = "tracking",
+                Kind = ScoreKind.Track,
+                Gun = GunKind.Yangtse,
+                HeadMult = 2f,
+                Desc = "one player strafing fast up close, switching sides like players do.",
+                HalfW = 14f,
+                Back = 6f,
+                Front = 16f,
+                ZoneMin = new Vector2(-11f, 3f),
+                ZoneMax = new Vector2(11f, 13f),
+                MinDist = 5f,
+                MaxDist = 8f,
+                Move = new Dodge
+                {
+                    TapMin = 0.18f,
+                    TapMax = 0.55f,
+                    Long = 0.05f,
+                    Pause = 0.08f,
+                    Circle = 0.16f,
+                    Slide = 0.05f,
+                    Jump = 0.08f,
+                    Crouch = 0.05f,
+                    Walk = 0.08f,
+                    Smooth = true
+                }
+            },
+            new ScenarioDef
+            {
+                Id = ScenarioId.Tracking,
+                Title = "yangtse mid strafes",
+                Group = "tracking",
+                Kind = ScoreKind.Track,
+                Gun = GunKind.Yangtse,
+                HeadMult = 2f,
+                Desc = "one player strafing, jumping and crouching, mid range.",
+                HalfW = 18f,
+                Back = 6f,
+                Front = 24f,
+                ZoneMin = new Vector2(-15f, 7f),
+                ZoneMax = new Vector2(15f, 21f),
+                MinDist = 9f,
+                MaxDist = 16f,
+                Move = new Dodge
+                {
+                    TapMin = 0.22f,
+                    TapMax = 0.65f,
+                    Long = 0.07f,
+                    Pause = 0.08f,
+                    Circle = 0.18f,
+                    Slide = 0.05f,
+                    Jump = 0.12f,
+                    Crouch = 0.06f
+                }
+            },
+            new ScenarioDef
+            {
+                Id = ScenarioId.KusmaStrafes,
+                Title = "kusma far strafes",
+                Group = "tracking",
+                Kind = ScoreKind.Track,
+                Gun = GunKind.Kusma,
+                HeadMult = 2f,
+                Desc = "one player strafing far away.",
+                HalfW = 24f,
+                Back = 6f,
+                Front = 38f,
+                ZoneMin = new Vector2(-20f, 18f),
+                ZoneMax = new Vector2(20f, 35f),
+                MinDist = 20f,
+                MaxDist = 32f,
+                Move = new Dodge
+                {
+                    TapMin = 0.22f,
+                    TapMax = 0.7f,
+                    Long = 0.08f,
+                    Pause = 0.08f,
+                    Circle = 0.12f,
+                    Slide = 0.04f,
+                    Jump = 0.1f,
+                    Crouch = 0.05f,
+                    Walk = 0.08f
+                }
+            },
+            new ScenarioDef
+            {
+                Id = ScenarioId.EvolvedTracking,
+                Title = "kusma ascended",
+                Group = "tracking",
+                Kind = ScoreKind.Track,
+                Gun = GunKind.Kusma,
+                HeadMult = 2f,
+                Desc = "one player strafing over high steps, hopping up and down.",
+                HalfW = 16f,
+                Back = 6f,
+                Front = 28f,
+                WallH = 13f,
+                ZoneMin = new Vector2(-13f, 12.5f),
+                ZoneMax = new Vector2(13f, 23.4f),
+                MinDist = 0f,
+                MaxDist = 999f,
+                Tiers = true,
+                Move = new Dodge
+                {
+                    TapMin = 0.2f,
+                    TapMax = 0.65f,
+                    Long = 0.2f,
+                    Crouch = 0.04f
+                }
+            },
+            new ScenarioDef
+            {
+                Id = ScenarioId.LeapTracking,
+                Title = "ar leaptrack",
+                Group = "tracking",
+                Kind = ScoreKind.Track,
+                Gun = GunKind.AR,
+                Desc = "one player leaping almost nonstop, sideways and diagonal. no spread, normal recoil.",
+                HalfW = 23.4f,
+                Back = 14.4f,
+                Front = 27f,
+                WallH = 13f,
+                ZoneMin = new Vector2(-20.7f, -11.7f),
+                ZoneMax = new Vector2(20.7f, 24.3f),
+                MinDist = 5.4f,
+                MaxDist = 19.8f,
+                Move = new Dodge
+                {
+                    TapMin = 0.18f,
+                    TapMax = 0.5f,
+                    Pause = 0.08f,
+                    Jump = 0.08f
+                }
+            },
+            new ScenarioDef
+            {
+                Id = ScenarioId.GroundPlaza,
+                Title = "ar ground plaza",
+                Group = "tracking",
+                Kind = ScoreKind.Track,
+                Gun = GunKind.AR,
+                Desc = "one player strafing and sliding across a wide plaza, mid range. no spread, normal recoil.",
+                HalfW = 26f,
+                Back = 6f,
+                Front = 30f,
+                ZoneMin = new Vector2(-22f, 8f),
+                ZoneMax = new Vector2(22f, 26f),
+                MinDist = 10f,
+                MaxDist = 19f,
+                Move = new Dodge
+                {
+                    TapMin = 0.25f,
+                    TapMax = 0.7f,
+                    Long = 0.2f,
+                    Pause = 0.05f,
+                    Circle = 0.2f,
+                    Slide = 0.1f,
+                    SlideAny = 0.2f,
+                    LongSlide = 0.3f,
+                    Crouch = 0.03f,
+                    Smooth = true
+                }
+            },
+            new ScenarioDef
+            {
+                Id = ScenarioId.Switching,
+                Title = "dual smg speed switching",
+                Group = "switching",
+                Kind = ScoreKind.Clear,
+                Gun = GunKind.Track,
+                Desc = "three players at once.",
+                HalfW = 19.8f,
+                Back = 5.4f,
+                Front = 20.7f,
+                ZoneMin = new Vector2(-17.1f, 5.4f),
+                ZoneMax = new Vector2(17.1f, 18f),
+                MinDist = 6.3f,
+                MaxDist = 17.1f,
+                Count = 3,
+                Dual = true,
+                Spread = 10.8f,
+                Move = new Dodge
+                {
+                    TapMin = 0.2f,
+                    TapMax = 0.65f,
+                    Long = 0.18f,
+                    Pause = 0.08f,
+                    Circle = 0.14f,
+                    Slide = 0.05f,
+                    Jump = 0.1f,
+                    Crouch = 0.05f,
+                    Walk = 0.12f
+                }
+            },
+            new ScenarioDef
+            {
+                Id = ScenarioId.FrogKilla,
+                Title = "smg frog killa",
+                Group = "switching",
+                Kind = ScoreKind.Clear,
+                Gun = GunKind.Track,
+                Dual = true,
+                Desc = "four players leaping nonstop, close to you.",
+                HalfW = 19.8f,
+                Back = 5.4f,
+                Front = 19.8f,
+                WallH = 13f,
+                ZoneMin = new Vector2(-17f, 2.5f),
+                ZoneMax = new Vector2(17f, 17f),
+                MinDist = 4f,
+                MaxDist = 13f,
+                Count = 4,
+                Spread = 6f,
+                Move = new Dodge
+                {
+                    TapMin = 0.18f,
+                    TapMax = 0.5f,
+                    Pause = 0.08f,
+                    Jump = 0.08f,
+                    LeapScale = 0.6f
+                }
+            },
+            new ScenarioDef
+            {
+                Id = ScenarioId.KusmaSwitch,
+                Title = "kusma reactive switching",
+                Group = "switching",
+                Kind = ScoreKind.Clear,
+                Gun = GunKind.Kusma,
+                Desc = "three players, close to mid range. new ones appear away from your crosshair.",
+                HalfW = 20f,
+                Back = 6f,
+                Front = 18f,
+                ZoneMin = new Vector2(-17f, 1f),
+                ZoneMax = new Vector2(17f, 15f),
+                MinDist = 5f,
+                MaxDist = 14f,
+                Count = 3,
+                Spread = 7f,
+                Move = new Dodge
+                {
+                    TapMin = 0.16f,
+                    TapMax = 0.5f,
+                    Long = 0.14f,
+                    Pause = 0.06f,
+                    Circle = 0.2f,
+                    Slide = 0.08f,
+                    Jump = 0.14f,
+                    Crouch = 0.06f,
+                    Walk = 0.08f
+                }
+            },
+            new ScenarioDef
+            {
+                Id = ScenarioId.Switch360,
+                Title = "kusma 360 switching",
+                Group = "switching",
+                Kind = ScoreKind.Clear,
+                Gun = GunKind.Kusma,
+                Desc = "five players close by, all around you.",
+                HalfW = 18f,
+                Back = 18f,
+                Front = 18f,
+                ZoneMin = new Vector2(-15f, -15f),
+                ZoneMax = new Vector2(15f, 15f),
+                MinDist = 5f,
+                MaxDist = 13f,
+                Count = 5,
+                Move = new Dodge
+                {
+                    TapMin = 0.18f,
+                    TapMax = 0.55f,
+                    Long = 0.16f,
+                    Pause = 0.08f,
+                    Circle = 0.18f,
+                    Slide = 0.05f,
+                    Jump = 0.12f,
+                    Crouch = 0.05f,
+                    Walk = 0.12f
+                }
+            },
+            new ScenarioDef
+            {
+                Id = ScenarioId.TwoTargets,
+                Title = "ar two targets",
+                Group = "switching",
+                Kind = ScoreKind.Clear,
+                Gun = GunKind.AR,
+                Desc = "two players strafing on the ground, sometimes holding a slide.",
+                HalfW = 22f,
+                Back = 6f,
+                Front = 26f,
+                ZoneMin = new Vector2(-18f, 7f),
+                ZoneMax = new Vector2(18f, 22f),
+                MinDist = 8f,
+                MaxDist = 20f,
+                Count = 2,
+                Spread = 8f,
+                Move = new Dodge
+                {
+                    TapMin = 0.18f,
+                    TapMax = 0.9f,
+                    Long = 0.25f,
+                    Pause = 0.05f,
+                    Circle = 0.12f,
+                    Slide = 0.12f,
+                    SlideAny = 0.15f,
+                    LongSlide = 0.6f,
+                    Crouch = 0.03f,
+                    Smooth = true
+                }
+            },
+            new ScenarioDef
+            {
+                Id = ScenarioId.BounceHouse,
+                Title = "ar bounce house",
+                Group = "switching",
+                Kind = ScoreKind.Clear,
+                Gun = GunKind.AR,
+                Desc = "four players: two leaping nonstop, two strafing on the ground.",
+                HalfW = 22f,
+                Back = 6f,
+                Front = 26f,
+                WallH = 13f,
+                ZoneMin = new Vector2(-19f, 4f),
+                ZoneMax = new Vector2(19f, 23f),
+                MinDist = 6f,
+                MaxDist = 19f,
+                Count = 4,
+                Spread = 6f,
+                Move = new Dodge
+                {
+                    TapMin = 0.2f,
+                    TapMax = 0.65f,
+                    Long = 0.18f,
+                    Pause = 0.08f,
+                    Circle = 0.14f,
+                    Slide = 0.06f,
+                    Crouch = 0.04f,
+                    LeapScale = 0.8f,
+                    Smooth = true
+                }
+            },
+            new ScenarioDef
+            {
+                Id = ScenarioId.SniperMoving,
+                Title = "m2000 far strafes",
+                Group = "sniper",
+                Kind = ScoreKind.Kills,
+                Gun = GunKind.Sniper,
+                Desc = "two players strafing far away.",
+                HalfW = 26f,
+                Back = 6f,
+                Front = 70f,
+                WallH = 10f,
+                ZoneMin = new Vector2(-22f, 28f),
+                ZoneMax = new Vector2(22f, 66f),
+                MinDist = 28f,
+                MaxDist = 68f,
+                Count = 2,
+                Move = new Dodge
+                {
+                    TapMin = 0.25f,
+                    TapMax = 0.9f,
+                    Long = 0.25f,
+                    Pause = 0.1f,
+                    Circle = 0.1f,
+                    Slide = 0.04f,
+                    Jump = 0.1f,
+                    Crouch = 0.1f,
+                    Walk = 0.25f
+                }
+            },
+            new ScenarioDef
+            {
+                Id = ScenarioId.Quickscopes,
+                Title = "m2000 close quickscopes",
+                Group = "sniper",
+                Kind = ScoreKind.Kills,
+                Gun = GunKind.Sniper,
+                Desc = "four players close by, all around you.",
+                HalfW = 18f,
+                Back = 18f,
+                Front = 18f,
+                ZoneMin = new Vector2(-15f, -15f),
+                ZoneMax = new Vector2(15f, 15f),
+                MinDist = 6f,
+                MaxDist = 15f,
+                Count = 4,
+                Move = new Dodge
+                {
+                    TapMin = 0.2f,
+                    TapMax = 0.7f,
+                    Long = 0.2f,
+                    Pause = 0.08f,
+                    Circle = 0.15f,
+                    Slide = 0.05f,
+                    Jump = 0.12f,
+                    Crouch = 0.08f,
+                    Walk = 0.15f
+                }
+            }
+        };
+
+        // the ramp room: the floor climbs this much from the back wall (where you stand) to the front one, where the
+        // bot is, so it's always above you
+        public const float RampRise = 7.5f;
+        public const float RampBack = 5.4f, RampFront = 14.4f;
+
+        // the height of the ramp's floor at a distance in front of the middle of the room
+        public static float RampHeight(float z) { return RampRise * (z + RampBack + 0.5f) / (RampBack + RampFront + 1f); }
+
+        public static ScenarioDef Get(ScenarioId id)
+        {
+            foreach (var d in All) if (d.Id == id) return d;
+            return All[0];
+        }
+
+        public static List<ScenarioDef> InGroup(string g)
+        {
+            var l = new List<ScenarioDef>();
+            foreach (var d in All) if (d.Group == g) l.Add(d);
+            return l;
+        }
+
+        // How a scenario is scored, in short tags shown on its page. Matches Trainer.ScoreNow.
+        public static List<string> Scoring(ScenarioDef d)
+        {
+            List<string> list = new List<string>();
+            switch (d.Kind)
+            {
+            case ScoreKind.Kills:
+                list.Add("100 per kill");
+                list.Add("accuracy penalty");
+                break;
+            case ScoreKind.Clear:
+                list.Add("100 per kill");
+                list.Add("small accuracy penalty");
+                break;
+            case ScoreKind.Track:
+                list.Add(Fmt(10f) + " per hit");
+                list.Add("no accuracy penalty");
+                break;
+            }
+            if (Headshots(d))
+            {
+                list.Add("headshot multiplier");
+            }
+            return list;
+        }
+
+        private static string Fmt(float v) { return Mathf.RoundToInt(v).ToString(System.Globalization.CultureInfo.InvariantCulture); }
+
+        private static readonly Dictionary<GunKind, float> headDamage = new Dictionary<GunKind, float>();
+
+        // Headshots do more damage with this gun, so they kill faster. Only matters where players can take more than one hit.
+        private static bool HeadDamage(ScenarioDef d)
+        {
+            if (d.OneShot || (d.Kind != ScoreKind.Kills && d.Kind != ScoreKind.Clear)) return false;
+            float m;
+            if (!headDamage.TryGetValue(d.Gun, out m))
+            {
+                var prefab = Game.FindWeapon(WeaponName(d.Gun));
+                var w = prefab != null ? prefab.GetComponent<Weapon>() : null;
+                if (w == null) return false;
+                m = w.headMultiplier;
+                headDamage[d.Gun] = m;
+            }
+            return m > 1f;
+        }
+
+        public static string WeaponName(GunKind g)
+        {
+            return g switch
+            {
+                GunKind.Click => "Silenzzio",
+                GunKind.Sniper => "M2000",
+                GunKind.Smith => "Smith Carbine",
+                GunKind.Revolver => "Revolver",
+                GunKind.FG => "FG4",
+                GunKind.Kusma => "Kusma",
+                GunKind.Yangtse => "Yangtse",
+                GunKind.SawedOff => "Sawed Off",
+                GunKind.Havoc => "Havoc",
+                GunKind.Shotgun => "Shotgun",
+                GunKind.Rocket => "Rocket Launcher",
+                GunKind.Flamberge => "Flamberge",
+                GunKind.Webley => "Webley",
+                GunKind.Lightning => "Prophet",
+                GunKind.AR => "AR15",
+                _ => "SMG",
+            };
+        }
+
+        // These play exactly like in a match: normal recoil, spread, fire rate and reloads. They just never run out.
+        // The shotguns too, reloads stay on them, they only get a steadier spread.
+        public static bool Vanilla(GunKind g)
+        {
+            return g == GunKind.Sniper || g == GunKind.Smith || g == GunKind.Revolver || g == GunKind.FG || g == GunKind.SawedOff
+                   || g == GunKind.Havoc || g == GunKind.Shotgun || g == GunKind.Flamberge || g == GunKind.Webley;
+        }
+
+        // Always shown, you need to see the scope and the reloads.
+        public static bool AlwaysVisible(GunKind g)
+        {
+            if (g != GunKind.Sniper && g != GunKind.Smith && g != GunKind.SawedOff && g != GunKind.Havoc)
+            {
+                return g == GunKind.Lightning;
+            }
+            return true;
+        }
+
+        // The training shotguns and the switching smg: no headshot multiplier, in damage or in score.
+        public static bool NoHeadshots(GunKind g) { return g == GunKind.SawedOff || g == GunKind.Havoc || g == GunKind.Shotgun || g == GunKind.Track || g == GunKind.AR; }
+
+        // Tuned (no spread, no reloads, never runs out) but the gun still kicks like it does in a match.
+        public static bool KeepsRecoil(GunKind g) { return g == GunKind.AR; }
+
+
+        public static bool Headshots(ScenarioDef d)
+        {
+            if (d.NoHeadDamage) return false;
+            if (d.Gun != GunKind.Sniper && d.Id != ScenarioId.RevolverPeek && !NoHeadshots(d.Gun))
+            {
+                if (!(d.HeadMult > 1f))
+                {
+                    return HeadDamage(d);
+                }
+                return true;
+            }
+            return false;
+        }
+    }
+}

@@ -1,0 +1,674 @@
+// STRAFTH - a STRAFTAT mod (BepInEx 5). Dorsth was here.
+using System;
+using System.Collections.Generic;
+using System.Text;
+using Steamworks;
+using TMPro;
+using UnityEngine;
+using UnityEngine.Events;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+using Object = UnityEngine.Object;
+
+namespace Strafth
+{
+    // Reports where you click or drag inside it, from 0 to 1 on both axes.
+    internal sealed class DragArea : MonoBehaviour, IPointerDownHandler, IDragHandler
+    {
+        public Action<Vector2> OnPick;
+
+        private void Handle(PointerEventData e)
+        {
+            var rt = (RectTransform)transform;
+            Vector2 local;
+            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(rt, e.position, e.pressEventCamera, out local)) return;
+            var r = rt.rect;
+            if (OnPick != null) OnPick(new Vector2(Mathf.Clamp01((local.x - r.x) / r.width), Mathf.Clamp01((local.y - r.y) / r.height)));
+        }
+
+        public void OnPointerDown(PointerEventData e) { Handle(e); }
+        public void OnDrag(PointerEventData e) { Handle(e); }
+    }
+
+    // Shows a short tip next to the cursor while it's over this.
+    internal sealed class TipArea : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerMoveHandler
+    {
+        public string Text;
+
+        public void OnPointerEnter(PointerEventData e) { if (Shell.I != null) Shell.I.ShowTip(Text, e.position); }
+        public void OnPointerMove(PointerEventData e) { if (Shell.I != null) Shell.I.MoveTip(e.position); }
+        public void OnPointerExit(PointerEventData e) { if (Shell.I != null) Shell.I.HideTip(); }
+    }
+
+    // Hovering a graph: the run nearest the cursor gets a ring and a tip with its date, time and score.
+    internal sealed class GraphHover : MonoBehaviour, IPointerMoveHandler, IPointerExitHandler
+    {
+        public Vector2[] Points;
+        public string[] Labels;
+        public RectTransform Marker;
+        private int shown = -1;
+
+        public void OnPointerMove(PointerEventData e)
+        {
+            if (Points == null || Points.Length == 0 || Shell.I == null) return;
+            var rt = (RectTransform)transform;
+            Vector2 local;
+            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(rt, e.position, e.enterEventCamera, out local)) return;
+            var r = rt.rect;
+            float x = (local.x - r.x) / r.width;
+            int best = 0;
+            for (int i = 1; i < Points.Length; i++) if (Mathf.Abs(Points[i].x - x) < Mathf.Abs(Points[best].x - x)) best = i;
+            if (Marker != null)
+            {
+                Marker.gameObject.SetActive(true);
+                Marker.anchoredPosition = new Vector2(Points[best].x * r.width, Points[best].y * r.height);
+            }
+            if (best != shown) { shown = best; Shell.I.ShowTip(Labels[best], e.position); }
+            else Shell.I.MoveTip(e.position);
+        }
+
+        public void OnPointerExit(PointerEventData e)
+        {
+            shown = -1;
+            if (Marker != null) Marker.gameObject.SetActive(false);
+            if (Shell.I != null) Shell.I.HideTip();
+        }
+    }
+
+    internal static class UI
+    {
+        public static TMP_FontAsset Font,HudFont;
+        public static FontStyles Style = FontStyles.Bold | FontStyles.Italic;
+        public static Sprite Round,RoundSmall,RoundRing,RoundSmallRing;
+        public static readonly Color Txt = new Color32(0xb5, 0xf7, 0xb7, 0xff);
+        public static readonly Color Bg = new Color32(0x15, 0x16, 0x10, 0xff);
+        public static Color Mix(float k) { return Color.Lerp(Bg, Txt, k); }
+        public static Color A(Color c, float a) { c.a = a; return c; }
+        // Mix(k) for a fill drawn over the menu's see-through background: the same color over the dark, but the
+        // game shows through it like through the background (mint at k strength)
+        public static Color Tint(float k) { return A(Txt, k); }
+        // the menu is solid; only the scoreboard you hold up mid game is see-through
+        public const float GlassAlpha = 1f;
+        // small text (captions, column names, values on the right): bright enough to read over a busy game
+        public static readonly Color Dim = Mix(0.66f);
+        // each row is its own darker bar inside the glass, so its text stays readable whatever is behind
+        public static readonly Color RowBack = A(Bg, 0.5f);
+        // the same on the solid menu: a touch lighter than the window instead
+        public static readonly Color MenuRow = Tint(0.06f);
+        // text this size or smaller is spaced out a little; headers aren't
+        public const float SmallText = 18f,SmallSpacing = 5f;
+
+        // A thin rounded edge around a panel (small corners when small is true).
+        public static Image Edge(Image host, Color c, bool small = true)
+        {
+            var e = Panel(host.transform, c, small ? RoundSmallRing : RoundRing);
+            Fill(e.rectTransform);
+            return e;
+        }
+
+        // The one accent: you, the selected row. A mint tint with a brighter mint edge.
+        public static Image Accent(Transform parent)
+        {
+            var p = Panel(parent, Tint(0.15f), RoundSmall);
+            Edge(p, Tint(0.5f));
+            return p;
+        }
+
+        // A small outlined pill with a short fact in it ("6 players", "first to 10"). Its width fits the text.
+        public static TextMeshProUGUI Pill(Transform parent, string text, float size = 15f)
+        {
+            var p = Panel(parent, A(Bg, 0.35f), RoundSmall);
+            Edge(p, Tint(0.28f));
+            var t = Label(p.transform, text, size, Mix(0.85f), TextAlignmentOptions.Center);
+            t.enableWordWrapping = false;
+            Fill(t.rectTransform);
+            return t;
+        }
+
+        // Sets a pill's text and width, and returns the width.
+        public static float SetPill(TextMeshProUGUI t, string text)
+        {
+            if (t.text != text) t.text = text;
+            var rt = (RectTransform)t.transform.parent;
+            float w = string.IsNullOrEmpty(text) ? 0f : t.GetPreferredValues(text).x + 28f;
+            rt.sizeDelta = new Vector2(w, rt.sizeDelta.y);
+            rt.gameObject.SetActive(w > 0f);
+            return w;
+        }
+
+        // A small caption over a value, the way the scoreboard and the result show a number.
+        public static TextMeshProUGUI Stat(Transform parent, string caption, float x, float y, float w, float valueSize = 26f, TextAlignmentOptions align = TextAlignmentOptions.MidlineLeft)
+        {
+            var c = Label(parent, caption, 14f, Dim, align);
+            c.enableWordWrapping = false;
+            At(c.rectTransform, x, y, w, 20f);
+            var v = Label(parent, "", valueSize, Txt, align);
+            v.enableWordWrapping = false;
+            At(v.rectTransform, x, y + 20f, w, valueSize + 10f);
+            return v;
+        }
+
+        // A see-through rounded panel with a thin mint edge: the menu window and the scoreboards.
+        public static Image Glass(Transform parent, float alpha = GlassAlpha)
+        {
+            var bg = Panel(parent, A(Bg, alpha), Round);
+            var edge = Panel(bg.transform, Tint(0.2f), RoundRing);
+            Fill(edge.rectTransform);
+            return bg;
+        }
+        private static bool fontsLogged;
+
+        public static void Prepare()
+        {
+            if (Round == null) Round = RoundSprite(10);
+            if (RoundSmall == null) RoundSmall = RoundSprite(5);
+            if (RoundRing == null) RoundRing = RoundSprite(10, 1.5f);
+            if (RoundSmallRing == null) RoundSmallRing = RoundSprite(5, 1.25f);
+            FindFonts();
+        }
+
+        // The menu font has no ∞ (instagib's "no time limit"): a loaded font that has it is added as a fallback.
+        private static void AddFallbackFor(TMP_FontAsset font, char c, TMP_FontAsset[] all)
+        {
+            try
+            {
+                if (font.HasCharacter(c, true)) return;
+                foreach (var f in all)
+                {
+                    if (f == null || f == font || !f.HasCharacter(c)) continue;
+                    if (font.fallbackFontAssetTable == null) font.fallbackFontAssetTable = new System.Collections.Generic.List<TMP_FontAsset>();
+                    font.fallbackFontAssetTable.Add(f);
+                    return;
+                }
+            }
+            catch { }
+        }
+
+        private static void FindFonts()
+        {
+            // searching every font asset is slow, only until both are found
+            if (Font != null && HudFont != null) return;
+            TMP_FontAsset[] all;
+            try { all = Resources.FindObjectsOfTypeAll<TMP_FontAsset>(); } catch { all = new TMP_FontAsset[0]; }
+            if (!fontsLogged)
+            {
+                fontsLogged = true;
+                var sb = new StringBuilder("Fonts loaded: ");
+                foreach (var f in all) if (f != null) sb.Append(f.name).Append(", ");
+                Plugin.Log.LogInfo(sb.ToString());
+            }
+            if (Font == null)
+            {
+                int best = 0;
+                foreach (var f in all)
+                {
+                    if (f == null) continue;
+                    string n = f.name.ToLowerInvariant();
+                    int s = 0;
+                    if (n.Contains("gothic") || n.Contains("century")) s = 2;
+                    if (n.Contains("gothicbi")) s = 5;
+                    else if (s > 0 && n.Contains("bold") && n.Contains("italic")) s = 4;
+                    else if (s > 0 && (n.Contains("bold") || n.Contains("italic"))) s = 3;
+                    if (s > best) { best = s; Font = f; }
+                }
+                if (Font != null)
+                {
+                    // GOTHICBI is already bold italic.
+                    string n = Font.name.ToLowerInvariant();
+                    Style = FontStyles.Normal;
+                    if (!n.Contains("gothicbi"))
+                    {
+                        if (!n.Contains("italic")) Style |= FontStyles.Italic;
+                        if (!n.Contains("bold")) Style |= FontStyles.Bold;
+                    }
+                    Plugin.Log.LogInfo("Menu font: " + Font.name);
+                    AddFallbackFor(Font, '\u221E', all);
+                }
+            }
+            if (HudFont == null)
+            {
+                try
+                {
+                    var pm = PauseManager.Instance;
+                    if (pm != null && pm.minimalistUi != null)
+                    {
+                        var t = pm.minimalistUi.GetComponentInChildren<TMP_Text>(true);
+                        if (t != null) HudFont = t.font;
+                    }
+                }
+                catch { }
+            }
+            if (Font == null)
+            {
+                try
+                {
+                    var pm = PauseManager.Instance;
+                    var t = pm != null ? pm.GetComponentInChildren<TMP_Text>(true) : null;
+                    if (t != null) Font = t.font;
+                }
+                catch { }
+            }
+            if (Font == null) Font = TMP_Settings.defaultFontAsset;
+        }
+
+        // a rounded rectangle, or only its edge (ring: how thick the edge is, 0 for filled)
+        private static Sprite RoundSprite(int r, float ring = 0f)
+        {
+            int size = r * 4;
+            var t = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            var px = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float cx = Mathf.Clamp(x + 0.5f, r, size - r), cy = Mathf.Clamp(y + 0.5f, r, size - r);
+                    float d = Mathf.Sqrt((x + 0.5f - cx) * (x + 0.5f - cx) + (y + 0.5f - cy) * (y + 0.5f - cy));
+                    float a = Mathf.Clamp01(r - d + 0.5f);
+                    if (ring > 0f) a *= Mathf.Clamp01(d - (r - ring) + 0.5f);
+                    px[y * size + x] = new Color32(255, 255, 255, (byte)(a * 255f));
+                }
+            }
+            t.SetPixels32(px);
+            t.Apply();
+            Object.DontDestroyOnLoad(t);
+            var s = Sprite.Create(t, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(r, r, r, r));
+            Object.DontDestroyOnLoad(s);
+            return s;
+        }
+
+        public static RectTransform Node(string name, Transform parent)
+        {
+            var go = new GameObject(name, typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            return (RectTransform)go.transform;
+        }
+
+        // Places a rect from the parent's top-left corner.
+        public static RectTransform At(RectTransform rt, float x, float y, float w, float h)
+        {
+            rt.anchorMin = rt.anchorMax = new Vector2(0f, 1f);
+            rt.pivot = new Vector2(0f, 1f);
+            rt.anchoredPosition = new Vector2(x, -y);
+            rt.sizeDelta = new Vector2(w, h);
+            return rt;
+        }
+
+        public static RectTransform Fill(RectTransform rt, float pad = 0f)
+        {
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.offsetMin = new Vector2(pad, pad);
+            rt.offsetMax = new Vector2(-pad, -pad);
+            return rt;
+        }
+
+        public static Image Panel(Transform parent, Color c, Sprite s = null)
+        {
+            var rt = Node("panel", parent);
+            var img = rt.gameObject.AddComponent<Image>();
+            img.color = c;
+            img.raycastTarget = false;
+            if (s != null) { img.sprite = s; img.type = Image.Type.Sliced; }
+            return img;
+        }
+
+        public static TextMeshProUGUI Label(Transform parent, string text, float size, Color c, TextAlignmentOptions align = TextAlignmentOptions.MidlineLeft, TMP_FontAsset font = null)
+        {
+            var rt = Node("text", parent);
+            var t = rt.gameObject.AddComponent<TextMeshProUGUI>();
+            if (font != null) t.font = font;
+            else if (Font != null) t.font = Font;
+            // the game's font materials carry a soft outline and shadow for its own hud: ours are drawn plain
+            var clean = CleanMaterial(t.font);
+            if (clean != null) t.fontSharedMaterial = clean;
+            t.extraPadding = false;
+            // small text (captions, labels, values, pills) gets a little air between the letters
+            if (size <= SmallText) t.characterSpacing = SmallSpacing;
+            t.fontStyle = font != null ? FontStyles.Normal : Style;
+            t.text = text;
+            t.fontSize = size;
+            t.color = c;
+            t.alignment = align;
+            t.enableWordWrapping = true;
+            t.overflowMode = TextOverflowModes.Ellipsis;
+            t.raycastTarget = false;
+            return t;
+        }
+
+        // what the font's material had and what ours has, once per font, to see why text looks soft if it still does
+        private static void LogMaterial(Material from, Material to)
+        {
+            try
+            {
+                var sb = new StringBuilder("Font material " + from.name + " (" + (from.shader != null ? from.shader.name : "?") + "): ");
+                foreach (var p in new[] { "_GradientScale", "_ScaleRatioA", "_Sharpness", "_FaceDilate", "_OutlineWidth", "_OutlineSoftness", "_UnderlaySoftness", "_UnderlayDilate", "_WeightNormal", "_WeightBold", "_TextureWidth" })
+                    if (from.HasProperty(p)) sb.Append(p).Append(' ').Append(from.GetFloat(p).ToString("0.###")).Append(" > ").Append(to.GetFloat(p).ToString("0.###")).Append(", ");
+                sb.Append("keywords ").Append(string.Join(" ", from.shaderKeywords));
+                Plugin.Log.LogInfo(sb.ToString());
+            }
+            catch { }
+        }
+
+        private static readonly Dictionary<TMP_FontAsset, Material> cleanMats = new Dictionary<TMP_FontAsset, Material>();
+
+        // A copy of the font's material without outline, shadow (underlay), glow or thickening.
+        private static Material CleanMaterial(TMP_FontAsset font)
+        {
+            if (font == null || font.material == null) return null;
+            Material m;
+            if (cleanMats.TryGetValue(font, out m) && m != null) return m;
+            try
+            {
+                m = new Material(font.material) { name = font.material.name + " (strafth clean)" };
+                m.DisableKeyword("OUTLINE_ON");
+                m.DisableKeyword("UNDERLAY_ON");
+                m.DisableKeyword("UNDERLAY_INNER");
+                m.DisableKeyword("GLOW_ON");
+                foreach (var p in new[] { "_OutlineWidth", "_OutlineSoftness", "_FaceDilate", "_UnderlayOffsetX", "_UnderlayOffsetY", "_UnderlayDilate", "_UnderlaySoftness", "_GlowPower", "_GlowOuter", "_GlowInner", "_GlowOffset" })
+                    if (m.HasProperty(p)) m.SetFloat(p, 0f);
+                if (m.HasProperty("_UnderlayColor")) m.SetColor("_UnderlayColor", new Color(0f, 0f, 0f, 0f));
+                if (m.HasProperty("_OutlineColor")) m.SetColor("_OutlineColor", new Color(0f, 0f, 0f, 0f));
+                // a slightly sharper edge than the default
+                if (m.HasProperty("_Sharpness")) m.SetFloat("_Sharpness", 0.35f);
+                // the edge softness is worked out from the outline and shadow sizes: with those gone, work it out again
+                // (left as it was, the letters keep the soft edge the outline needed)
+                ShaderUtilities.GetShaderPropertyIDs();
+                ShaderUtilities.UpdateShaderRatios(m);
+                Object.DontDestroyOnLoad(m);
+                LogMaterial(font.material, m);
+            }
+            catch { m = null; }
+            cleanMats[font] = m;
+            return m;
+        }
+
+        // Letter spacing by role: what you read first or act on (titles, headers, names, buttons, the main number)
+        // is set tight; what explains or measures around it (captions, values, pills, tips, hints) is spaced out a
+        // little. Labels pick by size (18 and under is spaced); these two set it where size alone gets it wrong.
+        public static void MainFont(TextMeshProUGUI t) { t.characterSpacing = 0f; }
+
+        public static void Secondary(TextMeshProUGUI t) { t.characterSpacing = SmallSpacing; }
+
+        public static Button Btn(Transform parent, string text, float size, UnityAction onClick, bool filled = false)
+        {
+            var img = Panel(parent, filled ? Txt : Tint(0.14f), RoundSmall);
+            img.raycastTarget = true;
+            var b = img.gameObject.AddComponent<Button>();
+            var cb = b.colors;
+            if (filled)
+            {
+                cb.normalColor = new Color(1f, 1f, 1f, 0.85f);
+                cb.highlightedColor = Color.white;
+                cb.pressedColor = new Color(1f, 1f, 1f, 0.65f);
+            }
+            else
+            {
+                cb.normalColor = new Color(1f, 1f, 1f, 0f);
+                cb.highlightedColor = Color.white;
+                cb.pressedColor = new Color(1f, 1f, 1f, 0.6f);
+            }
+            cb.selectedColor = cb.normalColor;
+            cb.fadeDuration = 0.06f;
+            b.navigation = new Navigation { mode = Navigation.Mode.None };
+            b.targetGraphic = img;
+            SetColors(b, cb);
+            if (onClick != null) b.onClick.AddListener(onClick);
+            if (text != null)
+            {
+                var t = Label(img.transform, text, size, filled ? Bg : Txt, filled ? TextAlignmentOptions.Center : TextAlignmentOptions.MidlineLeft);
+                // a button says what it does: main font at any size
+                MainFont(t);
+                Fill(t.rectTransform);
+                t.margin = filled ? Vector4.zero : new Vector4(16f, 0f, 16f, 0f);
+            }
+            return b;
+        }
+
+        // Assigning colors makes a selectable fade from its old tint, which flashes every new button. Snap instead.
+        public static void SetColors(Selectable sel, ColorBlock cb)
+        {
+            sel.colors = cb;
+            if (sel.targetGraphic != null) sel.targetGraphic.CrossFadeColor(cb.normalColor, 0f, true, true);
+        }
+
+        // Text buttons in a list (nav, actions, rows) read from the left like everything around them.
+        public static void LeftAlign(Button b)
+        {
+            var t = b.GetComponentInChildren<TextMeshProUGUI>();
+            if (t == null) return;
+            t.alignment = TextAlignmentOptions.MidlineLeft;
+            t.margin = new Vector4(16f, 0f, 16f, 0f);
+        }
+
+        public static void Center(Button b)
+        {
+            var t = b.GetComponentInChildren<TextMeshProUGUI>();
+            if (t == null) return;
+            t.alignment = TextAlignmentOptions.Center;
+            t.margin = Vector4.zero;
+        }
+
+        public static Slider MakeSlider(Transform parent, float min, float max, float val, UnityAction<float> onChange)
+        {
+            var root = Node("slider", parent);
+            var hit = root.gameObject.AddComponent<Image>();
+            hit.color = new Color(0f, 0f, 0f, 0f);
+            var track = Panel(root, Tint(0.2f), RoundSmall);
+            var trt = track.rectTransform;
+            trt.anchorMin = new Vector2(0f, 0.5f);
+            trt.anchorMax = new Vector2(1f, 0.5f);
+            trt.sizeDelta = new Vector2(0f, 8f);
+            var fillArea = Node("fill area", root);
+            fillArea.anchorMin = new Vector2(0f, 0.5f);
+            fillArea.anchorMax = new Vector2(1f, 0.5f);
+            fillArea.sizeDelta = new Vector2(0f, 8f);
+            var fill = Panel(fillArea, A(Txt, 0.55f), RoundSmall);
+            fill.rectTransform.sizeDelta = Vector2.zero;
+            var handleArea = Node("handle area", root);
+            Fill(handleArea);
+            handleArea.offsetMin = new Vector2(9f, 0f);
+            handleArea.offsetMax = new Vector2(-9f, 0f);
+            var handle = Panel(handleArea, Txt, Round);
+            handle.raycastTarget = true;
+            var s = root.gameObject.AddComponent<Slider>();
+            s.fillRect = fill.rectTransform;
+            s.handleRect = handle.rectTransform;
+            s.targetGraphic = handle;
+            s.direction = Slider.Direction.LeftToRight;
+            s.minValue = min;
+            s.maxValue = max;
+            s.value = val;
+            s.navigation = new Navigation { mode = Navigation.Mode.None };
+            var cb = s.colors;
+            cb.normalColor = new Color(1f, 1f, 1f, 0.85f);
+            cb.highlightedColor = Color.white;
+            cb.pressedColor = Color.white;
+            cb.selectedColor = cb.normalColor;
+            SetColors(s, cb);
+            var hrt = handle.rectTransform;
+            hrt.anchorMin = new Vector2(hrt.anchorMin.x, 0.5f);
+            hrt.anchorMax = new Vector2(hrt.anchorMax.x, 0.5f);
+            hrt.sizeDelta = new Vector2(18f, 18f);
+            if (onChange != null) s.onValueChanged.AddListener(onChange);
+            return s;
+        }
+
+        public static Canvas MakeCanvas(string name, int order)
+        {
+            var go = new GameObject(name);
+            Object.DontDestroyOnLoad(go);
+            var c = go.AddComponent<Canvas>();
+            c.renderMode = RenderMode.ScreenSpaceOverlay;
+            c.sortingOrder = order;
+            var sc = go.AddComponent<CanvasScaler>();
+            sc.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            sc.referenceResolution = new Vector2(1920f, 1080f);
+            sc.matchWidthOrHeight = 1f;
+            go.AddComponent<GraphicRaycaster>();
+            return c;
+        }
+
+        public static void EnsureEventSystem()
+        {
+            if (EventSystem.current != null || Object.FindObjectOfType<EventSystem>() != null) return;
+            var go = new GameObject("ST_EventSystem");
+            Object.DontDestroyOnLoad(go);
+            go.AddComponent<EventSystem>();
+            go.AddComponent<StandaloneInputModule>();
+        }
+
+        // Graph of the last runs: a smooth line through them with the area under it filled half see-through, the
+        // highscore as a dashed line. pts is where each run is, 0 to 1 across and up, for hovering.
+        public static Texture2D Graph(List<float> scores, float high, int w, int h, out float highY, out Vector2[] pts)
+        {
+            var t = new Texture2D(w, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            var px = new Color32[w * h];
+            Color32 clear = new Color32(0, 0, 0, 0), grid = A(Txt, 0.07f), line = Txt, dash = A(Txt, 0.45f), dot = A(Txt, 0.8f);
+            for (int i = 0; i < px.Length; i++) px[i] = clear;
+            const int pad = 12;
+            float max = Mathf.Max(1f, high);
+            foreach (var s in scores) max = Mathf.Max(max, s);
+            max *= 1.12f;
+            int n = scores.Count;
+            var p = new Vector2[n];
+            for (int i = 0; i < n; i++)
+                p[i] = new Vector2(pad + (w - 2 * pad) * (n == 1 ? 0.5f : i / 9f), pad + (h - 2 * pad) * (scores[i] / max));
+            // the smooth line, one height per pixel column (a curve that never overshoots past the runs)
+            var curve = new float[w];
+            for (int x = 0; x < w; x++) curve[x] = -1f;
+            if (n >= 2)
+            {
+                var m = Slopes(p);
+                for (int i = 0; i < n - 1; i++)
+                {
+                    float x0 = p[i].x, x1 = p[i + 1].x, dx = x1 - x0;
+                    for (int x = Mathf.CeilToInt(x0); x <= Mathf.FloorToInt(x1) && x < w; x++)
+                    {
+                        float u = (x - x0) / dx, u2 = u * u, u3 = u2 * u;
+                        curve[x] = (2 * u3 - 3 * u2 + 1) * p[i].y + (u3 - 2 * u2 + u) * dx * m[i] + (-2 * u3 + 3 * u2) * p[i + 1].y + (u3 - u2) * dx * m[i + 1];
+                    }
+                }
+            }
+            // the area under it, half see-through
+            Color32 fill = A(Txt, 0.5f);
+            for (int x = 0; x < w; x++)
+            {
+                if (curve[x] < 0f) continue;
+                int top = Mathf.Clamp(Mathf.RoundToInt(curve[x]), 0, h - 1);
+                for (int y = pad; y <= top; y++) px[y * w + x] = fill;
+            }
+            for (int k = 1; k <= 3; k++)
+            {
+                int gy = pad + (h - 2 * pad) * k / 4;
+                for (int x = 0; x < w; x++) if (px[gy * w + x].a == 0) px[gy * w + x] = grid;
+            }
+            highY = high > 0f ? pad + (h - 2 * pad) * (high / max) : -1f;
+            if (high > 0f)
+            {
+                int hy = Mathf.RoundToInt(highY);
+                for (int x = 0; x < w; x++)
+                    if ((x / 8) % 2 == 0)
+                        for (int dy = -1; dy <= 0; dy++) Put(px, w, h, x, hy + dy, dash);
+            }
+            int last = -1;
+            for (int x = 0; x < w; x++)
+            {
+                if (curve[x] < 0f) continue;
+                if (last >= 0) DrawLine(px, w, h, new Vector2(last, curve[last]), new Vector2(x, curve[x]), line, 2);
+                last = x;
+            }
+            for (int i = 0; i < n; i++)
+            {
+                int r = i == n - 1 ? 5 : 3;
+                for (int dx = -r; dx <= r; dx++)
+                    for (int dy = -r; dy <= r; dy++)
+                        if (dx * dx + dy * dy <= r * r) Put(px, w, h, Mathf.RoundToInt(p[i].x) + dx, Mathf.RoundToInt(p[i].y) + dy, i == n - 1 ? line : dot);
+            }
+            t.SetPixels32(px);
+            t.Apply();
+            pts = new Vector2[n];
+            for (int i = 0; i < n; i++) pts[i] = new Vector2(p[i].x / w, p[i].y / h);
+            return t;
+        }
+
+        // slopes for a smooth curve through the points that stays between neighbours (Fritsch-Carlson)
+        private static float[] Slopes(Vector2[] p)
+        {
+            int n = p.Length;
+            var d = new float[n - 1];
+            for (int i = 0; i < n - 1; i++) d[i] = (p[i + 1].y - p[i].y) / Mathf.Max(0.001f, p[i + 1].x - p[i].x);
+            var m = new float[n];
+            m[0] = d[0];
+            m[n - 1] = d[n - 2];
+            for (int i = 1; i < n - 1; i++) m[i] = d[i - 1] * d[i] <= 0f ? 0f : (d[i - 1] + d[i]) * 0.5f;
+            for (int i = 0; i < n - 1; i++)
+            {
+                if (d[i] == 0f) { m[i] = m[i + 1] = 0f; continue; }
+                float a = m[i] / d[i], b = m[i + 1] / d[i], s = a * a + b * b;
+                if (s > 9f) { float k = 3f / Mathf.Sqrt(s); m[i] = k * a * d[i]; m[i + 1] = k * b * d[i]; }
+            }
+            return m;
+        }
+
+        private static void Put(Color32[] px, int w, int h, int x, int y, Color32 c)
+        {
+            if (x < 0 || y < 0 || x >= w || y >= h) return;
+            px[y * w + x] = c;
+        }
+
+        private static void DrawLine(Color32[] px, int w, int h, Vector2 a, Vector2 b, Color32 c, int thick)
+        {
+            int steps = Mathf.CeilToInt((b - a).magnitude);
+            for (int i = 0; i <= steps; i++)
+            {
+                var p = Vector2.Lerp(a, b, steps == 0 ? 0f : i / (float)steps);
+                for (int dx = -thick + 1; dx < thick; dx++)
+                    for (int dy = -thick + 1; dy < thick; dy++)
+                        Put(px, w, h, Mathf.RoundToInt(p.x) + dx, Mathf.RoundToInt(p.y) + dy, c);
+            }
+        }
+
+        public static Texture2D Avatar(out string name)
+        {
+            name = null;
+            try { name = SteamFriends.GetPersonaName(); } catch { }
+            return Avatar(Net.Me, true);
+        }
+
+        // A player's steam picture with rounded corners, null until steam has it.
+        public static Texture2D Avatar(ulong steamId, bool large)
+        {
+            try
+            {
+                var id = new CSteamID(steamId);
+                int handle = large ? SteamFriends.GetLargeFriendAvatar(id) : SteamFriends.GetMediumFriendAvatar(id);
+                if (handle == 0) SteamFriends.RequestUserInformation(id, false);
+                if (handle <= 0) return null;
+                uint w, h;
+                if (!SteamUtils.GetImageSize(handle, out w, out h) || w == 0 || h == 0) return null;
+                var buf = new byte[w * h * 4];
+                if (!SteamUtils.GetImageRGBA(handle, buf, buf.Length)) return null;
+                var flipped = new byte[buf.Length];
+                int row = (int)w * 4;
+                for (int y = 0; y < h; y++) Buffer.BlockCopy(buf, y * row, flipped, ((int)h - 1 - y) * row, row);
+                float r = w * 0.18f;
+                for (int y = 0; y < h; y++)
+                {
+                    for (int x = 0; x < w; x++)
+                    {
+                        float cx = Mathf.Clamp(x + 0.5f, r, w - r), cy = Mathf.Clamp(y + 0.5f, r, h - r);
+                        float d = Mathf.Sqrt((x + 0.5f - cx) * (x + 0.5f - cx) + (y + 0.5f - cy) * (y + 0.5f - cy));
+                        int i = (y * (int)w + x) * 4 + 3;
+                        flipped[i] = (byte)(flipped[i] * Mathf.Clamp01(r - d + 0.5f));
+                    }
+                }
+                var t = new Texture2D((int)w, (int)h, TextureFormat.RGBA32, false);
+                t.LoadRawTextureData(flipped);
+                t.Apply();
+                Object.DontDestroyOnLoad(t);
+                return t;
+            }
+            catch { return null; }
+        }
+    }
+}

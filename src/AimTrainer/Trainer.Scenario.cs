@@ -1,0 +1,516 @@
+// STRAFTH - a STRAFTAT mod (BepInEx 5). Dorsth was here.
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using FishNet;
+using HarmonyLib;
+using UnityEngine;
+using Object = UnityEngine.Object;
+using Random = UnityEngine.Random;
+using FishNet.Object;
+using Strafth.Duels;
+using System.Collections;
+using System.Globalization;
+using System.Text;
+using TMPro;
+using UnityEngine.Rendering.PostProcessing;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+
+namespace Strafth.AimTrainer
+{
+    internal sealed partial class Trainer
+    {
+        // ---------------------------------------------------------- room
+
+        public static readonly float[] TierZ = new float[4] { 13.5f, 16.5f, 19.5f, 22.5f };
+        private const float TierStep = 2.6f;
+
+        // The room for a scenario: floor and four walls, the peek cover, or the steps for evolved tracking.
+        private void BuildRoom(ScenarioDef d)
+        {
+            arena.Begin();
+            float w = d.HalfW, f = d.Front, h = d.WallH;
+            arena.Room(w, d.Back, f, h);
+            if (d.Peek)
+            {
+                // cover wall with two gaps to peek through, and a divider splitting the front into two sections.
+                // All as high as the room's walls.
+                arena.Box(new Vector3(-w, 0f, 3f), new Vector3(-12f, h, 4f));
+                arena.Box(new Vector3(-6f, 0f, 3f), new Vector3(6f, h, 4f));
+                arena.Box(new Vector3(12f, 0f, 3f), new Vector3(w, h, 4f));
+                arena.Box(new Vector3(-1f, 0f, 4f), new Vector3(1f, h, f));
+            }
+            if (d.Ramp)
+            {
+                // the whole floor is one steep slope, climbing from the back wall behind you to the front one, so the
+                // bot is always higher up than you
+                arena.Ramp(new Vector3(0f, 0f, -d.Back - 0.5f), new Vector3(0f, Scenarios.RampRise, f + 0.5f), w * 2f + 1f, 1.2f);
+            }
+            if (d.Tiers)
+            {
+                arena.Box(new Vector3(-14f, 0f, 15f), new Vector3(14f, TierStep, f));
+                arena.Box(new Vector3(-14f, TierStep, 18f), new Vector3(14f, TierStep * 2f, f));
+                arena.Box(new Vector3(-14f, TierStep * 2f, 21f), new Vector3(14f, TierStep * 3f, f));
+            }
+            arena.End();
+        }
+
+        // ---------------------------------------------------------- hits
+
+        private Bot BotFor(Transform root)
+        {
+            foreach (var b in bots) if (b.T == root) return b;
+            return null;
+        }
+
+        private static readonly RaycastHit[] rayHits = new RaycastHit[64];
+        private sealed class DistanceOrder : IComparer<RaycastHit> { public int Compare(RaycastHit a, RaycastHit b) { return a.distance.CompareTo(b.distance); } }
+        private static readonly DistanceOrder ByDistance = new DistanceOrder();
+
+        private bool RayBot(Vector3 origin, Vector3 dir, out Bot bot, out bool head)
+        {
+            bot = null;
+            head = false;
+            int count = Physics.RaycastNonAlloc(origin, dir, rayHits, 600f, ~0, QueryTriggerInteraction.Collide);
+            Array.Sort(rayHits, 0, count, ByDistance);
+            var p = Game.LocalPlayer;
+            Transform me = p != null ? p.transform.root : null;
+            for (int i = 0; i < count; i++)
+            {
+                var h = rayHits[i];
+                var root = h.collider.transform.root;
+                if (root == me) continue;
+                var b = BotFor(root);
+                if (h.collider.gameObject.layer == 11)
+                {
+                    if (b != null && !b.Dead)
+                    {
+                        bot = b;
+                        string n = h.collider.gameObject.name;
+                        head = n == "Head_Col" || n == "Neck_1_Col";
+                        return true;
+                    }
+                    continue;
+                }
+                if (b != null) continue;
+                if (arena != null && arena.Owns(h.collider)) return false;
+            }
+            return false;
+        }
+
+        // A shotgun fires all its pellets in the same frame: one hit sound and one hit's points if any pellet hits.
+        // Accuracy counts each pellet on its own.
+        private Weapon pelletGun;
+        private int pelletFrame = -1;
+        private bool pelletHit;
+
+        public void OnShot(Weapon w, Vector3 origin, Vector3 dir)
+        {
+            if (!IsTrainerWeapon(w))
+            {
+                return;
+            }
+            Bot bot;
+            bool head;
+            bool flag = RayBot(origin, dir, out bot, out head);
+            bool flag2 = w is Shotgun && w == pelletGun && pelletFrame == Time.frameCount;
+            if (!flag2)
+            {
+                pelletGun = w;
+                pelletFrame = Time.frameCount;
+                pelletHit = false;
+            }
+            bool flag3 = flag && (!flag2 || !pelletHit);
+            if (flag)
+            {
+                pelletHit = true;
+            }
+            if (flag3)
+            {
+                if (head)
+                {
+                    Sounds.Head();
+                }
+                else
+                {
+                    Sounds.Body();
+                }
+            }
+            if (state != RunState.Running)
+            {
+                return;
+            }
+            // accuracy counts every bullet, every pellet of a shotgun too: 5 of 10 pellets hitting is 50%
+            stats.Shots++;
+            if (!flag)
+            {
+                return;
+            }
+            bot.LastHead = head;
+            stats.Hits++;
+            if (head)
+            {
+                stats.HeadHits++;
+            }
+            if (flag3 && cur.Kind == ScoreKind.Track)
+            {
+                stats.Points += 10f * (head ? cur.HeadMult : 1f);
+            }
+        }
+
+        // ---------------------------------------------------------- scenario logic
+
+        private int AliveCount()
+        {
+            int n = 0;
+            foreach (var b in bots) if (!b.Dead) n++;
+            return n;
+        }
+
+        private void SpawnInitial()
+        {
+            if (cur.Id != ScenarioId.FgFlick)
+            {
+                for (int i = 0; i < cur.Count; i++)
+                {
+                    SpawnFor(cur);
+                }
+            }
+        }
+
+        private void ScenarioTick(float t)
+        {
+            int num = AliveCount();
+            if (cur.Id == ScenarioId.FgFlick)
+            {
+                if (num == 0 && t >= nextSpawnAt)
+                {
+                    Bot bot = SpawnFor(cur);
+                    if (bot != null)
+                    {
+                        bot.Frozen = false;
+                        bot.Expire = t + 2.2f;
+                    }
+                    nextSpawnAt = t + 0.3f;
+                }
+            }
+            else if (num < cur.Count && t >= nextSpawnAt)
+            {
+                Bot bot2 = SpawnFor(cur);
+                if (bot2 != null)
+                {
+                    bot2.Frozen = false;
+                }
+                nextSpawnAt = t + ((bot2 != null) ? 0.05f : 1f);
+            }
+        }
+
+        private void OnBotKilled(Bot b, float t)
+        {
+            if (state == RunState.Running)
+            {
+                stats.Kills++;
+                if (cur.Id == ScenarioId.FgFlick)
+                {
+                    nextSpawnAt = t + UnityEngine.Random.Range(0.2f, 0.4f);
+                }
+                else
+                {
+                    nextSpawnAt = t + (cur.Peek ? 0.35f : 0.05f);
+                }
+                if (cur.Kind == ScoreKind.Kills)
+                {
+                    stats.Points += 100f * (b.LastHead ? cur.HeadMult : 1f);
+                }
+            }
+        }
+
+        private Vector3 PlayerLocal()
+        {
+            var p = Game.LocalPlayer;
+            return p != null ? arena.Local(p.transform.position) : Vector3.zero;
+        }
+
+        private float CameraYaw()
+        {
+            var p = Game.LocalPlayer;
+            return p != null && p.playerCamera != null ? p.playerCamera.transform.eulerAngles.y : 0f;
+        }
+
+        private static Vector3 Clamp(Vector3 l, Vector2 min, Vector2 max)
+        {
+            l.x = Mathf.Clamp(l.x, min.x, max.x);
+            l.z = Mathf.Clamp(l.z, min.y, max.y);
+            return l;
+        }
+
+        private Vector3 PickSpot(ScenarioDef d)
+        {
+            Vector3 vector = PlayerLocal();
+            Vector3 result = Clamp(new Vector3(0f, 0f, (d.ZoneMin.y + d.ZoneMax.y) * 0.5f), d.ZoneMin, d.ZoneMax);
+            float num = CameraYaw();
+            for (int i = 0; i < 24; i++)
+            {
+                Vector3 vector2;
+                if (d.Id == ScenarioId.FgFlick)
+                {
+                    float num2 = UnityEngine.Random.Range(-85f, 85f);
+                    if (Mathf.Abs(Mathf.DeltaAngle(num2, num)) < 25f)
+                    {
+                        continue;
+                    }
+                    vector2 = Clamp(vector + Quaternion.Euler(0f, num2, 0f) * Vector3.forward * UnityEngine.Random.Range(d.MinDist, d.MaxDist), d.ZoneMin, d.ZoneMax);
+                }
+                else if (d.Id == ScenarioId.KusmaSwitch)
+                {
+                    float num3 = UnityEngine.Random.Range(-80f, 80f);
+                    if (state == RunState.Running && i < 20 && Mathf.Abs(Mathf.DeltaAngle(num3, num)) < 50f)
+                    {
+                        continue;
+                    }
+                    vector2 = Clamp(vector + Quaternion.Euler(0f, num3, 0f) * Vector3.forward * UnityEngine.Random.Range(d.MinDist, d.MaxDist), d.ZoneMin, d.ZoneMax);
+                }
+                else if (d.Id == ScenarioId.EvolvedTracking)
+                {
+                    vector2 = new Vector3(UnityEngine.Random.Range(-8f, 8f), 0f, TierZ[0]);
+                }
+                else if (d.Count == 1)
+                {
+                    float y = num + UnityEngine.Random.Range(-30f, 30f);
+                    float num4 = UnityEngine.Random.Range(Mathf.Lerp(d.MinDist, d.MaxDist, 0.25f), Mathf.Lerp(d.MinDist, d.MaxDist, 0.75f));
+                    vector2 = Clamp(vector + Quaternion.Euler(0f, y, 0f) * Vector3.forward * num4, d.ZoneMin, d.ZoneMax);
+                    Vector3 vector3 = vector2 - vector;
+                    if (i < 20 && vector3.sqrMagnitude > 1f && Mathf.Abs(Mathf.DeltaAngle(Mathf.Atan2(vector3.x, vector3.z) * 57.29578f, num)) > 45f)
+                    {
+                        continue;
+                    }
+                }
+                else
+                {
+                    vector2 = new Vector3(UnityEngine.Random.Range(d.ZoneMin.x, d.ZoneMax.x), 0f, UnityEngine.Random.Range(d.ZoneMin.y, d.ZoneMax.y));
+                }
+                float magnitude = new Vector2(vector2.x - vector.x, vector2.z - vector.z).magnitude;
+                bool flag = d.Id == ScenarioId.EvolvedTracking || (magnitude >= d.MinDist * 0.9f && magnitude <= d.MaxDist * 1.1f);
+                foreach (Bot bot in bots)
+                {
+                    if (!bot.Dead && !(bot.T == null))
+                    {
+                        Vector3 vector4 = arena.Local(bot.T.position);
+                        if (new Vector2(vector4.x - vector2.x, vector4.z - vector2.z).magnitude < d.Spread)
+                        {
+                            flag = false;
+                            break;
+                        }
+                    }
+                }
+                result = vector2;
+                if (flag)
+                {
+                    break;
+                }
+            }
+            return result;
+        }
+
+        private bool peekLeft;
+
+        // Peeks: one player at a time, switching sections after every kill.
+        private void PeekZone(out Vector2 min, out Vector2 max)
+        {
+            peekLeft = !peekLeft;
+            bool goLeft = peekLeft;
+            min = goLeft ? new Vector2(cur.ZoneMin.x, cur.ZoneMin.y) : new Vector2(3f, cur.ZoneMin.y);
+            max = goLeft ? new Vector2(-3f, cur.ZoneMax.y) : new Vector2(cur.ZoneMax.x, cur.ZoneMax.y);
+        }
+
+        private Bot SpawnFor(ScenarioDef d)
+        {
+            Vector2 zMin = d.ZoneMin, zMax = d.ZoneMax;
+            if (d.Peek) PeekZone(out zMin, out zMax);
+            Vector3 l = d.Peek ? new Vector3(Random.Range(zMin.x, zMax.x), 0f, Random.Range(zMin.y, zMax.y)) : PickSpot(d);
+            bool tracking = d.Kind == ScoreKind.Track;
+            float health = tracking ? 1000f : d.OneShot ? 0.01f : realHealth;
+            Vector3 pos = arena.Ground(l.x, l.z) + Vector3.up * 0.05f;
+            var b = SpawnBot(pos, health, tracking);
+            if (b == null) return null;
+            b.ZoneMin = zMin;
+            b.ZoneMax = zMax;
+            b.Sign = Random.value < 0.5f ? -1 : 1;
+            // bounce house: two of them leap, the others strafe on the ground
+            if (d.Id == ScenarioId.BounceHouse)
+            {
+                int leapers = 0;
+                foreach (var o in bots) if (o != b && !o.Dead && o.Leaper) leapers++;
+                b.Leaper = leapers < 2;
+            }
+            b.Frozen = state != RunState.Running;
+            if (state == RunState.Running && !InSight(pos)) SpawnSound(pos);
+            return b;
+        }
+
+        // Whether you can see a spot: in front of you and nothing of the arena in the way.
+        private bool InSight(Vector3 feet)
+        {
+            return InSightOf(arena, feet);
+        }
+
+        private static readonly FieldInfo SlideClipField = AccessTools.Field(typeof(FirstPersonController), "groundSlideClip");
+        private static AudioClip slideClip;
+
+        // A player you can't see coming in makes the game's slide sound where they show up, so you can hear where.
+        internal static void SpawnSound(Vector3 at)
+        {
+            if (slideClip == null)
+            {
+                var prefab = Game.CharacterPrefab();
+                var fpc = prefab != null ? prefab.GetComponent<FirstPersonController>() : null;
+                slideClip = fpc != null && SlideClipField != null ? SlideClipField.GetValue(fpc) as AudioClip : null;
+                if (slideClip == null) return;
+            }
+            var go = new GameObject("ST_SpawnSound");
+            go.transform.position = at + Vector3.up;
+            var a = go.AddComponent<AudioSource>();
+            a.clip = slideClip;
+            a.spatialBlend = 1f;
+            a.rolloffMode = AudioRolloffMode.Linear;
+            a.minDistance = 4f;
+            a.maxDistance = 70f;
+            a.dopplerLevel = 0f;
+            var sm = SoundManager.Instance;
+            a.volume = (sm != null && sm._effectsSource != null ? sm._effectsSource.volume : 1f) * 0.9f;
+            a.Play();
+            // the clip is a long slide: half a second of it, faded out at the end
+            go.AddComponent<FadeOut>().Begin(a, 0.35f, 0.15f);
+        }
+
+        // Plays a sound for a while, then fades it out and removes it.
+        private sealed class FadeOut : MonoBehaviour
+        {
+            private AudioSource src;
+            private float holdUntil,fadeLen,startVol;
+
+            public void Begin(AudioSource a, float hold, float fade)
+            {
+                src = a;
+                startVol = a.volume;
+                holdUntil = Time.time + hold;
+                fadeLen = Mathf.Max(0.01f, fade);
+            }
+
+            private void Update()
+            {
+                if (src == null) { Destroy(gameObject); return; }
+                float t = (Time.time - holdUntil) / fadeLen;
+                if (t <= 0f) return;
+                if (t >= 1f || !src.isPlaying) { Destroy(gameObject); return; }
+                src.volume = startVol * (1f - t);
+            }
+        }
+
+        private static readonly FieldInfo DeathBlood = AccessTools.Field(typeof(PlayerHealth), "bloodFX");
+        private static readonly FieldInfo DeathGibs = AccessTools.Field(typeof(PlayerHealth), "bodyParts");
+
+        private Bot SpawnBot(Vector3 pos, float health, bool immortal)
+        {
+            var prefab = Game.CharacterPrefab();
+            if (prefab == null) { Game.Notify("could not find the player prefab"); return null; }
+
+            var p = Game.LocalPlayer;
+            Vector3 face = p != null ? p.transform.position - pos : Vector3.forward;
+            face.y = 0f;
+            var rot = face.sqrMagnitude > 0.01f ? Quaternion.LookRotation(face) : Quaternion.identity;
+
+            var savedInstance = FirstPersonController.instance;
+            GameObject go = null;
+            TrainerPatches.Spawning = true;
+            try { go = Object.Instantiate(prefab, pos, rot); }
+            catch (Exception e) { Plugin.Log.LogError("Bot spawn failed: " + e); }
+            finally
+            {
+                TrainerPatches.Spawning = false;
+                FirstPersonController.instance = savedInstance;
+            }
+            if (go == null) return null;
+
+            try
+            {
+                if (go.GetComponent<BotTag>() == null) go.AddComponent<BotTag>();
+                var ph = go.GetComponent<PlayerHealth>();
+                if (ph == null) { Destroy(go); return null; }
+                // no blood or gibs when it dies, the ragdoll alone is enough
+                if (DeathBlood != null) DeathBlood.SetValue(ph, Gear.NoFx);
+                if (DeathGibs != null) DeathGibs.SetValue(ph, new GameObject[0]);
+                foreach (var c in go.GetComponentsInChildren<Camera>(true)) c.enabled = false;
+                // a bot's own post processing would tint your screen for a frame whenever one spawns
+                foreach (var v in go.GetComponentsInChildren<UnityEngine.Rendering.PostProcessing.PostProcessVolume>(true)) v.enabled = false;
+                foreach (var l in go.GetComponentsInChildren<UnityEngine.Rendering.PostProcessing.PostProcessLayer>(true)) l.enabled = false;
+                foreach (var a in go.GetComponentsInChildren<AudioListener>(true)) a.enabled = false;
+                Game.MakeServerAuthoritative(go);
+                var pv = go.GetComponent<PlayerValues>();
+                if (pv != null) pv.sync___set_value_playerClient(ClientInstance.Instance, true);
+                ph.sync___set_value_health(health, true);
+                ph.fullHealth = health;
+                go.name = "AT_Bot";
+
+                TrainerPatches.Spawning = true;
+                try { InstanceFinder.ServerManager.Spawn(go); }
+                finally { TrainerPatches.Spawning = false; FirstPersonController.instance = savedInstance; }
+
+                var fpc = go.GetComponent<FirstPersonController>();
+                var b = new Bot
+                {
+                    Go = go, T = go.transform, Health = ph, CC = go.GetComponent<CharacterController>(),
+                    Anim = Game.BodyAnimator(fpc), MaxHealth = health, Immortal = immortal, Setup = go.GetComponent<PlayerSetup>(),
+                };
+                if (fpc != null) fpc.enabled = false;
+                foreach (var arms in go.GetComponentsInChildren<FPArms>(true)) arms.enabled = false;
+                if (b.Anim == null) b.Anim = go.GetComponentInChildren<Animator>();
+                if (b.Anim != null)
+                {
+                    b.Anim.enabled = true;
+                    b.Anim.applyRootMotion = false;
+                    b.Anim.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+                    try { foreach (var prm in b.Anim.parameters) b.Params.Add(prm.name); } catch { }
+                }
+                var pk = go.GetComponent<PlayerPickup>();
+                b.Pose = pk != null && pk.globalAnimator != null ? pk.globalAnimator : b.Anim;
+                if (b.Pose != null) try { foreach (var prm in b.Pose.parameters) b.PoseParams.Add(prm.name); } catch { }
+                if (b.CC != null)
+                {
+                    b.CC.enabled = true;
+                    b.StandHeight = b.CC.height;
+                    b.StandCenter = b.CC.center;
+                }
+                var vi = go.GetComponentInChildren<VisualInfo>(true);
+                if (vi != null)
+                {
+                    vi.cam = null;
+                    if (vi.container != null) vi.container.SetActive(false);
+                }
+                foreach (var a in go.GetComponentsInChildren<AudioSource>(true)) a.mute = true;
+                foreach (var other in bots)
+                    if (other.CC != null && b.CC != null) Physics.IgnoreCollision(other.CC, b.CC, true);
+                ApplyCosmetics(b);
+                Bodies.Outline(b.Setup, Cfg.Outlines.Value);
+                // a fresh body shows for a frame or two in its default pose, and catching up to its spot:
+                // keep it from being drawn until it's settled (without touching what the game turns on or off)
+                b.Unseen = new List<Renderer>();
+                foreach (var r in go.GetComponentsInChildren<Renderer>(true))
+                    if (!r.forceRenderingOff) { r.forceRenderingOff = true; b.Unseen.Add(r); }
+                b.ShowFrame = Time.frameCount + 3;
+                b.ShowAt = Time.time + 0.06f;
+                bots.Add(b);
+                return b;
+            }
+            catch (Exception e)
+            {
+                Plugin.Log.LogError("Bot setup failed: " + e);
+                Gear.Despawn(go);
+                return null;
+            }
+        }
+
+        public void RefreshOutlines() { foreach (var b in bots) Bodies.Outline(b.Setup, Cfg.Outlines.Value); }
+    }
+}

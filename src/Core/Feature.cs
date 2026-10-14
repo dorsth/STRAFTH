@@ -1,0 +1,81 @@
+// STRAFTH - a STRAFTAT mod (BepInEx 5). Dorsth was here.
+using System;
+using System.Collections.Generic;
+using BepInEx.Configuration;
+using UnityEngine;
+
+namespace Strafth
+{
+    // A part of the mod with its own menu tabs and settings. To add one: make a class like this,
+    // register it in Plugin.Awake and give it tabs. The menu window, nav and settings page are shared.
+    internal abstract class Feature
+    {
+        public abstract string Name { get; }
+
+        // Bind config, apply patches, add components to the host object.
+        public abstract void Init(ConfigFile config, GameObject host);
+
+        // Nav entries on the left of the menu, in order.
+        public virtual IEnumerable<MenuTab> Tabs() { yield break; }
+
+        // Buttons under the nav, like "leave arena". Asked again every time the menu is built.
+        public virtual IEnumerable<MenuAction> Actions() { yield break; }
+
+        // Sections on the shared settings page, each its own page.
+        public virtual IEnumerable<SettingsLink> Settings() { yield break; }
+
+        public virtual void OnMenuOpened() { }
+        public virtual void OnMenuClosed(bool byUser) { }
+
+
+        public virtual MenuPage OpenOn()
+        {
+            return null;
+        }
+    }
+
+    internal static class Features
+    {
+        public static readonly List<Feature> All = new List<Feature>();
+        public static void Add(Feature f) { All.Add(f); }
+    }
+
+    internal sealed class MenuTab
+    {
+        public string Label;
+        public Func<MenuPage> Root;
+        public MenuTab(string label, Func<MenuPage> root) { Label = label; Root = root; }
+    }
+
+    // A row on the settings page that opens a page of settings, with a short summary on the right.
+    internal sealed class SettingsLink
+    {
+        public string Label,Info;
+        public Func<MenuPage> Page;
+        public SettingsLink(string label, string info, Func<MenuPage> page) { Label = label; Info = info; Page = page; }
+    }
+
+    internal sealed class MenuAction
+    {
+        public string Label;
+        public Action Run;
+        public bool Filled;
+        public MenuAction(string label, Action run, bool filled = false) { Label = label; Run = run; Filled = filled; }
+    }
+
+    // One screen in the menu. Parent is where the back button goes, null on a tab's first page.
+    internal abstract class MenuPage
+    {
+        public MenuTab Tab;
+        public MenuPage Parent;
+        public abstract string[] Path { get; }
+        public abstract void Build(PageUI ui);
+
+        protected T Child<T>(T page) where T : MenuPage
+        {
+            page.Parent = this;
+            page.Tab = Tab;
+            return page;
+        }
+    }
+}

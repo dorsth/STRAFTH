@@ -1,0 +1,71 @@
+// STRAFTH - a STRAFTAT mod (BepInEx 5). Dorsth was here.
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Strafth.AimTrainer
+{
+    internal enum MoveMode { Strafe, Circle, Pause, Slide }
+
+    internal sealed class Bot
+    {
+        // A player strafing on the ground at full speed moves 8.5m a second. Bots never go faster on the ground.
+        public const float GroundSpeed = 8.5f;
+        // How fast a bot gets to the speed it wants: quick, like a player changing direction, but not instant.
+        public const float Accel = 26f;
+        public GameObject Go;
+        public Transform T;
+        public PlayerSetup Setup;
+        public PlayerHealth Health;
+        public CharacterController CC;
+        public Animator Anim;
+        public HashSet<string> Params = new HashSet<string>();
+        // the animator that picks the arm pose for what's in the hands (PlayerPickup.globalAnimator)
+        public Animator Pose;
+        public HashSet<string> PoseParams = new HashSet<string>();
+        public float MaxHealth;
+        public bool Immortal,Dead;
+        // hidden for the first few frames after spawning, until the body has its pose and place (see Trainer.Reveal)
+        public List<Renderer> Unseen;
+        public int ShowFrame;
+        public float ShowAt;
+        public float DeadAt,Expire = -1f;
+        public Vector2 ZoneMin,ZoneMax;
+
+        public Vector3 Vel,Impact,Wish;
+        public float WishSpeed,VY,AnimSpeed,StandHeight;
+        public Vector3 StandCenter;
+        public bool Grounded = true,Crouch,Sliding,Frozen = true;
+        public float CrouchUntil,AirSince;
+
+        public MoveMode Mode;
+        public int Sign = 1;
+        public Vector3 SegDir;
+        public float SegEnd,SegSpeed,Radial,SlideUntil,SlideJumpAt;
+        public bool SlideJumped,LastHead;
+        public int Tier,TargetTier,LeapPhase;
+        public float NextAct,HoldZUntil,LeapTravel,LeapVY;
+
+
+        public const float AirAccel = 0.75f;
+
+
+        public float JumpAt;
+
+
+        public bool Climb;
+
+        // smooth strafing (Dodge.Smooth): the way it's heading now, how fast that turns, and whether the next switch
+        // of side goes through a step back (1) or forward (-1)
+        public Vector3 Heading;
+        public float TurnRate = 840f;
+        public int TurnVia = 1;
+        public bool Switching;
+
+        // facing where it's going (into a slide jump) instead of at you
+        public bool FaceMove;
+        // this slide ends in a jump
+        public bool SlideJump;
+        // bounce house: one of the two that leap
+        public bool Leaper;
+    }
+}

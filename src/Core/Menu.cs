@@ -1,0 +1,681 @@
+// STRAFTH - a STRAFTAT mod (BepInEx 5). Dorsth was here.
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using BepInEx;
+using BepInEx.Configuration;
+using TMPro;
+using UnityEngine;
+using UnityEngine.Events;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+
+namespace Strafth
+{
+    // The menu window: steam profile at the top, tabs from every feature on the left, the current page on the right.
+    internal sealed class Shell : MonoBehaviour
+    {
+        public static Shell I;
+        public static bool IsOpen { get { return I != null && I.open; } }
+
+        private const float W = 1080f,H = 680f;
+
+        private bool open;
+        private Canvas canvas;
+        private MenuPage page;
+        private List<MenuTab> tabs;
+        private Texture2D avatar;
+        private string steamName;
+        private float avatarRetry,avatarGiveUp;
+        private readonly List<Texture2D> owned = new List<Texture2D>();
+
+        // the key row waiting for a key press, if any, and the frame the last one was set
+        public ConfigEntry<KeyCode> Rebinding { get; private set; }
+        public int ReboundFrame { get; private set; }
+        private bool pauseBefore;
+
+        private void Awake()
+        {
+            I = this;
+            SceneManager.activeSceneChanged += OnSceneChanged;
+        }
+
+        private void OnDestroy()
+        {
+            SceneManager.activeSceneChanged -= OnSceneChanged;
+            if (I == this) I = null;
+        }
+
+        private void OnSceneChanged(Scene a, Scene b) { Close(false); }
+
+        private void Update()
+        {
+            if (open && avatar == null && Time.unscaledTime > avatarRetry && Time.unscaledTime < avatarGiveUp) TryAvatar();
+            HandleKeys();
+        }
+
+        private void LateUpdate()
+        {
+            if (!open) return;
+            if (Cursor.lockState != CursorLockMode.None) Cursor.lockState = CursorLockMode.None;
+            if (!Cursor.visible) Cursor.visible = true;
+        }
+
+        public static bool KeyDown(KeyCode k)
+        {
+            try { return UnityInput.Current.GetKeyDown(k); }
+            catch { return Input.GetKeyDown(k); }
+        }
+
+        private static KeyCode[] allKeys;
+
+        private void HandleKeys()
+        {
+            if (Rebinding != null)
+            {
+                if (KeyDown(KeyCode.Escape))
+                {
+                    Rebinding = null;
+                    Rebuild();
+                    return;
+                }
+                if (allKeys == null)
+                {
+                    allKeys = (KeyCode[])Enum.GetValues(typeof(KeyCode));
+                }
+                KeyCode[] array = allKeys;
+                foreach (KeyCode keyCode in array)
+                {
+                    switch (keyCode)
+                    {
+                    case KeyCode.None:
+                    case KeyCode.Escape:
+                    case KeyCode.Mouse0:
+                    case KeyCode.Mouse1:
+                    case KeyCode.Mouse2:
+                    case KeyCode.Mouse3:
+                    case KeyCode.Mouse4:
+                    case KeyCode.Mouse5:
+                    case KeyCode.Mouse6:
+                        continue;
+                    }
+                    if (keyCode < KeyCode.JoystickButton0 && KeyDown(keyCode))
+                    {
+                        Rebinding.Value = keyCode;
+                        Rebinding = null;
+                        ReboundFrame = Time.frameCount;
+                        Rebuild();
+                        return;
+                    }
+                }
+            }
+            else if (!Game.Typing && KeyDown(CoreConfig.MenuKey.Value))
+            {
+                if (open)
+                {
+                    Close(byUser: true);
+                }
+                else
+                {
+                    Open(StartPage());
+                }
+            }
+        }
+
+        public void StartRebind(ConfigEntry<KeyCode> entry) { Rebinding = entry; Rebuild(); }
+
+        private List<MenuTab> Tabs
+        {
+            get
+            {
+                if (tabs != null) return tabs;
+                tabs = new List<MenuTab>();
+                foreach (var f in Features.All)
+                {
+                    try { tabs.AddRange(f.Tabs()); }
+                    catch (Exception e) { Plugin.Log.LogError(f.Name + " tabs failed: " + e); }
+                }
+                tabs.Add(new MenuTab("settings", () => new SettingsPage()));
+                return tabs;
+            }
+        }
+
+        private static MenuPage RootOf(MenuTab tab)
+        {
+            var p = tab.Root();
+            p.Tab = tab;
+            p.Parent = null;
+            return p;
+        }
+
+        // Opens the menu on a page, or on the first tab.
+        public void Open(MenuPage target = null)
+        {
+            bool wasOpen = open;
+            open = true;
+            page = target ?? RootOf(Tabs[0]);
+            if (page.Tab == null) page.Tab = Tabs[0];
+            if (!wasOpen)
+            {
+                var pm = PauseManager.Instance;
+                pauseBefore = pm != null && pm.pause;
+                avatarGiveUp = Time.unscaledTime + 20f;
+                UI.Prepare();
+                UI.EnsureEventSystem();
+                Announcer.Welcome();
+                foreach (var f in Features.All)
+                {
+                    try { f.OnMenuOpened(); }
+                    catch (Exception e) { Plugin.Log.LogError(f.Name + " menu open failed: " + e); }
+                }
+            }
+            Build();
+        }
+
+        public void Show(MenuPage target)
+        {
+            if (target == null) return;
+            page = target;
+            Rebuild();
+        }
+
+        public void Rebuild() { if (open) Build(); }
+
+        public void Close(bool byUser)
+        {
+            if (!open) return;
+            open = false;
+            Rebinding = null;
+            Teardown();
+            // the menu held the game paused, give it back what it had
+            var pm = PauseManager.Instance;
+            if (pm != null) pm.pause = pauseBefore;
+            // settings changed in the menu are written once here instead of on every slider step
+            try { Plugin.Settings.Save(); } catch (Exception e) { Plugin.Log.LogWarning("Could not save settings: " + e.Message); }
+            foreach (var f in Features.All)
+            {
+                try { f.OnMenuClosed(byUser); }
+                catch (Exception e) { Plugin.Log.LogError(f.Name + " menu close failed: " + e); }
+            }
+        }
+
+        public Texture2D Own(Texture2D t)
+        {
+            if (t != null) owned.Add(t);
+            return t;
+        }
+
+        private void Teardown()
+        {
+            foreach (var t in owned) if (t != null) Destroy(t);
+            owned.Clear();
+            if (canvas != null) Destroy(canvas.gameObject);
+            canvas = null;
+        }
+
+        private void TryAvatar()
+        {
+            avatarRetry = Time.unscaledTime + 1f;
+            string n;
+            var t = UI.Avatar(out n);
+            if (!string.IsNullOrEmpty(n)) steamName = n;
+            if (t != null) { avatar = t; Rebuild(); }
+        }
+
+        private void Build()
+        {
+            Teardown();
+            // above everything the game draws, the main menu included
+            canvas = UI.MakeCanvas("ST_Menu", 32000);
+            if (avatar == null && Time.unscaledTime > avatarRetry) TryAvatarQuiet();
+
+            var root = (RectTransform)canvas.transform;
+            // a light dim over the game, then the solid window
+            var dim = UI.Panel(root, new Color(0f, 0f, 0f, 0.3f));
+            UI.Fill(dim.rectTransform);
+            dim.raycastTarget = true;
+
+            var win = UI.Glass(root);
+            var w = win.rectTransform;
+            w.anchorMin = w.anchorMax = new Vector2(0.5f, 0.5f);
+            w.sizeDelta = new Vector2(W, H);
+            win.raycastTarget = true;
+
+            // header: steam profile on the left, close on the right
+            if (avatar != null)
+            {
+                var raw = UI.Node("avatar", w).gameObject.AddComponent<RawImage>();
+                raw.texture = avatar;
+                raw.raycastTarget = false;
+                UI.At(raw.rectTransform, 20f, 14f, 44f, 44f);
+            }
+            else
+            {
+                var frame = UI.Panel(w, UI.Tint(0.2f), UI.RoundSmall);
+                UI.At(frame.rectTransform, 20f, 14f, 44f, 44f);
+            }
+            var brand = UI.Label(w, "strafth " + Plugin.Version, 14f, UI.Dim);
+            UI.At(brand.rectTransform, 76f, 12f, 400f, 20f);
+            var nameT = UI.Label(w, string.IsNullOrEmpty(steamName) ? "player" : steamName, 24f, UI.Txt);
+            nameT.enableWordWrapping = false;
+            UI.At(nameT.rectTransform, 76f, 30f, 600f, 32f);
+            var close = UI.Btn(w, "x", 20f, () => Close(true));
+            UI.At((RectTransform)close.transform, W - 64f, 16f, 40f, 40f);
+            UI.Center(close);
+
+            var line = UI.Panel(w, UI.Tint(0.15f));
+            UI.At(line.rectTransform, 0f, 72f, W, 1f);
+            var vline = UI.Panel(w, UI.Tint(0.15f));
+            UI.At(vline.rectTransform, 210f, 73f, 1f, H - 73f);
+
+            float y = 92f;
+            foreach (var tab in Tabs)
+            {
+                var t = tab;
+                if (t == page.Tab)
+                {
+                    var hl = UI.Accent(w);
+                    UI.At(hl.rectTransform, 14f, y, 182f, 44f);
+                }
+                var b = UI.Btn(w, t.Label, 22f, () => Show(RootOf(t)));
+                UI.At((RectTransform)b.transform, 14f, y, 182f, 44f);
+                y += 50f;
+            }
+
+            // feature buttons sit at the bottom of the nav, newest on top
+            float by = H - 66f;
+            foreach (var f in Features.All)
+            {
+                IEnumerable<MenuAction> actions;
+                try { actions = f.Actions(); }
+                catch (Exception e) { Plugin.Log.LogError(f.Name + " actions failed: " + e); continue; }
+                foreach (var a in actions)
+                {
+                    var act = a;
+                    var b = UI.Btn(w, act.Label, 22f, () => act.Run(), act.Filled);
+                    UI.At((RectTransform)b.transform, 14f, by, 182f, 44f);
+                    UI.LeftAlign(b);
+                    by -= 50f;
+                }
+            }
+
+            var content = UI.Node("content", w);
+            UI.At(content, 240f, 88f, W - 270f, H - 108f);
+            var ui = new PageUI(this, content, page);
+            try { page.Build(ui); }
+            catch (Exception e)
+            {
+                Plugin.Log.LogError("Menu page failed: " + e);
+                var err = UI.Label(content, "this page failed to load, check the log", 18f, UI.Mix(0.6f));
+                UI.At(err.rectTransform, 0f, 60f, PageUI.CW, 30f);
+            }
+            BuildTip(root);
+        }
+
+        // ---- hover tips
+
+        private RectTransform tipRoot;
+        private TextMeshProUGUI tipText;
+        private RectTransform canvasRoot;
+
+        private void BuildTip(RectTransform root)
+        {
+            canvasRoot = root;
+            var panel = UI.Panel(root, UI.A(UI.Mix(0.16f), 0.95f), UI.RoundSmall);
+            tipRoot = panel.rectTransform;
+            tipRoot.anchorMin = tipRoot.anchorMax = new Vector2(0.5f, 0.5f);
+            tipRoot.pivot = new Vector2(0f, 1f);
+            tipText = UI.Label(panel.transform, "", 16f, UI.Txt);
+            tipText.enableWordWrapping = false;
+            UI.Fill(tipText.rectTransform);
+            tipText.margin = new Vector4(12f, 0f, 12f, 0f);
+            panel.gameObject.SetActive(false);
+        }
+
+        public void ShowTip(string text, Vector2 screen)
+        {
+            if (tipRoot == null) return;
+            tipText.text = text;
+            // one line, or more (a graph point: date, then score)
+            var size = tipText.GetPreferredValues(text);
+            tipRoot.sizeDelta = new Vector2(size.x + 24f, Mathf.Max(32f, size.y + 14f));
+            tipRoot.gameObject.SetActive(true);
+            tipRoot.SetAsLastSibling();
+            MoveTip(screen);
+        }
+
+        public void MoveTip(Vector2 screen)
+        {
+            if (tipRoot == null || !tipRoot.gameObject.activeSelf) return;
+            Vector2 local;
+            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRoot, screen, null, out local)) return;
+            var half = canvasRoot.rect.size * 0.5f;
+            float x = Mathf.Min(local.x + 18f, half.x - tipRoot.sizeDelta.x - 8f);
+            tipRoot.anchoredPosition = new Vector2(x, local.y - 22f);
+        }
+
+        public void HideTip()
+        {
+            if (tipRoot != null) tipRoot.gameObject.SetActive(false);
+        }
+
+        private void TryAvatarQuiet()
+        {
+            string n;
+            avatar = UI.Avatar(out n);
+            if (!string.IsNullOrEmpty(n)) steamName = n;
+            avatarRetry = Time.unscaledTime + 1f;
+        }
+
+
+        private static MenuPage StartPage()
+        {
+            foreach (Feature item in Features.All)
+            {
+                try
+                {
+                    MenuPage menuPage = item.OpenOn();
+                    if (menuPage != null)
+                    {
+                        return menuPage;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Plugin.Log.LogError(item.Name + " start page failed: " + ex);
+                }
+            }
+            return null;
+        }
+    }
+
+    // Builds rows top to bottom on a page. Y is where the next row goes.
+    internal sealed class PageUI
+    {
+        public const float CW = 810f;
+        public readonly RectTransform Root;
+        public readonly MenuPage Page;
+        public float Y;
+        private readonly Shell shell;
+
+        public PageUI(Shell shell, RectTransform root, MenuPage page)
+        {
+            this.shell = shell;
+            Root = root;
+            Page = page;
+        }
+
+        public void Show(MenuPage p) { shell.Show(p); }
+        public void Rebuild() { shell.Rebuild(); }
+        public Texture2D Own(Texture2D t) { return shell.Own(t); }
+
+        public static string Pct(float v) { return Mathf.RoundToInt(v * 100f).ToString(CultureInfo.InvariantCulture) + "%"; }
+
+        // "play / clicking" with a back arrow when the page has a parent.
+        public void Crumb()
+        {
+            // where you are: the pages before this one small, this one bright
+            var path = Page.Path;
+            string trail = "";
+            for (int i = 0; i < path.Length - 1; i++) trail += path[i] + "  /  ";
+            var t = UI.Label(Root, "<size=17><color=#" + ColorUtility.ToHtmlStringRGB(UI.Dim) + ">" + trail + "</color></size>" + (path.Length > 0 ? path[path.Length - 1] : ""), 22f, UI.Txt);
+            t.enableWordWrapping = false;
+            float x = 0f;
+            if (Page.Parent != null)
+            {
+                var parent = Page.Parent;
+                var back = UI.Btn(Root, "<", 20f, () => shell.Show(parent));
+                UI.At((RectTransform)back.transform, 0f, 0f, 36f, 32f);
+                UI.Center(back);
+                x = 46f;
+            }
+            UI.At(t.rectTransform, x, 0f, 700f, 32f);
+            Y = 48f;
+        }
+
+        public TextMeshProUGUI Text(string text, float size, Color color, float x, float y, float w, float h, TextAlignmentOptions align = TextAlignmentOptions.MidlineLeft)
+        {
+            var t = UI.Label(Root, text, size, color, align);
+            UI.At(t.rectTransform, x, y, w, h);
+            return t;
+        }
+
+        public void Header(string text)
+        {
+            var h = Text(text, 15f, UI.Dim, Pad, Y + 8f, 400f, 26f);
+            h.characterSpacing = 0f;
+            UI.MainFont(h);
+            Y += 38f;
+        }
+
+        // Every row is the same height and spacing, labels start at 16 and values end 16 from the right edge.
+        public const float RowH = 46f,Step = 52f,Pad = 16f;
+        private const float ControlX = 250f,RightEdge = 794f;
+
+        // A full width clickable row with an optional value on the right, and an optional tip on hover.
+        public void Row(string left, string right, UnityAction onClick, bool selected = false, string tip = null, Color? rightColor = null)
+        {
+            if (selected) UI.At(UI.Accent(Root).rectTransform, 0f, Y, CW, RowH);
+            else Bar();
+            var b = UI.Btn(Root, left, 22f, onClick);
+            UI.At((RectTransform)b.transform, 0f, Y, CW, RowH);
+            if (right != null)
+            {
+                var r = UI.Label(b.transform, right, 18f, rightColor ?? UI.Dim, TextAlignmentOptions.MidlineRight);
+                r.enableWordWrapping = false;
+                UI.Fill(r.rectTransform);
+                r.margin = new Vector4(0f, 0f, Pad, 0f);
+            }
+            if (tip != null) b.gameObject.AddComponent<TipArea>().Text = tip;
+            Y += Step;
+        }
+
+        // A row that flips a setting when clicked.
+        public void Toggle(string label, string tip, bool value, Action<bool> set)
+        {
+            Row(label, value ? "on" : "off", () => { set(!value); shell.Rebuild(); }, false, tip, value ? UI.Txt : UI.Mix(0.4f));
+        }
+
+        // A row that waits for a key press when clicked.
+        public void Key(string label, string tip, ConfigEntry<KeyCode> entry)
+        {
+            bool waiting = shell.Rebinding == entry;
+            Row(label, waiting ? "press a key" : KeyLabel(entry.Value), () => shell.StartRebind(entry), waiting, tip);
+        }
+
+        // how a key reads: the number keys as their number ("alpha1" is "1"), the rest by name
+        public static string KeyLabel(KeyCode k)
+        {
+            if (k >= KeyCode.Alpha0 && k <= KeyCode.Alpha9) return ((int)(k - KeyCode.Alpha0)).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            if (k >= KeyCode.Keypad0 && k <= KeyCode.Keypad9) return "num " + (int)(k - KeyCode.Keypad0);
+            return k.ToString().ToLowerInvariant();
+        }
+
+        // each row sits on its own darker bar
+        private void Bar()
+        {
+            var b = UI.Panel(Root, UI.MenuRow, UI.RoundSmall);
+            UI.At(b.rectTransform, 0f, Y, CW, RowH);
+        }
+
+        private void Label(string label, bool bar = true)
+        {
+            if (bar) Bar();
+            var t = Text(label, 22f, UI.Txt, Pad, Y, ControlX - Pad, RowH);
+            t.enableWordWrapping = false;
+        }
+
+        // label  <  value  >
+        public void Pick(string label, string value, Action<int> step)
+        {
+            Label(label);
+            var prev = UI.Btn(Root, "<", 20f, () => step(-1));
+            UI.At((RectTransform)prev.transform, ControlX, Y + 3f, 40f, 40f);
+            UI.Center(prev);
+            Text(value.ToLowerInvariant(), 18f, UI.Txt, ControlX + 46f, Y, RightEdge - ControlX - 92f, RowH, TextAlignmentOptions.Center);
+            var next = UI.Btn(Root, ">", 20f, () => step(1));
+            UI.At((RectTransform)next.transform, RightEdge - 40f, Y + 3f, 40f, 40f);
+            UI.Center(next);
+            Y += Step;
+        }
+
+        // label  ----o----  value
+        public void Slider(string label, float min, float max, float val, Func<float, string> show, Action<float> set)
+        {
+            Label(label);
+            var v = Text(show(val), 18f, UI.Dim, RightEdge - 100f, Y, 100f, RowH, TextAlignmentOptions.MidlineRight);
+            var s = UI.MakeSlider(Root, min, max, val, x => { set(x); v.text = show(x); });
+            UI.At((RectTransform)s.transform, ControlX, Y + 9f, RightEdge - ControlX - 116f, 28f);
+            Y += Step;
+        }
+
+        // Small rounded tags in a row, for short facts like how a scenario scores.
+        public void Tags(IList<string> tags, float x, float y)
+        {
+            foreach (var tag in tags)
+            {
+                var t = UI.Pill(Root, tag);
+                float w = UI.SetPill(t, tag);
+                UI.At((RectTransform)t.transform.parent, x, y, w, 28f);
+                x += w + 8f;
+            }
+        }
+
+        // A hue strip and a saturation/value square, like any color picker.
+        public void ColorPicker(string label, Color start, Action<Color> set)
+        {
+            Label(label, false);
+            float x = ControlX, y = Y + 3f;
+            float h, sat, val;
+            Color.RGBToHSV(start, out h, out sat, out val);
+
+            var square = UI.Node("sv", Root).gameObject.AddComponent<RawImage>();
+            UI.At(square.rectTransform, x, y, 160f, 160f);
+            var svTex = Own(new Texture2D(48, 48, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear });
+            square.texture = svTex;
+
+            var strip = UI.Node("hue", Root).gameObject.AddComponent<RawImage>();
+            UI.At(strip.rectTransform, x + 172f, y, 22f, 160f);
+            var hueTex = Own(new Texture2D(1, 64, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear });
+            for (int i = 0; i < 64; i++) hueTex.SetPixel(0, i, Color.HSVToRGB(i / 63f, 1f, 1f));
+            hueTex.Apply();
+            strip.texture = hueTex;
+
+            var dot = UI.Panel(square.transform, Color.white, UI.Round);
+            dot.rectTransform.anchorMin = dot.rectTransform.anchorMax = Vector2.zero;
+            dot.rectTransform.sizeDelta = new Vector2(12f, 12f);
+            var bar = UI.Panel(strip.transform, Color.white);
+            bar.rectTransform.anchorMin = new Vector2(0f, 0f);
+            bar.rectTransform.anchorMax = new Vector2(1f, 0f);
+            bar.rectTransform.sizeDelta = new Vector2(6f, 3f);
+
+            var swatch = UI.Panel(Root, start, UI.RoundSmall);
+            UI.At(swatch.rectTransform, x + 210f, y, 60f, 60f);
+            var hex = Text("#" + ColorUtility.ToHtmlStringRGB(start).ToLowerInvariant(), 16f, UI.Mix(0.6f), x + 210f, y + 66f, 140f, 24f);
+            var white = UI.Btn(Root, "white", 16f, null);
+            UI.At((RectTransform)white.transform, x + 210f, y + 120f, 100f, 36f);
+            UI.Center(white);
+
+            Action redraw = () =>
+            {
+                for (int yy = 0; yy < 48; yy++)
+                    for (int xx = 0; xx < 48; xx++)
+                        svTex.SetPixel(xx, yy, Color.HSVToRGB(h, xx / 47f, yy / 47f));
+                svTex.Apply();
+            };
+            Action place = () =>
+            {
+                dot.rectTransform.anchoredPosition = new Vector2(sat * 160f, val * 160f);
+                dot.color = val > 0.5f ? UI.Bg : Color.white;
+                bar.rectTransform.anchoredPosition = new Vector2(0f, h * 160f);
+            };
+            Action apply = () =>
+            {
+                var c = Color.HSVToRGB(h, sat, val);
+                place();
+                swatch.color = c;
+                hex.text = "#" + ColorUtility.ToHtmlStringRGB(c).ToLowerInvariant();
+                set(c);
+            };
+            redraw();
+            place();
+
+            square.gameObject.AddComponent<DragArea>().OnPick = v => { sat = v.x; val = v.y; apply(); };
+            strip.gameObject.AddComponent<DragArea>().OnPick = v => { h = v.y; redraw(); apply(); };
+            white.onClick.AddListener(() => { sat = 0f; val = 1f; apply(); });
+            Y += 160f + 3f + Step - RowH;
+        }
+
+        public Button Button(string text, float x, float w, UnityAction onClick, bool filled = false)
+        {
+            var b = UI.Btn(Root, text, 20f, onClick, filled);
+            UI.At((RectTransform)b.transform, x, Y, w, RowH);
+            UI.Center(b);
+            Y += Step;
+            return b;
+        }
+
+
+        public void HexColor(string label, Color start, Action<Color> set)
+        {
+            Label(label);
+            Image swatch = UI.Panel(Root, start, UI.RoundSmall);
+            UI.At(swatch.rectTransform, 754f, Y + 3f, 40f, 40f);
+            Image image = UI.Panel(Root, UI.Tint(0.14f), UI.RoundSmall);
+            image.raycastTarget = true;
+            UI.At(image.rectTransform, 592f, Y + 3f, 150f, 40f);
+            // middle by the font's line height, not the letters': the blinking cursor doesn't move the text
+            TextMeshProUGUI textMeshProUGUI = UI.Label(image.transform, "", 18f, UI.Txt, TextAlignmentOptions.Left);
+            textMeshProUGUI.enableWordWrapping = false;
+            UI.Fill(textMeshProUGUI.rectTransform);
+            textMeshProUGUI.margin = new Vector4(12f, 0f, 8f, 0f);
+            image.gameObject.AddComponent<HexBox>().Init(image, textMeshProUGUI, ColorUtility.ToHtmlStringRGB(start).ToLowerInvariant(), delegate(string h)
+            {
+                if (ColorUtility.TryParseHtmlString("#" + h, out var color))
+                {
+                    swatch.color = color;
+                    set(color);
+                }
+            });
+            Y += 52f;
+        }
+    }
+
+    // The settings tab: a row per section, each opening its own page, so the list stays short as settings grow.
+    internal sealed class SettingsPage : MenuPage
+    {
+        public override string[] Path { get { return new[] { "settings" }; } }
+
+        public override void Build(PageUI ui)
+        {
+            ui.Crumb();
+            ui.Row("general", "menu key, leaderboard", () => ui.Show(Child(new GeneralSettingsPage())));
+            foreach (var f in Features.All)
+            {
+                IEnumerable<SettingsLink> links;
+                try { links = f.Settings(); }
+                catch (Exception e) { Plugin.Log.LogError(f.Name + " settings failed: " + e); continue; }
+                foreach (var l in links)
+                {
+                    var link = l;
+                    ui.Row(link.Label, link.Info, () => ui.Show(Child(link.Page())));
+                }
+            }
+        }
+    }
+
+    internal sealed class GeneralSettingsPage : MenuPage
+    {
+        public override string[] Path { get { return new[] { "settings", "general" }; } }
+
+        public override void Build(PageUI ui)
+        {
+            ui.Crumb();
+            ui.Header("keys");
+            ui.Key("menu key", "opens this menu", CoreConfig.MenuKey);
+            ui.Header("leaderboard");
+            ui.Toggle("share my scores", "post finished runs to strafth.com", Cfg.ShareScores.Value, v => Cfg.ShareScores.Value = v);
+            ui.Row("open strafth.com", null, () => Application.OpenURL(AimTrainer.Leaderboard.ProfileUrl()), false, "your scores in your browser");
+        }
+    }
+}

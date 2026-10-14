@@ -1,0 +1,706 @@
+// STRAFTH - a STRAFTAT mod (BepInEx 5). Dorsth was here.
+using System;
+using System.Collections.Generic;
+using FishNet;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using Random = UnityEngine.Random;
+using Strafth.Duels;
+using System.Globalization;
+using FishNet.Object;
+using HarmonyLib;
+using System.Collections;
+using System.Reflection;
+using System.Text;
+using TMPro;
+using UnityEngine.Rendering.PostProcessing;
+using UnityEngine.UI;
+
+namespace Strafth.AimTrainer
+{
+    // The aim trainer: builds an arena far above the map, spawns players to shoot and scores the run.
+    // Split over a few files: this one has the flow, Weapons, Scenario, Bots and Hud the rest.
+    internal sealed partial class Trainer : MonoBehaviour
+    {
+        public static Trainer I;
+        public static bool Active { get { return I != null && I.arena != null; } }
+        public static bool HasBots { get { return I != null && I.bots.Count > 0; } }
+        public static bool Countdown { get { return I != null && I.arena != null && I.state == RunState.Countdown; } }
+        public static bool Locked
+        {
+            get { return I != null && I.arena != null && I.cur != null && (I.state == RunState.Countdown || (I.state == RunState.Running && !I.cur.Free)); }
+        }
+
+        // Run time. Stands still while the run is paused, so every timer in a run pauses with it.
+        public static float Clock;
+
+        private enum RunState { None, Countdown, Running }
+
+        private sealed class Stats
+        {
+            public int Shots,Hits,Kills;
+            public float Points;
+
+
+            public int HeadHits;
+        }
+
+        internal sealed class Result
+        {
+            public ScenarioId Id;
+            public float Score,Acc,PrevHigh;
+            public bool NewHigh;
+            public int Kills;
+
+
+            public float HeadRate;
+        }
+
+
+        private const float Duration = 60f;
+
+        private Arena arena;
+        private Vector3 lockPos;
+
+        private RunState state;
+        private ScenarioDef cur;
+        private float countdownEnd,runEnd,nextSpawnAt;
+        private int countTick;
+        private bool menuPause,halted;
+        private Stats stats = new Stats();
+        private Result last;
+        private readonly List<Bot> bots = new List<Bot>();
+        private float realHealth = 10f;
+
+        private readonly List<KeyValuePair<GameObject, float>> debris = new List<KeyValuePair<GameObject, float>>();
+        private float nextHatSweep;
+
+        public bool InArena { get { return arena != null; } }
+        public Result LastResult { get { return last; } }
+
+        private void Awake()
+        {
+            I = this;
+            SceneManager.activeSceneChanged += OnSceneChanged;
+            try { Sounds.Init(gameObject); }
+            catch (Exception e) { Plugin.Log.LogError("Sounds failed to load, hits will be silent: " + e); }
+        }
+
+        private void Start()
+        {
+            TrainerPatches.PatchOtherMods();
+        }
+
+        private void OnDestroy()
+        {
+            SceneManager.activeSceneChanged -= OnSceneChanged;
+            if (I == this) I = null;
+        }
+
+        private void OnSceneChanged(Scene a, Scene b)
+        {
+            inMainMenu = SceneManager.GetActiveScene().name == "MainMenu";
+            Skies.Forget();
+            RestoreHud();
+            state = RunState.None;
+            menuPause = halted = false;
+            bots.Clear();
+            debris.Clear();
+            if (arena != null) arena.Destroy();
+            arena = null;
+            gear.Reset();
+            granting = false;
+            Gear.RestoreTrails();
+            StopAllCoroutines();
+            if (hudCanvas != null) hudCanvas.gameObject.SetActive(false);
+        }
+
+        private void Abandon()
+        {
+            ClearRun();
+            if (arena != null) arena.Destroy();
+            gear.Despawn();
+            RestoreHud();
+            OnSceneChanged(default(Scene), default(Scene));
+        }
+
+        // ---------------------------------------------------------- flow
+
+        public void RequestStart(ScenarioId id)
+        {
+            if (!Game.CanTrain(out var why))
+            {
+                Game.Notify(why);
+                return;
+            }
+            Cfg.Scenario.Value = id;
+            if (Shell.I != null)
+            {
+                Shell.I.Close(byUser: false);
+            }
+            if (Game.InMainMenu)
+            {
+                if (pending.HasValue && !pendingLeftMenu)
+                {
+                    pending = id;
+                }
+                else if (Game.EnterExplore())
+                {
+                    pending = id;
+                    pendingUntil = Time.unscaledTime + 60f;
+                    pendingLeftMenu = false;
+                    retryId = null;
+                    lobbyRetryAt = Time.unscaledTime + 5f;
+                    lobbyRetries = 0;
+                    Cover.Show(65f);
+                }
+            }
+            else
+            {
+                StartScenario(Scenarios.Get(id));
+            }
+        }
+
+        private ScenarioId? pending;
+        private float pendingUntil,pendingReadyAt = -1f;
+        private bool pendingLeftMenu;
+        // a scenario started from the main menu: if the game takes the arena away in the first seconds (it can
+        // respawn your player or finish switching scenes just after you're in), it's started again
+        private ScenarioId? retryId;
+        private float retryUntil;
+
+        // Waiting on the map opened from the main menu, behind the cover: once you've spawned and settled, play.
+        // Ready means your player is there on an explore map you host, whatever the scene is called by then.
+        private void TickPending()
+        {
+            if (!pending.HasValue && retryId.HasValue && Time.unscaledTime < retryUntil && !Game.InMainMenu)
+            {
+                Plugin.Log.LogInfo("Scenario arena went away right after it started, starting it again");
+                pending = retryId;
+                pendingUntil = Time.unscaledTime + 20f;
+                pendingLeftMenu = true;
+                retryId = null;
+                Cover.Show(25f);
+            }
+            if (!pending.HasValue)
+            {
+                return;
+            }
+            if (!Game.InMainMenu)
+            {
+                pendingLeftMenu = true;
+            }
+            else if (!pendingLeftMenu && lobbyRetries < 3 && Time.unscaledTime > lobbyRetryAt && Game.RetryLobby())
+            {
+                lobbyRetries++;
+                lobbyRetryAt = Time.unscaledTime + 5f;
+                Plugin.Log.LogInfo("No lobby yet after starting from the menu, asking Steam again (" + lobbyRetries + ")");
+            }
+            if (Time.unscaledTime > pendingUntil || (Game.InMainMenu && pendingLeftMenu && Game.LocalPlayer == null))
+            {
+                Plugin.Log.LogInfo("Scenario start from the menu gave up");
+                pending = null;
+                HomeBox.Fallback();
+            }
+            else if (Game.LocalPlayer != null && Game.OthersPresent)
+            {
+                pending = null;
+                Game.Notify("only works when you're alone in the lobby");
+                HomeBox.Fallback();
+            }
+            else if (!(Game.LocalPlayer != null) || !InstanceFinder.IsServer || !Game.InExploration || DuelSession.Active)
+            {
+                pendingReadyAt = -1f;
+            }
+            else if (pendingReadyAt < 0f)
+            {
+                pendingReadyAt = Time.unscaledTime + 0.5f;
+            }
+            else if (!(Time.unscaledTime < pendingReadyAt))
+            {
+                ScenarioId value = pending.Value;
+                pending = null;
+                pendingReadyAt = -1f;
+                Plugin.Log.LogInfo("Starting " + value.ToString() + " from the menu");
+                StartScenario(Scenarios.Get(value));
+                if (arena != null)
+                {
+                    retryId = value;
+                    retryUntil = Time.unscaledTime + 8f;
+                }
+            }
+        }
+
+        private void StartScenario(ScenarioDef def)
+        {
+            FirstPersonController localPlayer = Game.LocalPlayer;
+            if (localPlayer == null)
+            {
+                return;
+            }
+            ClearRun();
+            if (arena == null)
+            {
+                Gear.DropHeld(localPlayer);
+                MakeArena(localPlayer);
+            }
+            try
+            {
+                BuildRoom(def);
+                if (arena.Floor == null)
+                {
+                    arena.ApplyLook();
+                }
+                Skies.Apply(Cfg.Sky.Value);
+                Physics.SyncTransforms();
+            }
+            catch (Exception ex)
+            {
+                Plugin.Log.LogError("Arena build failed: " + ex);
+                LeaveArena(teleportBack: true);
+                Cover.Hide();
+                Game.Notify("the arena failed to load, check the log");
+                return;
+            }
+            GameObject gameObject = Game.CharacterPrefab();
+            if (gameObject != null)
+            {
+                PlayerHealth component = gameObject.GetComponent<PlayerHealth>();
+                if (component != null && component.health > 0f)
+                {
+                    realHealth = component.health;
+                }
+            }
+            cur = def;
+            stats = new Stats();
+            last = null;
+            menuPause = (halted = false);
+            Gear.Teleport(localPlayer, arena.World(def.Start), 0f);
+            lockPos = arena.World(def.Start);
+            ApplyViewmodelSetting(localPlayer);
+            EnsureWeapons(def);
+            gear.FreshMags();
+            peekLeft = UnityEngine.Random.value < 0.5f;
+            state = RunState.Countdown;
+            countdownEnd = Clock + (Cfg.SkipCountdown.Value ? 0f : 3f);
+            countTick = (Cfg.SkipCountdown.Value ? (-1) : 4);
+            nextSpawnAt = 0f;
+            SpawnInitial();
+            ShowHud(on: true);
+            Cover.Hide();
+        }
+
+        private void ClearRun()
+        {
+            state = RunState.None;
+            menuPause = halted = false;
+            for (int i = bots.Count - 1; i >= 0; i--) Despawn(bots[i]);
+            bots.Clear();
+        }
+
+        public void LeaveArena(bool teleportBack)
+        {
+            // left on purpose (or for a reason that stays): no starting it again
+            retryId = null;
+            ClearRun();
+            if (arena == null) return;
+            var p = Game.LocalPlayer;
+            gear.RestoreViewmodel();
+            RemoveWeapons();
+            // back to the STRAFTH box, not the map
+            if (teleportBack && p != null) HomeBox.Send(p);
+            arena.Destroy();
+            arena = null;
+            Skies.Restore();
+            RestoreHud();
+            Gear.RestoreTrails();
+            cur = null;
+            foreach (var d in debris) if (d.Key != null) Destroy(d.Key);
+            debris.Clear();
+            ShowHud(false);
+        }
+
+        // Menu opened mid run: everything stops until it's closed again.
+        public void OnMenuOpened()
+        {
+            if (state != RunState.None) menuPause = true;
+        }
+
+        // Closing the menu carries on the run. In an empty arena it starts your scenario, so you're never left standing in an empty room.
+        public void OnMenuClosed(bool byUser)
+        {
+            if (menuPause) { menuPause = false; return; }
+            string why;
+            if (byUser && arena != null && state == RunState.None && Game.CanTrain(out why)) StartScenario(Scenarios.Get(Cfg.Scenario.Value));
+        }
+
+        private void MakeArena(FirstPersonController p)
+        {
+            int layer;
+            string tag;
+            Arena.GroundStyle(p, out layer, out tag);
+            arena = new Arena(Arena.FindSpace(new Vector3(40f, 8f, 80f)), layer, tag);
+        }
+
+        private float AccuracyNow()
+        {
+            if (cur == null) return 0f;
+            return stats.Shots > 0 ? Mathf.Clamp01(stats.Hits / (float)stats.Shots) : 0f;
+        }
+
+        public const float PerHit = 10f;
+
+        // Scoring, also described to players by Scenarios.Scoring:
+        // clicking and sniper: 100 per kill (times the headshot multiplier for a headshot kill), times 0.5 to 1 by accuracy.
+        // switching: 100 per kill, times 0.75 to 1 by accuracy. tracking: 10 per hit, times the headshot multiplier on the head.
+        private float ScoreNow()
+        {
+            if (cur == null) return 0f;
+            float acc = AccuracyNow();
+            switch (cur.Kind)
+            {
+                case ScoreKind.Kills: return Mathf.Round(stats.Points * (0.5f + 0.5f * acc));
+                case ScoreKind.Clear: return Mathf.Round(stats.Kills * 100f * (0.75f + 0.25f * acc));
+                default: return Mathf.Round(stats.Points);
+            }
+        }
+
+        private void Finish()
+        {
+            float score = ScoreNow();
+            float acc = AccuracyNow();
+            float high = Records.Get(cur.Id).High;
+            bool flag = Records.Add(cur.Id, score, acc);
+            Leaderboard.Post(this, cur, score, acc, stats.Kills);
+            last = new Result
+            {
+                Id = cur.Id,
+                Score = score,
+                Acc = acc,
+                PrevHigh = high,
+                NewHigh = (flag && high >= 0f),
+                Kills = stats.Kills,
+                HeadRate = ((stats.Hits > 0) ? ((float)stats.HeadHits / (float)stats.Hits) : 0f)
+            };
+            if (last.NewHigh)
+            {
+                Sounds.Highscore();
+            }
+            ScenarioId id = cur.Id;
+            ClearRun();
+            if (Shell.I != null)
+            {
+                Shell.I.Open(TrainerPages.ScenarioPageFor(id));
+            }
+        }
+
+        // ---------------------------------------------------------- update
+
+        private void Update()
+        {
+            if (inMainMenu)
+            {
+                HideHudInMenu();
+            }
+            Game.TickEnter();
+            HandleKeys();
+            Arena.Tick();
+            if (arena == null)
+            {
+                if (debris.Count > 0)
+                {
+                    CleanDebris(all: true);
+                }
+                TickPending();
+                return;
+            }
+            FirstPersonController localPlayer = Game.LocalPlayer;
+            if (localPlayer == null)
+            {
+                Abandon();
+                return;
+            }
+            if (!InstanceFinder.IsServer || !Game.InExploration)
+            {
+                LeaveArena(teleportBack: false);
+                return;
+            }
+            if (Game.OthersPresent)
+            {
+                LeaveArena(teleportBack: true);
+                Game.Notify("closed the arena, someone joined");
+                return;
+            }
+            PauseManager instance = PauseManager.Instance;
+            SetHalted(menuPause || (state == RunState.Running && instance != null && instance.pause) || TrainerPatches.PauseMenuOpen(instance));
+            if (!halted)
+            {
+                Clock += Time.deltaTime;
+            }
+            float clock = Clock;
+            CleanDebris(all: false);
+            if (Time.time >= nextHatSweep)
+            {
+                nextHatSweep = Time.time + 0.25f;
+                Bodies.SweepHats(arena);
+            }
+            MaintainWeapons(localPlayer);
+            ForceMinimalHud(localPlayer);
+            // the 3 2 1 starts once the loading screen has faded out
+            // (nothing ticks or starts while it's still up: it used to play the "3" every frame of the fade)
+            bool covered = state == RunState.Countdown && Cover.Up;
+            if (covered)
+            {
+                countdownEnd = clock + (Cfg.SkipCountdown.Value ? 0f : 3f);
+                countTick = Cfg.SkipCountdown.Value ? -1 : 4;
+            }
+            if (!halted)
+            {
+                if (!covered && state == RunState.Countdown && countTick > 0)
+                {
+                    int num = Mathf.CeilToInt(countdownEnd - clock);
+                    if (num >= 1 && num < countTick)
+                    {
+                        countTick = num;
+                        Sounds.Tick();
+                    }
+                }
+                if (!covered && state == RunState.Countdown && clock >= countdownEnd)
+                {
+                    if (countTick > 0)
+                    {
+                        Sounds.Go();
+                    }
+                    countTick = -1;
+                    state = RunState.Running;
+                    runEnd = clock + 60f;
+                    foreach (Bot bot in bots)
+                    {
+                        bot.Frozen = false;
+                    }
+                    if (cur.Id == ScenarioId.FgFlick)
+                    {
+                        nextSpawnAt = clock + 0.4f;
+                    }
+                }
+                UpdateBots(localPlayer, clock);
+                if (state == RunState.Running)
+                {
+                    ScenarioTick(clock);
+                    if (clock >= runEnd)
+                    {
+                        Finish();
+                    }
+                }
+            }
+            UpdateHud(clock);
+        }
+
+        // Freezes the bots' animations along with the run.
+        private void SetHalted(bool on)
+        {
+            if (on == halted) return;
+            halted = on;
+            foreach (var b in bots)
+            {
+                if (b.Anim != null) b.Anim.speed = on ? 0f : 1f;
+                if (b.Pose != null && b.Pose != b.Anim) b.Pose.speed = on ? 0f : 1f;
+            }
+        }
+
+        private bool inMainMenu;
+
+        // Leave match from the game's menu can leave the minimal hud (your health) up in the main menu,
+        // the game only hides it while it still counts you as the player's owner. It never belongs there.
+        private static void HideHudInMenu()
+        {
+            var pm = PauseManager.Instance;
+            if (pm != null && pm.minimalistUi != null && pm.minimalistUi.activeSelf) pm.minimalistUi.SetActive(false);
+        }
+
+        private void ForceMinimalHud(FirstPersonController p) { HudLock.Force(p); }
+
+        private void RestoreHud() { HudLock.Restore(); }
+
+        private void LateUpdate()
+        {
+            if (!Locked) return;
+            var p = Game.LocalPlayer;
+            if (p == null) return;
+            Vector3 pos = p.transform.position;
+            // only correct real drift, and move the controller instead of teleporting it.
+            // toggling the controller every frame reset its grounded state, which made the arms bob and jitter
+            if (new Vector2(pos.x - lockPos.x, pos.z - lockPos.z).sqrMagnitude > 0.0009f || pos.y > lockPos.y + 0.6f)
+            {
+                var cc = p.characterController;
+                Vector3 target = new Vector3(lockPos.x, Mathf.Min(pos.y, lockPos.y + 0.6f), lockPos.z);
+                if (cc != null && cc.enabled)
+                {
+                    Vector3 delta = target - pos;
+                    if (cc.isGrounded) delta.y -= 0.02f;
+                    cc.Move(delta);
+                }
+                else p.transform.position = target;
+            }
+            p.customForceFinal = Vector3.zero;
+            CachePlayer(p);
+            Gear.StopPush(pForce);
+        }
+
+        private FirstPersonController pCached;
+        private CustomAddForce pForce;
+
+        private void CachePlayer(FirstPersonController p)
+        {
+            if (p == pCached) return;
+            pCached = p;
+            pForce = p != null ? p.GetComponent<CustomAddForce>() : null;
+        }
+
+        private void HandleKeys()
+        {
+            if (Shell.I != null && (Shell.I.Rebinding != null || Shell.I.ReboundFrame == Time.frameCount)) return;
+            var pm = PauseManager.Instance;
+            if (Game.Typing) return;
+            // the game's own pause menu is open: leave the key alone
+            if (pm != null && pm.pause && !Shell.IsOpen && state != RunState.Countdown && !Game.InMainMenu) return;
+            // only in a scenario's arena: anywhere else (the box, a map, the menu) the key does nothing
+            if (!InArena) return;
+            if (Shell.KeyDown(Cfg.RestartKey.Value)) RequestStart(Cfg.Scenario.Value);
+        }
+
+        public void AddDebris(GameObject go)
+        {
+            if (go != null) debris.Add(new KeyValuePair<GameObject, float>(go, Time.time + 2f));
+        }
+
+        private void CleanDebris(bool all)
+        {
+            for (int i = debris.Count - 1; i >= 0; i--)
+            {
+                if (all || debris[i].Key == null || Time.time >= debris[i].Value)
+                {
+                    if (debris[i].Key != null) Destroy(debris[i].Key);
+                    debris.RemoveAt(i);
+                }
+            }
+        }
+
+
+        private const float LobbyRetryDelay = 5f;
+
+
+        private float lobbyRetryAt;
+
+
+        private int lobbyRetries;
+
+
+        public ScenarioId? Current
+        {
+            get
+            {
+                if (arena == null || cur == null)
+                {
+                    return null;
+                }
+                return cur.Id;
+            }
+        }
+
+
+        private static void JumpSoon(Bot b, float t)
+        {
+            b.JumpAt = t + UnityEngine.Random.Range(0.12f, 0.2f);
+            b.SegEnd = Mathf.Max(b.SegEnd, b.JumpAt + 0.05f);
+        }
+
+
+        private void UpdateHud(float t)
+        {
+            if (hudCanvas == null || !hudCanvas.gameObject.activeSelf)
+            {
+                return;
+            }
+            bool flag = state == RunState.Running && cur != null;
+            hudPanel.SetActive(flag && Cfg.StatsHud.Value);
+            bool isOpen = Shell.IsOpen;
+            hudPaused.gameObject.SetActive(halted && !isOpen);
+            hudCount.gameObject.SetActive(state == RunState.Countdown && countdownEnd > t && !halted && !Cover.Up);
+            hudHint.gameObject.SetActive(state == RunState.None && !isOpen);
+            string text = "";
+            if (flag && cur.Peek)
+            {
+                foreach (Bot bot in bots)
+                {
+                    if (!bot.Dead && bot.T != null)
+                    {
+                        text = ((arena.Local(bot.T.position).x < 0f) ? "< left" : "right >");
+                        break;
+                    }
+                }
+            }
+            hudArrow.gameObject.SetActive(text.Length > 0);
+            if ((object)text != shownArrow)
+            {
+                shownArrow = text;
+                hudArrow.text = text;
+            }
+            if (state == RunState.Countdown)
+            {
+                SetNum(hudCount, ref shownCount, Mathf.CeilToInt(countdownEnd - t), null);
+            }
+            if (flag)
+            {
+                int num = Mathf.CeilToInt(Mathf.Max(0f, runEnd - t) * 10f);
+                if (num != shownTenths)
+                {
+                    shownTenths = num;
+                    hudTime.text = ((float)num / 10f).ToString("0.0", CultureInfo.InvariantCulture);
+                }
+                SetNum(hudScore, ref shownScore, Mathf.RoundToInt(ScoreNow()), null);
+                SetNum(hudAcc, ref shownAcc, Mathf.RoundToInt(AccuracyNow() * 100f), "%");
+            }
+            else
+            {
+                shownTenths = (shownScore = (shownAcc = int.MinValue));
+            }
+            if (state == RunState.None)
+            {
+                int num2 = (int)((int)((int)Cfg.RestartKey.Value * 64 + Cfg.Scenario.Value) * 1024 + CoreConfig.MenuKey.Value);
+                if (num2 != shownHint)
+                {
+                    shownHint = num2;
+                    hudHint.text = "press " + PageUI.KeyLabel(Cfg.RestartKey.Value) + " to play " + Scenarios.Get(Cfg.Scenario.Value).Title + "      " + PageUI.KeyLabel(CoreConfig.MenuKey.Value) + " for the menu";
+                }
+            }
+        }
+
+
+        internal static bool InSightOf(Arena arena, Vector3 feet)
+        {
+            FirstPersonController localPlayer = Game.LocalPlayer;
+            Camera camera = ((localPlayer != null) ? localPlayer.playerCamera : null);
+            if (camera == null)
+            {
+                return true;
+            }
+            Vector3 position = camera.transform.position;
+            Vector3 to = feet + Vector3.up * 1.2f - position;
+            float num = Mathf.Atan(Mathf.Tan(camera.fieldOfView * 0.5f * (MathF.PI / 180f)) * camera.aspect) * 57.29578f;
+            if (Vector3.Angle(camera.transform.forward, to) > num + 3f)
+            {
+                return false;
+            }
+            RaycastHit[] array = Physics.RaycastAll(position, to.normalized, to.magnitude, -1, QueryTriggerInteraction.Ignore);
+            foreach (RaycastHit raycastHit in array)
+            {
+                if (arena != null && arena.Owns(raycastHit.collider))
+                {
+                    return false;
+                }
+            }
+            return true;
+        }
+    }
+}
