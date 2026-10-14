@@ -4,26 +4,23 @@ using UnityEngine.Rendering;
 
 namespace Strafth.Duels
 {
-    // Hit sparks like Quake Live's lightning gun: while your beam is on someone, small round blurry dots pop out of
-    // them just above where it hits, fall and fade within a third of a second. One particle system for all of them, made the
+    // Hit sparks like Quake Live's lightning gun: while your beam is on someone, round blurry dots pop out of them
+    // just above where it hits, one every other hit, then fall and fade within about half a second. One particle system for all of them, made the
     // first time it's needed; the dot is a tiny soft texture drawn big, which is what makes it look low res.
     internal static class Sparks
     {
         private static ParticleSystem ps;
-        private static float nextAt;
+        private static int hitCount;
 
         // warm white
         private static readonly Color Tint = new Color(1f, 0.93f, 0.8f, 1f);
-        private const float Every = 0.045f;
 
         public static void Hit(Vector3 at, Vector3 beamDir)
         {
-            if (Time.time < nextAt) return;
-            nextAt = Time.time + Every;
+            // every other hit of the beam (it hits about 39 times a second)
+            if (++hitCount % 2 != 0) return;
             if (ps == null && !Make()) return;
             Vector3 back = -beamDir.normalized;
-            int n = Random.Range(1, 3);
-            for (int i = 0; i < n; i++)
             {
                 // out of the body a little above the hit, back toward you and up, then gravity takes it down
                 Vector3 v = (back * 1.4f + Random.insideUnitSphere * 1.3f + Vector3.up * Random.Range(1.2f, 2.2f)) * Random.Range(0.8f, 1.15f);
@@ -31,8 +28,8 @@ namespace Strafth.Duels
                 {
                     position = at + back * 0.1f + Vector3.up * Random.Range(0.25f, 0.45f) + Random.insideUnitSphere * 0.06f,
                     velocity = v,
-                    startSize = Random.Range(0.16f, 0.24f),
-                    startLifetime = Random.Range(0.22f, 0.36f),
+                    startSize = Random.Range(0.32f, 0.48f),
+                    startLifetime = Random.Range(0.44f, 0.72f),
                     startColor = Tint,
                 };
                 ps.Emit(e, 1);
@@ -52,7 +49,7 @@ namespace Strafth.Duels
             main.loop = true;
             main.playOnAwake = false;
             main.simulationSpace = ParticleSystemSimulationSpace.World;
-            main.maxParticles = 256;
+            main.maxParticles = 512;
             main.gravityModifier = 1.5f;
             var emission = ps.emission;
             emission.enabled = false;

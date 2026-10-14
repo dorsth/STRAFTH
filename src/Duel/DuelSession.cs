@@ -2951,10 +2951,6 @@ namespace Strafth.Duels
             }
             Vector3 end;
             ulong target = BeamAim(p, playerCamera, out end);
-            if (target != 0L)
-            {
-                Sparks.Hit(end, end - playerCamera.transform.position);
-            }
             if (Time.time - beamNextTick > 0.25f)
             {
                 beamNextTick = Time.time;
@@ -2968,6 +2964,7 @@ namespace Strafth.Duels
                     hits++;
                     beamDealt.TryGetValue(target, out var value);
                     beamDealt[target] = value + BeamHit;
+                    Sparks.Hit(end, end - playerCamera.transform.position);
                 }
             }
             if (Time.time >= beamNextSend)
