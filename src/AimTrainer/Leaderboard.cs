@@ -43,21 +43,41 @@ namespace Strafth.AimTrainer
 
         // Asks strafth.com for a ticket when a run starts: the post at the end has to bring it back, at least a run's
         // length later, so a score can't be posted without playing for it.
+        //
+        // It runs on the plugin's own object (the trainer stops its coroutines when the scene changes, which could cut
+        // it off), only the answer for the latest run counts (starting another scenario quickly could let an older
+        // answer land last), and it tries again a few times when strafth.com doesn't answer.
+        private static int ticketFor;
+
         public static void RequestTicket(MonoBehaviour host, ScenarioDef d)
         {
-            if (host == null || d == null || !Cfg.ShareScores.Value || Net.Me == 0 || Ban.Banned) return;
-            host.StartCoroutine(GetTicket(Site + "/api/ticket?steam=" + Net.Me.ToString(CultureInfo.InvariantCulture) + "&scenario=" + d.Id));
+            if (d == null || !Cfg.ShareScores.Value || Net.Me == 0 || Ban.Banned) return;
+            MonoBehaviour runner = Plugin.I != null ? (MonoBehaviour)Plugin.I : host;
+            if (runner == null) return;
+            int id = ++ticketFor;
+            runner.StartCoroutine(GetTicket(id, Site + "/api/ticket?steam=" + Net.Me.ToString(CultureInfo.InvariantCulture) + "&scenario=" + d.Id));
         }
 
-        private static IEnumerator GetTicket(string url)
+        private static IEnumerator GetTicket(int id, string url)
         {
-            var req = UnityWebRequest.Get(url);
-            req.timeout = 10;
-            yield return req.SendWebRequest();
-            string reply = req.downloadHandler != null ? req.downloadHandler.text : null;
-            var m = reply != null ? Regex.Match(reply, "\"ticket\":\"([0-9a-f]{32,64})\"") : null;
-            if (m != null && m.Success) RunLog.Ticket = m.Groups[1].Value;
-            req.Dispose();
+            for (int attempt = 0; attempt < 4 && id == ticketFor; attempt++)
+            {
+                if (attempt > 0) yield return new WaitForSecondsRealtime(2f * attempt);
+                var req = UnityWebRequest.Get(url);
+                req.timeout = 10;
+                yield return req.SendWebRequest();
+                string reply = req.downloadHandler != null ? req.downloadHandler.text : null;
+                req.Dispose();
+                var m = reply != null ? Regex.Match(reply, "\"ticket\":\"([0-9a-f]{32,64})\"") : null;
+                if (m != null && m.Success)
+                {
+                    if (id == ticketFor) RunLog.Ticket = m.Groups[1].Value;
+                    yield break;
+                }
+                // turned down (a ban): no use asking again
+                if (reply != null && reply.Contains("\"banned\":true")) yield break;
+            }
+            if (id == ticketFor) Plugin.Log.LogWarning("Leaderboard: no ticket from strafth.com for this run, it won't be posted");
         }
 
         public static void Post(MonoBehaviour host, ScenarioDef d, float score, float acc, int kills, string log)
@@ -82,6 +102,12 @@ namespace Strafth.AimTrainer
             if (cm > 0f) Field(sb, "cm", cm.ToString("0.##", CultureInfo.InvariantCulture), false);
             // the ticket from the start of the run, the full run log and the signature over all of it
             string ticket = RunLog.Ticket ?? "";
+            if (ticket.Length == 0)
+            {
+                // without one it would only be turned away
+                lines[d.Id] = "not posted: strafth.com didn't answer when this run started, play it again";
+                return;
+            }
             string scoreText = score.ToString("0.###", CultureInfo.InvariantCulture);
             string accText = Mathf.Clamp01(acc).ToString("0.#####", CultureInfo.InvariantCulture);
             string logHash = RunLog.Sha(log ?? "");
