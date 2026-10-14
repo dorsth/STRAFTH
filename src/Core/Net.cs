@@ -17,7 +17,7 @@ namespace Strafth
         private const string Tag = "STRAFTH1";
         private static readonly Dictionary<string, Action<ulong, string[]>> handlers = new Dictionary<string, Action<ulong, string[]>>();
         private static readonly Queue<KeyValuePair<ulong, string>> local = new Queue<KeyValuePair<ulong, string>>();
-        private static readonly IntPtr[] inbox = new IntPtr[32];
+        private static readonly IntPtr[] inbox = new IntPtr[64];
         // kept so Steam keeps calling it (a callback nobody holds gets collected)
         private static Callback<SteamNetworkingMessagesSessionRequest_t> sessionRequest;
         private static ulong me;
@@ -53,6 +53,25 @@ namespace Strafth
                 if (r != EResult.k_EResultOK) Plugin.Log.LogWarning("Message " + kind + " to " + to + " not sent: " + r);
             }
             catch (Exception e) { Plugin.Log.LogWarning("Message " + kind + " not sent: " + e.Message); }
+            finally { handle.Free(); }
+        }
+
+        // Sends without waiting or resending: for a stream where a late message is worth nothing (positions).
+        // Lost ones stay lost, and they can arrive out of order.
+        public static void SendFast(ulong to, string kind, string[] fields)
+        {
+            if (to == Me || !Ready()) return;
+            var sb = new StringBuilder(Tag).Append('|').Append(kind);
+            foreach (var f in fields) sb.Append('|').Append(f);
+            var data = Encoding.UTF8.GetBytes(sb.ToString());
+            var handle = GCHandle.Alloc(data, GCHandleType.Pinned);
+            try
+            {
+                var id = new SteamNetworkingIdentity();
+                id.SetSteamID64(to);
+                SteamNetworkingMessages.SendMessageToUser(ref id, handle.AddrOfPinnedObject(), (uint)data.Length, Constants.k_nSteamNetworkingSend_UnreliableNoDelay | Constants.k_nSteamNetworkingSend_AutoRestartBrokenSession, Channel);
+            }
+            catch { }
             finally { handle.Free(); }
         }
 

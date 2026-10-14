@@ -261,6 +261,7 @@ namespace Strafth.Duels
             });
             SmashAwake();
             BeamAwake();
+            NetcodeAwake();
             GunGameAwake();
         }
 
@@ -951,24 +952,11 @@ namespace Strafth.Duels
             TickCountdown();
             TickCallouts();
             TickMovers(localPlayer);
-            int stateNow;
-            if (!Spectating)
-            {
-                stateNow = ((!SmashDown) ? 1 : 0);
-                if (stateNow != 0)
-                {
-                    CheckFall(localPlayer);
-                    goto IL_00a2;
-                }
-            }
-            else
-            {
-                stateNow = 0;
-            }
-            KeepWatching(localPlayer);
-            goto IL_00a2;
-            IL_00a2:
-            if (stateNow != 0)
+            bool playing = !Spectating && !SmashDown;
+            if (playing) CheckFall(localPlayer);
+            else KeepWatching(localPlayer);
+            SendPose(localPlayer);
+            if (playing)
             {
                 gear.Maintain(localPlayer);
                 TakePendingGun(localPlayer);
@@ -1034,6 +1022,7 @@ namespace Strafth.Duels
                 {
                     KeepOutCam();
                 }
+                ApplyPoses();
                 DrawBeams();
                 if (hud != null)
                 {
@@ -2224,6 +2213,7 @@ namespace Strafth.Duels
             {
                 Plugin.Log.LogWarning("Placing " + id + " failed: " + ex.Message);
             }
+            ForgetPoses(id);
             Unhide(fpc.GetComponent<PlayerHealth>());
         }
 
@@ -2427,6 +2417,7 @@ namespace Strafth.Duels
                 foreach (var go in ggNext.Values) if (go != null) left.Add(go);
                 StartCoroutine(DespawnLater(left));
             }
+            remotePoses.Clear();
             SmashLeave();
             if (gear.Has) StartCoroutine(gear.Remove());
             if (teleportBack && p != null) HomeBox.Send(p);
@@ -2920,6 +2911,7 @@ namespace Strafth.Duels
         private void TickBeam(FirstPersonController p)
         {
             HostDecay();
+            ApplyPoses();
             if (!Mode.Beam || arena == null)
             {
                 if (beaming)
@@ -2959,6 +2951,10 @@ namespace Strafth.Duels
             }
             Vector3 end;
             ulong target = BeamAim(p, playerCamera, out end);
+            if (target != 0L)
+            {
+                Sparks.Hit(end, end - playerCamera.transform.position);
+            }
             if (Time.time - beamNextTick > 0.25f)
             {
                 beamNextTick = Time.time;
