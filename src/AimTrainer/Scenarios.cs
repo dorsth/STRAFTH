@@ -1,7 +1,6 @@
 // STRAFTH - a STRAFTAT mod (BepInEx 5). Dorsth was here.
 using System.Collections.Generic;
 using UnityEngine;
-using System.Globalization;
 
 namespace Strafth.AimTrainer
 {
@@ -74,7 +73,7 @@ namespace Strafth.AimTrainer
     internal sealed class ScenarioDef
     {
         public ScenarioId Id;
-        public string Title,Group,Desc;
+        public string Title,Group;
         public ScoreKind Kind;
         public GunKind Gun;
         public float HalfW,Back,Front,WallH = 8f;
@@ -109,7 +108,6 @@ namespace Strafth.AimTrainer
                 Group = "clicking",
                 Kind = ScoreKind.Kills,
                 Gun = GunKind.Click,
-                Desc = "three players strafing on the ground, mid range. headshots count as body shots.",
                 NoHeadDamage = true,
                 HalfW = 22f,
                 Back = 6f,
@@ -138,7 +136,6 @@ namespace Strafth.AimTrainer
                 Group = "clicking",
                 Kind = ScoreKind.Kills,
                 Gun = GunKind.Click,
-                Desc = "two players jumping and slide jumping, close to mid range.",
                 HalfW = 17f,
                 Back = 6f,
                 Front = 25f,
@@ -167,7 +164,6 @@ namespace Strafth.AimTrainer
                 Group = "clicking",
                 Kind = ScoreKind.Kills,
                 Gun = GunKind.FG,
-                Desc = "two players circle strafing around you.",
                 HalfW = 26f,
                 Back = 6f,
                 Front = 30f,
@@ -195,7 +191,6 @@ namespace Strafth.AimTrainer
                 Group = "clicking",
                 Kind = ScoreKind.Kills,
                 Gun = GunKind.FG,
-                Desc = "a player appears in front of you. kill it before it's gone.",
                 HalfW = 26f,
                 Back = 6f,
                 Front = 26f,
@@ -220,7 +215,6 @@ namespace Strafth.AimTrainer
                 Group = "clicking",
                 Kind = ScoreKind.Kills,
                 Gun = GunKind.Smith,
-                Desc = "three players strafing on the ground, mid range.",
                 HalfW = 22f,
                 Back = 6f,
                 Front = 28f,
@@ -249,7 +243,6 @@ namespace Strafth.AimTrainer
                 Group = "clicking",
                 Kind = ScoreKind.Kills,
                 Gun = GunKind.Smith,
-                Desc = "you can move. one player behind cover at a time, peek its side. one hit kills.",
                 HalfW = 20f,
                 Back = 8f,
                 Front = 28f,
@@ -285,7 +278,6 @@ namespace Strafth.AimTrainer
                 Gun = GunKind.Revolver,
                 Dual = true,
                 OneShot = true,
-                Desc = "you can move. one player behind cover at a time, peek its side.",
                 HalfW = 20f,
                 Back = 8f,
                 Front = 28f,
@@ -318,7 +310,6 @@ namespace Strafth.AimTrainer
                 Kind = ScoreKind.Track,
                 Gun = GunKind.SawedOff,
                 Dual = true,
-                Desc = "one player that can't die, slide jumping around you up close. every hit counts.",
                 HalfW = 12.6f,
                 Back = 5.4f,
                 Front = 14.4f,
@@ -348,7 +339,6 @@ namespace Strafth.AimTrainer
                 Gun = GunKind.SawedOff,
                 Dual = true,
                 Ramp = true,
-                Desc = "one player that can't die, strafing above you on a steep ramp. every hit counts.",
                 HalfW = 12.6f,
                 Back = RampBack,
                 Front = RampFront,
@@ -380,7 +370,6 @@ namespace Strafth.AimTrainer
                 Kind = ScoreKind.Track,
                 Gun = GunKind.Yangtse,
                 HeadMult = 2f,
-                Desc = "one player strafing fast up close, switching sides like players do.",
                 HalfW = 14f,
                 Back = 6f,
                 Front = 16f,
@@ -410,7 +399,6 @@ namespace Strafth.AimTrainer
                 Kind = ScoreKind.Track,
                 Gun = GunKind.Yangtse,
                 HeadMult = 2f,
-                Desc = "one player strafing, jumping and crouching, mid range.",
                 HalfW = 18f,
                 Back = 6f,
                 Front = 24f,
@@ -438,7 +426,6 @@ namespace Strafth.AimTrainer
                 Kind = ScoreKind.Track,
                 Gun = GunKind.Kusma,
                 HeadMult = 2f,
-                Desc = "one player strafing far away.",
                 HalfW = 24f,
                 Back = 6f,
                 Front = 38f,
@@ -467,7 +454,6 @@ namespace Strafth.AimTrainer
                 Kind = ScoreKind.Track,
                 Gun = GunKind.Kusma,
                 HeadMult = 2f,
-                Desc = "one player strafing over high steps, hopping up and down.",
                 HalfW = 16f,
                 Back = 6f,
                 Front = 28f,
@@ -492,7 +478,6 @@ namespace Strafth.AimTrainer
                 Group = "tracking",
                 Kind = ScoreKind.Track,
                 Gun = GunKind.AR,
-                Desc = "one player leaping almost nonstop, sideways and diagonal. no spread, normal recoil.",
                 HalfW = 23.4f,
                 Back = 14.4f,
                 Front = 27f,
@@ -516,7 +501,6 @@ namespace Strafth.AimTrainer
                 Group = "tracking",
                 Kind = ScoreKind.Track,
                 Gun = GunKind.AR,
-                Desc = "one player strafing and sliding across a wide plaza, mid range. no spread, normal recoil.",
                 HalfW = 26f,
                 Back = 6f,
                 Front = 30f,
@@ -545,7 +529,6 @@ namespace Strafth.AimTrainer
                 Group = "switching",
                 Kind = ScoreKind.Clear,
                 Gun = GunKind.Track,
-                Desc = "three players at once.",
                 HalfW = 19.8f,
                 Back = 5.4f,
                 Front = 20.7f,
@@ -577,7 +560,6 @@ namespace Strafth.AimTrainer
                 Kind = ScoreKind.Clear,
                 Gun = GunKind.Track,
                 Dual = true,
-                Desc = "four players leaping nonstop, close to you.",
                 HalfW = 19.8f,
                 Back = 5.4f,
                 Front = 19.8f,
@@ -604,7 +586,6 @@ namespace Strafth.AimTrainer
                 Group = "switching",
                 Kind = ScoreKind.Clear,
                 Gun = GunKind.Kusma,
-                Desc = "three players, close to mid range. new ones appear away from your crosshair.",
                 HalfW = 20f,
                 Back = 6f,
                 Front = 18f,
@@ -634,7 +615,6 @@ namespace Strafth.AimTrainer
                 Group = "switching",
                 Kind = ScoreKind.Clear,
                 Gun = GunKind.Kusma,
-                Desc = "five players close by, all around you.",
                 HalfW = 18f,
                 Back = 18f,
                 Front = 18f,
@@ -663,7 +643,6 @@ namespace Strafth.AimTrainer
                 Group = "switching",
                 Kind = ScoreKind.Clear,
                 Gun = GunKind.AR,
-                Desc = "two players strafing on the ground, sometimes holding a slide.",
                 HalfW = 22f,
                 Back = 6f,
                 Front = 26f,
@@ -694,7 +673,6 @@ namespace Strafth.AimTrainer
                 Group = "switching",
                 Kind = ScoreKind.Clear,
                 Gun = GunKind.AR,
-                Desc = "four players: two leaping nonstop, two strafing on the ground.",
                 HalfW = 22f,
                 Back = 6f,
                 Front = 26f,
@@ -725,7 +703,6 @@ namespace Strafth.AimTrainer
                 Group = "sniper",
                 Kind = ScoreKind.Kills,
                 Gun = GunKind.Sniper,
-                Desc = "two players strafing far away.",
                 HalfW = 26f,
                 Back = 6f,
                 Front = 70f,
@@ -755,7 +732,6 @@ namespace Strafth.AimTrainer
                 Group = "sniper",
                 Kind = ScoreKind.Kills,
                 Gun = GunKind.Sniper,
-                Desc = "four players close by, all around you.",
                 HalfW = 18f,
                 Back = 18f,
                 Front = 18f,

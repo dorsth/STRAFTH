@@ -1,7 +1,6 @@
 // STRAFTH - a STRAFTAT mod (BepInEx 5). Dorsth was here.
 using System.Collections.Generic;
 using UnityEngine;
-using Object = UnityEngine.Object;
 using System;
 
 namespace Strafth

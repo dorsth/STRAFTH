@@ -7,7 +7,6 @@ using Strafth.AimTrainer;
 using Strafth.Duels;
 using UnityEngine;
 using Object = UnityEngine.Object;
-using UnityEngine.UI;
 
 namespace Strafth
 {

@@ -13,7 +13,6 @@ using UnityEngine.SceneManagement;
 using Object = UnityEngine.Object;
 using TMPro;
 using FishNet.Component.Transforming;
-using FishNet.Managing.Client;
 using FishNet.Managing.Timing;
 using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
@@ -1256,7 +1255,7 @@ namespace Strafth.Duels
             }
             if (!(Mode.Vamp <= 0f) && !Mine(w))
             {
-                float num = Gear.GunVolumeNow() * 0.6f;
+                float num = Gear.GunVolumeNow() * EnemyShotVolume;
                 if (Mathf.Abs(audioSource.volume - num) > 0.001f)
                 {
                     audioSource.volume = num;
@@ -1298,7 +1297,7 @@ namespace Strafth.Duels
                     gunShots[num]++;
                 }
             }
-            if (!Physics.Raycast(origin, dir, out var hitInfo, float.PositiveInfinity, w.playerLayer) || hitInfo.transform.gameObject.layer != 11)
+            if (!Physics.Raycast(origin, dir, out var hitInfo, float.PositiveInfinity, w.playerLayer) || hitInfo.transform.gameObject.layer != HitboxLayer)
             {
                 return;
             }
@@ -2552,7 +2551,6 @@ namespace Strafth.Duels
         private const float BeamTick = 0.0256f;
 
 
-        private const float BeamDps = 3.5156252f;
 
 
         private const float BeamFat = 0.14f;
@@ -2567,7 +2565,6 @@ namespace Strafth.Duels
         private const float DecayFloor = 4f;
 
 
-        private const float DecayRate = 0.08f;
 
 
         private const float DecayStep = 0.2f;
@@ -2603,7 +2600,7 @@ namespace Strafth.Duels
         private const int BeamPoints = 12;
 
 
-        private static readonly Vector3[] beamPts = new Vector3[12];
+        private static readonly Vector3[] beamPts = new Vector3[BeamPoints];
 
 
         private readonly Dictionary<Weapon, KeyValuePair<Transform, Vector3>> barrels = new Dictionary<Weapon, KeyValuePair<Transform, Vector3>>();
@@ -2741,13 +2738,10 @@ namespace Strafth.Duels
         private const float BlastNear = 0.72f;
 
 
-        private const float HeadBonus = 1.25f;
 
 
-        private const float KusmaCap = 6f;
 
 
-        private const float KusmaGround = 0.5f;
 
 
         private const float RocketSize = 0.12f;
@@ -2765,13 +2759,10 @@ namespace Strafth.Duels
         private float emptySince;
 
 
-        private const float AirJumpKeep = 0.5f;
 
 
-        private const float AirJumpHeight = 1.4f;
 
 
-        private const float AirJumpPush = 6f;
 
 
         private const float BendRate = 12.5f;
@@ -2810,13 +2801,10 @@ namespace Strafth.Duels
         private FirstPersonController leanOff;
 
 
-        private const float RocketLead = 1.1f;
 
 
-        private const float ShowAt = 1.2f;
 
 
-        private const float LightAt = 2.5f;
 
 
         private bool speedLogged;
@@ -2977,24 +2965,24 @@ namespace Strafth.Duels
             }
             while (Time.time >= beamNextTick)
             {
-                beamNextTick += 0.0256f;
+                beamNextTick += BeamTick;
                 shots++;
                 if (num2 != 0L)
                 {
                     hits++;
                     beamDealt.TryGetValue(num2, out var value);
-                    beamDealt[num2] = value + 0.09f;
+                    beamDealt[num2] = value + BeamHit;
                 }
             }
             if (Time.time >= beamNextSend)
             {
-                beamNextSend = Time.time + 0.1f;
+                beamNextSend = Time.time + BeamSend;
                 SendDealt();
             }
             Vector3 shown = arena.Local(end);
             if (Time.time >= beamNextShow)
             {
-                beamNextShow = Time.time + 0.05f;
+                beamNextShow = Time.time + BeamShow;
                 CultureInfo invariantCulture = CultureInfo.InvariantCulture;
                 foreach (ulong item in new List<ulong>(Everyone))
                 {
@@ -3058,10 +3046,10 @@ namespace Strafth.Duels
         {
             Vector3 position = cam.transform.position;
             Vector3 forward = cam.transform.forward;
-            end = position + forward * 32f;
+            end = position + forward * BeamRange;
             Transform root = p.transform.root;
-            float num = 32f;
-            int num2 = Physics.RaycastNonAlloc(position, forward, beamHits, 32f, -1, QueryTriggerInteraction.Ignore);
+            float num = BeamRange;
+            int num2 = Physics.RaycastNonAlloc(position, forward, beamHits, BeamRange, -1, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < num2; i++)
             {
                 Collider collider = beamHits[i].collider;
@@ -3071,7 +3059,7 @@ namespace Strafth.Duels
                     end = beamHits[i].point;
                 }
             }
-            num2 = Physics.SphereCastNonAlloc(position, 0.14f, forward, beamBodies, num, 2048, QueryTriggerInteraction.Collide);
+            num2 = Physics.SphereCastNonAlloc(position, BeamFat, forward, beamBodies, num, BodyLayer, QueryTriggerInteraction.Collide);
             float num3 = float.MaxValue;
             ulong num4 = 0uL;
             for (int j = 0; j < num2; j++)
@@ -3089,7 +3077,7 @@ namespace Strafth.Duels
             }
             if (num4 != 0L)
             {
-                end = position + forward * Mathf.Max(0.5f, num3 + 0.14f);
+                end = position + forward * Mathf.Max(0.5f, num3 + BeamFat);
             }
             return num4;
         }
@@ -3101,16 +3089,16 @@ namespace Strafth.Duels
             {
                 return;
             }
-            nextDecay = Time.time + 0.2f;
+            nextDecay = Time.time + DecayStep;
             foreach (ulong item in roster)
             {
                 PlayerHealth playerHealth = HealthOf(item);
                 if (!(playerHealth == null))
                 {
                     float num = playerHealth.sync___get_value_health();
-                    if (num > 4f)
+                    if (num > DecayFloor)
                     {
-                        playerHealth.sync___set_value_health(Mathf.Max(4f, num - 0.016f), asServer: true);
+                        playerHealth.sync___set_value_health(Mathf.Max(DecayFloor, num - 0.016f), asServer: true);
                     }
                 }
             }
@@ -3202,7 +3190,7 @@ namespace Strafth.Duels
             LineRenderer lineRenderer = obj.AddComponent<LineRenderer>();
             lineRenderer.sharedMaterial = Shields.LineMaterial();
             lineRenderer.useWorldSpace = true;
-            lineRenderer.positionCount = 12;
+            lineRenderer.positionCount = BeamPoints;
             lineRenderer.widthMultiplier = width;
             lineRenderer.widthCurve = new AnimationCurve(new Keyframe(0f, 0.45f), new Keyframe(0.08f, 1f), new Keyframe(1f, 1f));
             Color startColor = (lineRenderer.endColor = c);
@@ -3286,7 +3274,7 @@ namespace Strafth.Duels
                 if (Time.time >= value.NextJitter)
                 {
                     value.NextJitter = Time.time + 0.04f;
-                    for (int i = 0; i < 12; i++)
+                    for (int i = 0; i < BeamPoints; i++)
                     {
                         float num = Mathf.Sin((float)i / 11f * MathF.PI) * 0.03f;
                         value.Wobble[i] = new Vector2(UnityEngine.Random.Range(0f - num, num), UnityEngine.Random.Range(0f - num, num));
@@ -3300,7 +3288,7 @@ namespace Strafth.Duels
                 }
                 vector5.Normalize();
                 Vector3 vector6 = Vector3.Cross(vector5, vector4.normalized);
-                for (int j = 0; j < 12; j++)
+                for (int j = 0; j < BeamPoints; j++)
                 {
                     float num2 = (float)j / 11f;
                     beamPts[j] = vector + vector4 * num2 + vector5 * value.Wobble[j].x + vector6 * value.Wobble[j].y;
@@ -3397,7 +3385,7 @@ namespace Strafth.Duels
             {
                 return vector + Vector3.down * 0.35f + vector2 * 0.5f;
             }
-            return transform.position + vector2 * 1.1f;
+            return transform.position + vector2 * HandToBarrel;
         }
 
 
@@ -3665,7 +3653,7 @@ namespace Strafth.Duels
             Camera playerCamera = p.playerCamera;
             if (!(playerCamera == null))
             {
-                boostReady = Time.time + 0.8f;
+                boostReady = Time.time + BoostEvery;
                 BoostShot boostShot = new BoostShot
                 {
                     Pos = playerCamera.transform.position,
@@ -3686,7 +3674,7 @@ namespace Strafth.Duels
             {
                 BoostShot boostShot = boostShots[num];
                 boostShot.Age += deltaTime;
-                if (boostShot.Age > 1.2f || BoostFly(p, boostShot, boostShot.Dir * 70f * deltaTime))
+                if (boostShot.Age > BoostLife || BoostFly(p, boostShot, boostShot.Dir * BoostSpeed * deltaTime))
                 {
                     boostShots.RemoveAt(num);
                 }
@@ -3702,7 +3690,7 @@ namespace Strafth.Duels
                 return false;
             }
             Transform root = p.transform.root;
-            int num = Physics.SphereCastNonAlloc(s.Pos, 0.12f, step / magnitude, sweep, magnitude, -1, QueryTriggerInteraction.Ignore);
+            int num = Physics.SphereCastNonAlloc(s.Pos, RocketSize, step / magnitude, sweep, magnitude, -1, QueryTriggerInteraction.Ignore);
             float num2 = float.MaxValue;
             int num3 = -1;
             for (int i = 0; i < num; i++)
@@ -3783,13 +3771,13 @@ namespace Strafth.Duels
 
         private void CallFight()
         {
-            Call(Announcer.Line.Fight, 8, "fight", 1.5f);
+            Call(Announcer.Line.Fight, RankFight, "fight", 1.5f);
         }
 
 
         private void CallEnd(bool won)
         {
-            Call(won ? Announcer.Line.Victory : Announcer.Line.Defeat, 9, "end", 6f);
+            Call(won ? Announcer.Line.Victory : Announcer.Line.Defeat, RankEnd, "end", 6f);
         }
 
 
@@ -3799,22 +3787,22 @@ namespace Strafth.Duels
             streak += n;
             if (num < 15 && streak >= 15)
             {
-                Call(Announcer.Line.Streak15, 5, "streak");
+                Call(Announcer.Line.Streak15, RankStreak, "streak");
             }
             else if (num < 10 && streak >= 10)
             {
-                Call(Announcer.Line.Streak10, 5, "streak");
+                Call(Announcer.Line.Streak10, RankStreak, "streak");
             }
             else if (num < 5 && streak >= 5)
             {
-                Call(Announcer.Line.Streak5, 5, "streak");
+                Call(Announcer.Line.Streak5, RankStreak, "streak");
             }
         }
 
 
         private int Chain(int n)
         {
-            chain = ((Time.time - lastKillAt <= 3f) ? (chain + n) : n);
+            chain = ((Time.time - lastKillAt <= ChainTime) ? (chain + n) : n);
             lastKillAt = Time.time;
             return chain;
         }
@@ -3840,11 +3828,11 @@ namespace Strafth.Duels
                 {
                     if (num >= 3)
                     {
-                        Call(Announcer.Line.MultiKill, 6, "multi");
+                        Call(Announcer.Line.MultiKill, RankMulti, "multi");
                     }
                     else if (num == 2)
                     {
-                        Call(Announcer.Line.DoubleKill, 6, "multi");
+                        Call(Announcer.Line.DoubleKill, RankMulti, "multi");
                     }
                 }
                 AddStreak(n);
@@ -3874,12 +3862,12 @@ namespace Strafth.Duels
                     switch (num3)
                     {
                     case 1:
-                        Call(Announcer.Line.TakenLead, 3, "lead");
+                        Call(Announcer.Line.TakenLead, RankLead, "lead");
                         break;
                     case -1:
                         if (leadState == 1)
                         {
-                            Call(Announcer.Line.LostLead, 3, "lead");
+                            Call(Announcer.Line.LostLead, RankLead, "lead");
                         }
                         break;
                     }
@@ -3893,12 +3881,12 @@ namespace Strafth.Duels
                 if (left == 0 && (limitCalled & 2) == 0)
                 {
                     limitCalled |= 3;
-                    Call(Announcer.Line.OneFragLeft, 4, "limit");
+                    Call(Announcer.Line.OneFragLeft, RankLimit, "limit");
                 }
                 else if (left > 0 && left <= 4 && (limitCalled & 1) == 0)
                 {
                     limitCalled |= 1;
-                    Call(Announcer.Line.FiveFragsLeft, 4, "limit");
+                    Call(Announcer.Line.FiveFragsLeft, RankLimit, "limit");
                 }
             }
             else if (killLimit > 0 && !Mode.Rounds)
@@ -3907,12 +3895,12 @@ namespace Strafth.Duels
                 if (num4 == 1 && (limitCalled & 2) == 0)
                 {
                     limitCalled |= 3;
-                    Call(Announcer.Line.OneFragLeft, 4, "limit");
+                    Call(Announcer.Line.OneFragLeft, RankLimit, "limit");
                 }
                 else if (num4 > 1 && num4 <= 5 && killLimit > 5 && (limitCalled & 1) == 0)
                 {
                     limitCalled |= 1;
-                    Call(Announcer.Line.FiveFragsLeft, 4, "limit");
+                    Call(Announcer.Line.FiveFragsLeft, RankLimit, "limit");
                 }
             }
             if (!(timeLimit > 60f) || minuteCalled || countdownTick >= 0)
@@ -3925,7 +3913,7 @@ namespace Strafth.Duels
                 minuteCalled = true;
                 if (num5 > 50f)
                 {
-                    Call(Announcer.Line.OneMinute, 4, "time");
+                    Call(Announcer.Line.OneMinute, RankLimit, "time");
                 }
             }
         }
@@ -3943,22 +3931,22 @@ namespace Strafth.Duels
                 chain = 0;
                 if (lives == 1)
                 {
-                    Call(Announcer.Line.LastLife, 7, "life");
+                    Call(Announcer.Line.LastLife, RankLife, "life");
                 }
             }
             else if (killer == Net.Me && SidesLeft() > 1)
             {
                 if (Chain(1) >= 2)
                 {
-                    Call(Announcer.Line.DoubleKnockout, 6, "multi");
+                    Call(Announcer.Line.DoubleKnockout, RankMulti, "multi");
                 }
                 else if (lives <= 0)
                 {
-                    Call(Announcer.Line.Eliminated, 5, "multi");
+                    Call(Announcer.Line.Eliminated, RankStreak, "multi");
                 }
                 else
                 {
-                    Call(Announcer.Line.Knockout, 4, "multi");
+                    Call(Announcer.Line.Knockout, RankKo, "multi");
                 }
                 AddStreak(1);
             }
@@ -4468,8 +4456,8 @@ namespace Strafth.Duels
             }
             steerWish = vector2;
             steerHeld += Time.deltaTime;
-            float num = Mathf.Pow(Mathf.Clamp01(steerHeld / 1.1f), 2.5f);
-            Knock.Steer(p, vector2, 12.5f * num * Time.deltaTime, 0.25f * num * Time.deltaTime);
+            float num = Mathf.Pow(Mathf.Clamp01(steerHeld / SteerBuild), 2.5f);
+            Knock.Steer(p, vector2, BendRate * num * Time.deltaTime, BrakeRate * num * Time.deltaTime);
         }
 
 
@@ -4610,7 +4598,7 @@ namespace Strafth.Duels
             {
                 return false;
             }
-            int num = Physics.SphereCastNonAlloc(r.Pos, 0.12f, step / magnitude, sweep, magnitude, -1, QueryTriggerInteraction.Ignore);
+            int num = Physics.SphereCastNonAlloc(r.Pos, RocketSize, step / magnitude, sweep, magnitude, -1, QueryTriggerInteraction.Ignore);
             float num2 = float.MaxValue;
             int num3 = -1;
             for (int i = 0; i < num; i++)
@@ -4623,7 +4611,7 @@ namespace Strafth.Duels
                 }
             }
             RaycastHit raycastHit = ((num3 >= 0) ? sweep[num3] : default(RaycastHit));
-            num = Physics.SphereCastNonAlloc(r.Pos, 0.12f, step / magnitude, sweep, magnitude, 2048, QueryTriggerInteraction.Collide);
+            num = Physics.SphereCastNonAlloc(r.Pos, RocketSize, step / magnitude, sweep, magnitude, BodyLayer, QueryTriggerInteraction.Collide);
             PlayerHealth playerHealth = null;
             RaycastHit raycastHit2 = default(RaycastHit);
             for (int j = 0; j < num; j++)
@@ -4674,14 +4662,14 @@ namespace Strafth.Duels
                     continue;
                 }
                 float num = Vector3.Distance(NearestOnBody(firstPersonController.transform.position, at), at);
-                if (!(num > 4f) && Reaches(mid, firstPersonController.transform.position))
+                if (!(num > BlastRadius) && Reaches(mid, firstPersonController.transform.position))
                 {
                     Vector3 vector = firstPersonController.transform.position + Vector3.up * 0.9f - at;
                     if (vector.sqrMagnitude < 0.01f)
                     {
                         vector = dir;
                     }
-                    SendHit(item, GunKind.Rocket, 1, vector.normalized, Mathf.Lerp(0.72f, 0.32f, num / 4f));
+                    SendHit(item, GunKind.Rocket, 1, vector.normalized, Mathf.Lerp(BlastNear, BlastEdge, num / BlastRadius));
                     if (!SameTeam(Net.Me, item))
                     {
                         flag = true;
@@ -4710,7 +4698,7 @@ namespace Strafth.Duels
         private void RocketJumpFrom(Vector3 at, Vector3 mid)
         {
             FirstPersonController localPlayer = Game.LocalPlayer;
-            if (!(localPlayer == null) && !SmashDown && !(Vector3.Distance(NearestOnBody(localPlayer.transform.position, at), at) > 4f) && Reaches(mid, localPlayer.transform.position))
+            if (!(localPlayer == null) && !SmashDown && !(Vector3.Distance(NearestOnBody(localPlayer.transform.position, at), at) > BlastRadius) && Reaches(mid, localPlayer.transform.position))
             {
                 Vector3 vector = localPlayer.transform.position + Vector3.up * 0.9f - at;
                 if (vector.sqrMagnitude < 0.0001f)
@@ -4723,7 +4711,7 @@ namespace Strafth.Duels
                     vector.y = 0.45f;
                     vector.Normalize();
                 }
-                Knock.Launch(localPlayer, vector * 16f, replace: false);
+                Knock.Launch(localPlayer, vector * RocketJump, replace: false);
             }
         }
 
@@ -4772,7 +4760,7 @@ namespace Strafth.Duels
             ph.GetComponentsInChildren(includeInactive: true, colBuf);
             foreach (Collider item2 in colBuf)
             {
-                if (item2.enabled && item2.gameObject.layer == 11 && !(item2 is CharacterController))
+                if (item2.enabled && item2.gameObject.layer == HitboxLayer && !(item2 is CharacterController))
                 {
                     item2.enabled = false;
                     if (!value.Contains(item2))

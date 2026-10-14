@@ -172,13 +172,13 @@ namespace Strafth
             AudioClip audioClip = clips[(int)line];
             if (!(audioClip == null))
             {
-                float num = Cfg.AnnouncerVolume.Value * 2f;
+                float num = Cfg.AnnouncerVolume.Value * Boost;
                 int num2 = Mathf.Max(1, Mathf.CeilToInt(num - 0.001f));
                 for (int i = 0; i < num2; i++)
                 {
                     src.PlayOneShot(audioClip, num / (float)num2);
                 }
-                busyUntil = Time.unscaledTime + audioClip.length + 0.12f;
+                busyUntil = Time.unscaledTime + audioClip.length + Gap;
             }
         }
 

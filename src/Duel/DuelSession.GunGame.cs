@@ -33,8 +33,6 @@ namespace Strafth.Duels
         // host: the gun of the hit being turned into a kill right now (only a golden impetus kill wins)
         private Weapon ggKillWeapon;
 
-        public static bool GunGameOn { get { return Active && I.Mode.GunGame; } }
-
         // full health in this mode: the game's own in gun game, double that in the others
         private float MaxHealth { get { return Mode.NormalHealth ? normalHealth : FullHealth; } }
 

@@ -7,15 +7,6 @@ using HarmonyLib;
 using UnityEngine;
 using Object = UnityEngine.Object;
 using Random = UnityEngine.Random;
-using FishNet.Object;
-using Strafth.Duels;
-using System.Collections;
-using System.Globalization;
-using System.Text;
-using TMPro;
-using UnityEngine.Rendering.PostProcessing;
-using UnityEngine.SceneManagement;
-using UnityEngine.UI;
 
 namespace Strafth.AimTrainer
 {
@@ -155,7 +146,7 @@ namespace Strafth.AimTrainer
             }
             if (flag3 && cur.Kind == ScoreKind.Track)
             {
-                stats.Points += 10f * (head ? cur.HeadMult : 1f);
+                stats.Points += PerHit * (head ? cur.HeadMult : 1f);
             }
         }
 

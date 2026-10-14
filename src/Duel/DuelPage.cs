@@ -163,10 +163,10 @@ namespace Strafth.Duels
                 bool num2 = playerSteamID == Net.Me;
                 string text = (DuelSession.Active ? (duel.Roster.Contains(playerSteamID) ? ((playerSteamID == Net.Me) ? "you, playing" : "playing") : ((!duel.Watchers.Contains(playerSteamID)) ? "not in it" : ((playerSteamID == Net.Me) ? "you, spectating" : "spectating"))) : ((!host) ? ((playerSteamID == Net.Me) ? "you" : "") : ((duel == null) ? "no strafth" : ((list.Contains(playerSteamID) && flag2) ? (((playerSteamID == Net.Me) ? "you, " : "") + DuelSession.TeamName(duel.TeamPick(playerSteamID))) : (list.Contains(playerSteamID) ? ((!mode.Spectators) ? ((playerSteamID == Net.Me) ? "you" : "ready") : ((playerSteamID == Net.Me) ? "you, plays" : "plays")) : ((!list2.Contains(playerSteamID)) ? (duel.OtherVersion(playerSteamID) ? "other strafth version" : "no strafth") : ((playerSteamID == Net.Me) ? "you, spectates" : "spectates")))))));
                 float x = ((flag3 && i >= 4) ? (num + 12f) : 0f);
-                float y2 = y + (float)(flag3 ? (i % 4) : i) * 40f;
+                float y2 = y + (float)(flag3 ? (i % 4) : i) * RowStep;
                 if (num2)
                 {
-                    UI.At(UI.Accent(ui.Root).rectTransform, x, y2, num, 36f);
+                    UI.At(UI.Accent(ui.Root).rectTransform, x, y2, num, RowH);
                 }
                 ulong who = playerSteamID;
                 UnityAction onClick = null;
@@ -188,7 +188,7 @@ namespace Strafth.Duels
                 }
                 bool flag4 = flag2 && list.Contains(playerSteamID);
                 Button button = UI.Btn(ui.Root, flag4 ? Game.PlainName(playerSteamID) : Game.NameOf(playerSteamID), 20f, onClick);
-                UI.At((RectTransform)button.transform, x, y2, num, 36f);
+                UI.At((RectTransform)button.transform, x, y2, num, RowH);
                 TextMeshProUGUI textMeshProUGUI = (flag4 ? button.GetComponentInChildren<TextMeshProUGUI>() : null);
                 if (textMeshProUGUI != null)
                 {
@@ -203,7 +203,7 @@ namespace Strafth.Duels
                 textMeshProUGUI2.margin = new Vector4(0f, 0f, 16f, 0f);
             }
             int num3 = (flag3 ? Mathf.Min(4, list3.Count) : list3.Count);
-            ui.Y = y + (float)num3 * 40f;
+            ui.Y = y + (float)num3 * RowStep;
         }
     }
 }

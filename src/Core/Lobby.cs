@@ -9,7 +9,6 @@ using FishNet;
 using HarmonyLib;
 using TMPro;
 using UnityEngine;
-using FishySteamworks;
 
 namespace Strafth
 {
@@ -28,7 +27,7 @@ namespace Strafth
         {
             Patcher.Post(typeof(SteamLobby), "Start", T, "RoomPostfix");
             Patcher.Post(typeof(global::FishySteamworks.FishySteamworks), "StartConnection", T, "ServerStartPostfix");
-            if (Chainloader.PluginInfos.ContainsKey("com.nitrogenia.morestrafts"))
+            if (Chainloader.PluginInfos.ContainsKey(OtherMod))
             {
                 Plugin.Log.LogInfo("More Strafts Players is installed, it handles the lobby size.");
                 return;

@@ -22,7 +22,7 @@ namespace Strafth
         public static void Fill(Material m, bool darkClouds)
         {
             dark = darkClouds;
-            Cube(m, Sky, 384);
+            Cube(m, Sky, Size);
         }
 
         public static void Cube(Material m, Func<Vector3, Color> sky, int size)

@@ -18,6 +18,7 @@ namespace Strafth
         private static readonly Dictionary<string, Action<ulong, string[]>> handlers = new Dictionary<string, Action<ulong, string[]>>();
         private static readonly Queue<KeyValuePair<ulong, string>> local = new Queue<KeyValuePair<ulong, string>>();
         private static readonly IntPtr[] inbox = new IntPtr[32];
+        // kept so Steam keeps calling it (a callback nobody holds gets collected)
         private static Callback<SteamNetworkingMessagesSessionRequest_t> sessionRequest;
         private static ulong me;
         private static bool ready,failed;

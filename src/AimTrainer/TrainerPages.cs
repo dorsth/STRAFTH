@@ -2,7 +2,6 @@
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
-using System.Collections.Generic;
 
 namespace Strafth.AimTrainer
 {
@@ -20,9 +19,6 @@ namespace Strafth.AimTrainer
             if (Scenarios.InGroup(d.Group).Count > 1) parent = new GroupPage(d.Group) { Tab = tab, Parent = parent };
             return new ScenarioPage(id) { Tab = tab, Parent = parent };
         }
-
-        // (the play pages used to say at the bottom why a run couldn't start; pressing play still tells you)
-        public static void Warn(PageUI ui) { }
     }
 
     internal sealed class SinglePlayerPage : MenuPage
@@ -42,7 +38,6 @@ namespace Strafth.AimTrainer
                     else ui.Show(Child(new GroupPage(group)));
                 });
             }
-            TrainerPages.Warn(ui);
         }
     }
 
@@ -61,7 +56,6 @@ namespace Strafth.AimTrainer
                 var id = d.Id;
                 ui.Row(d.Title, rec.High >= 0f ? "best " + ArenaFeature.Fmt(rec.High) : "not played yet", () => ui.Show(Child(new ScenarioPage(id))), d.Id == Cfg.Scenario.Value);
             }
-            TrainerPages.Warn(ui);
         }
     }
 
@@ -140,7 +134,6 @@ namespace Strafth.AimTrainer
             if (record.Scores.Count == 0)
             {
                 UI.Fill(UI.Label(image2.transform, "your last 10 runs show up here", 18f, UI.Mix(0.4f), TextAlignmentOptions.Center).rectTransform);
-                TrainerPages.Warn(ui);
                 return;
             }
             float highY;
@@ -170,7 +163,6 @@ namespace Strafth.AimTrainer
             {
                 UI.At(UI.Label(image2.transform, "best " + ArenaFeature.Fmt(record.High), 15f, UI.Mix(0.6f)).rectTransform, 714f, 20f + (num2 - 40f) - highY - 11f, 90f, 22f);
             }
-            TrainerPages.Warn(ui);
         }
     }
 }

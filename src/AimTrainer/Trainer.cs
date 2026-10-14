@@ -4,17 +4,8 @@ using System.Collections.Generic;
 using FishNet;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-using Random = UnityEngine.Random;
 using Strafth.Duels;
 using System.Globalization;
-using FishNet.Object;
-using HarmonyLib;
-using System.Collections;
-using System.Reflection;
-using System.Text;
-using TMPro;
-using UnityEngine.Rendering.PostProcessing;
-using UnityEngine.UI;
 
 namespace Strafth.AimTrainer
 {
@@ -150,7 +141,7 @@ namespace Strafth.AimTrainer
                     pendingUntil = Time.unscaledTime + 60f;
                     pendingLeftMenu = false;
                     retryId = null;
-                    lobbyRetryAt = Time.unscaledTime + 5f;
+                    lobbyRetryAt = Time.unscaledTime + LobbyRetryDelay;
                     lobbyRetries = 0;
                     Cover.Show(65f);
                 }
@@ -193,7 +184,7 @@ namespace Strafth.AimTrainer
             else if (!pendingLeftMenu && lobbyRetries < 3 && Time.unscaledTime > lobbyRetryAt && Game.RetryLobby())
             {
                 lobbyRetries++;
-                lobbyRetryAt = Time.unscaledTime + 5f;
+                lobbyRetryAt = Time.unscaledTime + LobbyRetryDelay;
                 Plugin.Log.LogInfo("No lobby yet after starting from the menu, asking Steam again (" + lobbyRetries + ")");
             }
             if (Time.unscaledTime > pendingUntil || (Game.InMainMenu && pendingLeftMenu && Game.LocalPlayer == null))
@@ -473,7 +464,7 @@ namespace Strafth.AimTrainer
                     }
                     countTick = -1;
                     state = RunState.Running;
-                    runEnd = clock + 60f;
+                    runEnd = clock + Duration;
                     foreach (Bot bot in bots)
                     {
                         bot.Frozen = false;

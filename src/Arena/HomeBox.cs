@@ -4,7 +4,6 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using Strafth.AimTrainer;
 using Strafth.Duels;
-using System;
 
 namespace Strafth
 {

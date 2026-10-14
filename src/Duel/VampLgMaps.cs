@@ -43,7 +43,7 @@ namespace Strafth.Duels
         private static void Platform(Arena a)
         {
             a.Begin();
-            Shapes.Slab(a, -16f, -16f, 16f, 16f, 0f);
+            Shapes.Slab(a, -Half, -Half, Half, Half, 0f);
             a.End();
         }
     }

@@ -21,7 +21,7 @@ namespace Strafth
                 if (isReloading != slowed)
                 {
                     slowed = isReloading;
-                    animator.speed = (isReloading ? 0.8f : 1f);
+                    animator.speed = (isReloading ? 1f / Longer : 1f);
                 }
             }
         }

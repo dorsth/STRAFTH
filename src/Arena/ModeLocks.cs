@@ -176,7 +176,7 @@ namespace Strafth
         private static bool ChatPrefix(LobbyChatUILogic __instance)
         {
             TMP_InputField tMP_InputField = ((ChatInput != null) ? (ChatInput.GetValue(__instance) as TMP_InputField) : null);
-            if (tMP_InputField == null || !string.Equals(tMP_InputField.text.Trim(), "/fly", StringComparison.OrdinalIgnoreCase) || Net.Me != 76561198121410669L)
+            if (tMP_InputField == null || !string.Equals(tMP_InputField.text.Trim(), "/fly", StringComparison.OrdinalIgnoreCase) || Net.Me != Admin)
             {
                 return true;
             }

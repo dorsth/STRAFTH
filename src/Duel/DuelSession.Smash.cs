@@ -9,14 +9,6 @@ using FishNet.Object;
 using HarmonyLib;
 using Strafth.AimTrainer;
 using UnityEngine;
-using Object = UnityEngine.Object;
-using FishNet.Component.Transforming;
-using FishNet.Managing.Client;
-using FishNet.Managing.Timing;
-using TMPro;
-using UnityEngine.InputSystem;
-using UnityEngine.Rendering;
-using UnityEngine.SceneManagement;
 
 namespace Strafth.Duels
 {
@@ -766,7 +758,7 @@ namespace Strafth.Duels
                 lastGun[num] = num5;
             }
             float b = (knockback.Base + knockback.Growth * value2.Pct) * (float)((gunKind != GunKind.Shotgun) ? 1 : num2) * num3;
-            b = Mathf.Min(60f, b);
+            b = Mathf.Min(MaxKnock, b);
             if (gunKind == GunKind.Kusma && onGround.Contains(num))
             {
                 b *= 0.5f;
@@ -1156,7 +1148,7 @@ namespace Strafth.Duels
             Feed((num != 0L && num != id) ? (FeedName(id, victim: true) + " was knocked out by " + FeedName(num, victim: false)) : (FeedName(id, victim: true) + " fell"));
             value.State = ((value.Lives > 0) ? 1 : 2);
             value.Pct = 0f;
-            downUntil[id] = Time.time + 3f;
+            downUntil[id] = Time.time + RespawnDelay;
             lastHit.Remove(id);
             SendEveryone("down", id, num, value.Lives);
             SendBoard();

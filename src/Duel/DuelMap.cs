@@ -783,46 +783,32 @@ namespace Strafth.Duels
         };
 
 
-        private const float AHalfX = 28f;
 
 
-        private const float AHalfZ = 22f;
 
 
-        private const float ARoof = 12f;
 
 
-        private const float AMezz = 4.5f;
 
 
-        private const float ALoft = 8f;
 
 
-        private const float AWall = 13.5f;
 
 
-        private const float CHalfX = 40f;
 
 
-        private const float CHalfZ = 32f;
 
 
-        private const float CRoof = 16f;
 
 
-        private const float CPlateau = 3f;
 
 
-        private const float CTerrace = 6f;
 
 
-        private const float CCliff = 9f;
 
 
-        private const float CBack = 24f;
 
 
-        private const float CTower = 11f;
 
 
         private static Stage AtriumStage()

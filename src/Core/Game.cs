@@ -12,10 +12,6 @@ using Steamworks;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using System.Text.RegularExpressions;
-using Strafth.Duels;
-using TMPro;
-using UnityEngine.EventSystems;
-using UnityEngine.UI;
 
 namespace Strafth
 {

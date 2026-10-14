@@ -26,13 +26,13 @@ namespace Strafth
                 limited = new float[32];
                 for (int i = 0; i < 32; i++)
                 {
-                    limited[i] = 320f;
+                    limited[i] = Far;
                 }
             }
             Camera[] allCameras = Camera.allCameras;
             foreach (Camera camera in allCameras)
             {
-                if (!(camera == null) && !(camera.farClipPlane <= 320f))
+                if (!(camera == null) && !(camera.farClipPlane <= Far))
                 {
                     if (!was.ContainsKey(camera))
                     {
@@ -40,7 +40,7 @@ namespace Strafth
                         wasLayers[camera] = camera.layerCullDistances;
                         wasSpherical[camera] = camera.layerCullSpherical;
                     }
-                    camera.farClipPlane = 320f;
+                    camera.farClipPlane = Far;
                     camera.layerCullSpherical = true;
                     camera.layerCullDistances = limited;
                 }

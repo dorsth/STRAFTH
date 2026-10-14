@@ -408,70 +408,48 @@ namespace Strafth.Duels
         }
 
 
-        private const float OrbitR = 38f;
 
 
-        private const float BIn = 16f;
 
 
-        private const float BOut = 20f;
 
 
-        private const float BGate = 2.5f;
 
 
-        private const float BKeep = 6f;
 
 
-        private const float DHub = 18f;
 
 
-        private const float DIsland = 34f;
 
 
-        private const float DFerryT = 12f;
 
 
-        private const float DSkiffT = 14f;
 
 
-        private const float DBargeT = 34f;
 
 
-        private const float DOrbitR = 53f;
 
 
-        private const float DOrbitT = 70f;
 
 
-        private const float DWallZ = 60f;
 
 
-        private const float DWallT = 24f;
 
 
-        private const float CFace = 15f;
 
 
-        private const float CRim = 37f;
 
 
-        private const float CMinute = 60f;
 
 
-        private const float CHour = 150f;
 
 
-        private const float CSwing = 16f;
 
 
-        private const float GW = 9f;
 
 
-        private const float GSkiffT = 26f;
 
 
-        private const float GBoatT = 22f;
 
 
         private static void Spire(Arena a)

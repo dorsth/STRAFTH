@@ -5,16 +5,6 @@ using System.Reflection;
 using System.Text;
 using UnityEngine;
 using Random = UnityEngine.Random;
-using FishNet;
-using FishNet.Object;
-using HarmonyLib;
-using Strafth.Duels;
-using System.Collections;
-using System.Globalization;
-using TMPro;
-using UnityEngine.Rendering.PostProcessing;
-using UnityEngine.SceneManagement;
-using UnityEngine.UI;
 
 namespace Strafth.AimTrainer
 {
@@ -573,7 +563,7 @@ namespace Strafth.AimTrainer
             Vector3 wish = b.Wish;
             wish.y = 0f;
             Vector3 b2 = ((wish.sqrMagnitude > 0.0001f) ? (wish.normalized * b.WishSpeed) : Vector3.zero);
-            float num = ((b.Grounded || b.Climb) ? 26f : 0.75f);
+            float num = ((b.Grounded || b.Climb) ? Bot.Accel : Bot.AirAccel);
             b.Vel = Vector3.Lerp(b.Vel, b2, 1f - Mathf.Exp((0f - num) * dt));
             b.Vel.y = 0f;
             if (b.Grounded && !b.Sliding)

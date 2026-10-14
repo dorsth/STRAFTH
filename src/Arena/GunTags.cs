@@ -4,7 +4,6 @@ using System.Reflection;
 using HarmonyLib;
 using Strafth.AimTrainer;
 using UnityEngine;
-using System;
 
 namespace Strafth
 {
@@ -179,7 +178,7 @@ namespace Strafth
                 FieldInfo fieldInfo = AccessTools.Field(w.GetType(), "reloadTime");
                 if (!(fieldInfo == null) && !(fieldInfo.FieldType != typeof(float)))
                 {
-                    fieldInfo.SetValue(w, (float)fieldInfo.GetValue(w) * 1.25f);
+                    fieldInfo.SetValue(w, (float)fieldInfo.GetValue(w) * SlowReload.Longer);
                     w.gameObject.AddComponent<SlowReload>().Gun = w;
                 }
             }

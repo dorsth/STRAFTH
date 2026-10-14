@@ -10,7 +10,6 @@ using UnityEngine;
 using UnityEngine.Animations.Rigging;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
-using Strafth.AimTrainer;
 
 namespace Strafth
 {
@@ -613,7 +612,7 @@ namespace Strafth
                     value = component.color;
                     trailFades[component] = value;
                 }
-                component.color = new Color(value.r, value.g, value.b, value.a * 0.25f);
+                component.color = new Color(value.r, value.g, value.b, value.a * TrailAlpha);
             }
             if (!trails.TryGetValue(lr, out var value2))
             {
@@ -625,7 +624,7 @@ namespace Strafth
                 GradientAlphaKey[] alphaKeys = value2.alphaKeys;
                 for (int i = 0; i < alphaKeys.Length; i++)
                 {
-                    alphaKeys[i].alpha *= 0.25f;
+                    alphaKeys[i].alpha *= TrailAlpha;
                 }
                 value3 = new Gradient
                 {

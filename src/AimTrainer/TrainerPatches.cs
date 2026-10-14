@@ -4,7 +4,6 @@ using HarmonyLib;
 using UnityEngine;
 using Object = UnityEngine.Object;
 using Strafth.Duels;
-using System;
 
 namespace Strafth.AimTrainer
 {

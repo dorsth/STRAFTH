@@ -229,7 +229,7 @@ namespace Strafth.Duels
             anchorMin = (banner.anchorMax = new Vector2(0.5f, 1f));
             rectTransform4.anchorMin = anchorMin;
             banner.pivot = new Vector2(0.5f, 1f);
-            banner.sizeDelta = new Vector2(1000f, 140f);
+            banner.sizeDelta = new Vector2(1000f, BannerH);
             banner.anchoredPosition = new Vector2(0f, -96f);
             GameObject gameObject = new GameObject("pic", typeof(RectTransform));
             gameObject.transform.SetParent(banner, worldPositionStays: false);
@@ -859,13 +859,10 @@ namespace Strafth.Duels
         private readonly TeamHead[] teamHeads = new TeamHead[4];
 
 
-        private const float LifeRowH = 30f;
 
 
-        private const float HeadH = 26f;
 
 
-        private const float TeamGap = 8f;
 
 
         private readonly HitNum[] hitNums = new HitNum[16];
@@ -880,16 +877,12 @@ namespace Strafth.Duels
         private float hitSide = 1f;
 
 
-        private const float HitLift = 12f;
 
 
-        private const float HitRise = 40f;
 
 
-        private const float HitOut = 18f;
 
 
-        private const float HitDrift = 32f;
 
 
         private static readonly Color[] KnockStops = new Color[5]
@@ -905,40 +898,28 @@ namespace Strafth.Duels
         private static readonly float[] KnockAt = new float[5] { 0f, 6f, 12f, 20f, 32f };
 
 
-        private const int MaxSide = 4;
 
 
-        private const int Guns = 4;
 
 
-        private const float SPad = 24f;
 
 
-        private const float Mid = 150f;
 
 
-        private const float BlockGap = 12f;
 
 
-        private const float GroupGap = 20f;
 
 
-        private const float STitle = 60f;
 
 
-        private const float STeam = 30f;
 
 
-        private const float SHead = 58f;
 
 
-        private const float SLabels = 26f;
 
 
-        private const float STotal = 42f;
 
 
-        private const float SRow = 40f;
 
 
         private static readonly string[] StatHeads = new string[4] { "hits", "acc", "dmg", "ko" };
@@ -997,7 +978,7 @@ namespace Strafth.Duels
             HitNum[] array = hitNums;
             foreach (HitNum hitNum2 in array)
             {
-                if (hitNum2 != null && hitNum2.Victim == victim && unscaledTime - hitNum2.Born < 0.3f)
+                if (hitNum2 != null && hitNum2.Victim == victim && unscaledTime - hitNum2.Born < HitMerge)
                 {
                     hitNum = hitNum2;
                     break;
@@ -1062,7 +1043,7 @@ namespace Strafth.Duels
             HitNum[] array = hitNums;
             foreach (HitNum hitNum in array)
             {
-                float num = (unscaledTime - hitNum.Born) / 0.85f;
+                float num = (unscaledTime - hitNum.Born) / HitLife;
                 bool flag = num >= 0f && num < 1f && camera != null;
                 Vector3 vector = Vector3.zero;
                 if (flag)
