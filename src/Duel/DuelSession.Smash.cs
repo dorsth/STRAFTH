@@ -152,10 +152,10 @@ namespace Strafth.Duels
             {
                 if (FromHost(from) && f.Length >= 2)
                 {
-                    ulong num2 = ULong(f[0]);
-                    if (num2 != Net.Me)
+                    ulong target = ULong(f[0]);
+                    if (target != Net.Me)
                     {
-                        shields.Give(num2, Float(f[1]), Game.PlayerOf(num2));
+                        shields.Give(target, Float(f[1]), Game.PlayerOf(target));
                     }
                 }
             });
@@ -170,11 +170,11 @@ namespace Strafth.Duels
             {
                 if (FromHost(from) && f.Length >= 2 && hud != null && Mode.Smash)
                 {
-                    ulong num = ULong(f[0]);
-                    FirstPersonController firstPersonController2 = Game.PlayerOf(num);
-                    if (firstPersonController2 != null)
+                    ulong target = ULong(f[0]);
+                    FirstPersonController targetPlayer = Game.PlayerOf(target);
+                    if (targetPlayer != null)
                     {
-                        hud.HitNumber(num, firstPersonController2.transform.position + Vector3.up * 2f, Float(f[1]));
+                        hud.HitNumber(target, targetPlayer.transform.position + Vector3.up * 2f, Float(f[1]));
                     }
                 }
             });
@@ -182,10 +182,10 @@ namespace Strafth.Duels
             {
                 if (Active && Mode.Smash && from != Net.Me)
                 {
-                    FirstPersonController firstPersonController = Game.PlayerOf(from);
-                    if (firstPersonController != null)
+                    FirstPersonController fromPlayer = Game.PlayerOf(from);
+                    if (fromPlayer != null)
                     {
-                        Puff(firstPersonController.transform.position);
+                        Puff(fromPlayer.transform.position);
                     }
                 }
             });
@@ -242,37 +242,37 @@ namespace Strafth.Duels
 
         private IEnumerator HostKits()
         {
-            GameObject[] array = new GameObject[Kit.Length];
+            GameObject[] prefabs = new GameObject[Kit.Length];
             for (int j = 0; j < Kit.Length; j++)
             {
-                array[j] = Game.FindWeapon(Scenarios.WeaponName(Kit[j]));
-                if (array[j] == null)
+                prefabs[j] = Game.FindWeapon(Scenarios.WeaponName(Kit[j]));
+                if (prefabs[j] == null)
                 {
                     Game.Notify("could not find the " + Scenarios.WeaponName(Kit[j]).ToLowerInvariant());
                 }
             }
             List<NetworkObject> made = new List<NetworkObject>();
-            ulong[] array2 = roster.ToArray();
-            foreach (ulong num in array2)
+            ulong[] ids = roster.ToArray();
+            foreach (ulong id in ids)
             {
-                GameObject[] array3 = new GameObject[Kit.Length];
-                Vector3 position = arena.World(Stage.Spawns[StartSpawn(num)]) + Vector3.up;
+                GameObject[] kit = new GameObject[Kit.Length];
+                Vector3 position = arena.World(Stage.Spawns[StartSpawn(id)]) + Vector3.up;
                 for (int l = 0; l < Kit.Length; l++)
                 {
-                    if (array[l] == null)
+                    if (prefabs[l] == null)
                     {
                         continue;
                     }
                     try
                     {
-                        GameObject gameObject = UnityEngine.Object.Instantiate(array[l], position, Quaternion.identity, arena.Root.transform);
+                        GameObject gameObject = UnityEngine.Object.Instantiate(prefabs[l], position, Quaternion.identity, arena.Root.transform);
                         InstanceFinder.ServerManager.Spawn(gameObject);
-                        array3[l] = gameObject;
+                        kit[l] = gameObject;
                         hostKinds[gameObject] = Kit[l];
-                        NetworkObject component = gameObject.GetComponent<NetworkObject>();
-                        if (component != null)
+                        NetworkObject no = gameObject.GetComponent<NetworkObject>();
+                        if (no != null)
                         {
-                            made.Add(component);
+                            made.Add(no);
                         }
                     }
                     catch (Exception ex)
@@ -280,19 +280,19 @@ namespace Strafth.Duels
                         Plugin.Log.LogError("Smash gun spawn failed: " + ex);
                     }
                 }
-                hostKits[num] = array3;
+                hostKits[id] = kit;
             }
             for (int i = 0; i < 120; i++)
             {
-                bool flag = true;
-                foreach (NetworkObject item in made)
+                bool allSpawned = true;
+                foreach (NetworkObject no in made)
                 {
-                    if (item != null && !item.IsSpawned)
+                    if (no != null && !no.IsSpawned)
                     {
-                        flag = false;
+                        allSpawned = false;
                     }
                 }
-                if (flag)
+                if (allSpawned)
                 {
                     break;
                 }
@@ -360,16 +360,16 @@ namespace Strafth.Duels
             {
                 return;
             }
-            int num = 0;
+            int taken = 0;
             for (int i = 0; i < value.Length; i++)
             {
                 myKit[i] = Spawned(value[i]);
                 if (myKit[i] != null)
                 {
-                    num++;
+                    taken++;
                 }
             }
-            if (num == 0)
+            if (taken == 0)
             {
                 return;
             }
@@ -377,7 +377,7 @@ namespace Strafth.Duels
             {
                 kitSeenAt = Time.time;
             }
-            if (Time.time - kitSeenAt < 0.2f || (num < value.Length && Time.time - kitSeenAt < 3f))
+            if (Time.time - kitSeenAt < 0.2f || (taken < value.Length && Time.time - kitSeenAt < 3f))
             {
                 return;
             }
@@ -386,11 +386,11 @@ namespace Strafth.Duels
             {
                 if (!(myKit[j] == null))
                 {
-                    Weapon component = myKit[j].GetComponent<Weapon>();
-                    GunTags.Tag(component, Kit[j]);
+                    Weapon w = myKit[j].GetComponent<Weapon>();
+                    GunTags.Tag(w, Kit[j]);
                     if (Kit[j] == GunKind.Smith)
                     {
-                        GunTags.SlowerReload(component);
+                        GunTags.SlowerReload(w);
                     }
                 }
             }
@@ -496,38 +496,38 @@ namespace Strafth.Duels
             {
                 return;
             }
-            Weapon component = myKit[mySlot].GetComponent<Weapon>();
-            if (component == null || !component.reloadWeapon || component.isReloading || component.chargedBullets > 0f || !component.isActiveAndEnabled)
+            Weapon w = myKit[mySlot].GetComponent<Weapon>();
+            if (w == null || !w.reloadWeapon || w.isReloading || w.chargedBullets > 0f || !w.isActiveAndEnabled)
             {
                 emptyGun = null;
                 return;
             }
-            GunKind gunKind = GunTags.KindOf(component);
+            GunKind gunKind = GunTags.KindOf(w);
             if (gunKind != GunKind.Smith && gunKind != GunKind.Shotgun)
             {
                 return;
             }
             if (gunKind == GunKind.Shotgun)
             {
-                if (emptyGun != component)
+                if (emptyGun != w)
                 {
-                    emptyGun = component;
+                    emptyGun = w;
                     emptySince = Time.time;
                 }
-                if (Time.time - emptySince < component.timeBetweenFire)
+                if (Time.time - emptySince < w.timeBetweenFire)
                 {
                     return;
                 }
             }
             emptyGun = null;
-            if (!reloadOf.TryGetValue(component.GetType(), out var value))
+            if (!reloadOf.TryGetValue(w.GetType(), out var value))
             {
-                value = AccessTools.Method(component.GetType(), "Reload");
+                value = AccessTools.Method(w.GetType(), "Reload");
                 if (value != null && (value.ReturnType != typeof(IEnumerator) || value.GetParameters().Length != 0))
                 {
                     value = null;
                 }
-                reloadOf[component.GetType()] = value;
+                reloadOf[w.GetType()] = value;
             }
             if (value == null)
             {
@@ -535,12 +535,12 @@ namespace Strafth.Duels
             }
             try
             {
-                component.StartCoroutine((IEnumerator)value.Invoke(component, null));
+                w.StartCoroutine((IEnumerator)value.Invoke(w, null));
             }
             catch (Exception ex)
             {
                 Plugin.Log.LogWarning("Auto reload: " + ex.Message);
-                reloadOf[component.GetType()] = null;
+                reloadOf[w.GetType()] = null;
             }
         }
 
@@ -557,12 +557,12 @@ namespace Strafth.Duels
 
         private void TickAirJump(FirstPersonController p)
         {
-            CharacterController characterController = ((p != null) ? p.characterController : null);
-            if (characterController == null || SmashDown || Frozen)
+            CharacterController cc = ((p != null) ? p.characterController : null);
+            if (cc == null || SmashDown || Frozen)
             {
                 return;
             }
-            if (characterController.isGrounded)
+            if (cc.isGrounded)
             {
                 airJumpUsed = false;
                 groundedAt = Time.time;
@@ -573,22 +573,22 @@ namespace Strafth.Duels
                 {
                     return;
                 }
-                PauseManager instance = PauseManager.Instance;
-                if ((!(instance != null) || !instance.pause) && !(Time.time - groundedAt < 0.05f) && !p.CanWallJump && (!(p.moveDirection.y <= 0f) || !Physics.Raycast(p.transform.position + Vector3.up * 0.1f, Vector3.down, 1.2f, -1, QueryTriggerInteraction.Ignore)))
+                PauseManager pm = PauseManager.Instance;
+                if ((!(pm != null) || !pm.pause) && !(Time.time - groundedAt < 0.05f) && !p.CanWallJump && (!(p.moveDirection.y <= 0f) || !Physics.Raycast(p.transform.position + Vector3.up * 0.1f, Vector3.down, 1.2f, -1, QueryTriggerInteraction.Ignore)))
                 {
                     airJumpUsed = true;
                     Knock.Scale(p, 0.5f);
                     Vector3 moveDirection = p.moveDirection;
                     moveDirection.y = p.jumpForce * Mathf.Max(1f, p.jumpFactor) * 1.4f;
                     p.moveDirection = moveDirection;
-                    Vector2 vector = ((p.move != null) ? p.move.ReadValue<Vector2>() : Vector2.zero);
-                    if (vector.sqrMagnitude > 0.01f)
+                    Vector2 stick = ((p.move != null) ? p.move.ReadValue<Vector2>() : Vector2.zero);
+                    if (stick.sqrMagnitude > 0.01f)
                     {
                         Vector3 forward = p.transform.forward;
                         Vector3 right = p.transform.right;
                         forward.y = 0f;
                         right.y = 0f;
-                        Knock.Launch(p, (forward.normalized * vector.y + right.normalized * vector.x).normalized * 6f, replace: false);
+                        Knock.Launch(p, (forward.normalized * stick.y + right.normalized * stick.x).normalized * 6f, replace: false);
                     }
                     Puff(p.transform.position);
                     SendEveryone("aj", Net.Me);
@@ -611,16 +611,16 @@ namespace Strafth.Duels
 
             private void Update()
             {
-                float num = (Time.time - born) / 0.35f;
-                if (num >= 1f || line == null)
+                float k = (Time.time - born) / 0.35f;
+                if (k >= 1f || line == null)
                 {
                     UnityEngine.Object.Destroy(base.gameObject);
                     return;
                 }
-                base.transform.localScale = Vector3.one * Mathf.Lerp(0.35f, 1.3f, num) * Size;
-                Color color = UI.A(UI.Txt, 0.8f * (1f - num));
-                line.startColor = color;
-                line.endColor = color;
+                base.transform.localScale = Vector3.one * Mathf.Lerp(0.35f, 1.3f, k) * Size;
+                Color col = UI.A(UI.Txt, 0.8f * (1f - k));
+                line.startColor = col;
+                line.endColor = col;
             }
 
             public float Size = 1f;
@@ -641,8 +641,8 @@ namespace Strafth.Duels
             ReportGround(p);
             if (!SmashDown && !kitPending && !Shell.IsOpen && !Game.Typing)
             {
-                PauseManager instance = PauseManager.Instance;
-                if (instance == null || !instance.pause || Frozen)
+                PauseManager pm = PauseManager.Instance;
+                if (pm == null || !pm.pause || Frozen)
                 {
                     for (int i = 0; i < Kit.Length && i < Cfg.SmashKeys.Length; i++)
                     {
@@ -731,11 +731,11 @@ namespace Strafth.Duels
             {
                 return;
             }
-            ulong num = ULong(f[0]);
+            ulong victim = ULong(f[0]);
             GunKind gunKind = (GunKind)Int(f[1]);
-            int num2 = Mathf.Clamp(Int(f[2]), 1, 30);
-            Vector3 vector = new Vector3(Float(f[3]), Float(f[4]), Float(f[5]));
-            if (num == from || !Board.TryGetValue(from, out var value) || value.State != 0 || SameTeam(from, num) || !Board.TryGetValue(num, out var value2) || value2.State != 0 || (immuneUntil.TryGetValue(num, out var value3) && Time.time < value3))
+            int damage = Mathf.Clamp(Int(f[2]), 1, 30);
+            Vector3 dir = new Vector3(Float(f[3]), Float(f[4]), Float(f[5]));
+            if (victim == from || !Board.TryGetValue(from, out var value) || value.State != 0 || SameTeam(from, victim) || !Board.TryGetValue(victim, out var victimRow) || victimRow.State != 0 || (immuneUntil.TryGetValue(victim, out var immuneEnd) && Time.time < immuneEnd))
             {
                 return;
             }
@@ -744,46 +744,46 @@ namespace Strafth.Duels
             {
                 return;
             }
-            float num3 = ((f.Length > 6) ? Mathf.Clamp(Float(f[6]), 0.05f, 1f) : 1f);
+            float scale = ((f.Length > 6) ? Mathf.Clamp(Float(f[6]), 0.05f, 1f) : 1f);
             if ((gunKind == GunKind.Smith || gunKind == GunKind.Kusma) && f.Length > 7 && Int(f[7]) == 1)
             {
-                num3 *= 1.25f;
+                scale *= 1.25f;
             }
-            float num4 = knockback.Gain * (float)num2 * num3;
-            value2.Pct = Mathf.Min(999f, value2.Pct + num4);
-            int num5 = GunIndex(gunKind);
-            if (num5 >= 0)
+            float force = knockback.Gain * (float)damage * scale;
+            victimRow.Pct = Mathf.Min(999f, victimRow.Pct + force);
+            int gun = GunIndex(gunKind);
+            if (gun >= 0)
             {
-                value.GunDealt[num5] += num4;
-                lastGun[num] = num5;
+                value.GunDealt[gun] += force;
+                lastGun[victim] = gun;
             }
-            float b = (knockback.Base + knockback.Growth * value2.Pct) * (float)((gunKind != GunKind.Shotgun) ? 1 : num2) * num3;
+            float b = (knockback.Base + knockback.Growth * victimRow.Pct) * (float)((gunKind != GunKind.Shotgun) ? 1 : damage) * scale;
             b = Mathf.Min(MaxKnock, b);
-            if (gunKind == GunKind.Kusma && onGround.Contains(num))
+            if (gunKind == GunKind.Kusma && onGround.Contains(victim))
             {
                 b *= 0.5f;
             }
-            Vector3 vector2 = new Vector3(vector.x, 0f, vector.z);
-            if (vector2.sqrMagnitude < 0.01f)
+            Vector3 flat = new Vector3(dir.x, 0f, dir.z);
+            if (flat.sqrMagnitude < 0.01f)
             {
-                FirstPersonController firstPersonController = Game.PlayerOf(from);
-                FirstPersonController firstPersonController2 = Game.PlayerOf(num);
-                if (firstPersonController != null && firstPersonController2 != null)
+                FirstPersonController attacker = Game.PlayerOf(from);
+                FirstPersonController victimPlayer = Game.PlayerOf(victim);
+                if (attacker != null && victimPlayer != null)
                 {
-                    vector2 = firstPersonController2.transform.position - firstPersonController.transform.position;
+                    flat = victimPlayer.transform.position - attacker.transform.position;
                 }
-                vector2.y = 0f;
+                flat.y = 0f;
             }
-            if (vector2.sqrMagnitude < 0.0001f)
+            if (flat.sqrMagnitude < 0.0001f)
             {
-                vector2 = Vector3.forward;
+                flat = Vector3.forward;
             }
-            Vector3 vector3 = vector2.normalized * b * 0.9f + Vector3.up * ((b >= 2.5f) ? (b * 0.55f) : 0f);
-            lastHit[num] = new KeyValuePair<ulong, float>(from, Time.time);
+            Vector3 launch = flat.normalized * b * 0.9f + Vector3.up * ((b >= 2.5f) ? (b * 0.55f) : 0f);
+            lastHit[victim] = new KeyValuePair<ulong, float>(from, Time.time);
             CultureInfo invariantCulture = CultureInfo.InvariantCulture;
-            Net.Send(from, "kn", num, b.ToString("0.##", invariantCulture));
-            float num6 = ((gunKind == GunKind.Kusma) ? 6f : 0f);
-            Net.Send(num, "kb", vector3.x.ToString("0.###", invariantCulture), vector3.y.ToString("0.###", invariantCulture), vector3.z.ToString("0.###", invariantCulture), value2.Pct.ToString("0.#", invariantCulture), num6.ToString("0.##", invariantCulture));
+            Net.Send(from, "kn", victim, b.ToString("0.##", invariantCulture));
+            float lift = ((gunKind == GunKind.Kusma) ? 6f : 0f);
+            Net.Send(victim, "kb", launch.x.ToString("0.###", invariantCulture), launch.y.ToString("0.###", invariantCulture), launch.z.ToString("0.###", invariantCulture), victimRow.Pct.ToString("0.#", invariantCulture), lift.ToString("0.##", invariantCulture));
             if (boardDirtyAt < 0f || boardDirtyAt > Time.time + 0.15f)
             {
                 boardDirtyAt = Time.time + 0.15f;
@@ -801,10 +801,10 @@ namespace Strafth.Duels
             if (!(localPlayer == null))
             {
                 Vector3 v = new Vector3(Float(f[0]), Float(f[1]), Float(f[2]));
-                float num = ((f.Length > 4) ? Float(f[4]) : 0f);
-                if (num > 0f)
+                float extra = ((f.Length > 4) ? Float(f[4]) : 0f);
+                if (extra > 0f)
                 {
-                    Knock.LaunchCapped(localPlayer, v, num);
+                    Knock.LaunchCapped(localPlayer, v, extra);
                 }
                 else
                 {
@@ -842,15 +842,15 @@ namespace Strafth.Duels
                 return false;
             }
             Weapon weapon = proj.weapon;
-            bool flag = weapon != null && gear.Holds(weapon);
-            if (!flag && !InArenaSpace(proj.transform.position))
+            bool ours = weapon != null && gear.Holds(weapon);
+            if (!ours && !InArenaSpace(proj.transform.position))
             {
                 return false;
             }
             try
             {
                 Vector3 position = proj.transform.position;
-                if (flag)
+                if (ours)
                 {
                     RevealWhenAway(proj, position);
                 }
@@ -862,33 +862,33 @@ namespace Strafth.Duels
                 GameObject gun = ((ProjGun != null) ? (ProjGun.GetValue(proj) as GameObject) : null);
                 int layerMask = ((ProjMask != null) ? ((LayerMask)ProjMask.GetValue(proj)).value : (-1));
                 float radius = Mathf.Max(0.2f, (ProjRadius != null) ? ((float)ProjRadius.GetValue(proj)) : 0.2f);
-                bool flag2 = false;
-                Collider[] array = Physics.OverlapSphere(position, Mathf.Max(0.12f, 0.2f), 2048, QueryTriggerInteraction.Collide);
-                foreach (Collider collider in array)
+                bool hit = false;
+                Collider[] near = Physics.OverlapSphere(position, Mathf.Max(0.12f, 0.2f), 2048, QueryTriggerInteraction.Collide);
+                foreach (Collider c in near)
                 {
-                    if (!Owned(collider, root, gun))
+                    if (!Owned(c, root, gun))
                     {
-                        PlayerHealth componentInParent = collider.GetComponentInParent<PlayerHealth>();
+                        PlayerHealth componentInParent = c.GetComponentInParent<PlayerHealth>();
                         if (componentInParent != null && Member(componentInParent) != 0L && LineOf(Member(componentInParent)).State == 0)
                         {
-                            flag2 = true;
+                            hit = true;
                             break;
                         }
                     }
                 }
-                if (!flag2)
+                if (!hit)
                 {
-                    array = Physics.OverlapSphere(position, radius, layerMask, QueryTriggerInteraction.Ignore);
-                    foreach (Collider collider2 in array)
+                    near = Physics.OverlapSphere(position, radius, layerMask, QueryTriggerInteraction.Ignore);
+                    foreach (Collider c in near)
                     {
-                        if (!Owned(collider2, root, gun) && !(collider2.GetComponentInParent<PlayerHealth>() != null))
+                        if (!Owned(c, root, gun) && !(c.GetComponentInParent<PlayerHealth>() != null))
                         {
-                            flag2 = true;
+                            hit = true;
                             break;
                         }
                     }
                 }
-                if (!flag2)
+                if (!hit)
                 {
                     return true;
                 }
@@ -926,39 +926,39 @@ namespace Strafth.Duels
             {
                 return;
             }
-            Weapon component = gun.GetComponent<Weapon>();
-            if (component == null || !gear.Holds(component))
+            Weapon w = gun.GetComponent<Weapon>();
+            if (w == null || !gear.Holds(w))
             {
                 return;
             }
-            List<Renderer> list = new List<Renderer>();
-            List<Light> list2 = new List<Light>();
+            List<Renderer> renderers = new List<Renderer>();
+            List<Light> lights = new List<Light>();
             Renderer[] componentsInChildren = proj.GetComponentsInChildren<Renderer>(includeInactive: true);
-            foreach (Renderer renderer in componentsInChildren)
+            foreach (Renderer r in componentsInChildren)
             {
-                if (!renderer.forceRenderingOff)
+                if (!r.forceRenderingOff)
                 {
-                    renderer.forceRenderingOff = true;
-                    list.Add(renderer);
+                    r.forceRenderingOff = true;
+                    renderers.Add(r);
                 }
             }
             Light[] componentsInChildren2 = proj.GetComponentsInChildren<Light>(includeInactive: true);
-            foreach (Light light in componentsInChildren2)
+            foreach (Light l in componentsInChildren2)
             {
-                if (light.enabled)
+                if (l.enabled)
                 {
-                    light.enabled = false;
-                    list2.Add(light);
+                    l.enabled = false;
+                    lights.Add(l);
                 }
             }
-            foreach (PredictedProjectile item in new List<PredictedProjectile>(veiled.Keys))
+            foreach (PredictedProjectile rocket in new List<PredictedProjectile>(veiled.Keys))
             {
-                if (item == null)
+                if (rocket == null)
                 {
-                    veiled.Remove(item);
+                    veiled.Remove(rocket);
                 }
             }
-            veiled[proj] = new KeyValuePair<List<Renderer>, List<Light>>(list, list2);
+            veiled[proj] = new KeyValuePair<List<Renderer>, List<Light>>(renderers, lights);
             proj.transform.position -= proj.transform.forward * 1.1f;
         }
 
@@ -970,8 +970,8 @@ namespace Strafth.Duels
             }
             FirstPersonController localPlayer = Game.LocalPlayer;
             Camera camera = ((localPlayer != null) ? localPlayer.playerCamera : null);
-            float num = ((camera != null) ? (pos - camera.transform.position).sqrMagnitude : float.MaxValue);
-            if (num < 1.44f)
+            float distSq = ((camera != null) ? (pos - camera.transform.position).sqrMagnitude : float.MaxValue);
+            if (distSq < 1.44f)
             {
                 return;
             }
@@ -987,25 +987,25 @@ namespace Strafth.Duels
                 {
                     componentsInChildren2[i].Clear(withChildren: true);
                 }
-                foreach (Renderer item in value.Key)
+                foreach (Renderer r in value.Key)
                 {
-                    if (item != null)
+                    if (r != null)
                     {
-                        item.forceRenderingOff = false;
+                        r.forceRenderingOff = false;
                     }
                 }
                 value.Key.Clear();
             }
-            if (num < 6.25f)
+            if (distSq < 6.25f)
             {
                 return;
             }
             veiled.Remove(proj);
-            foreach (Light item2 in value.Value)
+            foreach (Light l in value.Value)
             {
-                if (item2 != null)
+                if (l != null)
                 {
-                    item2.enabled = true;
+                    l.enabled = true;
                 }
             }
         }
@@ -1081,13 +1081,13 @@ namespace Strafth.Duels
                 return;
             }
             float deltaTime = Time.deltaTime;
-            for (int num = rockets.Count - 1; num >= 0; num--)
+            for (int last = rockets.Count - 1; last >= 0; last--)
             {
-                Rocket rocket = rockets[num];
+                Rocket rocket = rockets[last];
                 rocket.Age += deltaTime;
                 if (rocket.Age > 6f || Over)
                 {
-                    rockets.RemoveAt(num);
+                    rockets.RemoveAt(last);
                 }
                 else
                 {
@@ -1103,7 +1103,7 @@ namespace Strafth.Duels
                     }
                     if (Fly(rocket, step))
                     {
-                        rockets.RemoveAt(num);
+                        rockets.RemoveAt(last);
                     }
                 }
             }
@@ -1135,22 +1135,22 @@ namespace Strafth.Duels
             }
             value.Deaths++;
             value.Lives = Mathf.Max(0, value.Lives - 1);
-            KeyValuePair<ulong, float> value2;
-            ulong num = ((lastHit.TryGetValue(id, out value2) && Time.time - value2.Value < 8f) ? value2.Key : 0);
-            if (num != 0L && num != id && Board.TryGetValue(num, out var value3))
+            KeyValuePair<ulong, float> hit;
+            ulong killer = ((lastHit.TryGetValue(id, out hit) && Time.time - hit.Value < 8f) ? hit.Key : 0);
+            if (killer != 0L && killer != id && Board.TryGetValue(killer, out var killerRow))
             {
-                value3.Kills++;
-                if (lastGun.TryGetValue(id, out var value4) && value4 >= 0 && value4 < 4)
+                killerRow.Kills++;
+                if (lastGun.TryGetValue(id, out var gun) && gun >= 0 && gun < 4)
                 {
-                    value3.GunKos[value4]++;
+                    killerRow.GunKos[gun]++;
                 }
             }
-            Feed((num != 0L && num != id) ? (FeedName(id, victim: true) + " was knocked out by " + FeedName(num, victim: false)) : (FeedName(id, victim: true) + " fell"));
+            Feed((killer != 0L && killer != id) ? (FeedName(id, victim: true) + " was knocked out by " + FeedName(killer, victim: false)) : (FeedName(id, victim: true) + " fell"));
             value.State = ((value.Lives > 0) ? 1 : 2);
             value.Pct = 0f;
             downUntil[id] = Time.time + RespawnDelay;
             lastHit.Remove(id);
-            SendEveryone("down", id, num, value.Lives);
+            SendEveryone("down", id, killer, value.Lives);
             SendBoard();
             CheckSmashWinner();
         }
@@ -1206,17 +1206,17 @@ namespace Strafth.Duels
             {
                 return;
             }
-            ulong num = ULong(f[0]);
-            ulong num2 = ULong(f[1]);
-            int num3 = Int(f[2]);
-            if (Board.TryGetValue(num, out var value))
+            ulong victim = ULong(f[0]);
+            ulong killer = ULong(f[1]);
+            int lives = Int(f[2]);
+            if (Board.TryGetValue(victim, out var value))
             {
-                value.State = ((num3 > 0) ? 1 : 2);
-                value.Lives = num3;
+                value.State = ((lives > 0) ? 1 : 2);
+                value.Lives = lives;
                 value.Pct = 0f;
             }
-            CallDown(num, num2, num3);
-            if (num == Net.Me)
+            CallDown(victim, killer, lives);
+            if (victim == Net.Me)
             {
                 localDown = true;
                 FirstPersonController localPlayer = Game.LocalPlayer;
@@ -1228,18 +1228,18 @@ namespace Strafth.Duels
             }
             if (hud != null)
             {
-                string text = ((num2 == 0L || num2 == num) ? null : ((num2 == Net.Me) ? "you" : ShownName(num2)));
-                if (num == Net.Me)
+                string by = ((killer == 0L || killer == victim) ? null : ((killer == Net.Me) ? "you" : ShownName(killer)));
+                if (victim == Net.Me)
                 {
-                    hud.Say((num3 > 0) ? (((text != null) ? ("knocked out by " + text) : "you fell") + ", back in 3") : "out of lives, you're spectating");
+                    hud.Say((lives > 0) ? (((by != null) ? ("knocked out by " + by) : "you fell") + ", back in 3") : "out of lives, you're spectating");
                 }
-                else if (num2 == Net.Me)
+                else if (killer == Net.Me)
                 {
-                    hud.Say("you knocked out " + ShownName(num) + ((num3 > 0) ? "" : ", they're out"));
+                    hud.Say("you knocked out " + ShownName(victim) + ((lives > 0) ? "" : ", they're out"));
                 }
                 else
                 {
-                    hud.Say(ShownName(num) + ((text != null) ? (" knocked out by " + text) : " fell") + ((num3 > 0) ? "" : ", out"));
+                    hud.Say(ShownName(victim) + ((by != null) ? (" knocked out by " + by) : " fell") + ((lives > 0) ? "" : ", out"));
                 }
                 hud.BoardChanged();
             }
@@ -1320,8 +1320,8 @@ namespace Strafth.Duels
             CustomAddForce customAddForce = ((p != null) ? ForceOf(p) : null);
             if (!(customAddForce == null) && !(Impact == null))
             {
-                Vector3 vector = (Vector3)Impact.GetValue(customAddForce);
-                Impact.SetValue(customAddForce, new Vector3(vector.x * keep, vector.y, vector.z * keep));
+                Vector3 impact = (Vector3)Impact.GetValue(customAddForce);
+                Impact.SetValue(customAddForce, new Vector3(impact.x * keep, impact.y, impact.z * keep));
             }
         }
 
@@ -1333,45 +1333,45 @@ namespace Strafth.Duels
             {
                 return;
             }
-            Vector3 vector = (Vector3)Impact.GetValue(customAddForce);
-            Vector3 vector2 = new Vector3(vector.x, 0f, vector.z);
-            float magnitude = vector2.magnitude;
+            Vector3 impact = (Vector3)Impact.GetValue(customAddForce);
+            Vector3 flat = new Vector3(impact.x, 0f, impact.z);
+            float magnitude = flat.magnitude;
             if (magnitude < 0.5f)
             {
                 return;
             }
-            float num = Vector3.Angle(vector2, wish);
-            if (num > 150f)
+            float angle = Vector3.Angle(flat, wish);
+            if (angle > 150f)
             {
-                vector2 *= Mathf.Max(0f, 1f - brake);
+                flat *= Mathf.Max(0f, 1f - brake);
             }
-            else if (num > 1f)
+            else if (angle > 1f)
             {
-                vector2 = Vector3.RotateTowards(vector2, wish * magnitude, Mathf.Min(num, degrees) * (MathF.PI / 180f), 0f);
-                float num2 = Vector3.Dot(vector2, wish);
-                if (num2 < 0f)
+                flat = Vector3.RotateTowards(flat, wish * magnitude, Mathf.Min(angle, degrees) * (MathF.PI / 180f), 0f);
+                float along = Vector3.Dot(flat, wish);
+                if (along < 0f)
                 {
-                    vector2 -= wish * num2 * Mathf.Min(1f, brake);
+                    flat -= wish * along * Mathf.Min(1f, brake);
                 }
             }
-            Impact.SetValue(customAddForce, new Vector3(vector2.x, vector.y, vector2.z));
+            Impact.SetValue(customAddForce, new Vector3(flat.x, impact.y, flat.z));
         }
 
 
         public static void LaunchCapped(FirstPersonController p, Vector3 v, float cap)
         {
             CustomAddForce customAddForce = ((p != null) ? ForceOf(p) : null);
-            Vector3 vector = new Vector3(v.x, 0f, v.z);
-            if (customAddForce == null || Impact == null || vector.sqrMagnitude < 0.0001f)
+            Vector3 flatV = new Vector3(v.x, 0f, v.z);
+            if (customAddForce == null || Impact == null || flatV.sqrMagnitude < 0.0001f)
             {
                 Launch(p, v, replace: false);
                 return;
             }
-            Vector3 vector2 = (Vector3)Impact.GetValue(customAddForce);
-            Vector3 normalized = vector.normalized;
-            float num = Vector3.Dot(new Vector3(vector2.x, 0f, vector2.z), normalized);
-            float num2 = Mathf.Min(vector.magnitude, Mathf.Max(0f, cap - num));
-            Launch(p, normalized * num2 + Vector3.up * v.y, replace: false);
+            Vector3 impact = (Vector3)Impact.GetValue(customAddForce);
+            Vector3 normalized = flatV.normalized;
+            float already = Vector3.Dot(new Vector3(impact.x, 0f, impact.z), normalized);
+            float add = Mathf.Min(flatV.magnitude, Mathf.Max(0f, cap - already));
+            Launch(p, normalized * add + Vector3.up * v.y, replace: false);
         }
     }
 }
