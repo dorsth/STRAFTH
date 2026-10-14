@@ -77,7 +77,7 @@ namespace Strafth
         private void Awake()
         {
             I = this;
-            src = base.gameObject.AddComponent<AudioSource>();
+            src = gameObject.AddComponent<AudioSource>();
             src.playOnAwake = false;
             src.spatialBlend = 0f;
             src.bypassReverbZones = true;
@@ -230,19 +230,19 @@ namespace Strafth
                 int code = (((i & 1) == 0) ? (packed & 0xF) : (packed >> 4));
                 int step = Steps[index];
                 int delta = step >> 3;
-                if (((uint)code & 4u) != 0)
+                if ((code & 4) != 0)
                 {
                     delta += step;
                 }
-                if (((uint)code & 2u) != 0)
+                if ((code & 2) != 0)
                 {
                     delta += step >> 1;
                 }
-                if (((uint)code & (true ? 1u : 0u)) != 0)
+                if ((code & 1) != 0)
                 {
                     delta += step >> 2;
                 }
-                sample = ((((uint)code & 8u) != 0) ? (sample - delta) : (sample + delta));
+                sample = (((code & 8) != 0) ? (sample - delta) : (sample + delta));
                 if (sample > 32767)
                 {
                     sample = 32767;

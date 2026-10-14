@@ -614,10 +614,10 @@ namespace Strafth.Duels
                 float k = (Time.time - born) / 0.35f;
                 if (k >= 1f || line == null)
                 {
-                    UnityEngine.Object.Destroy(base.gameObject);
+                    UnityEngine.Object.Destroy(gameObject);
                     return;
                 }
-                base.transform.localScale = Vector3.one * Mathf.Lerp(0.35f, 1.3f, k) * Size;
+                transform.localScale = Vector3.one * Mathf.Lerp(0.35f, 1.3f, k) * Size;
                 Color col = UI.A(UI.Txt, 0.8f * (1f - k));
                 line.startColor = col;
                 line.endColor = col;

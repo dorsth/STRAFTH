@@ -40,21 +40,21 @@ namespace Strafth
         {
             I = this;
             Log = base.Logger;
-            Settings = base.Config;
+            Settings = Config;
             CarryOverOldConfig();
-            base.Config.SaveOnConfigSet = false;
-            CoreConfig.Bind(base.Config);
+            Config.SaveOnConfigSet = false;
+            CoreConfig.Bind(Config);
             Harmony = new Harmony("dorsth.straftat.strafth");
             CorePatches.Apply();
             Lobby.Apply();
-            base.gameObject.AddComponent<Shell>();
-            base.gameObject.AddComponent<Net>();
+            gameObject.AddComponent<Shell>();
+            gameObject.AddComponent<Net>();
             Features.Add(new ArenaFeature());
             foreach (Feature f in Features.All)
             {
                 try
                 {
-                    f.Init(base.Config, base.gameObject);
+                    f.Init(Config, gameObject);
                 }
                 catch (Exception ex)
                 {
@@ -72,7 +72,7 @@ namespace Strafth
                     Log.LogWarning("Mod Menu page failed to register: " + ex2.Message);
                 }
             }
-            base.Config.Save();
+            Config.Save();
             Log.LogInfo("STRAFTH " + Version + " loaded. Dorsth was here.");
         }
 
