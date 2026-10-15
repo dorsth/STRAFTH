@@ -3379,8 +3379,8 @@ namespace Strafth.Duels
             if (guns.TryGetValue(id, out var gunGo) && gunGo != null)
             {
                 Weapon gun = gunGo.GetComponent<Weapon>() ?? gunGo.GetComponentInChildren<Weapon>();
-                Transform sp = gun != null ? gun.shootPoint : null;
-                if (sp != null && sp.gameObject.activeInHierarchy && (sp.position - eye).sqrMagnitude < 4f)
+                Transform sp = MuzzlePoint(gun);
+                if (sp != null && (sp.position - eye).sqrMagnitude < 9f)
                 {
                     return sp.position;
                 }
@@ -3404,8 +3404,8 @@ namespace Strafth.Duels
             {
                 return Vector3.zero;
             }
-            Transform sp = w != null ? w.shootPoint : null;
-            if (sp != null && sp.gameObject.activeInHierarchy && (sp.position - cam.transform.position).sqrMagnitude < 9f)
+            Transform sp = MuzzlePoint(w);
+            if (sp != null && (sp.position - cam.transform.position).sqrMagnitude < 9f)
             {
                 Camera weaponCam = WeaponCamera(p);
                 int spLayer = sp.gameObject.layer;
@@ -3445,6 +3445,21 @@ namespace Strafth.Duels
             return cam.transform.position + cam.transform.right * 0.22f - cam.transform.up * 0.2f + cam.transform.forward * 0.5f;
         }
 
+
+        // The gun's muzzle: the point its muzzle flash comes out of (the game's own muzzleFlashPoint, at the end of the
+        // barrel), else the point its shots start from. Null when the gun or that point isn't showing.
+        private static Transform MuzzlePoint(Weapon w)
+        {
+            if (w == null) return null;
+            Transform t = w.muzzleFlashPoint;
+            if (t == null)
+            {
+                var flash = w.GetComponentInChildren<FlashPointObject>(true);
+                if (flash != null) t = flash.transform;
+            }
+            if (t == null || !t.gameObject.activeInHierarchy) t = w.shootPoint;
+            return t != null && t.gameObject.activeInHierarchy ? t : null;
+        }
 
         private static Camera WeaponCamera(FirstPersonController p)
         {
