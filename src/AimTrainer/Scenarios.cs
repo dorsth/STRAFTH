@@ -108,7 +108,8 @@ namespace Strafth.AimTrainer
                 Group = "clicking",
                 Kind = ScoreKind.Kills,
                 Gun = GunKind.Click,
-                NoHeadDamage = true,
+                // headshots do head damage again: kills come quicker, so a new board
+                Rules = 2,
                 HalfW = 22f,
                 Back = 6f,
                 Front = 34f,
@@ -501,6 +502,9 @@ namespace Strafth.AimTrainer
                 Group = "tracking",
                 Kind = ScoreKind.Track,
                 Gun = GunKind.AR,
+                // a hit on the head is worth two, and the player moves differently: a new board
+                HeadMult = 2f,
+                Rules = 2,
                 HalfW = 26f,
                 Back = 6f,
                 Front = 30f,
@@ -508,16 +512,14 @@ namespace Strafth.AimTrainer
                 ZoneMax = new Vector2(22f, 26f),
                 MinDist = 10f,
                 MaxDist = 19f,
+                // never slides, short strafes with lots of direction changes
                 Move = new Dodge
                 {
-                    TapMin = 0.25f,
-                    TapMax = 0.7f,
-                    Long = 0.2f,
+                    TapMin = 0.16f,
+                    TapMax = 0.45f,
+                    Long = 0.05f,
                     Pause = 0.05f,
-                    Circle = 0.2f,
-                    Slide = 0.1f,
-                    SlideAny = 0.2f,
-                    LongSlide = 0.3f,
+                    Circle = 0.08f,
                     Crouch = 0.03f,
                     Smooth = true
                 }

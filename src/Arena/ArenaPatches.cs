@@ -342,6 +342,7 @@ namespace Strafth
             if (inBox || InArena) Speedo.Hide();
             else Speedo.Show();
             HomeBox.Tick();
+            NoSway.Tick(ModeLocks.InStrafth);
             if (InArena || inBox)
             {
                 if (exploreHidden.Count > 0 || ExploreText == null) return;
