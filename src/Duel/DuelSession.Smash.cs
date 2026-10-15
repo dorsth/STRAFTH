@@ -55,8 +55,8 @@ namespace Strafth.Duels
             {
                 Knockback result = default(Knockback);
                 result.Gain = 1.5f;
-                result.Base = 0.63f;
-                result.Growth = 0.014f;
+                result.Base = 0.75f;
+                result.Growth = 0.0165f;
                 return result;
             }
             case GunKind.Smith:
@@ -549,9 +549,9 @@ namespace Strafth.Duels
         // ---------------------------------------------------------- double jump
 
         // One jump in the air, every time you leave the ground (it comes back when you land, not when you're hit):
-        // your fall stops and you go up a normal jump's worth, steered a little toward where you're holding. Your
-        // sideways speed stays, so it saves you from falling short, not from a big launch. Everyone sees a puff
-        // under you.
+        // your fall stops, you go up a bit more than a normal jump, most of a launch's sideways push is taken off
+        // and you're steered toward where you're holding. Enough to come back from a far launch if you use it well.
+        // Everyone sees a puff under you.
         private bool airJumpUsed;
         private float groundedAt;
 
@@ -577,9 +577,9 @@ namespace Strafth.Duels
                 if ((!(pm != null) || !pm.pause) && !(Time.time - groundedAt < 0.05f) && !p.CanWallJump && (!(p.moveDirection.y <= 0f) || !Physics.Raycast(p.transform.position + Vector3.up * 0.1f, Vector3.down, 1.2f, -1, QueryTriggerInteraction.Ignore)))
                 {
                     airJumpUsed = true;
-                    Knock.Scale(p, 0.5f);
+                    Knock.Scale(p, 0.35f);
                     Vector3 moveDirection = p.moveDirection;
-                    moveDirection.y = p.jumpForce * Mathf.Max(1f, p.jumpFactor) * 1.4f;
+                    moveDirection.y = p.jumpForce * Mathf.Max(1f, p.jumpFactor) * 1.6f;
                     p.moveDirection = moveDirection;
                     Vector2 stick = ((p.move != null) ? p.move.ReadValue<Vector2>() : Vector2.zero);
                     if (stick.sqrMagnitude > 0.01f)
@@ -588,7 +588,7 @@ namespace Strafth.Duels
                         Vector3 right = p.transform.right;
                         forward.y = 0f;
                         right.y = 0f;
-                        Knock.Launch(p, (forward.normalized * stick.y + right.normalized * stick.x).normalized * 6f, replace: false);
+                        Knock.Launch(p, (forward.normalized * stick.y + right.normalized * stick.x).normalized * 8f, replace: false);
                     }
                     Puff(p.transform.position);
                     SendEveryone("aj", Net.Me);
@@ -782,7 +782,8 @@ namespace Strafth.Duels
             lastHit[victim] = new KeyValuePair<ulong, float>(from, Time.time);
             CultureInfo invariantCulture = CultureInfo.InvariantCulture;
             Net.Send(from, "kn", victim, b.ToString("0.##", invariantCulture));
-            float lift = ((gunKind == GunKind.Kusma) ? 6f : 0f);
+            // the kusma's hits stack up to this speed away from the shooter
+            float lift = ((gunKind == GunKind.Kusma) ? 7f : 0f);
             Net.Send(victim, "kb", launch.x.ToString("0.###", invariantCulture), launch.y.ToString("0.###", invariantCulture), launch.z.ToString("0.###", invariantCulture), victimRow.Pct.ToString("0.#", invariantCulture), lift.ToString("0.##", invariantCulture));
             if (boardDirtyAt < 0f || boardDirtyAt > Time.time + 0.15f)
             {
