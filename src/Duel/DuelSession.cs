@@ -3221,12 +3221,14 @@ namespace Strafth.Duels
                 Camera camera = null;
                 Camera drawBy = null;
                 int layer = 0;
+                Vector3 barrel = Vector3.zero;
                 if (on)
                 {
                     if (beam.Key == Net.Me)
                     {
                         camera = ((localPlayer != null) ? localPlayer.playerCamera : null);
                         from = Muzzle(gear.RightW, camera, localPlayer, out drawBy, out layer);
+                        barrel = BarrelDirection(gear.RightW);
                     }
                     else
                     {
@@ -3260,6 +3262,15 @@ namespace Strafth.Duels
                 {
                     Vector3 onScreen = camera.WorldToScreenPoint(to);
                     to = drawBy.ScreenToWorldPoint(new Vector3(onScreen.x, onScreen.y, Mathf.Clamp(onScreen.z, 0.5f, drawBy.farClipPlane * 0.9f)));
+                }
+                // your own beam goes straight out of the barrel, the way the gun faces right now, as far as what you
+                // hit: the gun sways behind your view a little, and a beam drawn to the crosshair bent away from it
+                // (hits are still counted along your crosshair)
+                if (barrel != Vector3.zero)
+                {
+                    Vector3 toEnd = to - from;
+                    float length = toEnd.magnitude;
+                    if (length > 0.01f && Vector3.Angle(barrel, toEnd) < 20f) to = from + barrel * length;
                 }
                 if (value.Go.layer != layer)
                 {
@@ -3445,6 +3456,16 @@ namespace Strafth.Duels
             return cam.transform.position + cam.transform.right * 0.22f - cam.transform.up * 0.2f + cam.transform.forward * 0.5f;
         }
 
+
+        // The way the gun's barrel faces: the direction the game turns its muzzle flash to (the shoot point's forward).
+        // Zero when it can't be told.
+        private static Vector3 BarrelDirection(Weapon w)
+        {
+            Transform sp = w != null ? w.shootPoint : null;
+            if (sp == null || !sp.gameObject.activeInHierarchy) return Vector3.zero;
+            Vector3 f = sp.forward;
+            return f.sqrMagnitude > 0.5f ? f.normalized : Vector3.zero;
+        }
 
         // The gun's muzzle: the point its muzzle flash comes out of (the game's own muzzleFlashPoint, at the end of the
         // barrel), else the point its shots start from. Null when the gun or that point isn't showing.
