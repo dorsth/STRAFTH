@@ -474,6 +474,7 @@ namespace Strafth.AimTrainer
                     foreach (Bot bot in bots)
                     {
                         bot.Frozen = false;
+                        if (cur.Stay > 0f) bot.Expire = clock + cur.Stay;
                     }
                     if (cur.Id == ScenarioId.FgFlick)
                     {

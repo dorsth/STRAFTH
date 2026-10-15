@@ -136,7 +136,7 @@ namespace Strafth.AimTrainer
                     {
                         Despawn(bot);
                         bots.RemoveAt(i);
-                        nextSpawnAt = t + UnityEngine.Random.Range(0.2f, 0.4f);
+                        nextSpawnAt = t + (cur.Gap > 0f ? cur.Gap : UnityEngine.Random.Range(0.2f, 0.4f));
                     }
                     else
                     {

@@ -194,6 +194,7 @@ namespace Strafth.AimTrainer
                 if (bot2 != null)
                 {
                     bot2.Frozen = false;
+                    if (cur.Stay > 0f) bot2.Expire = t + cur.Stay;
                 }
                 nextSpawnAt = t + ((bot2 != null) ? 0.05f : 1f);
             }
@@ -243,6 +244,7 @@ namespace Strafth.AimTrainer
         {
             Vector3 me = PlayerLocal();
             Vector3 result = Clamp(new Vector3(0f, 0f, (d.ZoneMin.y + d.ZoneMax.y) * 0.5f), d.ZoneMin, d.ZoneMax);
+            if (d.Centered) return result;
             float yaw = CameraYaw();
             for (int i = 0; i < 24; i++)
             {

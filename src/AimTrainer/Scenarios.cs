@@ -90,6 +90,10 @@ namespace Strafth.AimTrainer
         public int Rules = 1;
         public float Spread = 4f;
         public Dodge Move;
+        // the player shows up straight ahead in the middle of the zone, stays this many seconds, is gone for Gap
+        // seconds, then shows up there again
+        public bool Centered;
+        public float Stay,Gap;
     }
 
     internal static class Scenarios
@@ -512,15 +516,20 @@ namespace Strafth.AimTrainer
                 ZoneMax = new Vector2(22f, 26f),
                 MinDist = 10f,
                 MaxDist = 19f,
-                // never slides, short strafes with lots of direction changes
+                // shows up in the middle in front of you for 13 seconds, then 2 seconds gone: four times in a run
+                Centered = true,
+                Stay = 13f,
+                Gap = 2f,
+                // never slides or crouches, short strafes with a lot of direction changes, a little slower than a
+                // player at full speed
                 Move = new Dodge
                 {
-                    TapMin = 0.16f,
-                    TapMax = 0.45f,
-                    Long = 0.05f,
+                    Speed = 8f,
+                    TapMin = 0.2f,
+                    TapMax = 0.55f,
+                    Long = 0.1f,
                     Pause = 0.05f,
-                    Circle = 0.08f,
-                    Crouch = 0.03f,
+                    Circle = 0.06f,
                     Smooth = true
                 }
             },
