@@ -785,7 +785,7 @@ namespace Strafth.Duels
             CultureInfo invariantCulture = CultureInfo.InvariantCulture;
             Net.Send(from, "kn", victim, b.ToString("0.##", invariantCulture));
             // the kusma's hits stack up to this speed away from the shooter
-            float lift = ((gunKind == GunKind.Kusma) ? (kusmaAir ? 9f : 7f) : 0f);
+            float lift = ((gunKind == GunKind.Kusma) ? 9f : 0f);
             Net.Send(victim, "kb", launch.x.ToString("0.###", invariantCulture), launch.y.ToString("0.###", invariantCulture), launch.z.ToString("0.###", invariantCulture), victimRow.Pct.ToString("0.#", invariantCulture), lift.ToString("0.##", invariantCulture));
             if (boardDirtyAt < 0f || boardDirtyAt > Time.time + 0.15f)
             {
