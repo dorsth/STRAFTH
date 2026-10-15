@@ -312,6 +312,9 @@ namespace Strafth.AimTrainer
         // Centered scenarios: a purple ring on the floor where the player shows up next, only while it's gone, getting
         // clearer as it comes back.
         private LineRenderer spawnMark;
+        // its own copy of the line material, colored on the material itself: not every shader the game has takes a
+        // line's own colors (the ring came out white)
+        private static Material spawnMarkMat;
 
         private void SpawnMarkTick(float t)
         {
@@ -328,7 +331,12 @@ namespace Strafth.AimTrainer
                 go.transform.SetParent(arena.Root.transform, false);
                 go.transform.position = arena.Ground(l.x, l.z) + Vector3.up * 0.03f;
                 spawnMark = go.AddComponent<LineRenderer>();
-                spawnMark.sharedMaterial = Strafth.Duels.Shields.LineMaterial();
+                if (spawnMarkMat == null)
+                {
+                    spawnMarkMat = new Material(Strafth.Duels.Shields.LineMaterial());
+                    Object.DontDestroyOnLoad(spawnMarkMat);
+                }
+                spawnMark.sharedMaterial = spawnMarkMat;
                 spawnMark.useWorldSpace = false;
                 spawnMark.loop = true;
                 spawnMark.widthMultiplier = 0.07f;
@@ -345,8 +353,10 @@ namespace Strafth.AimTrainer
             float near = cur.Gap > 0f ? Mathf.Clamp01(1f - (nextSpawnAt - t) / cur.Gap) : 1f;
             // purple: stands out on any floor color and sky
             var c = new Color(0.72f, 0.3f, 1f, Mathf.Lerp(0.45f, 0.9f, near));
-            spawnMark.startColor = c;
-            spawnMark.endColor = c;
+            spawnMarkMat.color = c;
+            if (spawnMarkMat.HasProperty("_TintColor")) spawnMarkMat.SetColor("_TintColor", c);
+            spawnMark.startColor = Color.white;
+            spawnMark.endColor = Color.white;
             spawnMark.enabled = true;
         }
 
