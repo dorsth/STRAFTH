@@ -309,7 +309,7 @@ namespace Strafth.AimTrainer
             return result;
         }
 
-        // Centered scenarios: a faint ring on the floor where the player shows up next, only while it's gone, getting
+        // Centered scenarios: a purple ring on the floor where the player shows up next, only while it's gone, getting
         // clearer as it comes back.
         private LineRenderer spawnMark;
 
@@ -331,7 +331,7 @@ namespace Strafth.AimTrainer
                 spawnMark.sharedMaterial = Strafth.Duels.Shields.LineMaterial();
                 spawnMark.useWorldSpace = false;
                 spawnMark.loop = true;
-                spawnMark.widthMultiplier = 0.05f;
+                spawnMark.widthMultiplier = 0.07f;
                 spawnMark.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 spawnMark.receiveShadows = false;
                 const int n = 40;
@@ -343,7 +343,8 @@ namespace Strafth.AimTrainer
                 }
             }
             float near = cur.Gap > 0f ? Mathf.Clamp01(1f - (nextSpawnAt - t) / cur.Gap) : 1f;
-            var c = new Color(1f, 1f, 1f, Mathf.Lerp(0.12f, 0.4f, near));
+            // purple: stands out on any floor color and sky
+            var c = new Color(0.72f, 0.3f, 1f, Mathf.Lerp(0.45f, 0.9f, near));
             spawnMark.startColor = c;
             spawnMark.endColor = c;
             spawnMark.enabled = true;
