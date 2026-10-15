@@ -740,7 +740,12 @@ namespace Strafth.Duels
                 return;
             }
             Knockback knockback = KnockOf(gunKind);
-            if (knockback.Gain <= 0f)
+            if (knockback.Gain <= 0f || Array.IndexOf(Kit, gunKind) < 0)
+            {
+                return;
+            }
+            // no more hit reports than the guns can fire (the kusma is the fastest), a few at once
+            if (Spend(from, 1f, 16f, 6f) < 1f)
             {
                 return;
             }

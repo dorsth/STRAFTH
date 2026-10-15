@@ -275,7 +275,31 @@ namespace Strafth.Duels
 
         private static int Int(string s) { int v; int.TryParse(s, NumberStyles.Integer, CultureInfo.InvariantCulture, out v); return v; }
         private static ulong ULong(string s) { ulong v; ulong.TryParse(s, NumberStyles.Integer, CultureInfo.InvariantCulture, out v); return v; }
-        private static float Float(string s) { float v; float.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out v); return v; }
+        // a number from a message: never NaN or infinite, never past a million (a broken or tampered message can't
+        // put anyone or anything out of reach)
+        private static float Float(string s)
+        {
+            float v;
+            if (!float.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out v) || float.IsNaN(v) || float.IsInfinity(v)) return 0f;
+            return Mathf.Clamp(v, -1000000f, 1000000f);
+        }
+
+        // How many reports of hits a player can send the host: refilled over time, up to a small burst. Hits are
+        // worked out on the shooter's side, so this caps what an edited game could claim (more often than the gun
+        // can fire, or more beam damage than the beam does).
+        private sealed class Budget { public float Left, At; }
+        private readonly Dictionary<ulong, Budget> budgets = new Dictionary<ulong, Budget>();
+
+        private float Spend(ulong from, float want, float perSecond, float burst)
+        {
+            Budget b;
+            if (!budgets.TryGetValue(from, out b)) budgets[from] = b = new Budget { Left = burst, At = Time.time };
+            b.Left = Mathf.Min(burst, b.Left + (Time.time - b.At) * perSecond);
+            b.At = Time.time;
+            float got = Mathf.Clamp(want, 0f, b.Left);
+            b.Left -= got;
+            return got;
+        }
 
         // everyone in the match, players and spectators
         private IEnumerable<ulong> Everyone
@@ -1602,6 +1626,7 @@ namespace Strafth.Duels
                 eventBag.RemoveAt(0);
             }
             lastHit.Clear();
+            budgets.Clear();
             foreach (var id in roster)
             {
                 fragAt[id] = Time.time;
@@ -2456,6 +2481,7 @@ namespace Strafth.Duels
             Spectating = false;
             Board.Clear();
             lastHit.Clear();
+            budgets.Clear();
             fragAt.Clear();
             giving.Clear();
             guns.Clear();
@@ -3119,7 +3145,8 @@ namespace Strafth.Duels
             {
                 return;
             }
-            dmg = Mathf.Clamp(dmg, 0f, 1.7578126f);
+            // the beam deals BeamHit every BeamTick: a quarter more than that a second, half a second of it at once
+            dmg = Spend(from, Mathf.Clamp(dmg, 0f, 1.7578126f), BeamHit / BeamTick * 1.25f, BeamHit / BeamTick * 0.5f);
             PlayerHealth victim = HealthOf(vid);
             PlayerHealth shooter = HealthOf(from);
             if (victim == null || shooter == null || dmg <= 0f)
@@ -3254,7 +3281,6 @@ namespace Strafth.Duels
                 Camera camera = null;
                 Camera drawBy = null;
                 int layer = 0;
-
                 if (on)
                 {
                     if (beam.Key == Net.Me)

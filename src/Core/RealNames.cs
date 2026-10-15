@@ -8,9 +8,10 @@ namespace Strafth
 {
     // Everyone's own Steam name, never the nickname you gave them. Steam hands the game a friend's nickname when you
     // set one, and as host your nicknames then went into the kill feed and other lines everyone sees. So every player
-    // with STRAFTH tells the others their own Steam name (with the "hey" every STRAFTH player answers), and that's the
-    // name used everywhere: STRAFTH's hud, scoreboards and kill feed, and the game's own name for them (lobby list,
-    // tab, game's kill feed). Players without STRAFTH keep the name Steam gives.
+    // with STRAFTH tells the others their own Steam name (with the "hey" every STRAFTH player answers), and for a player
+    // you nicknamed that's the name used everywhere: STRAFTH's hud, scoreboards and kill feed, and the game's own name
+    // for them (lobby list, tab, game's kill feed). Only for nicknamed players, so a made-up name can't stand in for a
+    // real one. Players without STRAFTH keep the name Steam gives.
     internal static class RealNames
     {
         private static readonly Dictionary<ulong, string> told = new Dictionary<ulong, string>();
@@ -40,7 +41,23 @@ namespace Strafth
             {
                 try { name = Clean(SteamFriends.GetPersonaName() ?? ""); if (name.Length > 0) return true; } catch { }
             }
-            return told.TryGetValue(id, out name);
+            // only in place of a nickname: anyone else shows as Steam names them, so nobody can pass as someone else
+            name = null;
+            return Nicknamed(id) && told.TryGetValue(id, out name);
+        }
+
+        // you gave this player a nickname on Steam (asked again every few seconds: names are drawn every frame)
+        private static readonly Dictionary<ulong, KeyValuePair<bool, float>> nicknamed = new Dictionary<ulong, KeyValuePair<bool, float>>();
+
+        private static bool Nicknamed(ulong id)
+        {
+            KeyValuePair<bool, float> known;
+            if (nicknamed.TryGetValue(id, out known) && UnityEngine.Time.unscaledTime < known.Value) return known.Key;
+            bool has;
+            try { has = !string.IsNullOrEmpty(SteamFriends.GetPlayerNickname(new CSteamID(id))); }
+            catch { has = false; }
+            nicknamed[id] = new KeyValuePair<bool, float>(has, UnityEngine.Time.unscaledTime + 5f);
+            return has;
         }
 
         // no rich text tags from a name, and not overly long
@@ -54,7 +71,7 @@ namespace Strafth
         public static void FixGameName(ulong id)
         {
             string name;
-            if (!told.TryGetValue(id, out name)) return;
+            if (!told.TryGetValue(id, out name) || !Nicknamed(id)) return;
             try
             {
                 if (ClientInstance.playerInstances == null) return;

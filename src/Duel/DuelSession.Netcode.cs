@@ -106,7 +106,7 @@ namespace Strafth.Duels
 
         private void OnPose(ulong from, string[] f)
         {
-            if (!NetcodeMode || f.Length < 9 || from == Net.Me) return;
+            if (!NetcodeMode || f.Length < 9 || from == Net.Me || !roster.Contains(from)) return;
             int seq = Int(f[0]);
             if (!remotePoses.TryGetValue(from, out var r)) remotePoses[from] = r = new RemotePose();
             // late and out of order: a newer one is already in
