@@ -482,6 +482,7 @@ namespace Strafth.AimTrainer
                     }
                 }
                 UpdateBots(localPlayer, clock);
+                SpawnMarkTick(clock);
                 if (state == RunState.Running)
                 {
                     LogFrame(localPlayer, clock);

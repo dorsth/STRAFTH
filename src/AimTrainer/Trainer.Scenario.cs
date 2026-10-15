@@ -309,6 +309,46 @@ namespace Strafth.AimTrainer
             return result;
         }
 
+        // Centered scenarios: a faint ring on the floor where the player shows up next, only while it's gone, getting
+        // clearer as it comes back.
+        private LineRenderer spawnMark;
+
+        private void SpawnMarkTick(float t)
+        {
+            bool want = cur != null && cur.Centered && arena != null && state == RunState.Running && AliveCount() == 0;
+            if (!want)
+            {
+                if (spawnMark != null) spawnMark.enabled = false;
+                return;
+            }
+            if (spawnMark == null)
+            {
+                Vector3 l = Clamp(new Vector3(0f, 0f, (cur.ZoneMin.y + cur.ZoneMax.y) * 0.5f), cur.ZoneMin, cur.ZoneMax);
+                var go = new GameObject("ST_SpawnMark");
+                go.transform.SetParent(arena.Root.transform, false);
+                go.transform.position = arena.Ground(l.x, l.z) + Vector3.up * 0.03f;
+                spawnMark = go.AddComponent<LineRenderer>();
+                spawnMark.sharedMaterial = Strafth.Duels.Shields.LineMaterial();
+                spawnMark.useWorldSpace = false;
+                spawnMark.loop = true;
+                spawnMark.widthMultiplier = 0.05f;
+                spawnMark.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                spawnMark.receiveShadows = false;
+                const int n = 40;
+                spawnMark.positionCount = n;
+                for (int k = 0; k < n; k++)
+                {
+                    float a = k / (float)n * Mathf.PI * 2f;
+                    spawnMark.SetPosition(k, new Vector3(Mathf.Cos(a) * 0.6f, 0f, Mathf.Sin(a) * 0.6f));
+                }
+            }
+            float near = cur.Gap > 0f ? Mathf.Clamp01(1f - (nextSpawnAt - t) / cur.Gap) : 1f;
+            var c = new Color(1f, 1f, 1f, Mathf.Lerp(0.12f, 0.4f, near));
+            spawnMark.startColor = c;
+            spawnMark.endColor = c;
+            spawnMark.enabled = true;
+        }
+
         private bool peekLeft;
 
         // Peeks: one player at a time, switching sections after every kill.

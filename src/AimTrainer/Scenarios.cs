@@ -516,10 +516,10 @@ namespace Strafth.AimTrainer
                 ZoneMax = new Vector2(22f, 26f),
                 MinDist = 10f,
                 MaxDist = 19f,
-                // shows up in the middle in front of you for 13 seconds, then 2 seconds gone: four times in a run
+                // shows up in the middle in front of you for 12 seconds, then 3 seconds gone: four times in a run
                 Centered = true,
-                Stay = 13f,
-                Gap = 2f,
+                Stay = 12f,
+                Gap = 3f,
                 // never slides or crouches, short strafes with a lot of direction changes, a little slower than a
                 // player at full speed
                 Move = new Dodge
