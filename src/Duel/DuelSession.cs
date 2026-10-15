@@ -3188,6 +3188,27 @@ namespace Strafth.Duels
         }
 
 
+        // The beam's width along it. Its width is in the world, so the parts close to you looked much bigger:
+        // a beam hitting you up close (or yours on someone close) swelled up and seemed to lock on. Closer than
+        // 8m it's thinned in step with the distance, so on screen it stays about as wide as it is 8m away (never
+        // under a floor, so your own beam still starts a little wider at the gun).
+        private static readonly Keyframe[] widthKeys = new Keyframe[BeamPoints];
+        private static readonly AnimationCurve widthCurve = new AnimationCurve();
+        private const float BeamFullWidthAt = 8f;
+
+        private static AnimationCurve BeamWidths(Vector3 eye, float floor)
+        {
+            for (int j = 0; j < BeamPoints; j++)
+            {
+                float t = (float)j / (BeamPoints - 1);
+                float shape = t < 0.08f ? Mathf.Lerp(0.45f, 1f, t / 0.08f) : 1f;
+                float near = Mathf.Clamp(Vector3.Distance(eye, beamPts[j]) / BeamFullWidthAt, floor, 1f);
+                widthKeys[j] = new Keyframe(t, shape * near);
+            }
+            widthCurve.keys = widthKeys;
+            return widthCurve;
+        }
+
         private static LineRenderer BeamLine(GameObject parent, string name, float width, Color c, int order)
         {
             GameObject go = new GameObject(name);
@@ -3324,6 +3345,14 @@ namespace Strafth.Duels
                 value.Line.SetPositions(beamPts);
                 value.Glow.SetPositions(beamPts);
                 value.Haze.SetPositions(beamPts);
+                Camera viewer = drawBy != null ? drawBy : (localPlayer != null ? localPlayer.playerCamera : null);
+                if (viewer != null)
+                {
+                    AnimationCurve widths = BeamWidths(viewer.transform.position, beam.Key == Net.Me ? 0.4f : 0.15f);
+                    value.Line.widthCurve = widths;
+                    value.Glow.widthCurve = widths;
+                    value.Haze.widthCurve = widths;
+                }
                 if (!value.Line.enabled)
                 {
                     value.Line.enabled = true;
