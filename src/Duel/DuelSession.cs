@@ -1016,7 +1016,6 @@ namespace Strafth.Duels
         {
             if (arena != null)
             {
-                if (Mode.Id == DuelMode.VampLg1v1) WalkOnly.Tick(roster);
                 KeepPlaced();
                 if (Mode.Smash)
                 {
@@ -2403,7 +2402,6 @@ namespace Strafth.Duels
 
         private void Leave(bool teleportBack)
         {
-            WalkOnly.Restore();
             if (arena == null) return;
             var p = Game.LocalPlayer;
             gear.RestoreViewmodel();
@@ -3185,9 +3183,9 @@ namespace Strafth.Duels
             {
                 value.Go.transform.SetParent(arena.Root.transform, worldPositionStays: false);
             }
-            value.Haze = BeamLine(value.Go, "haze", 0.5625f, new Color(0f, 0f, 0f, 0.08f), 0);
-            value.Glow = BeamLine(value.Go, "glow", 0.32f, new Color(0f, 0f, 0f, 0.19f), 1);
-            value.Line = BeamLine(value.Go, "core", 0.16f, new Color(0f, 0f, 0f, 0.8f), 2);
+            value.Haze = BeamLine(value.Go, "haze", 0.7f, new Color(0f, 0f, 0f, 0.1f), 0);
+            value.Glow = BeamLine(value.Go, "glow", 0.4f, new Color(0f, 0f, 0f, 0.24f), 1);
+            value.Line = BeamLine(value.Go, "core", 0.2f, new Color(0f, 0f, 0f, 1f), 2);
             value.Hum = HumSource(value.Go, id == Net.Me);
             value.Hum2 = HumSource(value.Go, id == Net.Me);
             beams[id] = value;
