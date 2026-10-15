@@ -144,6 +144,9 @@ namespace Strafth
 
         public static string NameOf(ulong steamId)
         {
+            // their own Steam name, never a nickname (RealNames)
+            string real;
+            if (RealNames.TryGet(steamId, out real)) return real;
             var c = ClientOf(steamId);
             if (c != null && !string.IsNullOrEmpty(c.PlayerName)) return c.PlayerName;
             try { return SteamFriends.GetFriendPersonaName(new CSteamID(steamId)); } catch { return "player"; }

@@ -48,6 +48,8 @@ namespace Strafth
                 Patcher.Patch(sk, T, "SetKillerPrefix", null);
             }
             Patcher.Pre(typeof(PlayerHealth), "Explode", T, "ExplodePrefix");
+            Duels.WalkOnly.Apply();
+            RealNames.Patch();
             Patcher.Pre(typeof(PlayerHealth), "DisablePlayerObjectWhenKilled", T, "DisablePrefix");
             Patcher.Pre(typeof(Weapon), "FriendlyFireCheck", T, "FriendlyFirePrefix");
             foreach (MethodInfo target in Patcher.Find((Type t, MethodInfo m) => IsWeapon(t) && m.Name == "RemoveAmmo" && m.GetParameters().Length == 0))

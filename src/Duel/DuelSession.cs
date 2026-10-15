@@ -166,7 +166,7 @@ namespace Strafth.Duels
             SceneManager.activeSceneChanged += OnSceneChanged;
             Net.On("hi", delegate(ulong from, string[] f)
             {
-                Net.Send(from, "hey", Protocol, Plugin.Version);
+                Net.Send(from, "hey", Protocol, Plugin.Version, RealNames.MineField());
             });
             Net.On("hey", OnHey);
             Net.On("start", OnStart);
@@ -314,6 +314,7 @@ namespace Strafth.Duels
         // only players on the same version can play together
         private void OnHey(ulong from, string[] f)
         {
+            if (f.Length > 2) RealNames.Told(from, f[2]);
             bool sameProtocol = f.Length != 0 && f[0] == Protocol;
             if (sameProtocol ? (modded.Add(from) | otherVersion.Remove(from)) : (otherVersion.Add(from) | modded.Remove(from)))
             {
@@ -367,7 +368,7 @@ namespace Strafth.Duels
                 if (askedAt < 6)
                 {
                     asked[hostSteamId] = askedAt + 1;
-                    Net.Send(hostSteamId, "hey", Protocol, Plugin.Version);
+                    Net.Send(hostSteamId, "hey", Protocol, Plugin.Version, RealNames.MineField());
                 }
             }
         }
@@ -1015,6 +1016,7 @@ namespace Strafth.Duels
         {
             if (arena != null)
             {
+                if (Mode.Id == DuelMode.VampLg1v1) WalkOnly.Tick(roster);
                 KeepPlaced();
                 if (Mode.Smash)
                 {
@@ -2401,6 +2403,7 @@ namespace Strafth.Duels
 
         private void Leave(bool teleportBack)
         {
+            WalkOnly.Restore();
             if (arena == null) return;
             var p = Game.LocalPlayer;
             gear.RestoreViewmodel();
@@ -3182,9 +3185,9 @@ namespace Strafth.Duels
             {
                 value.Go.transform.SetParent(arena.Root.transform, worldPositionStays: false);
             }
-            value.Haze = BeamLine(value.Go, "haze", 0.75f, new Color(0f, 0f, 0f, 0.05f), 0);
-            value.Glow = BeamLine(value.Go, "glow", 0.425f, new Color(0f, 0f, 0f, 0.12f), 1);
-            value.Line = BeamLine(value.Go, "core", 0.2125f, new Color(0f, 0f, 0f, 0.5f), 2);
+            value.Haze = BeamLine(value.Go, "haze", 0.5625f, new Color(0f, 0f, 0f, 0.08f), 0);
+            value.Glow = BeamLine(value.Go, "glow", 0.32f, new Color(0f, 0f, 0f, 0.19f), 1);
+            value.Line = BeamLine(value.Go, "core", 0.16f, new Color(0f, 0f, 0f, 0.8f), 2);
             value.Hum = HumSource(value.Go, id == Net.Me);
             value.Hum2 = HumSource(value.Go, id == Net.Me);
             beams[id] = value;
