@@ -2960,7 +2960,8 @@ namespace Strafth.Duels
                 }
             }
             Vector3 end;
-            ulong target = BeamAim(p, playerCamera, out end);
+            Vector3 reach;
+            ulong target = BeamAim(p, playerCamera, out end, out reach);
             if (Time.time - beamNextTick > 0.25f)
             {
                 beamNextTick = Time.time;
@@ -2982,7 +2983,9 @@ namespace Strafth.Duels
                 beamNextSend = Time.time + BeamSend;
                 SendDealt();
             }
-            Vector3 shown = arena.Local(end);
+            // the beam is drawn to as far as it reaches (a wall, or its full length), straight through players: drawn
+            // to the player it hit, it changed angle and size with how far they were and seemed to lock on
+            Vector3 shown = arena.Local(reach);
             if (Time.time >= beamNextShow)
             {
                 beamNextShow = Time.time + BeamShow;
@@ -3045,7 +3048,7 @@ namespace Strafth.Duels
         }
 
 
-        private ulong BeamAim(FirstPersonController p, Camera cam, out Vector3 end)
+        private ulong BeamAim(FirstPersonController p, Camera cam, out Vector3 end, out Vector3 reach)
         {
             Vector3 position = cam.transform.position;
             Vector3 forward = cam.transform.forward;
@@ -3062,6 +3065,7 @@ namespace Strafth.Duels
                     end = beamHits[i].point;
                 }
             }
+            reach = end;
             count = Physics.SphereCastNonAlloc(position, BeamFat, forward, beamBodies, wallDist, BodyLayer, QueryTriggerInteraction.Collide);
             float bestDist = float.MaxValue;
             ulong best = 0uL;
@@ -3178,9 +3182,9 @@ namespace Strafth.Duels
             {
                 value.Go.transform.SetParent(arena.Root.transform, worldPositionStays: false);
             }
-            value.Haze = BeamLine(value.Go, "haze", 0.3f, new Color(0f, 0f, 0f, 0.1f), 0);
-            value.Glow = BeamLine(value.Go, "glow", 0.17f, new Color(0f, 0f, 0f, 0.24f), 1);
-            value.Line = BeamLine(value.Go, "core", 0.085f, new Color(0f, 0f, 0f, 0.97f), 2);
+            value.Haze = BeamLine(value.Go, "haze", 0.75f, new Color(0f, 0f, 0f, 0.05f), 0);
+            value.Glow = BeamLine(value.Go, "glow", 0.425f, new Color(0f, 0f, 0f, 0.12f), 1);
+            value.Line = BeamLine(value.Go, "core", 0.2125f, new Color(0f, 0f, 0f, 0.5f), 2);
             value.Hum = HumSource(value.Go, id == Net.Me);
             value.Hum2 = HumSource(value.Go, id == Net.Me);
             beams[id] = value;
