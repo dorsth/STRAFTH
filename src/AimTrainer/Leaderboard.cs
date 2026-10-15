@@ -112,7 +112,10 @@ namespace Strafth.AimTrainer
             string accText = Mathf.Clamp01(acc).ToString("0.#####", CultureInfo.InvariantCulture);
             string logHash = RunLog.Sha(log ?? "");
             Field(sb, "ticket", ticket, true);
-            Field(sb, "log", log ?? "", true);
+            // the log goes gzip-compressed (a fraction of the size, and strafth.com keeps it that way); plain if that fails
+            string packed = Gzip(log ?? "");
+            if (packed != null) Field(sb, "logz", packed, true);
+            else Field(sb, "log", log ?? "", true);
             string signed = string.Join("|", new[] { me.ToString(CultureInfo.InvariantCulture), d.Id.ToString(), d.Rules.ToString(CultureInfo.InvariantCulture),
                 scoreText, accText, kills.ToString(CultureInfo.InvariantCulture), ticket, logHash });
             Field(sb, "sig", RunLog.Sign(token, signed), true);
@@ -120,6 +123,27 @@ namespace Strafth.AimTrainer
             sb.Append('}');
             lines[d.Id] = "posting to strafth.com";
             host.StartCoroutine(Send(d.Id, sb.ToString()));
+        }
+
+        private static string Gzip(string text)
+        {
+            try
+            {
+                using (var ms = new MemoryStream())
+                {
+                    using (var gz = new System.IO.Compression.GZipStream(ms, System.IO.Compression.CompressionMode.Compress, true))
+                    {
+                        byte[] raw = Encoding.UTF8.GetBytes(text);
+                        gz.Write(raw, 0, raw.Length);
+                    }
+                    return Convert.ToBase64String(ms.ToArray());
+                }
+            }
+            catch (Exception e)
+            {
+                Plugin.Log.LogWarning("Leaderboard: log not compressed (" + e.Message + ")");
+                return null;
+            }
         }
 
         // cm/360 from Dorsth's TrueSens mod, when it's installed and on: 0 otherwise
