@@ -555,6 +555,23 @@ namespace Strafth
         private static readonly Dictionary<LineRenderer, Gradient> fadedTrails = new Dictionary<LineRenderer, Gradient>();
 
 
+        // A reload going on is called off: the magazine stays as it was and the gun goes back to its normal pose.
+        public void CancelReloads()
+        {
+            Weapon[] guns = new Weapon[2] { RightW, LeftW };
+            foreach (Weapon weapon in guns)
+            {
+                if (weapon == null || !weapon.reloadWeapon || !weapon.isReloading) continue;
+                weapon.StopAllCoroutines();
+                weapon.isReloading = false;
+                if (weapon.animator != null && weapon.animator.isActiveAndEnabled)
+                {
+                    weapon.animator.Rebind();
+                    weapon.animator.Update(0f);
+                }
+            }
+        }
+
         public void FreshMags()
         {
             Weapon[] guns = new Weapon[2] { RightW, LeftW };

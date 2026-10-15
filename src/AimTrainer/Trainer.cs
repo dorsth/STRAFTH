@@ -22,6 +22,9 @@ namespace Strafth.AimTrainer
             get { return I != null && I.arena != null && I.cur != null && (I.state == RunState.Countdown || (I.state == RunState.Running && !I.cur.Free)); }
         }
 
+        // A run going and paused (a menu open): reloads don't start or go on.
+        public static bool RunPaused { get { return I != null && I.halted && I.state == RunState.Running; } }
+
         // Run time. Stands still while the run is paused, so every timer in a run pauses with it.
         public static float Clock;
 
@@ -432,6 +435,12 @@ namespace Strafth.AimTrainer
             if (!halted)
             {
                 Clock += Time.deltaTime;
+            }
+            // the game's reloads run on their own timer, not the run's: while the run is paused a reload is called off
+            // (started before or during the pause), so you can't come back from the menu with a full magazine
+            else if (state == RunState.Running)
+            {
+                gear.CancelReloads();
             }
             float clock = Clock;
             CleanDebris(all: false);

@@ -27,6 +27,15 @@ namespace Strafth.AimTrainer
             RunLog.MouseLook(Mathf.DeltaAngle(__state.x, __instance.transform.eulerAngles.y), __instance.rotationX - __state.y);
         }
 
+        public static bool ReloadPrefix(ref System.Collections.IEnumerator __result)
+        {
+            if (!Trainer.RunPaused) return true;
+            __result = NoReload();
+            return false;
+        }
+
+        private static System.Collections.IEnumerator NoReload() { yield break; }
+
         public static void Apply()
         {
             Patcher.Pre(typeof(PlayerHealth), "Awake", T, nameof(HealthAwakePrefix), nameof(HealthAwakePostfix));
@@ -48,6 +57,11 @@ namespace Strafth.AimTrainer
                 Patcher.Patch(m, T, nameof(SkipWhileTraining), null, Priority.First);
             foreach (var m in Patcher.Find((t, m) => t == typeof(PlayerHealth) && m.Name.StartsWith("RpcLogic___ExplodeForAll", System.StringComparison.Ordinal)))
                 Patcher.Patch(m, T, nameof(ExplodePrefix), nameof(ExplodePostfix));
+
+            // no reloading while a run is paused (the game's own reload only stops for its own pause menu)
+            foreach (var m in Patcher.Find((t, m) => typeof(Weapon).IsAssignableFrom(t) && m.Name == "Reload" && m.GetParameters().Length == 0
+                && m.ReturnType == typeof(System.Collections.IEnumerator)))
+                Patcher.Patch(m, T, nameof(ReloadPrefix), null);
 
             Patcher.Pre(typeof(PauseManager), "WriteLog", T, nameof(WriteLogPrefix));
             Patcher.Pre(typeof(Weapon), "TriggerEnvironment", T, nameof(HatHitPrefix));
