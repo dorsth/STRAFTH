@@ -3222,6 +3222,7 @@ namespace Strafth.Duels
                 Camera drawBy = null;
                 int layer = 0;
                 Vector3 barrel = Vector3.zero;
+                float barrelSlack = 20f;
                 if (on)
                 {
                     if (beam.Key == Net.Me)
@@ -3233,6 +3234,10 @@ namespace Strafth.Duels
                     else
                     {
                         from = RemoteMuzzle(beam.Key, arena.World(value.Shown));
+                        // theirs too: where their gun faces now, not where their last beam message pointed (those
+                        // come a few times a second and over the network, so they trail behind a turning gun)
+                        barrel = RemoteBarrel(beam.Key);
+                        barrelSlack = 45f;
                     }
                     on = from != Vector3.zero;
                 }
@@ -3263,14 +3268,14 @@ namespace Strafth.Duels
                     Vector3 onScreen = camera.WorldToScreenPoint(to);
                     to = drawBy.ScreenToWorldPoint(new Vector3(onScreen.x, onScreen.y, Mathf.Clamp(onScreen.z, 0.5f, drawBy.farClipPlane * 0.9f)));
                 }
-                // your own beam goes straight out of the barrel, the way the gun faces right now, as far as what you
-                // hit: the gun sways behind your view a little, and a beam drawn to the crosshair bent away from it
-                // (hits are still counted along your crosshair)
+                // the beam goes straight out of the barrel, the way the gun faces right now, as far as what it hits:
+                // your gun sways behind your view a little, and the other player's beam messages trail behind their
+                // gun, so a beam drawn to the hit point bent away from the gun (hits are still counted as before)
                 if (barrel != Vector3.zero)
                 {
                     Vector3 toEnd = to - from;
                     float length = toEnd.magnitude;
-                    if (length > 0.01f && Vector3.Angle(barrel, toEnd) < 20f) to = from + barrel * length;
+                    if (length > 0.01f && Vector3.Angle(barrel, toEnd) < barrelSlack) to = from + barrel * length;
                 }
                 if (value.Go.layer != layer)
                 {
@@ -3456,6 +3461,14 @@ namespace Strafth.Duels
             return cam.transform.position + cam.transform.right * 0.22f - cam.transform.up * 0.2f + cam.transform.forward * 0.5f;
         }
 
+
+        // The way the other player's gun faces, when their gun is there to look at.
+        private Vector3 RemoteBarrel(ulong id)
+        {
+            if (!guns.TryGetValue(id, out var gunGo) || gunGo == null) return Vector3.zero;
+            Weapon gun = gunGo.GetComponent<Weapon>() ?? gunGo.GetComponentInChildren<Weapon>();
+            return BarrelDirection(gun);
+        }
 
         // The way the gun's barrel faces: the direction the game turns its muzzle flash to (the shoot point's forward).
         // Zero when it can't be told.

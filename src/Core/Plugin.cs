@@ -15,7 +15,7 @@ using UnityEngine;
 
 [assembly: AssemblyTitle("STRAFTH")]
 [assembly: AssemblyDescription("STRAFTH for STRAFTAT. Dorsth was here.")]
-[assembly: AssemblyVersion("1.7.7.0")]
+[assembly: AssemblyVersion("1.7.8.0")]
 [assembly: StraftatMod(isVanillaCompatible: true)]
 
 namespace Strafth
@@ -26,7 +26,7 @@ namespace Strafth
     {
         public const string Guid = "dorsth.straftat.strafth";
         public const string Name = "STRAFTH";
-        public const string Version = "1.7.7";
+        public const string Version = "1.7.8";
 
         // the mod used to be called AimTrainer, its settings and scores carry over
         internal const string OldGuid = "dorsth.straftat.aimtrainer";
