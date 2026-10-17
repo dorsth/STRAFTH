@@ -60,7 +60,9 @@ namespace Strafth
         public string Label;
         public Action Run;
         public bool Filled;
-        public MenuAction(string label, Action run, bool filled = false) { Label = label; Run = run; Filled = filled; }
+        // what clicking it does, shown on hover: the same word can mean different things
+        public string Tip;
+        public MenuAction(string label, Action run, bool filled = false, string tip = null) { Label = label; Run = run; Filled = filled; Tip = tip; }
     }
 
     // One screen in the menu. Parent is where the back button goes, null on a tab's first page.

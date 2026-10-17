@@ -39,11 +39,13 @@ namespace Strafth.Duels
             string why;
             if (running)
             {
-                UI.At((RectTransform)UI.Btn(ui.Root, duel.IsHost ? "end" : "leave", 24f, delegate
+                var endBtn = UI.Btn(ui.Root, duel.IsHost ? "end" : "leave", 24f, delegate
                 {
                     duel.LeaveSelf();
                     ui.Rebuild();
-                }, filled: true).transform, 620f, y + 4f, 190f, 54f);
+                }, filled: true);
+                UI.At((RectTransform)endBtn.transform, 620f, y + 4f, 190f, 54f);
+                endBtn.gameObject.AddComponent<TipArea>().Text = duel.IsHost ? ArenaFeature.EndMatchTip : ArenaFeature.LeaveMatchTip;
             }
             else if (host && !DuelSession.Active && DuelSession.CanHost(out why))
             {

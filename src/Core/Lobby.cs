@@ -157,7 +157,7 @@ namespace Strafth
                 for (int i = 1; i <= sl.maxPlayers; i++) names.Add("Team " + i);
                 dd.ClearOptions();
                 dd.AddOptions(names);
-                if (ScoreManager.Instance != null) dd.SetValueWithoutNotify(ScoreManager.Instance.GetTeamId(__instance.PlayerIdNumber));
+                if (ScoreManager.Instance != null) dd.SetValueWithoutNotify(SafeTeamId(ScoreManager.Instance, __instance.PlayerIdNumber));
             }
             catch (Exception e) { Plugin.Log.LogWarning("Team dropdown: " + e.Message); }
         }
@@ -197,10 +197,27 @@ namespace Strafth
             catch { return true; }
         }
 
-        // The end of round screen keeps names and scores in arrays of 4, indexed by player id: made 8 long.
+        // A player's team without making one: the game's GetTeamId puts a player it doesn't know in a team of their
+        // own. Asked for player places nobody is in (the end of round screen with 8 places), that made empty teams
+        // on the host in every match, and the round points and the end of round scores could line up with the
+        // wrong team (a winner's score is shown one lower before it ticks up, so a mixed up one showed as -1).
+        public static int SafeTeamId(ScoreManager sm, int playerId)
+        {
+            int team;
+            return sm != null && sm.PlayerIdToTeamId.TryGetValue(playerId, out team) ? team : playerId;
+        }
+
+        private static readonly MethodInfo GetTeamIdM = AccessTools.Method(typeof(ScoreManager), "GetTeamId");
+        private static readonly MethodInfo SafeTeamIdM = AccessTools.Method(typeof(Lobby), "SafeTeamId");
+
+        // The end of round screen keeps names and scores in arrays of 4, indexed by player id: made 8 long, and its
+        // team lookups no longer make teams (see SafeTeamId).
         private static IEnumerable<CodeInstruction> RoundArraysTranspiler(IEnumerable<CodeInstruction> instructions)
         {
             var code = new List<CodeInstruction>(instructions);
+            for (int i = 0; i < code.Count; i++)
+                if (GetTeamIdM != null && SafeTeamIdM != null && code[i].Calls(GetTeamIdM))
+                    code[i] = new CodeInstruction(OpCodes.Call, SafeTeamIdM).MoveLabelsFrom(code[i]);
             for (int i = 0; i + 1 < code.Count; i++)
             {
                 if (code[i].opcode != OpCodes.Ldc_I4_4 || code[i + 1].opcode != OpCodes.Newarr) continue;
@@ -238,7 +255,7 @@ namespace Strafth
         {
             try
             {
-                ToMax(__instance);
+                ToDefault(__instance);
             }
             catch (Exception ex)
             {
@@ -247,26 +264,16 @@ namespace Strafth
         }
 
 
+        // Before a STRAFTH map opens: the network lets in as many players as the lobby size the host picked. The
+        // size itself is the host's choice and is never raised here (it used to be pushed to 8 every time).
         public static void MakeRoom()
         {
             try
             {
                 SteamLobby lobby = SteamLobby.Instance;
-                if (lobby == null || (!InstanceFinder.IsOffline && !InstanceFinder.IsServer))
-                {
-                    return;
-                }
-                if (lobby.maxPlayers < 8)
-                {
-                    if (ToMax(lobby))
-                    {
-                        Plugin.Log.LogInfo("Lobby room for " + lobby.maxPlayers + " players");
-                    }
-                }
-                else if (InstanceFinder.IsServer && InstanceFinder.TransportManager != null && InstanceFinder.TransportManager.Transport != null)
-                {
-                    InstanceFinder.TransportManager.Transport.SetMaximumClients(lobby.maxPlayers - 1);
-                }
+                if (lobby == null || !InstanceFinder.IsServer) return;
+                var transport = InstanceFinder.TransportManager != null ? InstanceFinder.TransportManager.Transport : null;
+                if (transport != null) transport.SetMaximumClients(Mathf.Max(1, lobby.maxPlayers - 1));
             }
             catch (Exception ex)
             {
@@ -275,22 +282,27 @@ namespace Strafth
         }
 
 
-        private static bool ToMax(SteamLobby sl)
+        // The size a lobby starts with when the game opens: 2 players. Lobbies of 4 or more don't show in the game's lobby
+        // browser, so a bigger default hid normal lobbies until the host changed it. The game's own choice is logged.
+        private const int DefaultPlayers = 2;
+
+        private static bool ToDefault(SteamLobby sl)
         {
-            TMP_Dropdown maxPlayersDropdown = sl.MaxPlayersDropdown;
-            if (maxPlayersDropdown == null)
+            TMP_Dropdown d = sl.MaxPlayersDropdown;
+            if (d == null)
             {
                 return false;
             }
-            Expand(maxPlayersDropdown);
-            int eight = maxPlayersDropdown.options.FindIndex((TMP_Dropdown.OptionData o) => o.text == 8 + " Players");
-            if (eight < 0)
+            Plugin.Log.LogInfo("The game's own lobby size: " + (d.value + 2) + " players (" + sl.maxPlayers + " before a lobby), STRAFTH starts it at " + DefaultPlayers);
+            Expand(d);
+            int i = d.options.FindIndex((TMP_Dropdown.OptionData o) => o.text == DefaultPlayers + " Players");
+            if (i < 0)
             {
                 return false;
             }
-            maxPlayersDropdown.SetValueWithoutNotify(eight);
-            maxPlayersDropdown.RefreshShownValue();
-            sl.SetMaxPlayers(maxPlayersDropdown);
+            d.SetValueWithoutNotify(i);
+            d.RefreshShownValue();
+            sl.SetMaxPlayers(d);
             return true;
         }
     }

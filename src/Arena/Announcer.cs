@@ -29,7 +29,8 @@ namespace Strafth
             FiveFragsLeft,
             OneFragLeft,
             OneMinute,
-            Welcome
+            Welcome,
+            NewRecord
         }
 
         private sealed class Waiting
@@ -71,6 +72,8 @@ namespace Strafth
         };
 
         private static readonly int[] IndexMove = new int[8] { -1, -1, -1, -1, 2, 4, 6, 8 };
+
+        private const float WelcomeLevel = 0.45f;
 
         private static bool Off => Cfg.AnnouncerVolume.Value <= 0.001f;
 
@@ -172,7 +175,9 @@ namespace Strafth
             AudioClip clip = clips[(int)line];
             if (!(clip == null))
             {
-                float volume = Cfg.AnnouncerVolume.Value * Boost;
+                // the welcome is as loud as the other lines, but it plays in the quiet menu with nothing around it, so
+                // it came across louder: a bit lower
+                float volume = Cfg.AnnouncerVolume.Value * Boost * (line == Line.Welcome ? WelcomeLevel : 1f);
                 int shots = Mathf.Max(1, Mathf.CeilToInt(volume - 0.001f));
                 for (int i = 0; i < shots; i++)
                 {
@@ -203,6 +208,7 @@ namespace Strafth
             Add(Line.OneFragLeft, VoiceData.OneFragLeft, 58003);
             Add(Line.OneMinute, VoiceData.OneMinute, 63178);
             Add(Line.Welcome, VoiceData.Welcome, VoiceData.WelcomeSamples);
+            Add(Line.NewRecord, VoiceData.NewRecord, VoiceData.NewRecordSamples);
         }
 
         private void Add(Line line, byte[] data, int samples)

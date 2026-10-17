@@ -31,6 +31,43 @@ namespace Strafth
     }
 
     // Shows a short tip next to the cursor while it's over this.
+    // The game's own menu sounds on STRAFTH's buttons, sliders and fields: a tick on hover, a press on mouse down and
+    // a release on a click, the same clips and volume as the game's menus (PauseManager's menu clips).
+    internal sealed class MenuSound : MonoBehaviour, IPointerEnterHandler, IPointerDownHandler
+    {
+        private Selectable sel;
+
+        private void Awake()
+        {
+            sel = GetComponent<Selectable>();
+            var b = sel as Button;
+            if (b != null) b.onClick.AddListener(() => Play(2));
+        }
+
+        private bool Live { get { return Application.isFocused && (sel == null || sel.IsInteractable()); } }
+
+        // a click often rebuilds the menu under the mouse: the new button there isn't a hover of its own
+        private static float lastClick = -10f;
+
+        public void OnPointerEnter(PointerEventData e) { if (Live && Time.unscaledTime - lastClick > 0.3f) Play(0); }
+
+        public void OnPointerDown(PointerEventData e) { if (Live && e.button == PointerEventData.InputButton.Left) Play(1); }
+
+        // 0 hover, 1 press, 2 release
+        private static void Play(int kind)
+        {
+            if (kind > 0) lastClick = Time.unscaledTime;
+            try
+            {
+                var pm = PauseManager.Instance;
+                if (pm == null || SoundManager.Instance == null) return;
+                AudioClip clip = kind == 0 ? pm.genericMenuClip : kind == 1 ? pm.pressMenuClip : pm.releaseMenuClip;
+                if (clip != null) pm.PlayMenuClip(clip);
+            }
+            catch { }
+        }
+    }
+
     internal sealed class TipArea : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerMoveHandler
     {
         public string Text;
@@ -87,8 +124,16 @@ namespace Strafth
         // Mix(k) for a fill drawn over the menu's see-through background: the same color over the dark, but the
         // game shows through it like through the background (mint at k strength)
         public static Color Tint(float k) { return A(Txt, k); }
-        // the menu is solid; only the scoreboard you hold up mid game is see-through
-        public const float GlassAlpha = 1f;
+        // the menu is a little see-through too, with the game blurred behind it
+        public const float GlassAlpha = 0.86f;
+        // see-through panels are a darker tint than the solid ones, so the game shows through more without washing
+        // the text out
+        public static readonly Color GlassTint = new Color32(0x0c, 0x0d, 0x09, 0xff);
+        // how solid every see-through panel is: the menu over a match, the scoreboards and the hud panels alike
+        public const float MenuGlassAlpha = 0.66f;
+        // the hud panels that are always up (no edge): the same tint as the menu but half opaque, and a lighter blur
+        // (the sharp game shows through it), so they stay out of the way
+        public const float HudGlassAlpha = 0.4f, HudBlur = 0.5f;
         // small text (captions, column names, values on the right): bright enough to read over a busy game
         public static readonly Color Dim = Mix(0.66f);
         // each row is its own darker bar inside the glass, so its text stays readable whatever is behind
@@ -148,12 +193,17 @@ namespace Strafth
             return v;
         }
 
-        // A see-through rounded panel with a thin mint edge: the menu window and the scoreboards.
-        public static Image Glass(Transform parent, float alpha = GlassAlpha)
+        // A see-through rounded panel: the menu window and the scoreboards have a thin mint edge, the hud panels that
+        // are always up (edge false) don't.
+        public static Image Glass(Transform parent, float alpha = GlassAlpha, Color? color = null, bool edge = true)
         {
-            var bg = Panel(parent, A(Bg, alpha), Round);
-            var edge = Panel(bg.transform, Tint(0.2f), RoundRing);
-            Fill(edge.rectTransform);
+            var bg = Panel(parent, A(color ?? (alpha < 1f ? GlassTint : Bg), alpha), Round);
+            if (edge)
+            {
+                var ring = Panel(bg.transform, Tint(0.2f), RoundRing);
+                Fill(ring.rectTransform);
+            }
+            if (alpha < 1f) Blur.Behind(bg, edge ? 1f : HudBlur);
             return bg;
         }
         private static bool fontsLogged;
@@ -252,28 +302,53 @@ namespace Strafth
         }
 
         // a rounded rectangle, or only its edge (ring: how thick the edge is, 0 for filled)
+        // Rounded corners, a little uneven like they were shaped by hand (the same shape as the website's panels):
+        // each corner its own width and height around r. The rings use the same shape so edges sit on their fills.
+        private static readonly float[] CornerW = { 1.14f, 0.86f, 1.21f, 0.93f }; // top left, top right, bottom right, bottom left
+        private static readonly float[] CornerH = { 0.93f, 1.14f, 0.86f, 1.07f };
+
         private static Sprite RoundSprite(int r, float ring = 0f)
         {
-            int size = r * 4;
-            var t = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
-            var px = new Color32[size * size];
-            for (int y = 0; y < size; y++)
+            float tlw = r * CornerW[0], trw = r * CornerW[1], brw = r * CornerW[2], blw = r * CornerW[3];
+            float tlh = r * CornerH[0], trh = r * CornerH[1], brh = r * CornerH[2], blh = r * CornerH[3];
+            int left = Mathf.CeilToInt(Mathf.Max(tlw, blw)), right = Mathf.CeilToInt(Mathf.Max(trw, brw));
+            int top = Mathf.CeilToInt(Mathf.Max(tlh, trh)), bottom = Mathf.CeilToInt(Mathf.Max(blh, brh));
+            int w = left + right + 4, h = top + bottom + 4;
+            var t = new Texture2D(w, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            var px = new Color32[w * h];
+            for (int y = 0; y < h; y++)
             {
-                for (int x = 0; x < size; x++)
+                for (int x = 0; x < w; x++)
                 {
-                    float cx = Mathf.Clamp(x + 0.5f, r, size - r), cy = Mathf.Clamp(y + 0.5f, r, size - r);
-                    float d = Mathf.Sqrt((x + 0.5f - cx) * (x + 0.5f - cx) + (y + 0.5f - cy) * (y + 0.5f - cy));
-                    float a = Mathf.Clamp01(r - d + 0.5f);
-                    if (ring > 0f) a *= Mathf.Clamp01(d - (r - ring) + 0.5f);
-                    px[y * size + x] = new Color32(255, 255, 255, (byte)(a * 255f));
+                    float fx = x + 0.5f, fy = y + 0.5f;
+                    // how far inside the shape this pixel is (texture y runs up, so the top corners are at h)
+                    float inside;
+                    if (fx < tlw && fy > h - tlh) inside = InEllipse(fx - tlw, fy - (h - tlh), tlw, tlh);
+                    else if (fx > w - trw && fy > h - trh) inside = InEllipse(fx - (w - trw), fy - (h - trh), trw, trh);
+                    else if (fx > w - brw && fy < brh) inside = InEllipse(fx - (w - brw), fy - brh, brw, brh);
+                    else if (fx < blw && fy < blh) inside = InEllipse(fx - blw, fy - blh, blw, blh);
+                    else inside = Mathf.Min(Mathf.Min(fx, w - fx), Mathf.Min(fy, h - fy));
+                    float a = Mathf.Clamp01(inside + 0.5f);
+                    if (ring > 0f) a *= Mathf.Clamp01(ring - inside + 0.5f);
+                    px[y * w + x] = new Color32(255, 255, 255, (byte)(a * 255f));
                 }
             }
             t.SetPixels32(px);
             t.Apply();
             Object.DontDestroyOnLoad(t);
-            var s = Sprite.Create(t, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(r, r, r, r));
+            var s = Sprite.Create(t, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(left, bottom, right, top));
             Object.DontDestroyOnLoad(s);
             return s;
+        }
+
+        // Distance in pixels from a point (relative to the ellipse's center) to the ellipse's edge, positive inside.
+        private static float InEllipse(float dx, float dy, float rx, float ry)
+        {
+            float u = dx / rx, v = dy / ry;
+            float f = Mathf.Sqrt(u * u + v * v);
+            if (f < 1e-4f) return Mathf.Min(rx, ry);
+            float g = Mathf.Sqrt(u * u / (rx * rx) + v * v / (ry * ry)) / f;
+            return (1f - f) / g;
         }
 
         public static RectTransform Node(string name, Transform parent)
@@ -413,6 +488,7 @@ namespace Strafth
             b.targetGraphic = img;
             SetColors(b, cb);
             if (onClick != null) b.onClick.AddListener(onClick);
+            img.gameObject.AddComponent<MenuSound>();
             if (text != null)
             {
                 var t = Label(img.transform, text, size, filled ? Bg : Txt, filled ? TextAlignmentOptions.Center : TextAlignmentOptions.MidlineLeft);
@@ -490,6 +566,7 @@ namespace Strafth
             hrt.anchorMax = new Vector2(hrt.anchorMax.x, 0.5f);
             hrt.sizeDelta = new Vector2(18f, 18f);
             if (onChange != null) s.onValueChanged.AddListener(onChange);
+            root.gameObject.AddComponent<MenuSound>();
             return s;
         }
 

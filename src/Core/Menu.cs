@@ -109,7 +109,7 @@ namespace Strafth
                     }
                 }
             }
-            else if (!Game.Typing && KeyDown(CoreConfig.MenuKey.Value))
+            else if (KeyDown(CoreConfig.MenuKey.Value) && !Game.Typing)
             {
                 if (open)
                 {
@@ -231,12 +231,15 @@ namespace Strafth
             if (avatar == null && Time.unscaledTime > avatarRetry) TryAvatarQuiet();
 
             var root = (RectTransform)canvas.transform;
-            // a light dim over the game, then the solid window
-            var dim = UI.Panel(root, new Color(0f, 0f, 0f, 0.3f));
+            // an invisible layer over the game that catches clicks (the game isn't dimmed), then the window
+            var dim = UI.Panel(root, new Color(0f, 0f, 0f, 0f));
             UI.Fill(dim.rectTransform);
             dim.raycastTarget = true;
 
-            var win = UI.Glass(root);
+            // see-through with the game blurred behind it in a match; solid in the main menu, the lobby and over the
+            // game's own pause menu
+            bool solid = Game.InMainMenu || pauseBefore;
+            var win = solid ? UI.Glass(root, 1f) : UI.Glass(root, UI.MenuGlassAlpha);
             var w = win.rectTransform;
             w.anchorMin = w.anchorMax = new Vector2(0.5f, 0.5f);
             w.sizeDelta = new Vector2(W, H);
@@ -259,7 +262,10 @@ namespace Strafth
             UI.At(brand.rectTransform, 76f, 12f, 400f, 20f);
             var nameT = UI.Label(w, string.IsNullOrEmpty(steamName) ? "player" : steamName, 24f, UI.Txt);
             nameT.enableWordWrapping = false;
-            UI.At(nameT.rectTransform, 76f, 30f, 600f, 32f);
+            // a name with a symbol the menu font doesn't have (★) takes it from a font with taller lines: it used to
+            // overflow its box and get cut off with "...". Room enough for that, and never cut.
+            nameT.overflowMode = TextOverflowModes.Overflow;
+            UI.At(nameT.rectTransform, 76f, 28f, 600f, 40f);
             var close = UI.Btn(w, "x", 20f, () => Close(true));
             UI.At((RectTransform)close.transform, W - 64f, 16f, 40f, 40f);
             UI.Center(close);
@@ -296,6 +302,7 @@ namespace Strafth
                     var b = UI.Btn(w, act.Label, 22f, () => act.Run(), act.Filled);
                     UI.At((RectTransform)b.transform, 14f, by, 182f, 44f);
                     UI.LeftAlign(b);
+                    if (act.Tip != null) b.gameObject.AddComponent<TipArea>().Text = act.Tip;
                     by -= 50f;
                 }
             }
@@ -467,7 +474,7 @@ namespace Strafth
                 UI.Fill(r.rectTransform);
                 r.margin = new Vector4(0f, 0f, Pad, 0f);
             }
-            if (tip != null) b.gameObject.AddComponent<TipArea>().Text = tip;
+            // no tips on the rows: the labels say enough, only the leave and end buttons explain themselves
             Y += Step;
         }
 
@@ -630,6 +637,7 @@ namespace Strafth
             labelText.enableWordWrapping = false;
             UI.Fill(labelText.rectTransform);
             labelText.margin = new Vector4(12f, 0f, 8f, 0f);
+            box.gameObject.AddComponent<MenuSound>();
             box.gameObject.AddComponent<HexBox>().Init(box, labelText, ColorUtility.ToHtmlStringRGB(start).ToLowerInvariant(), delegate(string h)
             {
                 if (ColorUtility.TryParseHtmlString("#" + h, out var parsed))

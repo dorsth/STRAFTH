@@ -18,6 +18,9 @@ namespace Strafth.AimTrainer
         private const float TierStep = 2.6f;
 
         // The room for a scenario: floor and four walls, the peek cover, or the steps for evolved tracking.
+        // the scenario the arena's room is built for right now (none after a new arena)
+        private ScenarioId? roomFor;
+
         private void BuildRoom(ScenarioDef d)
         {
             arena.Begin();
@@ -59,7 +62,9 @@ namespace Strafth.AimTrainer
         private sealed class DistanceOrder : IComparer<RaycastHit> { public int Compare(RaycastHit a, RaycastHit b) { return a.distance.CompareTo(b.distance); } }
         private static readonly DistanceOrder ByDistance = new DistanceOrder();
 
-        private bool RayBot(Vector3 origin, Vector3 dir, out Bot bot, out bool head)
+        // wantHead false skips the head check (reading a collider's name makes a new string every time, and the
+        // run log asks every frame)
+        private bool RayBot(Vector3 origin, Vector3 dir, out Bot bot, out bool head, bool wantHead = true)
         {
             bot = null;
             head = false;
@@ -78,8 +83,11 @@ namespace Strafth.AimTrainer
                     if (b != null && !b.Dead)
                     {
                         bot = b;
-                        string n = h.collider.gameObject.name;
-                        head = n == "Head_Col" || n == "Neck_1_Col";
+                        if (wantHead)
+                        {
+                            string n = h.collider.gameObject.name;
+                            head = n == "Head_Col" || n == "Neck_1_Col";
+                        }
                         return true;
                     }
                     continue;
@@ -161,14 +169,34 @@ namespace Strafth.AimTrainer
             return n;
         }
 
+        // bots of the starting set still to come (see SpawnInitial)
+        private int initialLeft;
+
+        // The first player right away, the others one a frame while the countdown runs, so a (re)start builds them over
+        // a few frames instead of all in one. With the countdown off they all come at once, as before.
         private void SpawnInitial()
         {
-            if (cur.Id != ScenarioId.FgFlick)
+            initialLeft = 0;
+            if (cur.Id == ScenarioId.FgFlick) return;
+            SpawnFor(cur);
+            initialLeft = cur.Count - 1;
+            if (Cfg.CountdownSeconds <= 0) FinishInitial();
+        }
+
+        private void SpawnNextInitial()
+        {
+            if (initialLeft <= 0 || cur == null) return;
+            initialLeft--;
+            SpawnFor(cur);
+        }
+
+        // the rest of the starting set now (the run is about to start)
+        private void FinishInitial()
+        {
+            while (initialLeft > 0 && cur != null)
             {
-                for (int i = 0; i < cur.Count; i++)
-                {
-                    SpawnFor(cur);
-                }
+                initialLeft--;
+                SpawnFor(cur);
             }
         }
 
@@ -245,6 +273,13 @@ namespace Strafth.AimTrainer
             Vector3 me = PlayerLocal();
             Vector3 result = Clamp(new Vector3(0f, 0f, (d.ZoneMin.y + d.ZoneMax.y) * 0.5f), d.ZoneMin, d.ZoneMax);
             if (d.Centered) return result;
+            // one player to track: when the run is set up it stands straight ahead, on your crosshair (you face
+            // forward then), after that it moves on its own
+            if (state != RunState.Running && d.Count == 1 && d.Group == "tracking")
+            {
+                if (d.Id == ScenarioId.EvolvedTracking) return new Vector3(Mathf.Clamp(me.x, -8f, 8f), 0f, TierZ[0]);
+                return Clamp(new Vector3(me.x, 0f, me.z + Mathf.Lerp(d.MinDist, d.MaxDist, 0.5f)), d.ZoneMin, d.ZoneMax);
+            }
             float yaw = CameraYaw();
             for (int i = 0; i < 24; i++)
             {
@@ -285,6 +320,14 @@ namespace Strafth.AimTrainer
                 else
                 {
                     spot = new Vector3(UnityEngine.Random.Range(d.ZoneMin.x, d.ZoneMax.x), 0f, UnityEngine.Random.Range(d.ZoneMin.y, d.ZoneMax.y));
+                    // switching: a new player never shows up where you're already aiming, so killing one and waiting
+                    // for the next to appear in the same spot doesn't work, you have to turn to another one
+                    Vector3 to = spot - me;
+                    if (state == RunState.Running && d.Group == "switching" && i < 20 && to.sqrMagnitude > 1f
+                        && Mathf.Abs(Mathf.DeltaAngle(Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg, yaw)) < 30f)
+                    {
+                        continue;
+                    }
                 }
                 float magnitude = new Vector2(spot.x - me.x, spot.z - me.z).magnitude;
                 bool inRange = d.Id == ScenarioId.EvolvedTracking || (magnitude >= d.MinDist * 0.9f && magnitude <= d.MaxDist * 1.1f);
@@ -466,6 +509,28 @@ namespace Strafth.AimTrainer
 
         private static readonly FieldInfo DeathBlood = AccessTools.Field(typeof(PlayerHealth), "bloodFX");
         private static readonly FieldInfo DeathGibs = AccessTools.Field(typeof(PlayerHealth), "bodyParts");
+        private static readonly GameObject[] NoGibs = new GameObject[0];
+
+        // Spawning is the costly part of a bot, so the lists it walks are kept and reused (no new ones every spawn), and
+        // the animators' parameter names are read once per animator, not once per bot.
+        private static readonly List<Component> spawnParts = new List<Component>(256);
+        private static readonly Dictionary<RuntimeAnimatorController, HashSet<string>> paramNames = new Dictionary<RuntimeAnimatorController, HashSet<string>>();
+
+        private static HashSet<string> ParamsOf(Animator a)
+        {
+            if (a == null) return Bot.NoParams;
+            var ctrl = a.runtimeAnimatorController;
+            HashSet<string> set;
+            if (ctrl != null && paramNames.TryGetValue(ctrl, out set)) return set;
+            set = new HashSet<string>();
+            try { foreach (var prm in a.parameters) set.Add(prm.name); } catch { }
+            if (ctrl != null) paramNames[ctrl] = set;
+            return set;
+        }
+
+        // a fresh body's standing height and middle, for a reused one that was crouched or sliding when it died
+        private float standHeight;
+        private Vector3 standCenter;
 
         private Bot SpawnBot(Vector3 pos, float health, bool immortal)
         {
@@ -478,7 +543,9 @@ namespace Strafth.AimTrainer
             var rot = face.sqrMagnitude > 0.01f ? Quaternion.LookRotation(face) : Quaternion.identity;
 
             var savedInstance = FirstPersonController.instance;
-            GameObject go = null;
+            // a body kept from a bot that died: much cheaper than a new one
+            GameObject go = TakePooled(pos, rot, health);
+            if (go != null) return WireBot(go, health, immortal, true);
             TrainerPatches.Spawning = true;
             try { go = Object.Instantiate(prefab, pos, rot); }
             catch (Exception e) { Plugin.Log.LogError("Bot spawn failed: " + e); }
@@ -496,12 +563,18 @@ namespace Strafth.AimTrainer
                 if (ph == null) { Destroy(go); return null; }
                 // no blood or gibs when it dies, the ragdoll alone is enough
                 if (DeathBlood != null) DeathBlood.SetValue(ph, Gear.NoFx);
-                if (DeathGibs != null) DeathGibs.SetValue(ph, new GameObject[0]);
-                foreach (var c in go.GetComponentsInChildren<Camera>(true)) c.enabled = false;
-                // a bot's own post processing would tint your screen for a frame whenever one spawns
-                foreach (var v in go.GetComponentsInChildren<UnityEngine.Rendering.PostProcessing.PostProcessVolume>(true)) v.enabled = false;
-                foreach (var l in go.GetComponentsInChildren<UnityEngine.Rendering.PostProcessing.PostProcessLayer>(true)) l.enabled = false;
-                foreach (var a in go.GetComponentsInChildren<AudioListener>(true)) a.enabled = false;
+                if (DeathGibs != null) DeathGibs.SetValue(ph, NoGibs);
+                // one walk over the body: its camera, its post processing (it would tint your screen for a frame
+                // whenever one spawns) and its audio listener off
+                go.GetComponentsInChildren(true, spawnParts);
+                foreach (var part in spawnParts)
+                {
+                    if (part is Camera cam) cam.enabled = false;
+                    else if (part is UnityEngine.Rendering.PostProcessing.PostProcessVolume vol) vol.enabled = false;
+                    else if (part is UnityEngine.Rendering.PostProcessing.PostProcessLayer layer) layer.enabled = false;
+                    else if (part is AudioListener listener) listener.enabled = false;
+                }
+                spawnParts.Clear();
                 Game.MakeServerAuthoritative(go);
                 var pv = go.GetComponent<PlayerValues>();
                 if (pv != null) pv.sync___set_value_playerClient(ClientInstance.Instance, true);
@@ -512,7 +585,23 @@ namespace Strafth.AimTrainer
                 TrainerPatches.Spawning = true;
                 try { InstanceFinder.ServerManager.Spawn(go); }
                 finally { TrainerPatches.Spawning = false; FirstPersonController.instance = savedInstance; }
+                return WireBot(go, health, immortal, false);
+            }
+            catch (Exception e)
+            {
+                Plugin.Log.LogError("Bot setup failed: " + e);
+                Gear.Despawn(go);
+                return null;
+            }
+        }
 
+        // A body, new or reused, made into a bot: animation, collisions, outfit (a reused one keeps its own), outline,
+        // hidden until it has settled.
+        private Bot WireBot(GameObject go, float health, bool immortal, bool reused)
+        {
+            try
+            {
+                var ph = go.GetComponent<PlayerHealth>();
                 var fpc = go.GetComponent<FirstPersonController>();
                 var b = new Bot
                 {
@@ -520,21 +609,30 @@ namespace Strafth.AimTrainer
                     Anim = Game.BodyAnimator(fpc), MaxHealth = health, Immortal = immortal, Setup = go.GetComponent<PlayerSetup>(),
                 };
                 if (fpc != null) fpc.enabled = false;
-                foreach (var arms in go.GetComponentsInChildren<FPArms>(true)) arms.enabled = false;
                 if (b.Anim == null) b.Anim = go.GetComponentInChildren<Animator>();
                 if (b.Anim != null)
                 {
                     b.Anim.enabled = true;
                     b.Anim.applyRootMotion = false;
                     b.Anim.cullingMode = AnimatorCullingMode.AlwaysAnimate;
-                    try { foreach (var prm in b.Anim.parameters) b.Params.Add(prm.name); } catch { }
+                    b.Params = ParamsOf(b.Anim);
                 }
                 var pk = go.GetComponent<PlayerPickup>();
                 b.Pose = pk != null && pk.globalAnimator != null ? pk.globalAnimator : b.Anim;
-                if (b.Pose != null) try { foreach (var prm in b.Pose.parameters) b.PoseParams.Add(prm.name); } catch { }
+                if (b.Pose != null) b.PoseParams = ParamsOf(b.Pose);
                 if (b.CC != null)
                 {
                     b.CC.enabled = true;
+                    if (reused && standHeight > 0f)
+                    {
+                        b.CC.height = standHeight;
+                        b.CC.center = standCenter;
+                    }
+                    else if (!reused)
+                    {
+                        standHeight = b.CC.height;
+                        standCenter = b.CC.center;
+                    }
                     b.StandHeight = b.CC.height;
                     b.StandCenter = b.CC.center;
                 }
@@ -544,16 +642,24 @@ namespace Strafth.AimTrainer
                     vi.cam = null;
                     if (vi.container != null) vi.container.SetActive(false);
                 }
-                foreach (var a in go.GetComponentsInChildren<AudioSource>(true)) a.mute = true;
                 foreach (var other in bots)
                     if (other.CC != null && b.CC != null) Physics.IgnoreCollision(other.CC, b.CC, true);
-                ApplyCosmetics(b);
+                if (!reused) ApplyCosmetics(b);
+                b.Hat = b.Setup != null ? b.Setup.hat : null;
                 Bodies.Outline(b.Setup, Cfg.Outlines.Value);
                 // a fresh body shows for a frame or two in its default pose, and catching up to its spot:
                 // keep it from being drawn until it's settled (without touching what the game turns on or off)
+                // one walk after the outfit is on (a hat brings its own parts): the arms' script off, every sound muted,
+                // and the body kept from being drawn until it's settled
                 b.Unseen = new List<Renderer>();
-                foreach (var r in go.GetComponentsInChildren<Renderer>(true))
-                    if (!r.forceRenderingOff) { r.forceRenderingOff = true; b.Unseen.Add(r); }
+                go.GetComponentsInChildren(true, spawnParts);
+                foreach (var part in spawnParts)
+                {
+                    if (part is FPArms arms) arms.enabled = false;
+                    else if (part is AudioSource src) src.mute = true;
+                    else if (part is Renderer r && !r.forceRenderingOff) { r.forceRenderingOff = true; b.Unseen.Add(r); }
+                }
+                spawnParts.Clear();
                 b.ShowFrame = Time.frameCount + 3;
                 b.ShowAt = Time.time + 0.06f;
                 bots.Add(b);

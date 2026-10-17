@@ -35,6 +35,8 @@ namespace Strafth.AimTrainer
         private static int frames;
         private static float worstFrame;
         private static float minScale = 1f, maxScale = 1f;
+        // the lowest field of view setting (not the zoom while aiming) during the run
+        public static float MinFov { get; private set; }
         private static int shots;
 
         private const float Bucket = 0.02f;
@@ -55,6 +57,7 @@ namespace Strafth.AimTrainer
             frames = 0;
             worstFrame = 0f;
             minScale = maxScale = Time.timeScale;
+            MinFov = 999f;
             shots = 0;
         }
 
@@ -72,6 +75,7 @@ namespace Strafth.AimTrainer
         public static void Frame(FirstPersonController p, float t, bool onTarget)
         {
             if (!On || p == null) return;
+            if (p.defaultFOV < MinFov) MinFov = p.defaultFOV;
             float yaw = p.transform.eulerAngles.y, pitch = p.rotationX;
             if (haveLast)
             {
@@ -150,6 +154,7 @@ namespace Strafth.AimTrainer
                   .Append(p.lookSpeedAim.ToString("0.####", ic)).Append(',').Append(p.lookSpeedAimNoScope.ToString("0.####", ic)).Append(']');
                 float fov = p.playerCamera != null ? p.playerCamera.fieldOfView : 0f;
                 sb.Append(",\"fov\":").Append(fov.ToString("0.##", ic));
+                sb.Append(",\"bfov\":").Append(Mathf.Min(MinFov, p.defaultFOV).ToString("0.##", ic));
             }
             sb.Append(",\"mods\":[");
             bool first = true;

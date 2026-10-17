@@ -187,7 +187,10 @@ namespace Strafth
             Material want = null;
             foreach (var p in all) if (p.Name == name) { want = Make(p); break; }
             if (want == null) want = Make(all[0]);
-            RenderSettings.skybox = want != null ? want : original;
+            if (want == null) want = original;
+            // the same sky again (a restart): lighting from it is already worked out, doing it again costs a frame
+            if (RenderSettings.skybox == want) return;
+            RenderSettings.skybox = want;
             try { DynamicGI.UpdateEnvironment(); } catch { }
         }
 

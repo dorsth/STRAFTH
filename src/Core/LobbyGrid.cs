@@ -264,7 +264,7 @@ namespace Strafth
             item.PlayerReadyText.gameObject.SetActive(false);
             t.gameObject.SetActive(true);
             var label = t.GetComponent<TextMeshProUGUI>();
-            string s = sm.GetPoints(sm.GetTeamId(item.PlayerIdNumber)).ToString();
+            string s = sm.GetPoints(Lobby.SafeTeamId(sm, item.PlayerIdNumber)).ToString();
             if (label.text != s) label.text = s;
         }
 

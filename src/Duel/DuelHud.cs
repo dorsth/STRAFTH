@@ -62,7 +62,6 @@ namespace Strafth.Duels
             public RectTransform Rt;
 
 
-            public Image Mark;
 }
         private const int MaxPips = 5;
         private readonly LifeRow[] lifeRows = new LifeRow[8];
@@ -240,7 +239,7 @@ namespace Strafth.Duels
             winnerName.enableWordWrapping = false;
             winnerName.overflowMode = TextOverflowModes.Ellipsis;
             banner.gameObject.SetActive(value: false);
-            Image boardBox = UI.Glass(root, 0.88f);
+            Image boardBox = UI.Glass(root, UI.MenuGlassAlpha);
             board = boardBox.rectTransform;
             RectTransform boardRt = board;
             anchorMin = (board.anchorMax = new Vector2(0.5f, 0.5f));
@@ -300,7 +299,8 @@ namespace Strafth.Duels
             watchers = UI.Label(rows, "", 15f, UI.Dim);
             board.gameObject.SetActive(value: false);
             BuildStats(root);
-            Image livesBox = UI.Glass(root);
+            // see-through background like the aim trainer stats bar, the text stays solid
+            Image livesBox = UI.Glass(root, UI.HudGlassAlpha, edge: false);
             livesPanel = livesBox.rectTransform;
             RectTransform livesRt = livesPanel;
             anchorMin = (livesPanel.anchorMax = new Vector2(1f, 1f));
@@ -314,9 +314,6 @@ namespace Strafth.Duels
                 UI.At(life, 0f, 10f + (float)m * 30f, 380f, 28f);
                 lifeRow.Root = life.gameObject;
                 lifeRow.Rt = life;
-                lifeRow.Mark = UI.Panel(life, UI.Txt);
-                UI.At(lifeRow.Mark.rectTransform, 6f, 5f, 3f, 18f);
-                lifeRow.Mark.enabled = false;
                 lifeRow.Name = UI.Label(life, "", 18f, UI.Txt);
                 UI.MainFont(lifeRow.Name);
                 UI.At(lifeRow.Name.rectTransform, 14f, 0f, 170f, 28f);
@@ -365,10 +362,12 @@ namespace Strafth.Duels
             if (count.gameObject.activeSelf != counting)
             {
                 count.gameObject.SetActive(counting);
+                countShown = int.MinValue;
             }
             if (counting)
             {
-                SetText(count, Mathf.CeilToInt(countdownLeft).ToString(CultureInfo.InvariantCulture));
+                int c = Mathf.CeilToInt(countdownLeft);
+                if (c != countShown) { countShown = c; SetText(count, c.ToString(CultureInfo.InvariantCulture)); }
             }
             if (Time.unscaledTime >= nextTop)
             {
@@ -489,6 +488,7 @@ namespace Strafth.Duels
             }
         }
 
+        private int countShown = int.MinValue;
         private static void SetText(TextMeshProUGUI t, string s) { if (t.text != s) t.text = s; }
 
         // The lives panel never covers the kill feed: wherever the game (or another mod) puts the feed, if its lines
@@ -735,10 +735,9 @@ namespace Strafth.Duels
                         teamHead2.Root.SetActive(value: true);
                     }
                     UI.At(teamHead2.Rt, 0f, x, 380f, 26f);
-                    Color col = ((lives > 0) ? DuelSession.TeamColor(team) : UI.Mix(0.35f));
-                    TextMeshProUGUI name = teamHead2.Name;
-                    Color col2 = (teamHead2.Left.color = col);
-                    name.color = col2;
+                    // the team name in its color, the lives in white
+                    teamHead2.Name.color = lives > 0 ? DuelSession.TeamColor(team) : UI.Mix(0.35f);
+                    teamHead2.Left.color = lives > 0 ? UI.Txt : UI.Mix(0.35f);
                     SetText(teamHead2.Name, DuelSession.TeamName(team).ToUpperInvariant());
                     SetText(teamHead2.Left, (lives > 0) ? (lives.ToString(CultureInfo.InvariantCulture) + ((lives == 1) ? " life" : " lives")) : "out");
                     x += 26f;
@@ -828,10 +827,10 @@ namespace Strafth.Duels
         }
 
 
+        private static readonly string WhiteTag = "<color=#" + ColorUtility.ToHtmlStringRGB(UI.Txt) + ">";
+
         private sealed class TeamTitle
         {
-            public Image Bar;
-
             public TextMeshProUGUI Name;
         }
 
@@ -1088,13 +1087,7 @@ namespace Strafth.Duels
             {
                 col = DuelSession.TeamColor(team);
             }
-            lifeRow.Mark.enabled = teams;
-            if (teams)
-            {
-                lifeRow.Mark.color = UI.A(DuelSession.TeamColor(team), isOut ? 0.35f : 1f);
-            }
-            float size = (teams ? 18f : 14f);
-            UI.At(lifeRow.Name.rectTransform, size, 0f, 184f - size, 28f);
+            UI.At(lifeRow.Name.rectTransform, 14f, 0f, 170f, 28f);
             lifeRow.Name.color = col;
             SetText(lifeRow.Name, duel.ShownName(id));
             lifeRow.Out.enabled = isOut;
@@ -1185,7 +1178,7 @@ namespace Strafth.Duels
 
         private void BuildStats(RectTransform root)
         {
-            Image box = UI.Glass(root, 0.8f);
+            Image box = UI.Glass(root, UI.MenuGlassAlpha);
             stats = box.rectTransform;
             RectTransform statsRt = stats;
             Vector2 anchorMin = (stats.anchorMax = new Vector2(0.5f, 0.5f));
@@ -1246,11 +1239,9 @@ namespace Strafth.Duels
             {
                 TeamTitle teamTitle = new TeamTitle
                 {
-                    Bar = UI.Panel(statsWin, UI.Txt),
                     Name = UI.Label(statsWin, "", 18f, UI.Txt)
                 };
                 teamTitle.Name.enableWordWrapping = false;
-                teamTitle.Bar.gameObject.SetActive(value: false);
                 teamTitle.Name.gameObject.SetActive(value: false);
                 teamTitles[made] = teamTitle;
             }
@@ -1421,23 +1412,16 @@ namespace Strafth.Duels
             {
                 TeamTitle teamTitle = teamTitles[t];
                 bool on = t < teamSpans.Count;
-                if (teamTitle.Bar.gameObject.activeSelf != on)
-                {
-                    teamTitle.Bar.gameObject.SetActive(on);
-                    teamTitle.Name.gameObject.SetActive(on);
-                }
+                if (teamTitle.Name.gameObject.activeSelf != on) teamTitle.Name.gameObject.SetActive(on);
                 if (on)
                 {
                     int key = teamSpans[t].Key;
                     Vector2 value = teamSpans[t].Value;
                     int lives = TeamLives(key);
-                    Color col = ((lives > 0) ? DuelSession.TeamColor(key) : UI.Mix(0.35f));
-                    Image bar = teamTitle.Bar;
-                    Color col2 = (teamTitle.Name.color = col);
-                    bar.color = col2;
-                    UI.At(teamTitle.Bar.rectTransform, value.x, yTeams + 30f - 6f, value.y - value.x, 3f);
+                    // the team name in its color, the lives in white
+                    teamTitle.Name.color = lives > 0 ? DuelSession.TeamColor(key) : UI.Mix(0.35f);
                     UI.At(teamTitle.Name.rectTransform, value.x, yTeams, value.y - value.x, 24f);
-                    SetText(teamTitle.Name, DuelSession.TeamName(key).ToUpperInvariant() + "   <size=15>" + ((lives > 0) ? (lives.ToString(CultureInfo.InvariantCulture) + ((lives == 1) ? " life" : " lives")) : "out") + "</size>");
+                    SetText(teamTitle.Name, DuelSession.TeamName(key).ToUpperInvariant() + "   <size=15>" + ((lives > 0) ? (WhiteTag + lives.ToString(CultureInfo.InvariantCulture) + ((lives == 1) ? " life" : " lives") + "</color>") : "out") + "</size>");
                 }
             }
             int blockAt = 0;

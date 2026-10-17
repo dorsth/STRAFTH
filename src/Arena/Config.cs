@@ -11,7 +11,9 @@ namespace Strafth
     {
         public static ConfigEntry<KeyCode> RestartKey;
         public static ConfigEntry<ScenarioId> Scenario;
-        public static ConfigEntry<bool> Outlines,Viewmodel,Trails,SkipCountdown,Hitmarker,BloodSparks,StatsHud;
+        public static ConfigEntry<bool> Outlines,Viewmodel,Trails,Hitmarker,BloodSparks,StatsHud;
+        // seconds of countdown before a trainer run, 0 to 3 (0: none)
+        public static ConfigEntry<int> Countdown;
         public static ConfigEntry<float> Volume,GunVolume;
         public static ConfigEntry<string> BotSuit,BotHat,Sky,HitSound,HeadSound,KillSound,Event,InstagibMap,SmashMap;
         // smash: the key for each of the four guns
@@ -28,13 +30,21 @@ namespace Strafth
             Outlines = c.Bind("Settings", "Outlines", defaultValue: true, "Red outline on targets.");
             Viewmodel = c.Bind("Settings", "Viewmodel", defaultValue: true, "Show your gun in the arena. The Smith and M2000 always show.");
             Trails = c.Bind("Settings", "Bullet trails", defaultValue: true, "Show your bullet trails in the arena, faded. Other players' trails always show.");
-            SkipCountdown = c.Bind("Settings", "Skip countdown", defaultValue: false, "Start runs right away.");
+            Countdown = c.Bind("Settings", "Countdown", 3, new ConfigDescription("Seconds of countdown before a run starts, 1 to 3, or 0 to start right away.", new AcceptableValueRange<int>(0, 3)));
+            // the old switch: on means no countdown, moved over once
+            var skip = c.Bind("Settings", "Skip countdown", defaultValue: false, "Replaced by Countdown, leave it.");
+            if (skip.Value)
+            {
+                Countdown.Value = 0;
+                skip.Value = false;
+            }
             StatsHud = c.Bind("Settings", "Stats hud", defaultValue: true, "Time, score and accuracy at the top while you play.");
             Hitmarker = c.Bind("Settings", "Hitmarker", defaultValue: true, "Show the hitmarker when you hit.");
             BloodSparks = c.Bind("Settings", "Blood sparks", defaultValue: true, "Small sparks on body and head hits. Off means no blood at all.");
             Volume = c.Bind("Audio", "Hit volume", 1f, new ConfigDescription("Volume of the hit and kill sounds.", new AcceptableValueRange<float>(0f, 1f)));
             AnnouncerVolume = c.Bind("Audio", "Announcer level", 1f, new ConfigDescription("Volume of the announcer, the voice that calls out the big moments in multiplayer. 0 turns it off.", new AcceptableValueRange<float>(0f, 1f)));
             WelcomeVoice = c.Bind("Audio", "Welcome voice", defaultValue: true, "Says welcome to STRAFTH the first time you open the menu after starting the game. Plays at the announcer volume.");
+            FirstOn = c.Bind("Leaderboard", "First place on", "", "Scenarios you hold first place on, kept by STRAFTH so \"new record!\" only plays when you take it. Leave it.");
             GunVolume = c.Bind("Audio", "Gun volume", 1f, new ConfigDescription("Volume of the guns in the arena, yours and the other players'.", new AcceptableValueRange<float>(0f, 1f)));
             PadColor = c.Bind("Settings", "Jump pad color", "B5F7B7", "Hex color of the jump pads in the multiplayer arenas.");
             ShareScores = c.Bind("Settings", "Share scores", defaultValue: true, "Post your finished aim trainer runs to the leaderboard on strafth.com, under your Steam name.");
@@ -48,9 +58,18 @@ namespace Strafth
             {
                 Sky.Value = ((Sky.Value == "void") ? "blackout" : "clear day");
             }
-            HitSound = c.Bind("Audio", "Hit sound", "wood knock", "wood knock, soft tap, rim, thud or click.");
-            HeadSound = c.Bind("Audio", "Head hit sound", "hollow block", "hollow block, bamboo, tom, rimshot or low bell.");
-            KillSound = c.Bind("Audio", "Kill sound", "soft tom", "soft tom, deep kick, double clack, bass drop or brush.");
+            HitSound = c.Bind("Audio", "Hit sound", "default", "default (the game's own), wood knock, soft tap, rim, thud, click, pop, tink, thock or keycap.");
+            HeadSound = c.Bind("Audio", "Head hit sound", "default", "default (the game's own), hollow block, bamboo, tom, rimshot, low bell, ding, chime, crack or marble.");
+            KillSound = c.Bind("Audio", "Kill sound", "default", "default (the game's own), soft tom, deep kick, double clack, bass drop, brush, rise, punch, bell or vice.");
+            // once: the old defaults become the game's own sounds, a sound someone picked stays
+            var soundsMoved = c.Bind("Audio", "Game sounds by default", defaultValue: false, "Set once by STRAFTH, leave it.");
+            if (!soundsMoved.Value)
+            {
+                if (HitSound.Value == "wood knock") HitSound.Value = "default";
+                if (HeadSound.Value == "hollow block") HeadSound.Value = "default";
+                if (KillSound.Value == "soft tom") KillSound.Value = "default";
+                soundsMoved.Value = true;
+            }
             Event = c.Bind("Multiplayer", "Vamp 1v1 events", "random", "random, or one event for the whole match. Easier to pick in the menu.");
             InstagibMap = c.Bind("Multiplayer", "Instagib map", "crossfire", "crossfire, citadel, quarry, atrium, bastion or canyon. Easier to pick in the menu.");
             SmashMap = c.Bind("Multiplayer", "Smash map", "apex", "apex, foundry, spire, skyline, strata, orbit, cascade, scaffold, bastion, drift, clockwork or galleon. Easier to pick in the menu.");
@@ -72,6 +91,7 @@ namespace Strafth
 
         public static ConfigEntry<float> AnnouncerVolume;
         public static ConfigEntry<bool> WelcomeVoice;
+        public static ConfigEntry<string> FirstOn;
 
 
         public static ConfigEntry<string> PadColor;
@@ -84,6 +104,8 @@ namespace Strafth
 
 
         public static ConfigEntry<bool> SmashDetailed;
+
+        public static int CountdownSeconds => Mathf.Clamp(Countdown.Value, 0, 3);
     }
 
     // The look of the floor or the walls.

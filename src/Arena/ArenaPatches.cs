@@ -326,7 +326,8 @@ namespace Strafth
         // Its graphics are switched off rather than the object, since the game turns the object back on every frame.
         private static readonly FieldInfo ExploreText = AccessTools.Field(typeof(SceneMotor), "explorationText");
         private static readonly List<UnityEngine.UI.Graphic> exploreHidden = new List<UnityEngine.UI.Graphic>();
-        private static bool boxHud;
+        private static bool boxHud, exploreDone;
+        private static GameObject exploreGo;
 
         private static void SceneMotorPostfix(SceneMotor __instance)
         {
@@ -342,17 +343,22 @@ namespace Strafth
             if (inBox || InArena) Speedo.Hide();
             else Speedo.Show();
             HomeBox.Tick();
-            NoSway.Tick(ModeLocks.InStrafth);
+            NoSway.Tick(DuelSession.Active && DuelSession.I.Mode.Id == DuelMode.VampLg1v1);
             if (InArena || inBox)
             {
-                if (exploreHidden.Count > 0 || ExploreText == null) return;
+                if (ExploreText == null) return;
                 var go = ExploreText.GetValue(__instance) as GameObject;
-                if (go == null) return;
+                // once per text object: if nothing was on to switch off, it isn't looked through again every frame
+                if (go == null || go == exploreGo) return;
+                exploreGo = go;
+                exploreDone = true;
                 foreach (var g in go.GetComponentsInChildren<UnityEngine.UI.Graphic>(true))
                     if (g.enabled) { g.enabled = false; exploreHidden.Add(g); }
             }
-            else if (exploreHidden.Count > 0)
+            else if (exploreDone)
             {
+                exploreDone = false;
+                exploreGo = null;
                 foreach (var g in exploreHidden) if (g != null) g.enabled = true;
                 exploreHidden.Clear();
             }

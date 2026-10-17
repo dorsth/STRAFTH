@@ -52,14 +52,20 @@ namespace Strafth
             yield return AudioTab;
         }
 
+        // what each leave or end button does, on hover
+        public const string LeaveTrainerTip = "leave the aim trainer and go back to the STRAFTH box";
+        public const string EndMatchTip = "end the match for everyone, all players go back to the STRAFTH box";
+        public const string LeaveMatchTip = "leave the match and go back to the STRAFTH box, the others keep playing";
+        public const string LeaveLobbyTip = "leave the lobby and go back to the main menu, like the game's leave match button";
+
         public override IEnumerable<MenuAction> Actions()
         {
             var t = Trainer.I;
-            if (t != null && t.InArena) yield return new MenuAction("leave", () => { t.LeaveArena(true); Shell.I.Rebuild(); });
+            if (t != null && t.InArena) yield return new MenuAction("leave", () => { t.LeaveArena(true); Shell.I.Rebuild(); }, tip: LeaveTrainerTip);
             var d = DuelSession.I;
-            if (DuelSession.Active) yield return new MenuAction(d.IsHost ? "end" : "leave", () => { d.LeaveSelf(); Shell.I.Rebuild(); });
+            if (DuelSession.Active) yield return new MenuAction(d.IsHost ? "end" : "leave", () => { d.LeaveSelf(); Shell.I.Rebuild(); }, tip: d.IsHost ? EndMatchTip : LeaveMatchTip);
             // in the box: leave the match, like the game's own button
-            else if ((t == null || !t.InArena) && HomeBox.InBox) yield return new MenuAction("leave", () => { Shell.I.Close(false); HomeBox.Leave(); });
+            else if ((t == null || !t.InArena) && HomeBox.InBox) yield return new MenuAction("leave", () => { Shell.I.Close(false); HomeBox.Leave(); }, tip: LeaveLobbyTip);
         }
 
         // Settings that belong to a mode live on that mode's page; here is only what the trainer has.
@@ -121,7 +127,7 @@ namespace Strafth
             {
                 var def = m;
                 bool on = DuelSession.Active && DuelSession.I.Mode == def;
-                string info = def.Spectators ? "1v1, others watch" : "up to " + def.MaxPlayers + " players";
+                string info = def.Spectators ? "1v1, others spectate" : "up to " + def.MaxPlayers + " players";
                 if (def.PickMap) info += "  ·  " + def.Stages.Length + " maps";
                 ui.Row(def.Name, on ? "playing" : info, () => ui.Show(Child(new DuelPage(def))), on);
             }
@@ -311,7 +317,13 @@ namespace Strafth
         {
             ui.Crumb();
             ui.Toggle("stats hud", "time, score and accuracy while you play", Cfg.StatsHud.Value, v => Cfg.StatsHud.Value = v);
-            ui.Toggle("skip countdown", "start runs without the countdown", Cfg.SkipCountdown.Value, v => Cfg.SkipCountdown.Value = v);
+            int secs = Cfg.CountdownSeconds;
+            ui.Pick("countdown", secs switch { 1 => "1 second", 0 => "off", _ => secs + " seconds" }, st =>
+            {
+                // 3, 2, 1, off and round again
+                Cfg.Countdown.Value = (Cfg.CountdownSeconds + st + 4) % 4;
+                ui.Rebuild();
+            });
             ui.Header("keys");
             ui.Key("restart key", "restarts the scenario", Cfg.RestartKey);
         }

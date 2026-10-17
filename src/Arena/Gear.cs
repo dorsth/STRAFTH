@@ -75,6 +75,7 @@ namespace Strafth
         // The player is gone (scene change): nothing left to give back.
         public void Reset()
         {
+            HoldReloads(false);
             Forget();
             vmHidden = false;
             hidden.Clear();
@@ -555,20 +556,31 @@ namespace Strafth
         private static readonly Dictionary<LineRenderer, Gradient> fadedTrails = new Dictionary<LineRenderer, Gradient>();
 
 
-        // A reload going on is called off: the magazine stays as it was and the gun goes back to its normal pose.
-        public void CancelReloads()
+        // guns whose reload animation and sound are held still, with the animation speed to go back to
+        private readonly Dictionary<Weapon, float> heldReloads = new Dictionary<Weapon, float>();
+
+        // A reload going on stands still (hold) or carries on: the animation stops and the reload sound pauses.
+        public void HoldReloads(bool hold)
         {
+            if (!hold)
+            {
+                if (heldReloads.Count == 0) return;
+                foreach (var kv in heldReloads)
+                {
+                    if (kv.Key == null) continue;
+                    if (kv.Key.animator != null) kv.Key.animator.speed = kv.Value;
+                    if (kv.Key.audio != null) kv.Key.audio.UnPause();
+                }
+                heldReloads.Clear();
+                return;
+            }
             Weapon[] guns = new Weapon[2] { RightW, LeftW };
             foreach (Weapon weapon in guns)
             {
-                if (weapon == null || !weapon.reloadWeapon || !weapon.isReloading) continue;
-                weapon.StopAllCoroutines();
-                weapon.isReloading = false;
-                if (weapon.animator != null && weapon.animator.isActiveAndEnabled)
-                {
-                    weapon.animator.Rebind();
-                    weapon.animator.Update(0f);
-                }
+                if (weapon == null || !weapon.isReloading || heldReloads.ContainsKey(weapon)) continue;
+                heldReloads[weapon] = weapon.animator != null ? weapon.animator.speed : 1f;
+                if (weapon.animator != null) weapon.animator.speed = 0f;
+                if (weapon.audio != null) weapon.audio.Pause();
             }
         }
 

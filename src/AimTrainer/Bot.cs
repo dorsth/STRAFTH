@@ -16,12 +16,16 @@ namespace Strafth.AimTrainer
         public Transform T;
         public PlayerSetup Setup;
         public PlayerHealth Health;
+        // its hat, kept so a reused bot keeps the same one
+        public GameObject Hat;
         public CharacterController CC;
         public Animator Anim;
-        public HashSet<string> Params = new HashSet<string>();
+        // the animator's parameter names, shared by every bot with the same animator (Trainer.ParamsOf)
+        public HashSet<string> Params = NoParams;
         // the animator that picks the arm pose for what's in the hands (PlayerPickup.globalAnimator)
         public Animator Pose;
-        public HashSet<string> PoseParams = new HashSet<string>();
+        public HashSet<string> PoseParams = NoParams;
+        public static readonly HashSet<string> NoParams = new HashSet<string>();
         public float MaxHealth;
         public bool Immortal,Dead;
         // hidden for the first few frames after spawning, until the body has its pose and place (see Trainer.Reveal)
@@ -43,6 +47,8 @@ namespace Strafth.AimTrainer
         public int Sign = 1;
         public Vector3 SegDir;
         public float SegEnd,SegSpeed,Radial,SlideUntil,SlideJumpAt;
+        // when it last turned around, for Dodge.MinFlip
+        public float LastFlip = -10f;
         public bool SlideJumped,LastHead;
         public int Tier,TargetTier,LeapPhase;
         public float NextAct,HoldZUntil,LeapTravel,LeapVY;
@@ -62,6 +68,12 @@ namespace Strafth.AimTrainer
         public float TurnRate = 840f;
         public int TurnVia = 1;
         public bool Switching;
+        // this switch of side goes through a short step back or forward (Dodge.SmoothChance)
+        public bool SmoothNow;
+        // how far from you it spawned (Dodge.HoldRange), 0 until it's known
+        public float HomeDist;
+        // when its current line strafe started (Dodge.SideSlides only slides out of a running strafe)
+        public float SegStart;
 
         // facing where it's going (into a slide jump) instead of at you
         public bool FaceMove;

@@ -27,7 +27,8 @@ namespace Strafth.AimTrainer
             Destroy(hudCanvas.GetComponent<GraphicRaycaster>());
             var root = (RectTransform)hudCanvas.transform;
 
-            var panel = UI.Glass(root);
+            // see-through background like the tab scoreboard, the text stays solid
+            var panel = UI.Glass(root, UI.HudGlassAlpha, edge: false);
             var prt = panel.rectTransform;
             prt.anchorMin = prt.anchorMax = new Vector2(0.5f, 1f);
             prt.pivot = new Vector2(0.5f, 1f);

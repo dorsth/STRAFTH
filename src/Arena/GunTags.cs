@@ -17,8 +17,9 @@ namespace Strafth
 
         private static readonly FieldInfo PunchField = AccessTools.Field(typeof(Weapon), "animationPunch");
         private static readonly FieldInfo ForeArmPunchField = AccessTools.Field(typeof(Weapon), "foreArmAnimationPunch");
-        private static readonly FieldInfo PelletsField = AccessTools.Field(typeof(Shotgun), "bulletAmount");
-        private static readonly FieldInfo SpreadField = AccessTools.Field(typeof(Shotgun), "spread");
+        // read once per pellet: field refs, no reflection or boxing
+        private static readonly AccessTools.FieldRef<Shotgun, int> Pellets = AccessTools.FieldRefAccess<Shotgun, int>("bulletAmount");
+        private static readonly AccessTools.FieldRef<Shotgun, float> Spread = AccessTools.FieldRefAccess<Shotgun, float>("spread");
 
         public static void Tag(Weapon w, GunKind kind)
         {
@@ -134,8 +135,8 @@ namespace Strafth
             else pelletIndex.TryGetValue(gun, out idx);
             pelletIndex[gun] = idx + 1;
 
-            int n = PelletsField != null ? (int)PelletsField.GetValue(gun) : 10;
-            float spread = SpreadField != null ? (float)SpreadField.GetValue(gun) : 0.1f;
+            int n = Pellets(gun);
+            float spread = Spread(gun);
             Vector2 o = PatternPoint(idx, Mathf.Max(1, n)) * spread * tight;
             var t = cam.transform;
             return t.forward + t.right * o.x + t.up * o.y;

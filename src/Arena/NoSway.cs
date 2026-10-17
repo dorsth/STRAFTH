@@ -4,10 +4,10 @@ using UnityEngine;
 
 namespace Strafth
 {
-    // No viewmodel sway anywhere in STRAFTH (the aim trainer, every multiplayer mode and the box): your gun doesn't
-    // swing when you turn, jump or land. That's the game's arms turning with the mouse (up to maxRotationAmount) and
-    // dipping on jumps and landings (jumpOffset, fallOffset): all set to nothing while you're in STRAFTH, and back to
-    // what they were when you leave. The walking bob stays.
+    // No viewmodel sway in vamp lg 1v1: your lightning gun doesn't swing when you turn, jump or land. That's the
+    // game's arms turning with the mouse (up to maxRotationAmount) and dipping on jumps and landings (jumpOffset,
+    // fallOffset): all set to nothing while you're in a vamp lg 1v1 match, and back to what they were when you leave.
+    // The walking bob stays.
     internal static class NoSway
     {
         private static readonly AccessTools.FieldRef<FPArms, Vector3> Jump = AccessTools.FieldRefAccess<FPArms, Vector3>("jumpOffset");
@@ -19,9 +19,9 @@ namespace Strafth
         private static Vector3 jump, fall;
 
         // every frame on a map
-        public static void Tick(bool inStrafth)
+        public static void Tick(bool on)
         {
-            FPArms now = inStrafth ? LocalArms() : null;
+            FPArms now = on ? LocalArms() : null;
             if (zeroed != null && zeroed != now) Restore();
             if (now == null) return;
             if (zeroed == null)

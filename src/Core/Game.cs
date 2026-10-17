@@ -24,6 +24,7 @@ namespace Strafth
         private static readonly FieldInfo NtAuthority = AccessTools.Field(typeof(NetworkTransform), "_clientAuthoritative");
         private static readonly FieldInfo NaAuthority = AccessTools.Field(typeof(NetworkAnimator), "_clientAuthoritative");
         private static KillCam killCam;
+        private static float nextKillCamFind;
 
         // Your own player. Your spawner and the game's Settings both point at it, but Settings can briefly point at
         // someone else's player (the game fills it in from any player when it's empty), so only an owned one counts.
@@ -115,12 +116,13 @@ namespace Strafth
 
         private static readonly Dictionary<ulong, FirstPersonController> bodies = new Dictionary<ulong, FirstPersonController>();
         private static float nextBodyScan;
+        private static readonly List<ulong> gone = new List<ulong>();
 
         // Every body in the scene, by owner. A body switched off for a moment isn't found, so the ones already
         // known are kept until they're gone.
         private static void ScanBodies()
         {
-            var gone = new List<ulong>();
+            gone.Clear();
             foreach (var kv in bodies) if (kv.Value == null) gone.Add(kv.Key);
             foreach (var k in gone) bodies.Remove(k);
             foreach (var f in UnityEngine.Object.FindObjectsOfType<FirstPersonController>())
@@ -187,7 +189,18 @@ namespace Strafth
             }
         }
 
-        public static bool InMainMenu { get { return SceneManager.GetActiveScene().name == "MainMenu"; } }
+        // asked many times a frame: a scene's name is a new string each time, so it's only read when the scene changes
+        public static bool InMainMenu
+        {
+            get
+            {
+                var s = SceneManager.GetActiveScene();
+                if (s.handle != menuCheckedFor) { menuCheckedFor = s.handle; inMainMenu = s.name == "MainMenu"; }
+                return inMainMenu;
+            }
+        }
+        private static int menuCheckedFor = int.MinValue;
+        private static bool inMainMenu;
         private static float enteringUntil;
 
         public static bool CanEnterExplore(out string why)
@@ -208,6 +221,7 @@ namespace Strafth
             }
             if (Time.unscaledTime < enteringUntil)
             {
+                Plugin.Log.LogInfo("Already opening a map (" + EnterState() + ")");
                 return false;
             }
             if (MapsManager.Instance.allMaps == null)
@@ -224,6 +238,7 @@ namespace Strafth
             enteringUntil = Time.unscaledTime + 20f;
             EnteringMap = strafthMap;
             EnterSceneSent = false;
+            if (!reopening) { enterStartedAt = Time.unscaledTime; reopened = false; }
             Lobby.MakeRoom();
             SteamLobby.Instance.EnterExplorationMap(strafthMap);
             return true;
@@ -246,8 +261,10 @@ namespace Strafth
         {
             get
             {
-                if (killCam == null)
+                if (killCam == null && Time.unscaledTime >= nextKillCamFind)
                 {
+                    // a search of the whole scene: at most once a second while there isn't one
+                    nextKillCamFind = Time.unscaledTime + 1f;
                     var go = GameObject.Find("Main Camera");
                     if (go != null) killCam = go.GetComponent<KillCam>();
                 }
@@ -453,6 +470,52 @@ namespace Strafth
         private static readonly FieldInfo ProjDamage = AccessTools.Field(typeof(PredictedProjectile), "damage");
 
 
+        // A map opened from the menu that never starts loading (the lobby is made, the map isn't): after a while the
+        // lobby is left and the map opened once more, the same as hosting a lobby by hand and leaving it, which got
+        // it going again. Once per opening.
+        private static float enterStartedAt = -1f, reopenAt = -1f;
+        private static bool reopened, reopening;
+        private const float StuckAfter = 12f;
+
+        private static void TickStuck()
+        {
+            if (!InMainMenu) { enterStartedAt = -1f; reopenAt = -1f; return; }
+            if (enterStartedAt < 0f) return;
+            if (reopenAt > 0f)
+            {
+                if (Time.unscaledTime < reopenAt) return;
+                reopenAt = -1f;
+                enteringUntil = 0f;
+                reopening = true;
+                try { if (!EnterExplore()) enterStartedAt = -1f; }
+                finally { reopening = false; }
+                return;
+            }
+            var lobby = SteamLobby.Instance;
+            // the map is loading (slow on some pcs): leave it be
+            if (EnterSceneSent) { enterStartedAt = -1f; return; }
+            if (reopened || Time.unscaledTime - enterStartedAt < StuckAfter || lobby == null || !lobby.inSteamLobby) return;
+            if (Time.unscaledTime > enteringUntil + 40f) { enterStartedAt = -1f; return; }
+            reopened = true;
+            Plugin.Log.LogInfo("The map didn't start loading (" + EnterState() + "), leaving the lobby and opening it again");
+            try { lobby.LeaveLobby(); }
+            catch (Exception e) { Plugin.Log.LogWarning("Leaving the lobby failed: " + e.Message); }
+            reopenAt = Time.unscaledTime + 2f;
+        }
+
+        // where opening a map from the menu is at, for the log
+        public static string EnterState()
+        {
+            try
+            {
+                var lobby = SteamLobby.Instance;
+                return "lobby " + (lobby != null && lobby.inSteamLobby) + ", server " + InstanceFinder.IsServer + ", client " + InstanceFinder.IsClient +
+                    ", scene motor " + (SceneMotor.Instance != null) + ", map sent " + EnterSceneSent + ", menu " + InMainMenu +
+                    ", players " + (ClientInstance.playerInstances != null ? ClientInstance.playerInstances.Count : -1);
+            }
+            catch (Exception e) { return "unknown: " + e.Message; }
+        }
+
         public static bool CanResendEnter
         {
             get
@@ -536,6 +599,7 @@ namespace Strafth
 
         public static void TickEnter()
         {
+            TickStuck();
             if (Time.unscaledTime > enteringUntil + 10f || !CanResendEnter)
             {
                 enterReadyAt = -1f;

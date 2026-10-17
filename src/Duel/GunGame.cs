@@ -16,7 +16,7 @@ namespace Strafth.Duels
         {
             { "Kusma", "kusma" }, { "Silenzzio", "silenzzio" }, { "SmithCarbine", "smith carbine" }, { "Yangtse", "yangtse" },
             { "FG42", "FG42" }, { "M2000", "M2000" }, { "SawedOff", "sawed off" }, { "Havoc", "havoc" },
-            { "Shotgun", "shotgun" }, { "RocketLauncher", "rocket launcher" }, { "Revolver", "revolver" }, { "Webley", "webley" },
+            { "Shotgun", "shotgun" }, { "Kanye", "kanye" }, { "Revolver", "revolver" }, { "Webley", "webley" },
             { "Gust", "gust" }, { "Flamberge", "flamberge" }, { "SMG", "smg" }, { "Minigun", "minigun" },
             { "QCW05", "QCW05" }, { "BeamLoad", "beam load" }, { "HandCanon", "hand canon" }, { "Glock", "glock" },
             { "Gun", "pistol" }, { "AK-K", "ak" }, { "AR15", "ar" }, { "AAA12", "AAA12" },

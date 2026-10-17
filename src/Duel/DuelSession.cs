@@ -777,7 +777,9 @@ namespace Strafth.Duels
                     screen = arena.Panel(new Vector3(0f - edge, y, -0.3f), new Vector3(edge, y2, 0.3f));
                     screen.SetActive(value: false);
                 }
-                arena.ApplyLook();
+                // the floor and wall materials are made once per match, a new stage reuses them
+                if (arena.Floor == null) arena.ApplyLook();
+                else arena.SetMaterials(arena.Floor, arena.Wall);
                 Dressing.Pads(arena, Stage.Pads);
                 specSpot = Dressing.SpectatorSpot(arena, !arena.Roofed || Spectating);
                 Physics.SyncTransforms();
@@ -1472,7 +1474,11 @@ namespace Strafth.Duels
         // A hit from a gun. Heals the shooter for part of it, and turns a killing hit into a respawn.
         public bool HostDamage(Weapon w, float damage, PlayerHealth victim)
         {
-            if (!Running) return !AfterEnd(victim, damage);
+            // On a player's own side their hit would lower their copy of the other player's health right away. The
+            // host never sends a value it didn't change, so that copy could stay below zero after a respawn, and
+            // every later hit from that player then looked like a kill and one-shot whoever they hit. Only the
+            // host's health counts.
+            if (!Running) return !(Active && !InstanceFinder.IsServer && IsMember(victim)) && !AfterEnd(victim, damage);
             if (IsWatcher(victim)) return false;
             ulong vid = Member(victim);
             if (vid == 0) return true;
@@ -1906,6 +1912,9 @@ namespace Strafth.Duels
         {
             var ph = HealthOf(id);
             if (ph == null) return;
+            // always goes out, even when it's the value it already had, so a copy that got out of step on
+            // someone's side is put right at every start and respawn
+            if (ph.sync___get_value_health() == hp) ph.sync___set_value_health(hp - 0.001f, true);
             ph.sync___set_value_health(hp, true);
             ph.fullHealth = hp;
         }
@@ -2948,7 +2957,6 @@ namespace Strafth.Duels
         private void TickBeam(FirstPersonController p)
         {
             HostDecay();
-            ApplyPoses();
             if (!Mode.Beam || arena == null)
             {
                 if (beaming)
@@ -2957,6 +2965,8 @@ namespace Strafth.Duels
                 }
                 return;
             }
+            // the beam checks its hits now, before LateUpdate puts the players in place (only the beam needs it here)
+            ApplyPoses();
             Weapon rightW = gear.RightW;
             Camera playerCamera = p.playerCamera;
             bool firing = false;
@@ -3010,8 +3020,9 @@ namespace Strafth.Duels
                 beamNextSend = Time.time + BeamSend;
                 SendDealt();
             }
-            // the beam is drawn to as far as it reaches (a wall, or its full length), straight through players: drawn
-            // to the player it hit, it changed angle and size with how far they were and seemed to lock on
+            // the others get how far it reaches (a wall, or its full length) and each screen stops it at the first
+            // player in its way there, like in Quake Live; yours stops at the player you hit. Both stay on the
+            // crosshair line, only the length changes.
             Vector3 shown = arena.Local(reach);
             if (Time.time >= beamNextShow)
             {
@@ -3028,7 +3039,7 @@ namespace Strafth.Duels
             BeamView beamView = View(Net.Me);
             beamView.On = true;
             beamView.Seen = Time.time;
-            beamView.End = (beamView.Shown = shown);
+            beamView.End = (beamView.Shown = arena.Local(end));
         }
 
 
@@ -3049,7 +3060,7 @@ namespace Strafth.Duels
                 Net.Send(host, "lgd", dealt.Key, dealt.Value.ToString("0.###", invariantCulture));
             }
             beamDealt.Clear();
-            Sounds.Body();
+            Sounds.Body(gameToo: true);
         }
 
 
@@ -3210,9 +3221,9 @@ namespace Strafth.Duels
             {
                 value.Go.transform.SetParent(arena.Root.transform, worldPositionStays: false);
             }
-            value.Haze = BeamLine(value.Go, "haze", 0.7f, new Color(0f, 0f, 0f, 0.1f), 0);
-            value.Glow = BeamLine(value.Go, "glow", 0.4f, new Color(0f, 0f, 0f, 0.24f), 1);
-            value.Line = BeamLine(value.Go, "core", 0.2f, new Color(0f, 0f, 0f, 1f), 2);
+            value.Haze = BeamLine(value.Go, "haze", 0.7f * BeamSize, new Color(0f, 0f, 0f, 0.1f), 0);
+            value.Glow = BeamLine(value.Go, "glow", 0.4f * BeamSize, new Color(0f, 0f, 0f, 0.24f), 1);
+            value.Line = BeamLine(value.Go, "core", 0.2f * BeamSize, new Color(0f, 0f, 0f, 1f), 2);
             value.Hum = HumSource(value.Go, id == Net.Me);
             value.Hum2 = HumSource(value.Go, id == Net.Me);
             beams[id] = value;
@@ -3227,6 +3238,8 @@ namespace Strafth.Duels
         private static readonly Keyframe[] widthKeys = new Keyframe[BeamPoints];
         private static readonly AnimationCurve widthCurve = new AnimationCurve();
         private const float BeamFullWidthAt = 8f;
+        // how thick the beam is drawn (1 was the first size)
+        private const float BeamSize = 0.7f;
 
         private static AnimationCurve BeamWidths(Vector3 eye, float floor)
         {
@@ -3338,6 +3351,7 @@ namespace Strafth.Duels
                         to = pivot + Quaternion.Euler(0f, turned, 0f) * (to - pivot);
                     }
                 }
+                if (beam.Key != Net.Me) to = ClipToBodies(beam.Key, from, to);
                 if (drawBy != null)
                 {
                     Vector3 onScreen = camera.WorldToScreenPoint(to);
@@ -3457,6 +3471,55 @@ namespace Strafth.Duels
             return value;
         }
 
+
+        // Someone else's beam stops at the first player between their gun and where it reaches, you included, on
+        // your screen: it never shows through anyone.
+        private Vector3 ClipToBodies(ulong shooter, Vector3 from, Vector3 to)
+        {
+            Vector3 span = to - from;
+            float len = span.magnitude;
+            if (len < 0.05f) return to;
+            Vector3 dir = span / len;
+            PlayerHealth sh = HealthOf(shooter);
+            Transform shooterRoot = sh != null ? sh.transform.root : null;
+            FirstPersonController me = Game.LocalPlayer;
+            Transform myRoot = me != null ? me.transform.root : null;
+            float best = len;
+            int n = Physics.SphereCastNonAlloc(from, 0.05f, dir, beamBodies, len, BodyLayer, QueryTriggerInteraction.Collide);
+            for (int i = 0; i < n; i++)
+            {
+                Collider c = beamBodies[i].collider;
+                if (c == null || beamBodies[i].distance <= 0f) continue;
+                if (shooterRoot != null && c.transform.IsChildOf(shooterRoot)) continue;
+                if (beamBodies[i].distance < best) best = beamBodies[i].distance;
+            }
+            // you: an upright capsule around your body (your own hitboxes aren't always there on your screen)
+            if (me != null && shooterRoot != myRoot)
+            {
+                Vector3 feet = me.transform.position;
+                float t = ThroughCapsule(from, dir, best, feet + Vector3.up * 0.35f, feet + Vector3.up * 1.6f, 0.42f);
+                if (t < best) best = Mathf.Max(0.3f, t);
+            }
+            return from + dir * best;
+        }
+
+        // How far along a ray it first enters a capsule (a to b, radius r), or maxT when it doesn't.
+        private static float ThroughCapsule(Vector3 o, Vector3 dir, float maxT, Vector3 a, Vector3 b, float r)
+        {
+            Vector3 ab = b - a;
+            Vector3 w = o - a;
+            float abab = Vector3.Dot(ab, ab), abd = Vector3.Dot(ab, dir), abw = Vector3.Dot(ab, w), dw = Vector3.Dot(dir, w);
+            float denom = abab - abd * abd;
+            float t = denom > 1e-5f ? (abd * abw - abab * dw) / denom : 0f;
+            t = Mathf.Clamp(t, 0f, maxT);
+            float u = Mathf.Clamp01((abw + abd * t) / abab);
+            Vector3 onAxis = a + ab * u;
+            // the nearest point on the ray to that axis point
+            t = Mathf.Clamp(Vector3.Dot(onAxis - o, dir), 0f, maxT);
+            float d = Vector3.Distance(o + dir * t, onAxis);
+            if (d >= r) return maxT;
+            return Mathf.Max(0f, t - Mathf.Sqrt(r * r - d * d));
+        }
 
         private Vector3 RemoteMuzzle(ulong id, Vector3 aimAt)
         {
@@ -3848,7 +3911,7 @@ namespace Strafth.Duels
             if (!(rightW == null) && rightW.ScopeAimWeapon)
             {
                 rightW.ScopeAimWeapon = false;
-                unscoped.Add(rightW);
+                if (!unscoped.Contains(rightW)) unscoped.Add(rightW);
             }
         }
 

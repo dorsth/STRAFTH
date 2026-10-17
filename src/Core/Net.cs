@@ -22,6 +22,8 @@ namespace Strafth
         private static Callback<SteamNetworkingMessagesSessionRequest_t> sessionRequest;
         private static ulong me;
         private static bool ready,failed;
+        // one buffer for every message read, nothing new made per message
+        private static readonly byte[] readBuf = new byte[4096];
 
         // Your own Steam id, 0 if Steam isn't up.
         public static ulong Me
@@ -125,9 +127,8 @@ namespace Strafth
                     from = msg.m_identityPeer.GetSteamID64();
                     if (msg.m_cbSize > 0 && msg.m_cbSize < 4096)
                     {
-                        var buf = new byte[msg.m_cbSize];
-                        Marshal.Copy(msg.m_pData, buf, 0, msg.m_cbSize);
-                        line = Encoding.UTF8.GetString(buf);
+                        Marshal.Copy(msg.m_pData, readBuf, 0, msg.m_cbSize);
+                        line = Encoding.UTF8.GetString(readBuf, 0, msg.m_cbSize);
                     }
                 }
                 catch { }

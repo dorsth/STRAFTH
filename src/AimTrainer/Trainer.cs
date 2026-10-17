@@ -22,7 +22,7 @@ namespace Strafth.AimTrainer
             get { return I != null && I.arena != null && I.cur != null && (I.state == RunState.Countdown || (I.state == RunState.Running && !I.cur.Free)); }
         }
 
-        // A run going and paused (a menu open): reloads don't start or go on.
+        // A run going and paused (a menu open): no reload starts, one that's going waits until the run goes on.
         public static bool RunPaused { get { return I != null && I.halted && I.state == RunState.Running; } }
 
         // Run time. Stands still while the run is paused, so every timer in a run pauses with it.
@@ -98,10 +98,12 @@ namespace Strafth.AimTrainer
             RestoreHud();
             state = RunState.None;
             menuPause = halted = false;
+            cur = null;
             bots.Clear();
             debris.Clear();
             if (arena != null) arena.Destroy();
             arena = null;
+            roomFor = null;
             gear.Reset();
             granting = false;
             Gear.RestoreTrails();
@@ -109,11 +111,14 @@ namespace Strafth.AimTrainer
             if (hudCanvas != null) hudCanvas.gameObject.SetActive(false);
         }
 
+        // Your player is gone without a scene change (a respawn): the map gets its own sky back, then the same
+        // clean up as a scene change.
         private void Abandon()
         {
             ClearRun();
-            if (arena != null) arena.Destroy();
+            DrainPool();
             gear.Despawn();
+            Skies.Restore();
             RestoreHud();
             OnSceneChanged(default(Scene), default(Scene));
         }
@@ -125,6 +130,7 @@ namespace Strafth.AimTrainer
             if (Ban.Stop()) return;
             if (!Game.CanTrain(out var why))
             {
+                Plugin.Log.LogInfo("Can't start " + id + ": " + why);
                 Game.Notify(why);
                 return;
             }
@@ -137,7 +143,9 @@ namespace Strafth.AimTrainer
             {
                 if (pending.HasValue && !pendingLeftMenu)
                 {
+                    // already on its way: this one is played instead when the map is in
                     pending = id;
+                    Plugin.Log.LogInfo("Already opening a map, " + id + " starts when it's in (" + Game.EnterState() + ")");
                 }
                 else if (Game.EnterExplore())
                 {
@@ -185,6 +193,7 @@ namespace Strafth.AimTrainer
             {
                 pendingLeftMenu = true;
             }
+
             else if (!pendingLeftMenu && lobbyRetries < 3 && Time.unscaledTime > lobbyRetryAt && Game.RetryLobby())
             {
                 lobbyRetries++;
@@ -193,7 +202,7 @@ namespace Strafth.AimTrainer
             }
             if (Time.unscaledTime > pendingUntil || (Game.InMainMenu && pendingLeftMenu && Game.LocalPlayer == null))
             {
-                Plugin.Log.LogInfo("Scenario start from the menu gave up");
+                Plugin.Log.LogInfo("Scenario start from the menu gave up (" + Game.EnterState() + ")");
                 pending = null;
                 HomeBox.Fallback();
             }
@@ -234,6 +243,10 @@ namespace Strafth.AimTrainer
                 return;
             }
             ClearRun();
+            TrainerPatches.ResetPose(localPlayer);
+            // a fresh clock every run: a float that only ever grows loses precision after an hour or two of
+            // training, and the run's 60 seconds, the countdown and the bots' timing would drift with it
+            Clock = 0f;
             RunLog.Ticket = null;
             Leaderboard.RequestTicket(this, def);
             if (arena == null)
@@ -243,7 +256,14 @@ namespace Strafth.AimTrainer
             }
             try
             {
-                BuildRoom(def);
+                // restarting the same scenario keeps its room: building it again (pieces, colliders, light) was most
+                // of the hitch when you restart
+                if (roomFor != def.Id || arena.Root == null)
+                {
+                    roomFor = null;
+                    BuildRoom(def);
+                    roomFor = def.Id;
+                }
                 if (arena.Floor == null)
                 {
                     arena.ApplyLook();
@@ -275,24 +295,43 @@ namespace Strafth.AimTrainer
             Gear.Teleport(localPlayer, arena.World(def.Start), 0f);
             lockPos = arena.World(def.Start);
             ApplyViewmodelSetting(localPlayer);
+            // a new run starts unzoomed, unless you're holding the zoom button right now
+            localPlayer.isZooming = !localPlayer.aimToggle && ZoomHeld(localPlayer);
             EnsureWeapons(def);
             gear.FreshMags();
             peekLeft = UnityEngine.Random.value < 0.5f;
             state = RunState.Countdown;
-            countdownEnd = Clock + (Cfg.SkipCountdown.Value ? 0f : 3f);
-            countTick = (Cfg.SkipCountdown.Value ? (-1) : 4);
+            countdownEnd = Clock + Cfg.CountdownSeconds;
+            countTick = Cfg.CountdownSeconds > 0 ? Cfg.CountdownSeconds + 1 : -1;
             nextSpawnAt = 0f;
             SpawnInitial();
             ShowHud(on: true);
             Cover.Hide();
         }
 
+        // The game only hears the zoom button let go while it isn't paused, and a restart (or the menu) pauses it for a
+        // moment: let go then and the zoom stayed on. Holding to zoom, it now follows the button itself.
+        private static void UnstickZoom(FirstPersonController p, PauseManager pm)
+        {
+            if (p == null || p.aimToggle || !p.isZooming || (pm != null && pm.pause)) return;
+            if (!ZoomHeld(p)) p.isZooming = false;
+        }
+
+        private static bool ZoomHeld(FirstPersonController p)
+        {
+            try { return p.zoom != null && p.zoom.IsPressed(); }
+            catch { return false; }
+        }
+
         private void ClearRun()
         {
             RunLog.Stop();
+            // a run that ends (or starts over) stands you back up
+            if (arena != null) TrainerPatches.ResetPose(Game.LocalPlayer);
             state = RunState.None;
+            initialLeft = 0;
             menuPause = halted = false;
-            for (int i = bots.Count - 1; i >= 0; i--) Despawn(bots[i]);
+            for (int i = bots.Count - 1; i >= 0; i--) Retire(bots[i]);
             bots.Clear();
         }
 
@@ -301,6 +340,7 @@ namespace Strafth.AimTrainer
             // left on purpose (or for a reason that stays): no starting it again
             retryId = null;
             ClearRun();
+            DrainPool();
             if (arena == null) return;
             var p = Game.LocalPlayer;
             gear.RestoreViewmodel();
@@ -309,6 +349,7 @@ namespace Strafth.AimTrainer
             if (teleportBack && p != null) HomeBox.Send(p);
             arena.Destroy();
             arena = null;
+            roomFor = null;
             Skies.Restore();
             RestoreHud();
             Gear.RestoreTrails();
@@ -338,6 +379,7 @@ namespace Strafth.AimTrainer
             string tag;
             Arena.GroundStyle(p, out layer, out tag);
             arena = new Arena(Arena.FindSpace(new Vector3(40f, 8f, 80f)), layer, tag);
+            roomFor = null;
         }
 
         private float AccuracyNow()
@@ -436,12 +478,8 @@ namespace Strafth.AimTrainer
             {
                 Clock += Time.deltaTime;
             }
-            // the game's reloads run on their own timer, not the run's: while the run is paused a reload is called off
-            // (started before or during the pause), so you can't come back from the menu with a full magazine
-            else if (state == RunState.Running)
-            {
-                gear.CancelReloads();
-            }
+            // a reload going on stands still with the run (TrainerPatches.ReloadPostfix), its animation and sound too
+            gear.HoldReloads(halted && state == RunState.Running);
             float clock = Clock;
             CleanDebris(all: false);
             if (Time.time >= nextHatSweep)
@@ -451,13 +489,15 @@ namespace Strafth.AimTrainer
             }
             MaintainWeapons(localPlayer);
             ForceMinimalHud(localPlayer);
-            // the 3 2 1 starts once the loading screen has faded out
+            UnstickZoom(localPlayer, pm);
+            if (state == RunState.Countdown) SpawnNextInitial();
+            // the countdown (3 2 1, or shorter) starts once the loading screen has faded out
             // (nothing ticks or starts while it's still up: it used to play the "3" every frame of the fade)
             bool covered = state == RunState.Countdown && Cover.Up;
             if (covered)
             {
-                countdownEnd = clock + (Cfg.SkipCountdown.Value ? 0f : 3f);
-                countTick = Cfg.SkipCountdown.Value ? -1 : 4;
+                countdownEnd = clock + Cfg.CountdownSeconds;
+                countTick = Cfg.CountdownSeconds > 0 ? Cfg.CountdownSeconds + 1 : -1;
             }
             if (!halted)
             {
@@ -477,6 +517,7 @@ namespace Strafth.AimTrainer
                         Sounds.Go();
                     }
                     countTick = -1;
+                    FinishInitial();
                     state = RunState.Running;
                     runEnd = clock + Duration;
                     RunLog.Begin();
@@ -512,7 +553,7 @@ namespace Strafth.AimTrainer
         private void LogFrame(FirstPersonController p, float clock)
         {
             Camera cam = p.playerCamera;
-            bool on = cam != null && RayBot(cam.transform.position, cam.transform.forward, out _, out _);
+            bool on = cam != null && RayBot(cam.transform.position, cam.transform.forward, out _, out _, wantHead: false);
             RunLog.Frame(p, clock - (runEnd - Duration), on);
         }
 
@@ -591,14 +632,14 @@ namespace Strafth.AimTrainer
 
         private void HandleKeys()
         {
+            // the key first: the checks after it cost more and only matter when it's pressed
+            if (!InArena || !Shell.KeyDown(Cfg.RestartKey.Value)) return;
             if (Shell.I != null && (Shell.I.Rebinding != null || Shell.I.ReboundFrame == Time.frameCount)) return;
             var pm = PauseManager.Instance;
             if (Game.Typing) return;
             // the game's own pause menu is open: leave the key alone
             if (pm != null && pm.pause && !Shell.IsOpen && state != RunState.Countdown && !Game.InMainMenu) return;
-            // only in a scenario's arena: anywhere else (the box, a map, the menu) the key does nothing
-            if (!InArena) return;
-            if (Shell.KeyDown(Cfg.RestartKey.Value)) RequestStart(Cfg.Scenario.Value);
+            RequestStart(Cfg.Scenario.Value);
         }
 
         public void AddDebris(GameObject go)

@@ -29,9 +29,13 @@ namespace Strafth
                     limited[i] = Far;
                 }
             }
-            Camera[] allCameras = Camera.allCameras;
-            foreach (Camera camera in allCameras)
+            // the cameras into one array kept around: Camera.allCameras makes a new one every call, every frame
+            int count = Camera.allCamerasCount;
+            if (camBuf.Length < count) camBuf = new Camera[count + 4];
+            count = Camera.GetAllCameras(camBuf);
+            for (int c = 0; c < count; c++)
             {
+                Camera camera = camBuf[c];
                 if (!(camera == null) && !(camera.farClipPlane <= Far))
                 {
                     if (!was.ContainsKey(camera))
@@ -47,8 +51,11 @@ namespace Strafth
             }
         }
 
+        private static Camera[] camBuf = new Camera[8];
+
         public static void Restore()
         {
+            System.Array.Clear(camBuf, 0, camBuf.Length);
             HomeBox.Hide(hide: false);
             foreach (KeyValuePair<Camera, float> wa in was)
             {

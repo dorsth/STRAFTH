@@ -68,6 +68,20 @@ namespace Strafth.AimTrainer
         // switching strafe side the way players do it: a short step back or forward in between (a, s, d, then
         // d, w, a), so the speed never drops instead of turning around on the spot
         public bool Smooth;
+        // seconds it keeps going the same way after turning around before it turns again, so it can't flick
+        // left and right in a burst of short taps
+        public float MinFlip;
+        // far players move a little easier and close ones a little harder: strafes and the wait before turning
+        // again stretch by up to this much at the far edge and shrink by it up close (0.2 is 20%)
+        public float ByRange;
+        // part of the side switches that go through a short step back or forward, like Smooth does for all of them.
+        // Every ground strafing bot does it now and then, it looks more like a player
+        public float SmoothChance = 0.4f;
+        // stays around the distance it spawned at instead of slowly wandering to the back of its zone
+        public bool HoldRange;
+        // slides go straight to the side and always end in a jump, never toward you, and only out of a strafe it
+        // has been running for a moment, carrying on the same way: no slide from a standstill or turning around
+        public bool SideSlides;
     }
 
     internal sealed class ScenarioDef
@@ -83,8 +97,6 @@ namespace Strafth.AimTrainer
         public Vector3 Start;
         public bool Tiers,Peek,Free,OneShot,Dual,Ramp;
         public float HeadMult = 1f;
-        // headshots do the same damage as body shots with this scenario's gun
-        public bool NoHeadDamage;
         // goes up when the scenario changes enough that old scores don't compare: the leaderboard starts a new
         // board for it (keep in step with the site's scenarios.js)
         public int Rules = 1;
@@ -124,14 +136,16 @@ namespace Strafth.AimTrainer
                 Count = 3,
                 Move = new Dodge
                 {
-                    TapMin = 0.22f,
+                    // never crouches or slides, and no bursts of quick turns
+                    TapMin = 0.24f,
                     TapMax = 0.75f,
                     Long = 0.22f,
-                    Pause = 0.12f,
+                    Pause = 0.1f,
                     Circle = 0.1f,
-                    Slide = 0.02f,
-                    Crouch = 0.03f,
-                    Walk = 0.18f
+                    Walk = 0.18f,
+                    MinFlip = 0.35f,
+                    ByRange = 0.2f,
+                    HoldRange = true
                 }
             },
             new ScenarioDef
@@ -159,7 +173,8 @@ namespace Strafth.AimTrainer
                     Slide = 0.07f,
                     Jump = 0.4f,
                     Crouch = 0.02f,
-                    Walk = 0.08f
+                    Walk = 0.08f,
+                    SideSlides = true
                 }
             },
             new ScenarioDef
@@ -393,7 +408,8 @@ namespace Strafth.AimTrainer
                     Jump = 0.08f,
                     Crouch = 0.05f,
                     Walk = 0.08f,
-                    Smooth = true
+                    Smooth = true,
+                    SideSlides = true
                 }
             },
             new ScenarioDef
@@ -445,7 +461,7 @@ namespace Strafth.AimTrainer
                     Long = 0.08f,
                     Pause = 0.08f,
                     Circle = 0.12f,
-                    Slide = 0.04f,
+                    // never slides: its slides turned it toward you out of nowhere
                     Jump = 0.1f,
                     Crouch = 0.05f,
                     Walk = 0.08f
@@ -516,9 +532,10 @@ namespace Strafth.AimTrainer
                 ZoneMax = new Vector2(22f, 26f),
                 MinDist = 10f,
                 MaxDist = 19f,
-                // shows up in the middle in front of you for 12 seconds, then 3 seconds gone: four times in a run
+                // shows up in the middle in front of you for 12.75 seconds, then 3 seconds gone: four times in a run,
+                // and the run ends with the last one still up (12.75 3 12.75 3 12.75 3 12.75)
                 Centered = true,
-                Stay = 12f,
+                Stay = 12.75f,
                 Gap = 3f,
                 // never slides or crouches, short strafes with a lot of direction changes, a little slower than a
                 // player at full speed
@@ -560,7 +577,9 @@ namespace Strafth.AimTrainer
                     Slide = 0.05f,
                     Jump = 0.1f,
                     Crouch = 0.05f,
-                    Walk = 0.12f
+                    Walk = 0.12f,
+                    // slides only to the side out of a running strafe: they used to set off toward you at once
+                    SideSlides = true
                 }
             },
             new ScenarioDef
@@ -881,18 +900,13 @@ namespace Strafth.AimTrainer
         public static bool KeepsRecoil(GunKind g) { return g == GunKind.AR; }
 
 
+        // Whether a headshot is worth more here, for the "headshot multiplier" tag and the headshots stat: it scores
+        // more (the scenario's own multiplier), or it does more damage so the kill comes quicker.
         public static bool Headshots(ScenarioDef d)
         {
-            if (d.NoHeadDamage) return false;
-            if (d.Gun != GunKind.Sniper && d.Id != ScenarioId.RevolverPeek && !NoHeadshots(d.Gun))
-            {
-                if (!(d.HeadMult > 1f))
-                {
-                    return HeadDamage(d);
-                }
-                return true;
-            }
-            return false;
+            if (d.HeadMult > 1f && (d.Kind == ScoreKind.Track || d.Kind == ScoreKind.Kills)) return true;
+            if (d.Gun == GunKind.Sniper || d.Id == ScenarioId.RevolverPeek || NoHeadshots(d.Gun)) return false;
+            return HeadDamage(d);
         }
     }
 }

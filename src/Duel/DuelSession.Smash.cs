@@ -833,6 +833,7 @@ namespace Strafth.Duels
         // ---------------------------------------------------------- rockets
 
         private static readonly FieldInfo ProjPassed = AccessTools.Field(typeof(PredictedProjectile), "actualPassedTime");
+        private static readonly Collider[] nearBuf = new Collider[32];
         private static readonly FieldInfo ProjRoot = AccessTools.Field(typeof(PredictedProjectile), "_rootObject");
         private static readonly FieldInfo ProjGun = AccessTools.Field(typeof(PredictedProjectile), "_gun");
         private static readonly FieldInfo ProjRadius = AccessTools.Field(typeof(PredictedProjectile), "radius");
@@ -871,9 +872,10 @@ namespace Strafth.Duels
                 int layerMask = ((ProjMask != null) ? ((LayerMask)ProjMask.GetValue(proj)).value : (-1));
                 float radius = Mathf.Max(0.2f, (ProjRadius != null) ? ((float)ProjRadius.GetValue(proj)) : 0.2f);
                 bool hit = false;
-                Collider[] near = Physics.OverlapSphere(position, Mathf.Max(0.12f, 0.2f), 2048, QueryTriggerInteraction.Collide);
-                foreach (Collider c in near)
+                int n = Physics.OverlapSphereNonAlloc(position, 0.2f, nearBuf, 2048, QueryTriggerInteraction.Collide);
+                for (int i = 0; i < n; i++)
                 {
+                    Collider c = nearBuf[i];
                     if (!Owned(c, root, gun))
                     {
                         PlayerHealth componentInParent = c.GetComponentInParent<PlayerHealth>();
@@ -886,9 +888,10 @@ namespace Strafth.Duels
                 }
                 if (!hit)
                 {
-                    near = Physics.OverlapSphere(position, radius, layerMask, QueryTriggerInteraction.Ignore);
-                    foreach (Collider c in near)
+                    n = Physics.OverlapSphereNonAlloc(position, radius, nearBuf, layerMask, QueryTriggerInteraction.Ignore);
+                    for (int i = 0; i < n; i++)
                     {
+                        Collider c = nearBuf[i];
                         if (!Owned(c, root, gun) && !(c.GetComponentInParent<PlayerHealth>() != null))
                         {
                             hit = true;
@@ -1166,8 +1169,9 @@ namespace Strafth.Duels
         private void HostSmashTick()
         {
             if (Over) return;
-            foreach (var id in roster.ToArray())
+            for (int r = 0; r < roster.Count; r++)
             {
+                ulong id = roster[r];
                 Line l;
                 float until;
                 if (!Board.TryGetValue(id, out l) || l.State != 1 || !downUntil.TryGetValue(id, out until) || Time.time < until) continue;
@@ -1273,9 +1277,15 @@ namespace Strafth.Duels
             get
             {
                 var l = LineOf(Net.Me);
-                return l.State == 2 ? "out" : SmashDown ? "" : Mathf.RoundToInt(l.Pct).ToString(CultureInfo.InvariantCulture) + "%";
+                if (l.State == 2) return "out";
+                if (SmashDown) return "";
+                int p = Mathf.RoundToInt(l.Pct);
+                if (p != pctShown || pctStr == null) { pctShown = p; pctStr = p.ToString(CultureInfo.InvariantCulture) + "%"; }
+                return pctStr;
             }
         }
+        private int pctShown = int.MinValue;
+        private string pctStr;
 
         // white, yellow, orange, red, dark red as the percent climbs
         public static Color PctColor(float pct)
@@ -1288,7 +1298,10 @@ namespace Strafth.Duels
     // air and slows down on the ground), the upward part becomes your vertical speed, like a jump.
     internal static class Knock
     {
-        private static readonly FieldInfo Impact = AccessTools.Field(typeof(CustomAddForce), "impact");
+        private static void SetImpact(CustomAddForce f, Vector3 v) { Impact(f) = v; }
+
+        // read and written every frame of air control: a field ref, no reflection or boxing
+        private static readonly AccessTools.FieldRef<CustomAddForce, Vector3> Impact = AccessTools.FieldRefAccess<CustomAddForce, Vector3>("impact");
 
         public static void Launch(FirstPersonController p, Vector3 v, bool replace)
         {
@@ -1296,10 +1309,10 @@ namespace Strafth.Duels
             var force = p.customForceScript != null ? p.customForceScript : p.GetComponent<CustomAddForce>();
             if (force != null && Impact != null)
             {
-                Vector3 cur = replace ? Vector3.zero : (Vector3)Impact.GetValue(force);
+                Vector3 cur = replace ? Vector3.zero : Impact(force);
                 cur.y = 0f;
                 cur += new Vector3(v.x, 0f, v.z);
-                Impact.SetValue(force, cur);
+                SetImpact(force, cur);
             }
             if (v.y > 0.3f)
             {
@@ -1328,8 +1341,8 @@ namespace Strafth.Duels
             CustomAddForce customAddForce = ((p != null) ? ForceOf(p) : null);
             if (!(customAddForce == null) && !(Impact == null))
             {
-                Vector3 impact = (Vector3)Impact.GetValue(customAddForce);
-                Impact.SetValue(customAddForce, new Vector3(impact.x * keep, impact.y, impact.z * keep));
+                Vector3 impact = Impact(customAddForce);
+                SetImpact(customAddForce, new Vector3(impact.x * keep, impact.y, impact.z * keep));
             }
         }
 
@@ -1341,7 +1354,7 @@ namespace Strafth.Duels
             {
                 return;
             }
-            Vector3 impact = (Vector3)Impact.GetValue(customAddForce);
+            Vector3 impact = Impact(customAddForce);
             Vector3 flat = new Vector3(impact.x, 0f, impact.z);
             float magnitude = flat.magnitude;
             if (magnitude < 0.5f)
@@ -1362,7 +1375,7 @@ namespace Strafth.Duels
                     flat -= wish * along * Mathf.Min(1f, brake);
                 }
             }
-            Impact.SetValue(customAddForce, new Vector3(flat.x, impact.y, flat.z));
+            SetImpact(customAddForce, new Vector3(flat.x, impact.y, flat.z));
         }
 
 
@@ -1375,7 +1388,7 @@ namespace Strafth.Duels
                 Launch(p, v, replace: false);
                 return;
             }
-            Vector3 impact = (Vector3)Impact.GetValue(customAddForce);
+            Vector3 impact = Impact(customAddForce);
             Vector3 normalized = flatV.normalized;
             float already = Vector3.Dot(new Vector3(impact.x, 0f, impact.z), normalized);
             float add = Mathf.Min(flatV.magnitude, Mathf.Max(0f, cap - already));

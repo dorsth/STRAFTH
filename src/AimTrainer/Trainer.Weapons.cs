@@ -22,7 +22,7 @@ namespace Strafth.AimTrainer
 
         public bool IsTrainerWeapon(Weapon w) { return arena != null && gear.Holds(w); }
 
-        public void ApplyViewmodelSetting(FirstPersonController p) { if (cur != null) gear.ApplyViewmodel(p); }
+        public void ApplyViewmodelSetting(FirstPersonController p) { if (arena != null && cur != null) gear.ApplyViewmodel(p); }
 
         public void RetuneWeapons() { gear.Retune(); }
 
@@ -42,7 +42,6 @@ namespace Strafth.AimTrainer
         private void MaintainWeapons(FirstPersonController p)
         {
             gear.Maintain(p);
-            HeadRule();
             TickKick(p);
             if (Time.time < nextWeaponCheck || granting || grantFailures >= 3 || cur == null) return;
             nextWeaponCheck = Time.time + 0.5f;
@@ -112,7 +111,6 @@ namespace Strafth.AimTrainer
 
                 SetUpWeapon(go.GetComponent<Weapon>(), kind);
                 gear.Set(go, right);
-                HeadRule();
                 if (!Gear.Equip(pickup, go, right)) ok = false;
                 yield return null;
             }
@@ -120,35 +118,6 @@ namespace Strafth.AimTrainer
             else { grantFailures++; Game.Notify("could not put the weapon in your hand, check the log"); }
             ApplyViewmodelSetting(p);
             granting = false;
-        }
-
-        // The guns' own headshot multiplier, kept to put back: a scenario where headshots do the same damage as body
-        // shots (silenzzio ground strafes) turns it off while it runs, the next one on the same gun gets it back.
-        private readonly Dictionary<Weapon, float> ownHead = new Dictionary<Weapon, float>();
-
-        private void HeadRule()
-        {
-            HeadRule(gear.RightW);
-            HeadRule(gear.LeftW);
-        }
-
-        private void HeadRule(Weapon w)
-        {
-            if (w == null) return;
-            float own;
-            if (!ownHead.TryGetValue(w, out own))
-            {
-                if (ownHead.Count > 8)
-                {
-                    var gone = new List<Weapon>();
-                    foreach (var k in ownHead.Keys) if (k == null) gone.Add(k);
-                    foreach (var k in gone) ownHead.Remove(k);
-                }
-                own = w.headMultiplier;
-                ownHead[w] = own;
-            }
-            float want = cur != null && cur.NoHeadDamage ? 1f : own;
-            if (w.headMultiplier != want) w.headMultiplier = want;
         }
 
         // The training AR's kick goes straight into where you're looking. The game kicks a separate camera tilt on

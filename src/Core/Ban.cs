@@ -54,6 +54,8 @@ namespace Strafth
         {
             if (asked || Net.Me == 0) return;
             asked = true;
+            // its one job is done, no more updates
+            enabled = false;
             if (Banned) { Plugin.Log.LogWarning(Message); return; }
             StartCoroutine(Ask(Net.Me));
         }

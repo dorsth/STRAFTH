@@ -161,11 +161,15 @@ namespace Strafth.Duels
 
         // Puts the other players where they are now, over the game's own movement for them. Runs before your beam
         // checks for hits and again just before the frame is drawn.
+        private int easedFrame = -1;
+
         private void ApplyPoses()
         {
             if (!NetcodeMode || remotePoses.Count == 0) return;
             bool moved = false;
-            float k = Mathf.Exp(-Time.unscaledDeltaTime / EaseTime);
+            // the easing fades once a frame however often the poses are put down in it
+            float k = easedFrame == Time.frameCount ? 1f : Mathf.Exp(-Time.unscaledDeltaTime / EaseTime);
+            easedFrame = Time.frameCount;
             double now = Time.realtimeSinceStartupAsDouble;
             foreach (var kv in remotePoses)
             {
