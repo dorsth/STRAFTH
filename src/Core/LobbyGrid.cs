@@ -159,6 +159,19 @@ namespace Strafth
         }
 
         // A player row in the lobby list or the tab screen: in its place in the grid. True when it's handled here.
+        // Whether a player row sits in the tab screen (not the lobby). Its parent's name is read once per parent:
+        // reading a name makes a new string, and this runs for every row every frame.
+        private static Transform tabParent, lobbyParent;
+        public static bool IsTabRow(Transform parent)
+        {
+            if (parent == null) return false;
+            if (parent == tabParent) return true;
+            if (parent == lobbyParent) return false;
+            bool tab = parent.gameObject.name == "-- TAB SCREEN --";
+            if (tab) tabParent = parent; else lobbyParent = parent;
+            return tab;
+        }
+
         public static bool Place(PlayerListItem item)
         {
             if (!on) return false;
@@ -166,7 +179,7 @@ namespace Strafth
             if (lc == null || item == null) return false;
             int id = item.PlayerIdNumber;
             if (id < 0 || id >= slotOf.Length || !ids.Contains(id)) return false;
-            bool tab = item.transform.parent != null && item.transform.parent.gameObject.name == "-- TAB SCREEN --";
+            bool tab = IsTabRow(item.transform.parent);
             var host = tab ? TabHostSlot(lc) : HostSlot(lc);
             var clients = tab ? lc.tabclientPosition : lc.clientPosition;
             if (host == null || clients == null || clients.Length < 3) return false;

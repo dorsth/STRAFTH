@@ -12,12 +12,15 @@ namespace Strafth.AimTrainer
     // look into anyone whose numbers look too good:
     //
     // - every shot (hit, head or miss, how long the crosshair had been on that player before it, how far off it was),
-    //   every kill (and how long that player had been alive), every player appearing (in sight or not)
+    //   every kill (and how long that player had been alive), every player appearing (in sight or not), and how long
+    //   your crosshair took to first reach each player that appeared in sight (and how far it had to go)
     // - 50 times a second: how much your view turned from your mouse, and how much it turned from anything else
     //   (an aim bot turns the view without the mouse; recoil does too, but only while you shoot), whether you were
     //   shooting and whether the crosshair was on someone
     // - the clock: game time against real time (a sped up game), frame rate, the game's speed setting
     // - your look settings, field of view and every mod you have loaded
+    // - which mods hook the game's aiming and shooting, and any code in the game that isn't the game's or a mod's
+    //   own (see RunLogCode), and for every shot how far it went from where you were looking
     internal static class RunLog
     {
         public static bool On { get; private set; }
@@ -110,7 +113,9 @@ namespace Strafth.AimTrainer
 
         // result: 0 missed, 1 body, 2 head. counts: it's the shot that scored (one per shotgun blast).
         // err: degrees from the crosshair to the nearest player's chest.
-        public static void Shot(float t, int result, bool counts, float err)
+        // view: degrees between where the shot went and where you were looking (the gun's spread; a shot steered
+        // somewhere else than the view, "silent aim", shows up as much more). -1 when there was no camera.
+        public static void Shot(float t, int result, bool counts, float err, float view)
         {
             if (!On) return;
             shots++;
@@ -120,12 +125,27 @@ namespace Strafth.AimTrainer
             int fresh = t - lastShot > 0.25f ? 1 : 0;
             lastShot = t;
             ev.Append("s,").Append(Ms(t)).Append(',').Append(result).Append(',').Append(counts ? 1 : 0).Append(',')
-              .Append(onFor).Append(',').Append(Mathf.RoundToInt(err * 10f)).Append(',').Append(fresh).Append(';');
+              .Append(onFor).Append(',').Append(Mathf.RoundToInt(err * 10f)).Append(',').Append(fresh).Append(',')
+              .Append(view < 0f ? -1 : Mathf.RoundToInt(view * 10f)).Append(';');
         }
 
         public static void Kill(float t, bool head, float alive)
         {
             if (On) ev.Append("k,").Append(Ms(t)).Append(',').Append(head ? 1 : 0).Append(',').Append(Ms(alive)).Append(';');
+        }
+
+        // Your crosshair reached a player for the first time, `took` seconds after it came into sight `angle` degrees
+        // from where you were looking: a reaction time (a person takes a fifth of a second or more).
+        public static void Acquire(float t, float took, float angle)
+        {
+            if (On) ev.Append("a,").Append(Ms(t)).Append(',').Append(Ms(took)).Append(',').Append(Mathf.RoundToInt(angle * 10f)).Append(';');
+        }
+
+        // The run was paused (the pause menu or STRAFTH's menu) at `t` seconds in, for `seconds` of real time.
+        public static void Pause(float t, float seconds)
+        {
+            if (!On) return;
+            ev.Append("p,").Append(Ms(t)).Append(',').Append(Ms(seconds)).Append(';');
         }
 
         public static void Spawn(float t, bool inSight)
@@ -169,6 +189,8 @@ namespace Strafth.AimTrainer
             }
             catch { }
             sb.Append(']');
+            RunLogCode.AppendHooks(sb, Str);
+            RunLogCode.AppendCode(sb, Str);
             sb.Append(",\"ev\":");
             Str(sb, ev.ToString());
             sb.Append(",\"fr\":");

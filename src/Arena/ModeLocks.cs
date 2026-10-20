@@ -142,7 +142,7 @@ namespace Strafth
         {
             if (chatTried) return;
             chatTried = true;
-            var t = AccessTools.TypeByName("ChatCommands.Evaluator");
+            var t = AimTrainer.Sounds.ModType("kestrel.straftat.chatcommands", "ChatCommands.Evaluator");
             var m = t != null ? AccessTools.Method(t, "Evaluate", new[] { typeof(string) }) : null;
             if (m != null) Patcher.Patch(m, T, nameof(NoCommands), null);
         }

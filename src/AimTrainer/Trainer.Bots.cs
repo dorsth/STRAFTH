@@ -76,6 +76,66 @@ namespace Strafth.AimTrainer
             catch (Exception e) { Plugin.Log.LogWarning("Bot outfit failed: " + (e.InnerException != null ? e.InnerException.Message : e.Message)); }
         }
 
+        // The outfit or hat setting changed: the kept bodies go, and every player standing is dressed again right away
+        // (once per player when the setting changes, nothing every frame).
+        private void LookChanged(object sender, EventArgs e)
+        {
+            try
+            {
+                DrainPool();
+                foreach (var b in bots) if (b != null && b.Go != null && !b.Dead) Restyle(b);
+            }
+            catch (Exception ex) { Plugin.Log.LogWarning("Bot outfit change failed: " + ex.Message); }
+        }
+
+        private static int defaultMat = -1;
+        private static readonly List<Material> restyleMats = new List<Material>(8);
+
+        // Back to the game's own look (the player's hat, cigarette and outfit copies off, the prefab's materials back
+        // on), then dressed by the settings as a new player would be.
+        private void Restyle(Bot b)
+        {
+            var setup = b.Setup;
+            if (setup == null) return;
+            // the game gives the hat and the cigarette a HatPosition
+            if (setup.hatToWearPosition != null)
+                foreach (var hp in setup.hatToWearPosition.GetComponentsInChildren<HatPosition>(true))
+                    if (hp != null) { hp.gameObject.SetActive(false); Destroy(hp.gameObject); }
+            setup.hat = null;
+            b.Hat = null;
+            var prefab = Game.CharacterPrefab();
+            var def = prefab != null ? prefab.GetComponent<PlayerSetup>() : null;
+            if (def != null)
+            {
+                RestoreParts(setup.meshesToChange, def.meshesToChange);
+                RestoreParts(setup.fpArmsSuits, def.fpArmsSuits);
+                setup.normalMat = def.normalMat;
+            }
+            if (defaultMat >= 0) { try { setup.sync___set_value_mat(defaultMat, true); } catch { } }
+            ApplyCosmetics(b);
+            b.Hat = setup.hat;
+            b.Suit = Cfg.BotSuit.Value;
+            b.HatName = Cfg.BotHat.Value;
+            Bodies.Outline(setup, Cfg.Outlines.Value);
+        }
+
+        // Each body part gets the prefab's own materials back; the copies the game made for the old outfit are freed.
+        private static void RestoreParts(GameObject[] parts, GameObject[] from)
+        {
+            if (parts == null || from == null) return;
+            for (int i = 0; i < parts.Length && i < from.Length; i++)
+            {
+                var r = parts[i] != null ? parts[i].GetComponent<SkinnedMeshRenderer>() : null;
+                var src = from[i] != null ? from[i].GetComponent<SkinnedMeshRenderer>() : null;
+                if (r == null || src == null) continue;
+                r.GetSharedMaterials(restyleMats);
+                r.sharedMaterials = src.sharedMaterials;
+                foreach (var m in restyleMats)
+                    if (m != null && m.name.EndsWith(" (Instance)", StringComparison.Ordinal)) Destroy(m);
+                restyleMats.Clear();
+            }
+        }
+
         private static void Reveal(Bot b)
         {
             foreach (var r in b.Unseen) if (r != null) r.forceRenderingOff = false;
@@ -115,18 +175,27 @@ namespace Strafth.AimTrainer
         private const int PoolMax = 12;
         private static readonly FieldInfo RagdollSpawned = AccessTools.Field(typeof(PlayerHealth), "spawnedRagdoll");
 
+        private static bool SameLook(string suit, string hat) { return suit == Cfg.BotSuit.Value && hat == Cfg.BotHat.Value; }
+
+        // the look the last body taken from the pool was dressed with (WireBot hands it to its bot)
+        private string takenSuit, takenHat;
+
         private static bool Reusable() { return Cfg.BotSuit.Value != "random" && Cfg.BotHat.Value != "random"; }
 
         // A bot that's done: kept for later if it can be, otherwise gone.
         private void Retire(Bot b)
         {
             if (b == null) return;
-            if (b.Go == null || b.Health == null || pool.Count >= PoolMax || !Reusable()) { Despawn(b); return; }
+            // a body still dressed for an outfit or hat setting from before isn't kept: the next bot is dressed again
+            if (b.Go == null || b.Health == null || pool.Count >= PoolMax || !Reusable() || !SameLook(b.Suit, b.HatName)) { Despawn(b); return; }
             try
             {
+                // put aside playing, never stopped (a run cleared while paused had stopped it)
+                if (b.Anim != null) b.Anim.speed = 1f;
+                if (b.Pose != null) b.Pose.speed = 1f;
                 if (b.Unseen != null) Reveal(b);
                 b.Go.SetActive(false);
-                pool.Push(new Pooled { Go = b.Go, Hat = b.Hat, Suit = Cfg.BotSuit.Value, HatName = Cfg.BotHat.Value });
+                pool.Push(new Pooled { Go = b.Go, Hat = b.Hat, Suit = b.Suit, HatName = b.HatName });
             }
             catch (Exception e)
             {
@@ -153,7 +222,7 @@ namespace Strafth.AimTrainer
                 var k = pool.Pop();
                 if (k.Go == null) continue;
                 // the outfit or hat setting changed since: not this one
-                if (k.Suit != Cfg.BotSuit.Value || k.HatName != Cfg.BotHat.Value || !Reusable()) { Despawn(new Bot { Go = k.Go }); continue; }
+                if (!SameLook(k.Suit, k.HatName) || !Reusable()) { Despawn(new Bot { Go = k.Go }); continue; }
                 try
                 {
                     var go = k.Go;
@@ -166,9 +235,13 @@ namespace Strafth.AimTrainer
                     ph.sync___set_value_killer(null, true);
                     ph.sync___set_value_health(health, true);
                     ph.fullHealth = health;
+                    // the game hides a body when it's killed (its graphics off, the ragdoll in its place): back on
+                    if (ph.graphics != null && !ph.graphics.activeSelf) ph.graphics.SetActive(true);
                     var setup = go.GetComponent<PlayerSetup>();
                     if (setup != null && k.Hat != null) { setup.hat = k.Hat; k.Hat.SetActive(true); }
                     go.SetActive(true);
+                    takenSuit = k.Suit;
+                    takenHat = k.HatName;
                     return go;
                 }
                 catch (Exception e)
@@ -740,7 +813,10 @@ namespace Strafth.AimTrainer
         {
             Vector3 face = eye - b.T.position;
             face.y = 0f;
-            if (b.FaceMove)
+            // in the air every bot looks right at you: facing where it's going, or with its aim tipped up from
+            // running, its arms came up in front of its head and covered it
+            bool air = !b.Grounded;
+            if (b.FaceMove && !air)
             {
                 Vector3 go = b.SegDir;
                 go.y = 0f;
@@ -759,21 +835,27 @@ namespace Strafth.AimTrainer
             }
 
             if (b.Anim == null) return;
+            // asked again until the animator lists its controls (see ParamsOf)
+            if (b.Params.Count == 0) b.Params = ParamsOf(b.Anim);
+            if (b.Pose != null && b.PoseParams.Count == 0) b.PoseParams = ParamsOf(b.Pose);
             float spd = new Vector2(b.Vel.x + b.Impact.x, b.Vel.z + b.Impact.z).magnitude;
             // full sprint animation at full strafing speed (8.5), walking below 5.5
             float sp = spd < 0.1f ? 0f : spd <= 5.5f ? Mathf.Lerp(0f, 0.5f, spd / 5.5f) : Mathf.Lerp(0.5f, 1f, Mathf.Clamp01((spd - 5.5f) / (Bot.GroundSpeed - 5.5f)));
             b.AnimSpeed = Mathf.MoveTowards(b.AnimSpeed, sp, (sp > b.AnimSpeed ? 5f : 2.5f) * dt);
             Vector3 look = eye - (b.T.position + Vector3.up * 1.6f);
             float pitchUp = look.sqrMagnitude > 0.01f ? Mathf.Asin(Mathf.Clamp(look.normalized.y, -1f, 1f)) * Mathf.Rad2Deg : 0f;
-            float vertical = pitchUp / 90f + (spd > 7f && !b.Crouch ? 0.3f : 0f);
+            // in the air a bit lower than straight at you (about 14 degrees), so the arms stay under the head
+            float vertical = pitchUp / 90f + (air ? -0.15f : spd > 7f && !b.Crouch ? 0.3f : 0f);
             SetBool(b, "Grounded", b.Grounded);
             SetBool(b, "Crouch", b.Crouch && !b.Sliding);
             SetBool(b, "Slide", b.Sliding);
-            SetBool(b, "crouchMove", b.Crouch && !b.Sliding && spd > 0.5f);
+            // crouchMove (a number in the game's animator) is left at its own value: set to 1 while moving, every
+            // player showed crouching (1.9.3). 1.9.2 never changed it either.
             SetBool(b, "LeanLeft", false);
             SetBool(b, "LeanRight", false);
             SetFloat(b, "MovementSpeed", b.AnimSpeed);
             SetFloat(b, "Vertical", vertical);
+            LogAnimOnce(b);
 
             // arms up like holding a rifle, the way players hold their gun in a match
             if (b.Pose != null)
@@ -783,6 +865,48 @@ namespace Strafth.AimTrainer
                 SetPose(b, "SingleHanded", false);
                 SetPose(b, "LeftHanded", false);
             }
+        }
+
+        // Once per scenario start, a couple of seconds in: what the first player's animator is doing, in the log, to
+        // find out why players got stuck crouching in 1.9.3 testing.
+        private bool animLogged;
+        private void LogAnimOnce(Bot b)
+        {
+            if (animLogged || b == null || b.Anim == null || state != RunState.Running || RunTime < 2f) return;
+            animLogged = true;
+            try
+            {
+                var a = b.Anim;
+                var info = a.GetCurrentAnimatorStateInfo(0);
+                string F(string n) { return b.Params.Contains(n) ? a.GetFloat(n).ToString("0.##") : "-"; }
+                string B(string n) { return b.Params.Contains(n) ? (a.GetBool(n) ? "1" : "0") : "-"; }
+                Plugin.Log.LogInfo("Bot animation: " + a.gameObject.name + " on " + (a.runtimeAnimatorController != null ? a.runtimeAnimatorController.name : "no controller") +
+                    ", " + b.Params.Count + " controls, enabled " + a.enabled + ", active " + a.isActiveAndEnabled + ", speed " + a.speed +
+                    ", state " + info.shortNameHash + " | Crouch " + B("Crouch") + " Slide " + B("Slide") + " Grounded " + B("Grounded") +
+                    " crouchMove " + F("crouchMove") + " MovementSpeed " + F("MovementSpeed") + " Vertical " + F("Vertical") +
+                    " | bot crouch " + b.Crouch + " sliding " + b.Sliding + " grounded " + b.Grounded + " height " + (b.CC != null ? b.CC.height.ToString("0.00") : "-") + "/" + b.StandHeight.ToString("0.00") +
+                    " | playing: " + Clips(b.Go));
+            }
+            catch (Exception e) { Plugin.Log.LogWarning("Bot animation log failed: " + e.Message); }
+        }
+
+        // every animator on a player and the clip each of its layers is playing, with the layer's weight
+        private static string Clips(GameObject go)
+        {
+            var sb = new StringBuilder();
+            foreach (var a in go.GetComponentsInChildren<Animator>(true))
+            {
+                if (sb.Length > 0) sb.Append(" || ");
+                sb.Append(a.gameObject.name).Append(a.isActiveAndEnabled ? "" : " (off)").Append(':');
+                for (int l = 0; l < a.layerCount; l++)
+                {
+                    sb.Append(' ').Append(a.GetLayerName(l)).Append('@').Append(a.GetLayerWeight(l).ToString("0.##")).Append('=');
+                    var clips = a.GetCurrentAnimatorClipInfo(l);
+                    for (int i = 0; i < clips.Length; i++)
+                        sb.Append(i > 0 ? "+" : "").Append(clips[i].clip != null ? clips[i].clip.name : "?").Append(clips[i].weight < 0.99f ? "(" + clips[i].weight.ToString("0.##") + ")" : "");
+                }
+            }
+            return sb.ToString();
         }
 
         private static void SetPose(Bot b, string n, bool v) { if (b.PoseParams.Contains(n) && b.Pose.GetBool(n) != v) b.Pose.SetBool(n, v); }

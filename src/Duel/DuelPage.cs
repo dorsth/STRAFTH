@@ -131,6 +131,12 @@ namespace Strafth.Duels
                     ui.Rebuild();
                 });
             }
+            // the same for everyone in the match, sent with the start
+            ui.Pick("netcode", Cfg.Netcode.Value ? "on" : "off", delegate
+            {
+                Cfg.Netcode.Value = !Cfg.Netcode.Value;
+                ui.Rebuild();
+            });
             Players(ui, duel, host);
         }
 

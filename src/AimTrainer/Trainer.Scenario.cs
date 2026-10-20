@@ -110,6 +110,9 @@ namespace Strafth.AimTrainer
             {
                 return;
             }
+            var lp = Game.LocalPlayer;
+            Camera shotCam = lp != null ? lp.playerCamera : null;
+            float view = shotCam != null ? Vector3.Angle(dir, shotCam.transform.forward) : -1f;
             Bot bot;
             bool head;
             bool onBot = RayBot(origin, dir, out bot, out head);
@@ -144,7 +147,7 @@ namespace Strafth.AimTrainer
             stats.Shots++;
             if (!onBot)
             {
-                RunLog.Shot(RunTime, 0, false, AimError(origin, dir));
+                RunLog.Shot(RunTime, 0, false, AimError(origin, dir), view);
                 return;
             }
             bot.LastHead = head;
@@ -157,7 +160,7 @@ namespace Strafth.AimTrainer
             {
                 stats.Points += PerHit * (head ? cur.HeadMult : 1f);
             }
-            RunLog.Shot(RunTime, head ? 2 : 1, counts, AimError(origin, dir));
+            RunLog.Shot(RunTime, head ? 2 : 1, counts, AimError(origin, dir), view);
         }
 
         // ---------------------------------------------------------- scenario logic
@@ -441,6 +444,13 @@ namespace Strafth.AimTrainer
                 bool seen = InSight(pos);
                 if (!seen) SpawnSound(pos);
                 RunLog.Spawn(RunTime, seen);
+                if (seen)
+                {
+                    b.SeenAt = Clock;
+                    var lp = Game.LocalPlayer;
+                    Camera cam = lp != null ? lp.playerCamera : null;
+                    b.SeenAngle = cam != null ? Vector3.Angle(cam.transform.forward, pos + Vector3.up * 1.2f - cam.transform.position) : -1f;
+                }
             }
             return b;
         }
@@ -524,7 +534,9 @@ namespace Strafth.AimTrainer
             if (ctrl != null && paramNames.TryGetValue(ctrl, out set)) return set;
             set = new HashSet<string>();
             try { foreach (var prm in a.parameters) set.Add(prm.name); } catch { }
-            if (ctrl != null) paramNames[ctrl] = set;
+            // an animator that isn't set up yet lists nothing: not remembered, or every bot after it would get no
+            // animation at all (stuck in the default pose for the whole game)
+            if (ctrl != null && set.Count > 0) paramNames[ctrl] = set;
             return set;
         }
 
@@ -613,6 +625,8 @@ namespace Strafth.AimTrainer
                 if (b.Anim != null)
                 {
                     b.Anim.enabled = true;
+                    // a kept body starts its animation over: one put aside crouched or sliding came back stuck that way
+                    if (reused) b.Anim.Rebind();
                     b.Anim.applyRootMotion = false;
                     b.Anim.cullingMode = AnimatorCullingMode.AlwaysAnimate;
                     b.Params = ParamsOf(b.Anim);
@@ -620,6 +634,12 @@ namespace Strafth.AimTrainer
                 var pk = go.GetComponent<PlayerPickup>();
                 b.Pose = pk != null && pk.globalAnimator != null ? pk.globalAnimator : b.Anim;
                 if (b.Pose != null) b.PoseParams = ParamsOf(b.Pose);
+                if (reused && b.Pose != null && b.Pose != b.Anim) b.Pose.Rebind();
+                // a body put aside while a run was paused kept its animation stopped (speed 0) and came back frozen
+                // in its first pose, a crouch, for good: playing or stopped with the run, whatever it was before
+                float animSpeed = halted ? 0f : 1f;
+                if (b.Anim != null) b.Anim.speed = animSpeed;
+                if (b.Pose != null) b.Pose.speed = animSpeed;
                 if (b.CC != null)
                 {
                     b.CC.enabled = true;
@@ -644,7 +664,11 @@ namespace Strafth.AimTrainer
                 }
                 foreach (var other in bots)
                     if (other.CC != null && b.CC != null) Physics.IgnoreCollision(other.CC, b.CC, true);
+                // the game's own outfit index, before any outfit is put on (Restyle puts it back for "default")
+                if (!reused && defaultMat < 0 && b.Setup != null) { try { defaultMat = b.Setup.sync___get_value_mat(); } catch { } }
                 if (!reused) ApplyCosmetics(b);
+                b.Suit = reused ? takenSuit : Cfg.BotSuit.Value;
+                b.HatName = reused ? takenHat : Cfg.BotHat.Value;
                 b.Hat = b.Setup != null ? b.Setup.hat : null;
                 Bodies.Outline(b.Setup, Cfg.Outlines.Value);
                 // a fresh body shows for a frame or two in its default pose, and catching up to its spot:

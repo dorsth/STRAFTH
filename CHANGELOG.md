@@ -1,5 +1,206 @@
 # STRAFTH changelog
 
+## 1.9.6
+- Gun game: melee demotion, a host option on the gun game page (on or off). Everyone also carries a stylus: 1 takes out your gun, 2 your stylus (both can be changed in settings, gun game). A kill with the stylus sends the one you killed back a gun; it doesn't move you on, it's how you set the leader back. The stylus is the game's own. No taunts on the number keys while it's on.
+- Gun game: five weapon sets to pick from on the gun game page. Classic (the 32 guns as before), sharpshooter (rifles, revolvers and one shot guns), spray and pray (full autos and bursts), heavy (shotguns, launchers and explosives) and comp (the guns of the community's competitive playlists), 24 guns each. Every set ends on the golden impetus, and everyone plays the host's pick.
+- Gun game: the rocket launcher, dual launcher and prophet can't be spammed anymore. They hold 3 shots that come back one every 1.5 seconds, shown next to your gun at the top (shots 2/3). Empty, they just don't fire until a shot is back. Every other gun still never runs out.
+- Gun game: eight new maps next to nuketown. Shipyard (large): container rows with steps and a bridge up top, a crane, a freight train and two warehouses with mezzanines. Plaza: a town square round a fountain with cafes, balconies, market halls and raised terraces. Foundry: a steel works hall with a furnace, catwalks and two bridges across, under a steel beamed roof. Rooftops: a city street between buildings of 4, 7 and 10 meters, fire escapes, roof stairs, plank bridges and a footbridge over the street. Temple: jungle ruins round a stepped pyramid with a shrine on top and a tunnel through it. Subway: an underground station with two trains you can run through and ticket halls over the tracks. Outpost (large): a desert base with hangars, barracks, watchtowers, bunkers and a helipad. Lodge: a snowy village with log lodges, ski lift decks, cabins and a frozen pond.
+- Gun game maps have textures now: bricks, planks, paving, cobbles, corrugated metal, roof tiles, grass and more, drawn in code like the arena's own, on every map including nuketown. The indoor maps (foundry, subway) get flat, even light so they aren't dark.
+- Gun game: you no longer spawn facing a wall up close. You still face the middle of the map, unless there's a wall in front of you, then you're turned the least way round that gives you room to see.
+- Nuketown: the swing set's bar sits on its frames instead of floating, nothing flickers anymore where two surfaces meet (the garage door, the camper's stripe, the cul-de-sac), the rocks behind the barriers at the dead end all stand on the ground (one used to hang between the other two with a gap under it), the rock blocks in the four corners are gone and the car in the garage stands on its floor.
+- Aim trainer: no more slides that stand straight back up. Some of the players' short slides ended without the jump, a third of a second of sliding facing you and then up again, which looked nothing like a player. A short slide now always ends in its jump, and where the players never jump (ar two targets, ar bounce house) every slide is a held one that slows down. In yangtse mid strafes slides only go straight to the side, out of the strafe the player is running.
+- Netcode: players across an ocean (an EU host with NA players, or the other way) no longer teleport around, most of all in smash. When a new message from a player didn't match where they were guessed to be (a knockback, a sharp turn), a miss over 3 m was shown as a jump, and after a short gap in their messages they jumped back from where the game's own movement had them. Now they glide there from wherever they're drawn, a little longer for a bigger miss, and only a real teleport jumps. They're also guessed up to 0.2 s ahead (was 0.15 s), enough for a ping across the ocean.
+- Smash: fixed a player dying for real and coming back outside the match, in the ground level of arena_00 instead of the arena. A rocket that got to go off the game's own way (a real blast with its explosion and damage, which smash never uses) could kill the player on their own side. Now a rocket from anyone in the match never goes off the game's way, and in smash, as in gun game, no damage takes real health on a player's own side, only the host counts.
+
+## 1.9.5
+- Aim trainer: fixed each new player coming in with a burst of blood and a hitch, getting worse the longer you played (since 1.9.3). A shot that hurts a player without killing it leaves a blood effect on them. When that player died, its body was kept to be used again with those effects still on it, and when the body came back they all played at once. They are now cleared before the body is kept. Restarting the scenario used to hide the problem for a while.
+- Closing the game: the fix from 1.9.3 for the game staying open after you quit (Steam stuck on "stopping") didn't work, it ran inside the game and stopped along with it. Now a small hidden helper outside the game ends it if it's still running 15 seconds after you quit.
+
+## 1.9.4
+- Aim trainer: pausing a run no longer helps your score. The players stand still while a run is paused, but your view could still move, so you could pause over and over, line up each shot in the pause menu and fire right after. Now while a run is paused your view stays put, and you stay put too (no falling, sliding or being pushed, and you carry on with the same speed after). On fg reflex flicks a pause waits until the player that's up is killed or gone, so you can't freeze a player that just appeared. Paused runs post to strafth.com as usual.
+- Fixed a friend who had been in your STRAFTH box being sent back into it during a normal match afterwards (since 1.9.3). A trip to the box now only ever happens on STRAFTH's own map in explore mode, and it ends for everyone with the next map.
+- Aim trainer: players no longer spawn crouched and stay that way, even after a kill (since 1.9.3). A pause stops the players' animation; a player put aside while a run was paused (starting a scenario from the menu, for one) kept it stopped, and came back frozen in its first pose, a crouch, every time it was used again.
+
+## 1.9.3
+- Aim trainer: players stopped coming back after you killed them when a bot outfit or hat was picked (not random). Since 1.9.2 a killed bot's body is kept and used again, but the game hides a body when it's killed, and it stayed hidden. It now shows again when it's used.
+- Aim trainer: a new bot outfit or hat shows right away, on every player standing and every one after. Before, it only showed on new players, and a kept body was put aside under the outfit and hat picked at that moment instead of the ones it was wearing, so after a change the old look kept coming back.
+- No more lag spike on your first hit in the aim trainer and the STRAFTH multiplayer modes. To see if CombatSounds plays its own hit sound, STRAFTH looked for that mod by searching all the code the game and every mod have loaded, the first time you hit someone. With a few mods installed that took long enough to drop frames. It now looks in the CombatSounds file directly, once, when the game starts. The same for how it finds ChatCommands on the first map you load.
+- Smoother: the announcer gets each voice line ready the first time it plays, instead of all of them at once on the first line of the game (a small hitch as a match started, with the welcome line off). The end of your first aim trainer run no longer reads every mod file at once for the run log, that's done in the background when the game starts. The lobby and tab player rows make less garbage every frame.
+- Aim trainer: players in the air look at you, aimed a little low. When they jumped while facing where they were going (slide jumps, leaps), or with their aim tipped up from running, their arms came up in front of their head and covered it. Most noticeable in fg circle strafes.
+- Aim trainer: a player could stay crouched for good, even after being killed, while running at full speed. A kept body came back with the animation it was put aside in (crouching or sliding); it now starts its animation over. If the players' animation controls were ever read before the animation was ready, no player got any animation for the rest of the game; they're now read again until they're there. The crouch walk animation also gets the value the game gives it.
+- Explore mode on arena_00 works again. Opening that map through the game's own explore mode put you in the STRAFTH box, because STRAFTH uses arena_00 for its box. Now you only land in the box when STRAFTH opened the map (a scenario or mode from the main menu) or when you join a host whose map STRAFTH opened.
+- Aim trainer: "new record" also plays when you beat your own first place score on strafth.com, not only when you take first place from someone.
+- Fewer lines in the game's log: the harmless warnings the game writes every time a player is made ("NetworkAudioClips instance has not been assigned" and "not the owner of this object") are skipped. Every aim trainer bot is a copy of the player, so they piled up into thousands of lines, each costing a little time. In every game, not only STRAFTH's.
+- Aim trainer: a run's log for strafth.com also has how long your crosshair took to first reach each player that appeared in sight, lists the mods that hook the game's aiming or shooting, any code in the game that isn't the game's or a BepInEx mod's (name, version, a fingerprint of the file and the folder it's in, no full paths), and for every shot how far it went from where you were looking. Nothing else from your computer.
+- Netcode in STRAFTH modes: players no longer show up half inside walls, floors and ceilings, most of all when they rocket jump in smash or bounce in instagib bounce. STRAFTH shows other players where they are now, by moving their last known position on by their speed for the time the message took. With a high ping (playing across an ocean) and the speed of a rocket jump or a bounce pad, that guess went on into walls until the next message came, and players launched upward were guessed on up without falling. Now the guess stops at walls, ledges, ceilings and floors and slides along them, players in the air fall in it like they really do, and it never guesses more than 2.5 m ahead.
+- Netcode is now a match option: the host picks on or off in the mode's options, next to the map and rounds, and it's the same for everyone in the match. On by default. Off shows the other players with the game's own movement, where they were a moment ago. Shots count where the shooter sees the target, so everyone playing with the same setting keeps it fair.
+- Closing the game: if it's still closing 10 seconds after you quit, STRAFTH ends it. Some players had the game stay open in the background after its window closed, with Steam stuck on "stopping". The cause isn't known yet, this makes sure it closes.
+
+## 1.9.2
+- Aim trainer: holding right click to zoom while you restart a scenario no longer leaves you zoomed in after you let go.
+- Aim trainer: fixed a run sometimes not posting with "a run takes a minute, this one came too soon". When the run before it was slow to post, the next one could reach strafth.com too soon after it and was turned away. It now waits until it can post, and if it's still too soon it tries again after the wait.
+- Aim trainer: a run is still posted to strafth.com when your connection drops as it starts. STRAFTH keeps asking while the run goes and, if it has to, after it ends, then posts it about a minute after it got an answer. A post that gets no answer is tried again a few times.
+- Aim trainer: no more "this steam account posts from another install" after a new pc, a reinstall or switching mod manager profiles. STRAFTH sends a Steam login ticket with each run, and strafth.com checks with Steam that the account is yours, then lets the new install post. Nothing to sign in to. Your leaderboard id is also kept in the game's own saved settings, which every install on your pc shares.
+- Aim trainer: runs played with a field of view under 90 aren't posted to strafth.com. A lower fov makes players bigger on screen, which makes some scenarios easier. The run still counts for your own best.
+- Tracking scenarios: the player starts straight ahead, on your crosshair, then moves on its own.
+- Dual smg speed switching: a slide only comes out of a strafe the player was already running, carries on the same way and always ends in a jump. No more sliding straight at you from standing still. Same leaderboard as before.
+- Switching scenarios: a new player never shows up where you're already aiming. Killing one and waiting for the next in the same spot no longer works, you have to switch. Same leaderboards as before.
+- Kusma far strafes: the player never slides anymore. Its slides could turn it toward you out of nowhere. Same leaderboard as before.
+- Aim trainer: no player slides straight at you anymore. In every scenario a slide only comes out of a strafe the player was already running and carries on the same way, sideways or a little away from you, never toward you and never from standing still. This was already the case in a few scenarios, now it's all of them, like yangtse mid strafes, the double sawed off ones and ar two targets. Same leaderboards as before.
+- Ar ground plaza: shorter breaks. The player is up for 12.75 seconds and gone for 3, four times a run, and the run ends with it still up. It's up a little more of the run, so scores come out a bit higher. Same leaderboard as before.
+- Audio: the "default" hit, headshot and kill sounds played nothing. They now play your CombatSounds sound if you use that mod, otherwise the game's own at the effects volume.
+- Audio: new sounds. Hit: keycap. Headshot: marble. Kill: vice.
+- The STRAFTH menu makes the same sounds as the game's own menus: a tick when you hover a button, slider or field, and the press and release sounds when you click.
+- The STRAFTH menu no longer dims the game behind it.
+- The STRAFTH menu, scoreboards and hud panels are more see-through, with a darker tint and a lighter blur behind them.
+- The aim trainer stats bar and the smash lives panel no longer have an outline, and they're more see-through and less blurred than the menu and scoreboards.
+- Aim trainer: smoother when players spawn and when you restart. Less work for each player that shows up, restarting the same scenario keeps its room and sky instead of building them again, and at the start of a run the players come in one at a time during the countdown instead of all in the same frame.
+- Aim trainer: bots that die are kept and reused for the next ones instead of being made from scratch each time, so respawns cost less, most of all in the switching scenarios and when you restart. With a random bot outfit or hat every bot is still made new, so each one gets its own look.
+- Starting a scenario or a mode from the main menu after leaving a match could get stuck: the lobby was made but the map never loaded, until you hosted a lobby yourself and left it. STRAFTH now notices when the map hasn't started loading after 12 seconds, leaves that lobby and opens the map again once.
+- Lobbies start at 2 players when the game opens, instead of 8. Lobbies of 4 or more don't show in the game's lobby browser, so normal lobbies were hidden unless you changed it. You can still pick up to 8.
+- Gun game: the kanye replaces the rocket launcher.
+- 1v1 modes say "others spectate".
+- The welcome voice is quieter, so it no longer catches you off guard when the menu opens.
+
+## 1.9.0
+- Silenzzio ground strafes: the players never crouch or slide anymore, and they can't flick left and right in quick bursts. Far away they strafe a little longer before turning, so they're a bit easier to hit, and up close a little shorter, so they're a bit harder. They also stay around the distance they showed up at instead of slowly drifting to the back. Same leaderboard as before.
+- Aim trainer: every player strafing on the ground now sometimes turns through a short step forward or back, like in yangtse close strafes, so the turns look more natural. The ones that already did it on every turn are unchanged.
+- Yangtse close strafes and silenzzio jump strafes: a slide only comes out of a strafe the player was already running, carries on the same way and always ends in a jump. No more slides from standing still, toward you, or while still facing you. Same leaderboards as before.
+- Aim trainer: the time, score and accuracy bar at the top has a see-through background, like the tab scoreboard. The text stays solid.
+- Ar ground plaza: its page shows the headshot multiplier tag and the headshots stat. A hit on the head was already worth two, the tag was missing.
+- Aim trainer: a reload now pauses with the run. Open the STRAFTH menu or the game's menu mid reload and it stops where it was, then finishes when you come back. You still can't start a reload while paused.
+- Multiplayer: fixed players sometimes killing in one hit, most noticeable in gun game. A player's game could end up with a wrong copy of someone's health, and every hit after that counted as a kill.
+- Multiplayer: a STRAFTH lobby keeps the max players you picked instead of going to 8.
+- Normal STRAFTAT matches: the round points and the end of round scores could show the wrong number, even -1. STRAFTH's 8 player end of round screen made the host put empty player places in teams of their own, which threw off which score belonged to which team. It no longer makes any teams.
+- No viewmodel sway is now only in vamp lg 1v1. The aim trainer, the other modes and the box have the normal sway again.
+- Vamp lg 1v1: the beam stops at the first player in its way, like in Quake Live, on every screen. It no longer shows through the player you hit or through you. It's also 30% thinner.
+- Smash: no more team colored lines on the scoreboard and next to the names in the top right. Only the player and team names are in team colors. The lives panel in the top right has a see-through background, like the aim trainer stats bar.
+- The STRAFTH menu, scoreboards and hud panels have slightly uneven rounded corners, like they were shaped by hand, the same as on strafth.com.
+- The STRAFTH menu, scoreboards and hud panels are a little more see-through, with the game softly blurred behind them. The menu stays solid in the main menu, the lobby and over the game's own pause menu.
+- Menu: the settings no longer show a description when you hover them. The leave and end buttons do, since they do different things in different places: leave the aim trainer, leave a match, end it for everyone, or leave the lobby.
+- Audio: three new sounds each. Hit: pop, tink and thock. Headshot: ding, chime and crack. Kill: rise, punch and bell.
+- Aim trainer: "new record!" when a run takes first place on strafth.com from someone else. Beating your own record while you're already first stays the usual new best sound. Plays at the announcer volume.
+- Audio: hit, headshot and kill have a "default" option that plays the game's own sounds, and it's the default now. If you never changed these, you get the game's sounds; a sound you picked stays.
+- The welcome voice is a bit quieter. It was as loud as the other lines, but in the quiet menu it came across louder.
+- Menu: your name in the top left is no longer cut off with "..." when it has a symbol like ★ in it.
+- Aim trainer: the countdown before a run can be 3, 2 or 1 seconds, or off (settings, aim trainer). It replaces the skip countdown switch; if you had that on, it's off.
+- Aim trainer: starting or restarting a scenario stands you up straight. A slide, crouch or lean from the last run no longer carries over, which kept you sliding in scenarios where you can't move.
+- Smoother frames and less memory use in the aim trainer, the far view, smash and the menus. Some small fixes and unused code removed. Nothing else changes.
+
+## 1.8.8
+- Ar ground plaza: the player shows up straight ahead in the middle of the plaza, stays 12 seconds, is gone for 3, then shows up in the same spot again, four times a run. While it's gone a purple ring on the floor shows where it comes back. It never crouches, strafes a little longer before turning and moves a little slower, so it's easier to track. Same leaderboard as before.
+- Aim trainer: you can't reload while a run is paused (the STRAFTH menu or the game's menu open). A reload that was going when you paused is called off, so you come back with the magazine you had.
+
+## 1.8.7
+- No viewmodel sway anywhere in STRAFTH (aim trainer, every multiplayer mode and the box): your gun doesn't swing when you turn, jump or land. The walking bob stays.
+- Silenzzio ground strafes: headshots do head damage again, so kills come quicker.
+- Ar ground plaza: the player never slides and changes direction much more often, with shorter strafes. A hit on the head is worth two.
+
+## 1.8.6
+- Safer multiplayer: numbers in messages between players can't be broken (NaN or huge), so an edited game can't put players or beams out of the world. The host only takes as many hit reports as the guns can give: no more lightning beam damage than the beam does, no more smash hits than the guns fire, and only with the smash guns. Positions are only taken from players in the match.
+- Names: a player's own Steam name only stands in for a nickname you gave them, so nobody can pass as someone else.
+- Tidier code inside, nothing else changes.
+
+## 1.8.5
+- Leaderboards: a run's log is sent compressed, a fraction of the size. strafth.com keeps it that way, so the leaderboards stay inside their free storage. Nothing changes in how runs are checked or scored.
+
+## 1.8.4
+- Vamp lg 1v1: the walking animation from 1.8.3 is gone, player models animate like before.
+- Vamp lg 1v1: the beam is a quarter thicker than in 1.8.3 and fully solid again.
+- Smash: the kusma knocks people in the air back harder still (1.5 times its normal push, was 1.2), and all its hits stack up to a speed of 9 (was 8 in the air, 7 on the ground).
+
+## 1.8.3
+- Vamp lg 1v1: everyone's player model is always in the walking animation, whatever they're doing. Only the animation changes: they still move at running speed, and the walk plays faster to keep up with how fast they're going.
+- Vamp lg 1v1: the beam is 80% solid and a quarter thinner than in 1.8.2.
+- Names: everyone shows with their own Steam name, never a nickname you gave them on Steam. As host your nicknames used to go into the kill feed everyone sees. STRAFTH players now tell each other their Steam names, used in the hud, scoreboards, kill feed and the game's own lobby list and tab.
+
+## 1.8.2
+- Vamp lg 1v1: the beam is 2.5 times as thick and half see-through.
+- Beams go as far as they reach (a wall, or their full 32m), straight through the player they hit, instead of stopping on them. They no longer change angle and size with how far the hit is, and the other player's beam doesn't lock onto you. Hits and sparks are the same as before. The other player needs 1.8.2 for their beam to show this way.
+
+## 1.8.1
+- Vamp lg 1v1: beams no longer swell up close. A beam hitting you from nearby, or yours on someone nearby, looked much bigger and seemed to lock on. The parts of a beam closer than 8m to you are thinned so it stays about the same size on screen.
+
+## 1.8.0
+- Smash: the kusma knocks people in the air back 20% harder, and its hits on them stack up to a speed of 8 (7 on the ground). On someone standing it stays at half.
+
+## 1.7.9
+- Vamp lg 1v1: back from 1.7.6 and 1.7.8, the beams go to what they hit again (drawing them along the gun's barrel sent them into the floor or over your head, the gun models aren't pointed exactly where you aim).
+- Your beam points where your crosshair is this frame, not the frame before, so it no longer trails behind your aim.
+- The other player's beam turns with them: their beam messages come 20 times a second over the network, so it's turned by however much they've turned since, around them, instead of sliding after them. Both players need 1.7.9 for this, with an older version their beam works like before.
+
+## 1.7.8
+- Vamp lg 1v1: the other player's beam goes straight out of their gun too, the way their gun faces right then, instead of trailing behind it toward where their last beam message pointed.
+
+## 1.7.7
+- Smash: the kusma's hits push a bit harder (about 20% more per hit, growing with percent) and stack up to a higher speed (7 instead of 6).
+- Smash: the double jump does more. It takes off more of a launch's sideways push (65% instead of half), goes higher and steers harder toward where you're holding, so you can come back from a far launch more often.
+
+## 1.7.6
+- Vamp lg 1v1: your beam goes straight out of the barrel, the way your gun faces right then, as far as what you're hitting. The gun sways a little behind your view, and a beam drawn to the crosshair bent away from it and looked late. Hits still count along your crosshair, nothing changes there.
+
+## 1.7.5
+- Vamp lg 1v1: the lightning beam starts at the gun's muzzle, the spot its muzzle flash comes out of, for you and the other player. Before it used the point the gun's shots are counted from, and for the other player a guess from their right hand when that point wasn't found.
+
+## 1.7.4
+- New icon. The mod itself is unchanged.
+
+## 1.7.3
+- STRAFTH's netcode is on in every STRAFTH multiplayer mode, always (no more "lg netcode" switch): the other players' movement comes straight from them 64 times a second and you see them where they are now, not where they were. Every shot, the game's guns and the lightning beam, is checked against exactly what you see. Players need 1.7.3; with someone on an older version the game's own movement is used for them.
+
+## 1.7.2
+- Leaderboards: fixed runs sometimes not posting with "that run has no ticket from its start". The ticket a run asks strafth.com for when it starts could get lost (a scene change during the countdown, or starting another scenario quickly), and it wasn't asked for again when strafth.com didn't answer. Now it's kept safe, only the latest run's counts, and it's asked for up to 4 times.
+
+## 1.7.1
+- Players banned for cheating can't use STRAFTH: the menu, the aim trainer, duels and the leaderboards are off for them.
+
+## 1.7.0
+- Leaderboards: every run is sent with its full log (shots, hits, kills, how your view moved and the game's clock) and checked by strafth.com before it counts. Runs that don't add up are turned away, runs past what a person can do are held for a look. Nothing of the log is shown on the site.
+- A run needs a ticket from strafth.com taken when it starts, so a score can't be posted without playing it.
+- Your local stats file is signed: edited by hand, its scores are left out.
+- Older versions can't post to the leaderboards any more, update to keep posting.
+
+## 1.6.7
+- Vamp lg 1v1 hit sparks: 50% more often, about 11 a second while you're hitting someone.
+
+## 1.6.6
+- Vamp lg 1v1 netcode: the other player is now shown where they are right now, not where they were when their update left. Their last update is moved on by their speed and turning for the time it took to reach you (measured ping), and when they change direction the difference is eased out over a few frames. Walking behind someone shows up on their screen that much sooner.
+- A few seconds into a vamp lg 1v1 match the game log says whether lg netcode is running and the ping to your opponent, or that they need STRAFTH 1.6.6.
+- The lightning beam starts at the gun's own muzzle point (yours and the other player's), not a guessed spot.
+
+## 1.6.5
+- Vamp lg 1v1 hit sparks: 7.5 a second while you're hitting someone.
+
+## 1.6.4
+- Vamp lg 1v1 hit sparks: 5 a second while you're hitting someone.
+
+## 1.6.3
+- Vamp lg 1v1 hit sparks: fewer of them, one every fifth hit of the beam (about 8 a second).
+
+## 1.6.2
+- Vamp lg 1v1 hit sparks: twice as big, last twice as long, one every other hit of the beam.
+
+## 1.6.1
+- Vamp lg 1v1 hit sparks: warm white, bigger and blurrier, and they pop out a bit higher.
+
+## 1.6.0
+- Vamp lg 1v1: new netcode to try out. The other player's movement comes straight from them 64 times a second and is shown with only as much delay as your connection needs, smooth between updates. Switch it with "lg netcode" on the vamp lg 1v1 page to compare with the game's own.
+- Vamp lg 1v1: Quake Live style hit sparks, small blurry dots that pop out of the player you're hitting, fall and fade.
+- Aim trainer: the slide sound of a player appearing out of sight now plays reliably (players just above or below your screen counted as seen, and in busy moments the sound could be dropped).
+- Cleaner code inside, unused code removed. Nothing else changes.
+
+## 1.5.9
+- No more hint line at the bottom of the play and duel pages (like "end the gun game first").
+
+## 1.5.8
+- Fixed the countdown's first tick playing over and over while the loading screen faded out. The countdown now waits for the fade, and with skip countdown on the run starts after it too.
+
+## 1.5.7
+- The welcome voice toggle has no hover text.
+
+## 1.5.6
+- "Welcome to STRAFTH": a voice line the first time you open the menu after starting the game. Turn it off with welcome voice in the audio settings, it plays at the announcer volume.
+
 ## 1.5.5
 - With TrueSens on, your cm/360 is posted with your runs and shows on the strafth.com leaderboards.
 

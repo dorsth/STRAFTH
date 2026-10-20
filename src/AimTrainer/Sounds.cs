@@ -276,6 +276,25 @@ namespace Strafth.AimTrainer
             src.PlayOneShot(c, sm != null && sm._effectsSource != null ? sm._effectsSource.volume : 1f);
         }
 
+        public const string CombatSoundsId = "dorsth.straftat.combatsounds";
+
+        // A type from another mod, looked up in that mod's own file. Looking it up by name alone goes through every
+        // type in every loaded file, which with a few mods takes long enough to drop frames (it was the hitch on
+        // the first hit in the trainer).
+        public static Type ModType(string guid, string typeName)
+        {
+            try
+            {
+                BepInEx.PluginInfo info;
+                if (!BepInEx.Bootstrap.Chainloader.PluginInfos.TryGetValue(guid, out info) || info == null || info.Instance == null) return null;
+                return info.Instance.GetType().Assembly.GetType(typeName, false);
+            }
+            catch { return null; }
+        }
+
+        // Found once the game has started (Trainer.Start), not on the first hit
+        public static void LookUpCombatSounds() { CombatSlot(0); }
+
         // CombatSounds' slot for a kind (hit, head hit, kill), found by name so neither mod needs the other
         private static bool csLooked;
         private static FieldInfo[] csSlots;
@@ -286,8 +305,8 @@ namespace Strafth.AimTrainer
             if (!csLooked)
             {
                 csLooked = true;
-                var plugin = AccessTools.TypeByName("CombatSounds.CombatSoundsPlugin");
-                var slot = AccessTools.TypeByName("CombatSounds.SoundSlot");
+                var plugin = ModType(CombatSoundsId, "CombatSounds.CombatSoundsPlugin");
+                var slot = ModType(CombatSoundsId, "CombatSounds.SoundSlot");
                 if (plugin != null && slot != null)
                 {
                     csSlots = new[] { AccessTools.Field(plugin, "Hit"), AccessTools.Field(plugin, "HeadHit"), AccessTools.Field(plugin, "Kill") };

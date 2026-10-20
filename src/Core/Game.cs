@@ -240,6 +240,8 @@ namespace Strafth
             EnterSceneSent = false;
             if (!reopening) { enterStartedAt = Time.unscaledTime; reopened = false; }
             Lobby.MakeRoom();
+            HookVisit();
+            visitAskedAt = Time.unscaledTime;
             SteamLobby.Instance.EnterExplorationMap(strafthMap);
             return true;
         }
@@ -553,22 +555,44 @@ namespace Strafth
         }
 
 
-        public static bool OnStrafthMap
+        // Whether this map visit is STRAFTH's: opened by STRAFTH (EnterExplore, the map loading within a minute of it),
+        // or the host's visit was and told you so. A map opened through the game's own explore mode isn't, so
+        // arena_00 can be explored like any other map. Back in the main menu it's forgotten.
+        public static bool StrafthVisit;
+        private static float visitAskedAt = -100f;
+        private static bool visitHooked;
+
+        private static void HookVisit()
+        {
+            if (visitHooked) return;
+            visitHooked = true;
+            SceneManager.activeSceneChanged += (a, b) =>
+                StrafthVisit = b.name != "MainMenu" && Time.unscaledTime - visitAskedAt < 60f;
+        }
+
+        // From the host: their visit is STRAFTH's. True when that's news (so the caller can send you to the box).
+        public static bool JoinVisit()
+        {
+            if (StrafthVisit || InMainMenu) return false;
+            // a guest's visit ends with the next map like the host's (it used to stay on into normal matches)
+            HookVisit();
+            visitAskedAt = Time.unscaledTime;
+            StrafthVisit = true;
+            return true;
+        }
+
+        // On STRAFTH's map in explore mode, whoever's visit it is (for a guest told about the host's visit).
+        public static bool OnStrafthMapScene
         {
             get
             {
-                if (!InExploration || InMainMenu)
-                {
-                    return false;
-                }
-                string strafthMap = StrafthMap;
-                if (strafthMap != null)
-                {
-                    return SceneManager.GetActiveScene().name == strafthMap;
-                }
-                return false;
+                if (!InExploration || InMainMenu) return false;
+                string m = StrafthMap;
+                return m != null && SceneManager.GetActiveScene().name == m;
             }
         }
+
+        public static bool OnStrafthMap { get { return StrafthVisit && OnStrafthMapScene; } }
 
 
         public static string PlainName(ulong steamId)

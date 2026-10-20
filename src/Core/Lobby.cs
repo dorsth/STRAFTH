@@ -127,7 +127,7 @@ namespace Strafth
             {
                 var lc = ItemLobby(__instance);
                 if (lc == null) return true;
-                bool tab = __instance.transform.parent != null && __instance.transform.parent.gameObject.name == "-- TAB SCREEN --";
+                bool tab = LobbyGrid.IsTabRow(__instance.transform.parent);
                 var slots = tab ? lc.tabclientPosition : lc.clientPosition;
                 if (slots == null || slots.Length == 0 || __instance.PlayerIdNumber - 1 < slots.Length) return true;
                 // the rest of Update is the same for every row, run it with the row parked in the last slot first

@@ -220,8 +220,18 @@ namespace Strafth.Duels
             {
                 if (from == Game.HostSteamId && !Active)
                 {
+                    Game.JoinVisit();
                     Cover.Show(40f);
                 }
+            });
+            // the host's map visit is STRAFTH's: into the box like them, unless you're already in it or busy
+            Net.On("box", delegate(ulong from, string[] f)
+            {
+                // only on STRAFTH's own map in explore mode: never out of a normal match
+                if (from != Game.HostSteamId || InstanceFinder.IsServer || !Game.OnStrafthMapScene) return;
+                if (!Game.JoinVisit()) return;
+                var p = Game.LocalPlayer;
+                if (p != null && !Active && !Trainer.Active && !HomeBox.InBox) HomeBox.Send(p);
             });
             Net.On("nostart", delegate(ulong from, string[] f)
             {
@@ -339,6 +349,8 @@ namespace Strafth.Duels
         private void OnHey(ulong from, string[] f)
         {
             if (f.Length > 2) RealNames.Told(from, f[2]);
+            // a STRAFTH player in your STRAFTH visit goes to the box too (in your own explore mode they stay put)
+            if (InstanceFinder.IsServer && Game.OnStrafthMap && from != Net.Me) Net.Send(from, "box");
             bool sameProtocol = f.Length != 0 && f[0] == Protocol;
             if (sameProtocol ? (modded.Add(from) | otherVersion.Remove(from)) : (otherVersion.Add(from) | modded.Remove(from)))
             {
@@ -611,7 +623,8 @@ namespace Strafth.Duels
             List<ulong> order = new List<ulong>(players);
             order.AddRange(watchers);
             Limits(modeDef, out var time, out var kills);
-            Net.SendAll(order, "start", space.x, space.y, space.z, layer, groundTag, string.Join(",", players), (int)modeDef.Id, stage, string.Join(",", watchers), PickVariants(), time, kills, TeamsFor(modeDef, players));
+            matchNetcode = Cfg.Netcode.Value;
+            Net.SendAll(order, "start", space.x, space.y, space.z, layer, groundTag, string.Join(",", players), (int)modeDef.Id, stage, string.Join(",", watchers), PickVariants(), time, kills, TeamsFor(modeDef, players), Cfg.Netcode.Value ? 1 : 0);
             StartCoroutine(HostSetup());
         }
 
@@ -707,6 +720,8 @@ namespace Strafth.Duels
             timeLimit = ((f.Length > 10) ? Float(f[10]) : Mode.TimeLimit);
             killLimit = ((f.Length > 11) ? Int(f[11]) : Mode.KillLimit);
             ReadTeams((f.Length > 12) ? f[12] : null);
+            // the host's netcode choice for everyone in the match (a host before 1.9.3 doesn't send one: on)
+            matchNetcode = f.Length <= 13 || f[13] != "0";
             arena = new Arena(new Vector3(Float(f[0]), Float(f[1]), Float(f[2])), Int(f[3]), f[4]);
             if (!BuildStage())
             {

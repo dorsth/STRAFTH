@@ -351,9 +351,9 @@ namespace Strafth.AimTrainer
                 Confirmed(sentWith);
                 bool improved = reply.Contains("\"improved\":true");
                 line = (improved ? "new best on strafth.com: #" : "strafth.com: still #") + rank + " of " + total;
-                // took first place from someone: "new record!" (beating your own record while first doesn't)
+                // a new first place score: "new record!", also when it beats your own
                 bool wasFirst = HeldFirst(id);
-                if (improved && rank == 1 && !wasFirst) Announcer.Say(Announcer.Line.NewRecord, 10, "record", 5f);
+                if (improved && rank == 1) Announcer.Say(Announcer.Line.NewRecord, 10, "record", 5f);
                 if ((rank == 1) != wasFirst) SetFirst(id, rank == 1);
             }
             else

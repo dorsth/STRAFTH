@@ -168,11 +168,7 @@ namespace Strafth
 
         private void Play(Line line)
         {
-            if (clips == null)
-            {
-                Load();
-            }
-            AudioClip clip = clips[(int)line];
+            AudioClip clip = Clip(line);
             if (!(clip == null))
             {
                 // the welcome is as loud as the other lines, but it plays in the quiet menu with nothing around it, so
@@ -187,35 +183,62 @@ namespace Strafth
             }
         }
 
-        private void Load()
+        // Each line is decoded the first time it plays (about a millisecond), not all of them at once on the first
+        // line of the game (which with the welcome line off came at "fight", as a match started).
+        private bool[] tried;
+
+        private AudioClip Clip(Line line)
         {
-            clips = new AudioClip[Enum.GetValues(typeof(Line)).Length];
-            Add(Line.Fight, VoiceData.Fight, 25152);
-            Add(Line.Victory, VoiceData.Victory, 41483);
-            Add(Line.Defeat, VoiceData.Defeat, 36684);
-            Add(Line.Knockout, VoiceData.Knockout, 39589);
-            Add(Line.DoubleKnockout, VoiceData.DoubleKnockout, 57658);
-            Add(Line.Eliminated, VoiceData.Eliminated, 44674);
-            Add(Line.LastLife, VoiceData.LastLife, 48749);
-            Add(Line.DoubleKill, VoiceData.DoubleKill, 48266);
-            Add(Line.MultiKill, VoiceData.MultiKill, 50516);
-            Add(Line.Streak5, VoiceData.Streak5, 45439);
-            Add(Line.Streak10, VoiceData.Streak10, 64743);
-            Add(Line.Streak15, VoiceData.Streak15, 72813);
-            Add(Line.TakenLead, VoiceData.TakenLead, 56433);
-            Add(Line.LostLead, VoiceData.LostLead, 62211);
-            Add(Line.FiveFragsLeft, VoiceData.FiveFragsLeft, 55449);
-            Add(Line.OneFragLeft, VoiceData.OneFragLeft, 58003);
-            Add(Line.OneMinute, VoiceData.OneMinute, 63178);
-            Add(Line.Welcome, VoiceData.Welcome, VoiceData.WelcomeSamples);
-            Add(Line.NewRecord, VoiceData.NewRecord, VoiceData.NewRecordSamples);
+            int i = (int)line;
+            if (clips == null)
+            {
+                int n = Enum.GetValues(typeof(Line)).Length;
+                clips = new AudioClip[n];
+                tried = new bool[n];
+            }
+            if (i < 0 || i >= clips.Length) return null;
+            if (clips[i] == null && !tried[i])
+            {
+                tried[i] = true;
+                byte[] data;
+                int samples;
+                if (Source(line, out data, out samples)) Add(line, data, samples);
+            }
+            return clips[i];
+        }
+
+        private static bool Source(Line line, out byte[] data, out int samples)
+        {
+            switch (line)
+            {
+                case Line.Fight: data = VoiceData.Fight; samples = VoiceData.FightSamples; return true;
+                case Line.Victory: data = VoiceData.Victory; samples = VoiceData.VictorySamples; return true;
+                case Line.Defeat: data = VoiceData.Defeat; samples = VoiceData.DefeatSamples; return true;
+                case Line.Knockout: data = VoiceData.Knockout; samples = VoiceData.KnockoutSamples; return true;
+                case Line.DoubleKnockout: data = VoiceData.DoubleKnockout; samples = VoiceData.DoubleKnockoutSamples; return true;
+                case Line.Eliminated: data = VoiceData.Eliminated; samples = VoiceData.EliminatedSamples; return true;
+                case Line.LastLife: data = VoiceData.LastLife; samples = VoiceData.LastLifeSamples; return true;
+                case Line.DoubleKill: data = VoiceData.DoubleKill; samples = VoiceData.DoubleKillSamples; return true;
+                case Line.MultiKill: data = VoiceData.MultiKill; samples = VoiceData.MultiKillSamples; return true;
+                case Line.Streak5: data = VoiceData.Streak5; samples = VoiceData.Streak5Samples; return true;
+                case Line.Streak10: data = VoiceData.Streak10; samples = VoiceData.Streak10Samples; return true;
+                case Line.Streak15: data = VoiceData.Streak15; samples = VoiceData.Streak15Samples; return true;
+                case Line.TakenLead: data = VoiceData.TakenLead; samples = VoiceData.TakenLeadSamples; return true;
+                case Line.LostLead: data = VoiceData.LostLead; samples = VoiceData.LostLeadSamples; return true;
+                case Line.FiveFragsLeft: data = VoiceData.FiveFragsLeft; samples = VoiceData.FiveFragsLeftSamples; return true;
+                case Line.OneFragLeft: data = VoiceData.OneFragLeft; samples = VoiceData.OneFragLeftSamples; return true;
+                case Line.OneMinute: data = VoiceData.OneMinute; samples = VoiceData.OneMinuteSamples; return true;
+                case Line.Welcome: data = VoiceData.Welcome; samples = VoiceData.WelcomeSamples; return true;
+                case Line.NewRecord: data = VoiceData.NewRecord; samples = VoiceData.NewRecordSamples; return true;
+                default: data = null; samples = 0; return false;
+            }
         }
 
         private void Add(Line line, byte[] data, int samples)
         {
             try
             {
-                AudioClip clip = AudioClip.Create("ST_" + line, samples, 1, 32000, stream: false);
+                AudioClip clip = AudioClip.Create("ST_" + line, samples, 1, VoiceData.Rate, stream: false);
                 clip.SetData(Decode(data, samples), 0);
                 clips[(int)line] = clip;
             }

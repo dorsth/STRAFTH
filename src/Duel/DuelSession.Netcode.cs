@@ -5,7 +5,8 @@ using UnityEngine;
 
 namespace Strafth.Duels
 {
-    // STRAFTH's own netcode, in every STRAFTH multiplayer mode.
+    // STRAFTH's own netcode, in every STRAFTH multiplayer mode. On by default; the host can turn it off for the whole
+    // match in the mode's options, so everyone plays by the same rule (shots count where the shooter sees the target).
     //
     // STRAFTAT moves other players with FishNet's network transform: their position goes to the lobby host and on to
     // you at the game's tick rate, and is shown from a buffer that keeps them a couple of ticks in the past, with no
@@ -20,11 +21,18 @@ namespace Strafth.Duels
     // message disagrees with the guess (they changed direction), the difference is eased out over a few frames
     // instead of jumping. Every shot (the game's guns and the lightning beam alike) checks its hit against exactly
     // what you see. If messages stop (a player without STRAFTH 1.7.3), the game's own movement takes over again.
+    //
+    // A guess never goes into walls: the player's body (above the height of a step) is swept from where they last were to the guess,
+    // and stops at whatever is in the way, sliding along it. Without that, a player running into a wall was guessed
+    // on into it for the time their message took, the further the higher the ping (half a body deep for players
+    // across an ocean).
     internal sealed partial class DuelSession
     {
         private const float PoseInterval = 1f / 64f;
         // how far ahead a player is ever guessed, and how fast a wrong guess is eased out
         private const float MaxAhead = 0.15f;
+        // and how far: a rocket jump or a bounce pad can be 40 m/s, which for a whole 0.15 s guess is 6 m of guessing
+        private const float MaxLead = 2.5f;
         private const float EaseTime = 0.06f;
         private const float StaleAfter = 0.5f;
 
@@ -49,6 +57,8 @@ namespace Strafth.Duels
         private bool netcodeTold;
 
         private bool NetcodeMode { get { return arena != null; } }
+        // the host's choice for this match, sent with the start
+        private bool matchNetcode = true;
 
         private void NetcodeAwake()
         {
@@ -145,7 +155,12 @@ namespace Strafth.Duels
         // Where a player is right now, by the newest message moved on for the time since they sent it.
         private static bool Predict(RemotePose r, out Vector3 pos, out float yaw)
         {
-            pos = Vector3.zero;
+            return Predict(r, out pos, out yaw, out _);
+        }
+
+        private static bool Predict(RemotePose r, out Vector3 pos, out float yaw, out Vector3 from)
+        {
+            pos = from = Vector3.zero;
             yaw = 0f;
             if (r.Snaps.Count == 0) return false;
             double now = Time.realtimeSinceStartupAsDouble;
@@ -153,8 +168,20 @@ namespace Strafth.Duels
             // their clock now: our clock less the gap to theirs, plus the trip the fastest message still took
             double theirNow = now - r.Offset + oneWay;
             PoseSnap last = r.Snaps[r.Snaps.Count - 1];
+            from = last.Pos;
             float ahead = Mathf.Clamp((float)(theirNow - last.T), 0f, MaxAhead);
-            pos = last.Pos + last.Vel * ahead;
+            // in the air they fall (or slow down rising): the pull between their last two messages, so it's right in
+            // low gravity too. Without it a player launched up was guessed on up into the ceiling.
+            float pull = 0f;
+            if (r.Snaps.Count >= 2 && Mathf.Abs(last.Vel.y) > 0.5f)
+            {
+                PoseSnap prev = r.Snaps[r.Snaps.Count - 2];
+                float dt = (float)(last.T - prev.T);
+                if (dt > 0.005f && dt < 0.1f) pull = Mathf.Clamp((last.Vel.y - prev.Vel.y) / dt, -60f, 0f);
+            }
+            Vector3 lead = last.Vel * ahead + Vector3.up * (0.5f * pull * ahead * ahead);
+            if (lead.sqrMagnitude > MaxLead * MaxLead) lead = lead.normalized * MaxLead;
+            pos = last.Pos + lead;
             yaw = last.Yaw + Mathf.Clamp(last.YawRate, -1500f, 1500f) * Mathf.Min(ahead, 0.08f);
             return true;
         }
@@ -165,7 +192,8 @@ namespace Strafth.Duels
 
         private void ApplyPoses()
         {
-            if (!NetcodeMode || remotePoses.Count == 0) return;
+            // the host turned it off for this match: the game's own movement for everyone
+            if (!NetcodeMode || remotePoses.Count == 0 || !matchNetcode) return;
             bool moved = false;
             // the easing fades once a frame however often the poses are put down in it
             float k = easedFrame == Time.frameCount ? 1f : Mathf.Exp(-Time.unscaledDeltaTime / EaseTime);
@@ -176,13 +204,58 @@ namespace Strafth.Duels
                 RemotePose r = kv.Value;
                 r.Ease *= k;
                 r.EaseYaw *= k;
-                if (kv.Key == Net.Me || now - r.LastRecv > StaleAfter || !Predict(r, out var local, out var yaw)) continue;
+                if (kv.Key == Net.Me || now - r.LastRecv > StaleAfter || !Predict(r, out var local, out var yaw, out var from)) continue;
                 FirstPersonController fpc = Game.PlayerOf(kv.Key);
                 if (fpc == null) continue;
-                fpc.transform.SetPositionAndRotation(arena.World(local + r.Ease), Quaternion.Euler(0f, yaw + r.EaseYaw, 0f));
+                Vector3 at = Unblocked(fpc, arena.World(from), arena.World(local + r.Ease));
+                fpc.transform.SetPositionAndRotation(at, Quaternion.Euler(0f, yaw + r.EaseYaw, 0f));
                 moved = true;
             }
             if (moved) Physics.SyncTransforms();
+        }
+
+        // The player's body moved from `from` toward `to`, stopping at walls, ledges and ceilings and sliding along them
+        // (twice at most). Other players don't stop it, nor does anything a shot passes through.
+        private static readonly RaycastHit[] sweepHits = new RaycastHit[8];
+
+        private static Vector3 Unblocked(FirstPersonController fpc, Vector3 from, Vector3 to)
+        {
+            Vector3 move = to - from;
+            if (move.sqrMagnitude < 1e-6f) return to;
+            CharacterController cc = fpc.characterController;
+            float radius = cc != null ? cc.radius * Mathf.Abs(fpc.transform.lossyScale.x) : 0.5f;
+            float height = cc != null ? cc.height * Mathf.Abs(fpc.transform.lossyScale.y) : 2f;
+            Vector3 center = cc != null ? Vector3.Scale(cc.center, fpc.transform.lossyScale) : Vector3.up;
+            radius = Mathf.Max(0.05f, radius * 0.9f);
+            float half = Mathf.Max(0f, height * 0.5f - radius);
+            // the feet are left out (the height a step can be): the floor under them and small steps never stop a
+            // move, only walls, ledges and ceilings do
+            // falling, the feet count too: a player landing from a rocket jump stops on the floor, not in it
+            float lift = move.y < -0.1f ? 0f : Mathf.Min(cc != null ? cc.stepOffset + 0.05f : 0.35f, half * 2f);
+            int mask = ~((1 << fpc.gameObject.layer) | (1 << 11) | (1 << 7) | (1 << 8) | (1 << 2));
+            Vector3 pos = from;
+            for (int pass = 0; pass < 2 && move.sqrMagnitude > 1e-6f; pass++)
+            {
+                float dist = move.magnitude;
+                Vector3 dir = move / dist;
+                Vector3 c = pos + center;
+                int n = Physics.CapsuleCastNonAlloc(c + Vector3.up * half, c - Vector3.up * (half - lift), radius, dir, sweepHits, dist, mask, QueryTriggerInteraction.Ignore);
+                float nearest = dist;
+                Vector3 normal = Vector3.zero;
+                for (int i = 0; i < n; i++)
+                {
+                    RaycastHit h = sweepHits[i];
+                    // already touching at the start (distance 0): not in the way of this move
+                    if (h.distance <= 0f || h.collider == null || h.collider.transform.IsChildOf(fpc.transform)) continue;
+                    if (h.distance < nearest) { nearest = h.distance; normal = h.normal; }
+                }
+                if (normal == Vector3.zero) return pos + move;
+                float go = Mathf.Max(0f, nearest - 0.02f);
+                pos += dir * go;
+                // what's left of the move, along the surface
+                move = Vector3.ProjectOnPlane(dir * (dist - go), normal);
+            }
+            return pos;
         }
 
         // after a respawn the old positions are of no use
@@ -202,6 +275,7 @@ namespace Strafth.Duels
         {
             if (netcodeTold || Time.time - startedAt < 4f) return;
             netcodeTold = true;
+            if (!matchNetcode) { Game.Notify("netcode off for this match, the game's own movement"); return; }
             foreach (ulong id in roster)
             {
                 if (id == Net.Me) continue;

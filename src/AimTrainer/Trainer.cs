@@ -83,11 +83,17 @@ namespace Strafth.AimTrainer
         private void Start()
         {
             TrainerPatches.PatchOtherMods();
+            Sounds.LookUpCombatSounds();
+            RunLogCode.Warm();
+            Cfg.BotSuit.SettingChanged += LookChanged;
+            Cfg.BotHat.SettingChanged += LookChanged;
         }
 
         private void OnDestroy()
         {
             SceneManager.activeSceneChanged -= OnSceneChanged;
+            Cfg.BotSuit.SettingChanged -= LookChanged;
+            Cfg.BotHat.SettingChanged -= LookChanged;
             if (I == this) I = null;
         }
 
@@ -326,6 +332,8 @@ namespace Strafth.AimTrainer
         private void ClearRun()
         {
             RunLog.Stop();
+            animLogged = false;
+            pausedSince = -1f;
             // a run that ends (or starts over) stands you back up
             if (arena != null) TrainerPatches.ResetPose(Game.LocalPlayer);
             state = RunState.None;
@@ -473,7 +481,11 @@ namespace Strafth.AimTrainer
                 return;
             }
             PauseManager pm = PauseManager.Instance;
-            SetHalted(menuPause || (state == RunState.Running && pm != null && pm.pause) || TrainerPatches.PauseMenuOpen(pm));
+            bool wantPause = menuPause || (state == RunState.Running && pm != null && pm.pause) || TrainerPatches.PauseMenuOpen(pm);
+            // fg reflex flicks: a pause waits until the player up now is killed or gone (a second at most), so a pause
+            // can't freeze a player that just appeared and give you all the time you want to find it
+            if (wantPause && !halted && state == RunState.Running && cur != null && cur.Id == ScenarioId.FgFlick && AnyBotUp()) wantPause = false;
+            SetHalted(wantPause);
             if (!halted)
             {
                 Clock += Time.deltaTime;
@@ -553,8 +565,16 @@ namespace Strafth.AimTrainer
         private void LogFrame(FirstPersonController p, float clock)
         {
             Camera cam = p.playerCamera;
-            bool on = cam != null && RayBot(cam.transform.position, cam.transform.forward, out _, out _, wantHead: false);
-            RunLog.Frame(p, clock - (runEnd - Duration), on);
+            Bot under = null;
+            bool on = cam != null && RayBot(cam.transform.position, cam.transform.forward, out under, out _, wantHead: false);
+            float t = clock - (runEnd - Duration);
+            // the first time your crosshair reaches a player that came into sight: how long that took
+            if (under != null && !under.Acquired)
+            {
+                under.Acquired = true;
+                if (under.SeenAt >= 0f && under.SeenAngle >= 0f) RunLog.Acquire(t, clock - under.SeenAt, under.SeenAngle);
+            }
+            RunLog.Frame(p, t, on);
         }
 
         // How far the crosshair is from the nearest player's chest, in degrees.
@@ -570,10 +590,20 @@ namespace Strafth.AimTrainer
         }
 
         // Freezes the bots' animations along with the run.
+        // when the running run was paused (real time), -1 while it isn't
+        private float pausedSince = -1f;
+
         private void SetHalted(bool on)
         {
             if (on == halted) return;
             halted = on;
+            // a pause while the run is going goes in its log (more than a few keep the run off strafth.com)
+            if (on && state == RunState.Running) pausedSince = Time.unscaledTime;
+            else if (!on && pausedSince >= 0f)
+            {
+                RunLog.Pause(RunTime, Time.unscaledTime - pausedSince);
+                pausedSince = -1f;
+            }
             foreach (var b in bots)
             {
                 if (b.Anim != null) b.Anim.speed = on ? 0f : 1f;
@@ -594,6 +624,13 @@ namespace Strafth.AimTrainer
         private void ForceMinimalHud(FirstPersonController p) { HudLock.Force(p); }
 
         private void RestoreHud() { HudLock.Restore(); }
+
+        private bool AnyBotUp()
+        {
+            foreach (var b in bots) if (!b.Dead && b.Go != null) return true;
+            return false;
+        }
+
 
         private void LateUpdate()
         {

@@ -15,15 +15,20 @@ namespace Strafth.AimTrainer
         public static int BotKillFrame = -1;
         private static readonly System.Type T = typeof(TrainerPatches);
 
-        public static void LookPrefix(FirstPersonController __instance, out Vector2 __state)
+        // While a run is paused your view doesn't move: the players stand still then, so aiming in the pause menu
+        // and shooting right after it would be free aim.
+        public static bool LookPrefix(FirstPersonController __instance, out Vector2 __state)
         {
-            if (!RunLog.On) { __state = default(Vector2); return; }
+            __state = default(Vector2);
+            if (Trainer.RunPaused && __instance == Game.LocalPlayer) return false;
+            if (!RunLog.On) return true;
             __state = new Vector2(__instance.transform.eulerAngles.y, __instance.rotationX);
+            return true;
         }
 
         public static void LookPostfix(FirstPersonController __instance, Vector2 __state)
         {
-            if (!RunLog.On || __instance != Game.LocalPlayer) return;
+            if (!RunLog.On || __instance != Game.LocalPlayer || Trainer.RunPaused) return;
             RunLog.MouseLook(Mathf.DeltaAngle(__state.x, __instance.transform.eulerAngles.y), __instance.rotationX - __state.y);
         }
 
@@ -100,6 +105,21 @@ namespace Strafth.AimTrainer
             Patcher.Post(typeof(FirstPersonController), "HandleMovementInput", T, nameof(MovementPostfix));
             // standing straight through the countdown and locked runs, whatever is held (see PosePostfix)
             Patcher.Post(typeof(FirstPersonController), "Update", T, nameof(PosePostfix));
+            // a paused run holds you where you are: no falling, sliding or pushes until it goes on
+            Patcher.Patch(AccessTools.Method(typeof(FirstPersonController), "Update"), T, nameof(FreezePrefix), null, Priority.First);
+            Patcher.Patch(AccessTools.Method(typeof(CustomAddForce), "Update"), T, nameof(FreezeForcePrefix), null, Priority.First);
+        }
+
+        private static bool FreezePrefix(FirstPersonController __instance)
+        {
+            return !Trainer.RunPaused || __instance != Game.LocalPlayer;
+        }
+
+        private static bool FreezeForcePrefix(CustomAddForce __instance)
+        {
+            if (!Trainer.RunPaused) return true;
+            var p = Game.LocalPlayer;
+            return p == null || __instance.gameObject != p.gameObject;
         }
 
         private static bool otherModsPatched;
@@ -111,7 +131,7 @@ namespace Strafth.AimTrainer
         {
             if (otherModsPatched) return;
             otherModsPatched = true;
-            var slot = AccessTools.TypeByName("CombatSounds.SoundSlot");
+            var slot = Sounds.ModType(Sounds.CombatSoundsId, "CombatSounds.SoundSlot");
             var play = slot != null ? AccessTools.Method(slot, "Play") : null;
             if (play == null) return;
             slotName = AccessTools.Field(slot, "_name");
@@ -277,6 +297,8 @@ namespace Strafth.AimTrainer
 
         private static bool SkipWhileLocked()
         {
+            // no jump saved up in a pause for when it goes on
+            if (Trainer.RunPaused) return false;
             if (!Trainer.Locked && !DuelSession.Frozen)
             {
                 return !DuelSession.WatchLocked;

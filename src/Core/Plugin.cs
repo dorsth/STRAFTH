@@ -15,7 +15,7 @@ using UnityEngine;
 
 [assembly: AssemblyTitle("STRAFTH")]
 [assembly: AssemblyDescription("STRAFTH for STRAFTAT. Dorsth was here.")]
-[assembly: AssemblyVersion("1.9.2.0")]
+[assembly: AssemblyVersion("1.9.4.0")]
 [assembly: StraftatMod(isVanillaCompatible: true)]
 
 namespace Strafth
@@ -26,7 +26,7 @@ namespace Strafth
     {
         public const string Guid = "dorsth.straftat.strafth";
         public const string Name = "STRAFTH";
-        public const string Version = "1.9.2";
+        public const string Version = "1.9.4";
 
         // the mod used to be called AimTrainer, its settings and scores carry over
         internal const string OldGuid = "dorsth.straftat.aimtrainer";
@@ -42,6 +42,7 @@ namespace Strafth
             Log = base.Logger;
             Settings = Config;
             CarryOverOldConfig();
+            QuietLog.Install();
             Config.SaveOnConfigSet = false;
             CoreConfig.Bind(Config);
             Harmony = new Harmony("dorsth.straftat.strafth");
@@ -77,7 +78,23 @@ namespace Strafth
             Log.LogInfo("STRAFTH " + Version + " loaded. Dorsth was here.");
         }
 
-        private void OnApplicationQuit() { Config.Save(); }
+        // When you close the game. Some players' games stay open after the window is gone (Steam stuck on "stopping");
+        // the cause isn't known. A background timer ends the game if it's still closing 10 seconds later. It does
+        // nothing when the game closes normally: it ends with the game.
+        private void OnApplicationQuit()
+        {
+            Config.Save();
+            try
+            {
+                var watchdog = new System.Threading.Thread(() =>
+                {
+                    System.Threading.Thread.Sleep(10000);
+                    try { System.Diagnostics.Process.GetCurrentProcess().Kill(); } catch { }
+                }) { IsBackground = true, Name = "STRAFTH close" };
+                watchdog.Start();
+            }
+            catch { }
+        }
 
         private void CarryOverOldConfig()
         {
