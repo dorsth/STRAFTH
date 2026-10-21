@@ -16,7 +16,8 @@ namespace Strafth.AimTrainer
     //   your crosshair took to first reach each player that appeared in sight (and how far it had to go)
     // - 50 times a second: how much your view turned from your mouse, and how much it turned from anything else
     //   (an aim bot turns the view without the mouse; recoil does too, but only while you shoot), whether you were
-    //   shooting and whether the crosshair was on someone
+    //   shooting and whether the crosshair was on someone, and when in the frame the view turned without the mouse
+    //   (FrameSpots)
     // - the clock: game time against real time (a sped up game), frame rate, the game's speed setting
     // - your look settings, field of view and every mod you have loaded
     // - which mods hook the game's aiming and shooting, and any code in the game that isn't the game's or a mod's
@@ -43,6 +44,8 @@ namespace Strafth.AimTrainer
         private static int shots;
 
         private const float Bucket = 0.02f;
+        // degrees turned without the mouse while not firing, by when in the frame (FrameSpots)
+        private static readonly double[] when = new double[4];
 
         public static void Begin()
         {
@@ -54,6 +57,8 @@ namespace Strafth.AimTrainer
             bucketEnd = Bucket;
             bMouseYaw = bMousePitch = bOtherYaw = bOtherPitch = 0f;
             bFired = bOnTarget = false;
+            for (int i = 0; i < when.Length; i++) when[i] = 0;
+            FrameSpots.Clear();
             onTargetSince = -1f;
             lastShot = -10f;
             realSum = gameSum = 0;
@@ -72,6 +77,16 @@ namespace Strafth.AimTrainer
             if (!On) return;
             mouseYaw += yaw;
             mousePitch += pitch;
+        }
+
+        // Which part of the frame most of this sample's turning without the mouse happened in: 0 none (under half a
+        // degree), else 1 to 4 (FrameSpots' parts 0 to 3).
+        private static int When()
+        {
+            float[] b = FrameSpots.Bucket;
+            int best = 0;
+            for (int i = 1; i < b.Length; i++) if (b[i] > b[best]) best = i;
+            return b[best] >= 0.5f ? best + 1 : 0;
         }
 
         // Once a frame while the run is going (t is seconds into the run).
@@ -104,7 +119,9 @@ namespace Strafth.AimTrainer
             if (t >= bucketEnd)
             {
                 fr.Append(Ms(t)).Append(',').Append(C(bMouseYaw)).Append(',').Append(C(bMousePitch)).Append(',')
-                  .Append(C(bOtherYaw)).Append(',').Append(C(bOtherPitch)).Append(',').Append(bFired ? 1 : 0).Append(bOnTarget ? 1 : 0).Append(';');
+                  .Append(C(bOtherYaw)).Append(',').Append(C(bOtherPitch)).Append(',').Append(bFired ? 1 : 0).Append(bOnTarget ? 1 : 0).Append(',').Append(When()).Append(';');
+                if (!bFired) for (int i = 0; i < when.Length; i++) when[i] += FrameSpots.Bucket[i];
+                for (int i = 0; i < FrameSpots.Bucket.Length; i++) FrameSpots.Bucket[i] = 0f;
                 bMouseYaw = bMousePitch = bOtherYaw = bOtherPitch = 0f;
                 bFired = bOnTarget = false;
                 bucketEnd = t + Bucket;
@@ -191,6 +208,12 @@ namespace Strafth.AimTrainer
             sb.Append(']');
             RunLogCode.AppendHooks(sb, Str);
             RunLogCode.AppendCode(sb, Str);
+            // degrees turned without the mouse, not firing: before Update, in Update before the mouse look, after
+            // it, after LateUpdate (just before the frame is drawn)
+            sb.Append(",\"when\":[");
+            for (int i = 0; i < when.Length; i++) sb.Append(i > 0 ? "," : "").Append(when[i].ToString("0.#", ic));
+            sb.Append(']');
+            RunLogCode.AppendOutside(sb, Str);
             sb.Append(",\"ev\":");
             Str(sb, ev.ToString());
             sb.Append(",\"fr\":");

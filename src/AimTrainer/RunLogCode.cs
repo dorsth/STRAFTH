@@ -21,6 +21,10 @@ namespace Strafth.AimTrainer
     //   no file at all). Code put into the game from outside BepInEx shows up here. No full paths, nothing else from
     //   the computer.
     //
+    // - outside: for each piece of code from outside BepInEx (no file, or from somewhere else), what's in it: its
+    //   classes (a file name can be made up, the names inside usually aren't), which of its scripts are running in
+    //   the game and how many of each, and what of it Unity calls every frame. Looked up only when there's such code.
+    //
     // Listed again for every run (cheap); each file's fingerprint is worked out once per game, in the background.
     internal static class RunLogCode
     {
@@ -149,6 +153,112 @@ namespace Strafth.AimTrainer
             }
             if (n > 0) sb.Append(',');
             str(sb, "made on the fly: " + dynamicCount);
+        }
+
+        // ---------------------------------------------------------- what's in code from outside BepInEx
+
+        public static void AppendOutside(StringBuilder sb, Action<StringBuilder, string> str)
+        {
+            sb.Append(",\"outside\":[");
+            try { Outside(sb, str); }
+            catch (Exception e) { str(sb, "?" + e.GetType().Name); }
+            sb.Append(']');
+        }
+
+        private sealed class Found
+        {
+            public string Name, From;
+            public int Classes;
+            public readonly List<string> Names = new List<string>(), Frame = new List<string>();
+            public readonly Dictionary<string, int> Running = new Dictionary<string, int>();
+        }
+
+        private static void Outside(StringBuilder sb, Action<StringBuilder, string> str)
+        {
+            string managed = Norm(Paths.ManagedPath), core = Norm(Paths.BepInExAssemblyDirectory), plugins = Norm(Paths.PluginPath),
+                patchers = Norm(Paths.PatcherPluginPath);
+            var found = new Dictionary<Assembly, Found>();
+            foreach (Assembly a in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                if (found.Count >= 10) break;
+                string name;
+                try { name = a.GetName().Name; } catch { continue; }
+                if (name == null) continue;
+                bool isDynamic = false;
+                string loc = "";
+                try { isDynamic = a.IsDynamic; if (!isDynamic) loc = a.Location ?? ""; } catch { }
+                if (isDynamic || name.StartsWith("DMD", StringComparison.Ordinal) || name.StartsWith("HarmonySharedState", StringComparison.Ordinal)
+                    || name.StartsWith("HarmonyDTFAssembly", StringComparison.Ordinal) || name.StartsWith("MonoMod.", StringComparison.Ordinal) && loc.Length == 0) continue;
+                string l = Norm(loc), where;
+                if (l.Length == 0) where = "nofile";
+                else if (l.StartsWith(managed, StringComparison.OrdinalIgnoreCase) || l.StartsWith(core, StringComparison.OrdinalIgnoreCase)
+                    || l.StartsWith(plugins, StringComparison.OrdinalIgnoreCase) || l.StartsWith(patchers, StringComparison.OrdinalIgnoreCase) || IsSystem(name)) continue;
+                else where = "elsewhere/" + Path.GetFileName(l);
+                var f = new Found { Name = name, From = where };
+                Type[] types;
+                try { types = a.GetTypes(); }
+                catch (ReflectionTypeLoadException e) { types = e.Types; }
+                catch { types = new Type[0]; }
+                foreach (Type t in types)
+                {
+                    if (t == null || t.Name.IndexOf('<') >= 0) continue;
+                    f.Classes++;
+                    if (f.Names.Count < 60) f.Names.Add(t.FullName);
+                }
+                found[a] = f;
+            }
+            if (found.Count == 0) return;
+
+            // its scripts that are on something in the game, hidden ones too
+            foreach (MonoBehaviour b in Resources.FindObjectsOfTypeAll<MonoBehaviour>())
+            {
+                if (b == null) continue;
+                Type t = b.GetType();
+                if (!found.TryGetValue(t.Assembly, out Found f)) continue;
+                f.Running.TryGetValue(t.FullName, out int n);
+                f.Running[t.FullName] = n + 1;
+            }
+            // what of it Unity calls every frame without a script: the frame loop and the camera's callbacks
+            void Called(Delegate d, string by)
+            {
+                if (d == null) return;
+                foreach (Delegate one in d.GetInvocationList())
+                {
+                    MethodInfo m = one.Method;
+                    if (m == null || m.DeclaringType == null || !found.TryGetValue(m.DeclaringType.Assembly, out Found f)) continue;
+                    if (f.Frame.Count < 20) f.Frame.Add(by + ": " + m.DeclaringType.FullName + "." + m.Name);
+                }
+            }
+            void Walk(UnityEngine.LowLevel.PlayerLoopSystem s, string path)
+            {
+                string here = path.Length == 0 ? (s.type != null ? s.type.Name : "") : path + "/" + (s.type != null ? s.type.Name : "?");
+                Called(s.updateDelegate, "frame loop " + here);
+                if (s.subSystemList != null) foreach (var c in s.subSystemList) Walk(c, here);
+            }
+            try { Walk(UnityEngine.LowLevel.PlayerLoop.GetCurrentPlayerLoop(), ""); } catch { }
+            try { Called(Camera.onPreCull, "camera before culling"); Called(Camera.onPreRender, "camera before drawing"); Called(Camera.onPostRender, "camera after drawing"); } catch { }
+
+            bool first = true;
+            foreach (Found f in found.Values)
+            {
+                if (!first) sb.Append(',');
+                first = false;
+                sb.Append("{\"name\":"); str(sb, f.Name);
+                sb.Append(",\"from\":"); str(sb, f.From);
+                sb.Append(",\"classes\":").Append(f.Classes);
+                sb.Append(",\"names\":["); List(sb, str, f.Names);
+                sb.Append("],\"running\":[");
+                var running = new List<string>();
+                foreach (var kv in f.Running) running.Add(kv.Key + " x" + kv.Value);
+                List(sb, str, running);
+                sb.Append("],\"frame\":["); List(sb, str, f.Frame);
+                sb.Append("]}");
+            }
+        }
+
+        private static void List(StringBuilder sb, Action<StringBuilder, string> str, List<string> items)
+        {
+            for (int i = 0; i < items.Count; i++) { if (i > 0) sb.Append(','); str(sb, items[i]); }
         }
 
         private static bool IsSystem(string name)

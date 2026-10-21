@@ -23,6 +23,7 @@ namespace Strafth.AimTrainer
             if (Trainer.RunPaused && __instance == Game.LocalPlayer) return false;
             if (!RunLog.On) return true;
             __state = new Vector2(__instance.transform.eulerAngles.y, __instance.rotationX);
+            if (__instance == Game.LocalPlayer && !Trainer.RunPaused) FrameSpots.BeforeMouseLook();
             return true;
         }
 
@@ -30,6 +31,7 @@ namespace Strafth.AimTrainer
         {
             if (!RunLog.On || __instance != Game.LocalPlayer || Trainer.RunPaused) return;
             RunLog.MouseLook(Mathf.DeltaAngle(__state.x, __instance.transform.eulerAngles.y), __instance.rotationX - __state.y);
+            FrameSpots.AfterMouseLook();
         }
 
         // No reload starts while a run is paused.
@@ -72,6 +74,9 @@ namespace Strafth.AimTrainer
             Patcher.Pre(typeof(PlayerHealth), "Awake", T, nameof(HealthAwakePrefix), nameof(HealthAwakePostfix));
             // the run log: how far the game's own mouse look turned your view
             Patcher.Pre(typeof(FirstPersonController), "HandleMouseLook", T, nameof(LookPrefix), nameof(LookPostfix));
+            // and when in the frame it turned without the mouse
+            FrameSpots.Who = () => RunLog.On && !Trainer.RunPaused ? Game.LocalPlayer : null;
+            if (Plugin.I != null) FrameSpots.Install(Plugin.I.gameObject);
 
             // Bot copies of these would hook the game's shared input actions. Skip them on bots only.
             foreach (var t in new[] { typeof(FirstPersonController), typeof(PlayerPickup), typeof(PlayerShoot), typeof(FPArms) })

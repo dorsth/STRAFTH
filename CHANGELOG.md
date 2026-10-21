@@ -1,5 +1,8 @@
 # STRAFTH changelog
 
+## 1.9.7
+- Aim trainer: a run's log for strafth.com also has when in each frame your view turned without the mouse (before the game's scripts run, before or after the game's mouse look, or at the very end just before the frame is drawn), and for any code in the game from outside BepInEx, what's in it and which parts of it are running. Nothing else from your computer.
+
 ## 1.9.6
 - Gun game: melee demotion, a host option on the gun game page (on or off). Everyone also carries a stylus: 1 takes out your gun, 2 your stylus (both can be changed in settings, gun game). A kill with the stylus sends the one you killed back a gun; it doesn't move you on, it's how you set the leader back. The stylus is the game's own. No taunts on the number keys while it's on.
 - Gun game: five weapon sets to pick from on the gun game page. Classic (the 32 guns as before), sharpshooter (rifles, revolvers and one shot guns), spray and pray (full autos and bursts), heavy (shotguns, launchers and explosives) and comp (the guns of the community's competitive playlists), 24 guns each. Every set ends on the golden impetus, and everyone plays the host's pick.
