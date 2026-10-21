@@ -18,7 +18,6 @@ namespace Strafth
 
         public static readonly List<Entry> List = new List<Entry>();
         private static Shader shader;
-        private static bool loggedShader;
         private const int N = 256;
 
         public static void Init()
@@ -159,14 +158,21 @@ namespace Strafth
 
         private static Shader Plain()
         {
-            if (shader != null) return shader;
-            foreach (var n in new[] { "Standard", "Legacy Shaders/Diffuse", "Unlit/Texture" })
+            if (Looks.shader != null)
             {
-                var sh = Shader.Find(n);
-                if (sh != null && sh.isSupported) { shader = sh; break; }
+                return Looks.shader;
             }
-            if (!loggedShader) { loggedShader = true; Plugin.Log.LogInfo("Arena shader: " + (shader != null ? shader.name : "none")); }
-            return shader;
+            string[] array = new string[3] { "Standard", "Legacy Shaders/Diffuse", "Unlit/Texture" };
+            for (int i = 0; i < array.Length; i++)
+            {
+                Shader shader = Shader.Find(array[i]);
+                if (shader != null && shader.isSupported)
+                {
+                    Looks.shader = shader;
+                    break;
+                }
+            }
+            return Looks.shader;
         }
 
         // Applies saturation, color and brightness to a copy of the texture.

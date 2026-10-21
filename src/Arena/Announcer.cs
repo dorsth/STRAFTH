@@ -2,6 +2,20 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using FishNet;
+using FishNet.Component.Transforming;
+using FishNet.Managing.Client;
+using FishNet.Managing.Timing;
+using FishNet.Object;
+using HarmonyLib;
+using Strafth.AimTrainer;
+using System.Collections;
+using System.Globalization;
+using System.Reflection;
+using TMPro;
+using UnityEngine.InputSystem;
+using UnityEngine.Rendering;
+using UnityEngine.SceneManagement;
 
 namespace Strafth
 {
@@ -145,24 +159,30 @@ namespace Strafth
             {
                 return;
             }
-            float now = Time.unscaledTime;
-            queue.RemoveAll((Waiting w) => w.Until < now);
+            float unscaledTime = Time.unscaledTime;
+            for (int num = queue.Count - 1; num >= 0; num--)
+            {
+                if (queue[num].Until < unscaledTime)
+                {
+                    queue.RemoveAt(num);
+                }
+            }
             if (queue.Count == 0)
             {
                 return;
             }
-            Waiting next = queue[0];
-            foreach (Waiting other in queue)
+            Waiting waiting = queue[0];
+            foreach (Waiting item in queue)
             {
-                if (other.Rank > next.Rank)
+                if (item.Rank > waiting.Rank)
                 {
-                    next = other;
+                    waiting = item;
                 }
             }
-            queue.Remove(next);
+            queue.Remove(waiting);
             if (!Off)
             {
-                Play(next.Line);
+                Play(waiting.Line);
             }
         }
 

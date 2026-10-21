@@ -39,38 +39,54 @@ namespace Strafth.Duels
 
         private static bool Make()
         {
-            Shader sh = Shader.Find("Sprites/Default") ?? Shader.Find("Legacy Shaders/Particles/Alpha Blended");
-            if (sh == null) return false;
-            var go = new GameObject("ST_Sparks");
-            Object.DontDestroyOnLoad(go);
-            ps = go.AddComponent<ParticleSystem>();
-            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-            var main = ps.main;
-            // always playing (nothing is emitted on its own), so the dots handed to it move and fade
+            Shader shader = Shader.Find("Sprites/Default");
+            if (shader == null)
+            {
+                shader = Shader.Find("Legacy Shaders/Particles/Alpha Blended");
+            }
+            if (shader == null)
+            {
+                return false;
+            }
+            GameObject gameObject = new GameObject("ST_Sparks");
+            Object.DontDestroyOnLoad(gameObject);
+            ps = gameObject.AddComponent<ParticleSystem>();
+            ps.Stop(withChildren: true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            ParticleSystem.MainModule main = ps.main;
             main.loop = true;
             main.playOnAwake = false;
             main.simulationSpace = ParticleSystemSimulationSpace.World;
             main.maxParticles = 512;
             main.gravityModifier = 1.5f;
-            var emission = ps.emission;
+            ParticleSystem.EmissionModule emission = ps.emission;
             emission.enabled = false;
-            var shape = ps.shape;
+            ParticleSystem.ShapeModule shape = ps.shape;
             shape.enabled = false;
-            // they fade out toward the end
-            var fade = ps.colorOverLifetime;
-            fade.enabled = true;
-            var g = new Gradient();
-            g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
-                new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0.85f, 0.45f), new GradientAlphaKey(0f, 1f) });
-            fade.color = g;
-            var size = ps.sizeOverLifetime;
-            size.enabled = true;
-            size.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.8f), new Keyframe(0.15f, 1f), new Keyframe(1f, 0.55f)));
-            var r = go.GetComponent<ParticleSystemRenderer>();
-            r.renderMode = ParticleSystemRenderMode.Billboard;
-            r.shadowCastingMode = ShadowCastingMode.Off;
-            r.receiveShadows = false;
-            r.material = new Material(sh) { mainTexture = Dot() };
+            ParticleSystem.ColorOverLifetimeModule colorOverLifetime = ps.colorOverLifetime;
+            colorOverLifetime.enabled = true;
+            Gradient gradient = new Gradient();
+            gradient.SetKeys(new GradientColorKey[2]
+            {
+                new GradientColorKey(Color.white, 0f),
+                new GradientColorKey(Color.white, 1f)
+            }, new GradientAlphaKey[3]
+            {
+                new GradientAlphaKey(1f, 0f),
+                new GradientAlphaKey(0.85f, 0.45f),
+                new GradientAlphaKey(0f, 1f)
+            });
+            colorOverLifetime.color = gradient;
+            ParticleSystem.SizeOverLifetimeModule sizeOverLifetime = ps.sizeOverLifetime;
+            sizeOverLifetime.enabled = true;
+            sizeOverLifetime.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.8f), new Keyframe(0.15f, 1f), new Keyframe(1f, 0.55f)));
+            ParticleSystemRenderer component = gameObject.GetComponent<ParticleSystemRenderer>();
+            component.renderMode = ParticleSystemRenderMode.Billboard;
+            component.shadowCastingMode = ShadowCastingMode.Off;
+            component.receiveShadows = false;
+            component.material = new Material(shader)
+            {
+                mainTexture = Dot()
+            };
             ps.Play();
             return true;
         }

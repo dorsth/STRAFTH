@@ -31,12 +31,11 @@ namespace Strafth
             Viewmodel = c.Bind("Settings", "Viewmodel", defaultValue: true, "Show your gun in the arena. The Smith and M2000 always show.");
             Trails = c.Bind("Settings", "Bullet trails", defaultValue: true, "Show your bullet trails in the arena, faded. Other players' trails always show.");
             Countdown = c.Bind("Settings", "Countdown", 3, new ConfigDescription("Seconds of countdown before a run starts, 1 to 3, or 0 to start right away.", new AcceptableValueRange<int>(0, 3)));
-            // the old switch: on means no countdown, moved over once
-            var skip = c.Bind("Settings", "Skip countdown", defaultValue: false, "Replaced by Countdown, leave it.");
-            if (skip.Value)
+            ConfigEntry<bool> configEntry = c.Bind("Settings", "Skip countdown", defaultValue: false, "Replaced by Countdown, leave it.");
+            if (configEntry.Value)
             {
                 Countdown.Value = 0;
-                skip.Value = false;
+                configEntry.Value = false;
             }
             StatsHud = c.Bind("Settings", "Stats hud", defaultValue: true, "Time, score and accuracy at the top while you play.");
             Hitmarker = c.Bind("Settings", "Hitmarker", defaultValue: true, "Show the hitmarker when you hit.");
@@ -61,14 +60,22 @@ namespace Strafth
             HitSound = c.Bind("Audio", "Hit sound", "default", "default (the game's own), wood knock, soft tap, rim, thud, click, pop, tink, thock or keycap.");
             HeadSound = c.Bind("Audio", "Head hit sound", "default", "default (the game's own), hollow block, bamboo, tom, rimshot, low bell, ding, chime, crack or marble.");
             KillSound = c.Bind("Audio", "Kill sound", "default", "default (the game's own), soft tom, deep kick, double clack, bass drop, brush, rise, punch, bell or vice.");
-            // once: the old defaults become the game's own sounds, a sound someone picked stays
-            var soundsMoved = c.Bind("Audio", "Game sounds by default", defaultValue: false, "Set once by STRAFTH, leave it.");
-            if (!soundsMoved.Value)
+            ConfigEntry<bool> configEntry2 = c.Bind("Audio", "Game sounds by default", defaultValue: false, "Set once by STRAFTH, leave it.");
+            if (!configEntry2.Value)
             {
-                if (HitSound.Value == "wood knock") HitSound.Value = "default";
-                if (HeadSound.Value == "hollow block") HeadSound.Value = "default";
-                if (KillSound.Value == "soft tom") KillSound.Value = "default";
-                soundsMoved.Value = true;
+                if (HitSound.Value == "wood knock")
+                {
+                    HitSound.Value = "default";
+                }
+                if (HeadSound.Value == "hollow block")
+                {
+                    HeadSound.Value = "default";
+                }
+                if (KillSound.Value == "soft tom")
+                {
+                    KillSound.Value = "default";
+                }
+                configEntry2.Value = true;
             }
             Event = c.Bind("Multiplayer", "Vamp 1v1 events", "random", "random, or one event for the whole match. Easier to pick in the menu.");
             InstagibMap = c.Bind("Multiplayer", "Instagib map", "crossfire", "crossfire, citadel, quarry, atrium, bastion or canyon. Easier to pick in the menu.");
@@ -81,12 +88,20 @@ namespace Strafth
             DuelRounds = c.Bind("Multiplayer", "Vamp 1v1 first to", 10, new ConfigDescription("Rounds to win, 10 to 30.", new AcceptableValueRange<int>(10, 30)));
             LgRounds = c.Bind("Multiplayer", "Vamp LG 1v1 rounds to win", 5, new ConfigDescription("Rounds to win, 5 to 20.", new AcceptableValueRange<int>(5, 20)));
             InstagibFrags = c.Bind("Multiplayer", "Instagib frag limit", 30, new ConfigDescription("Kills to win, 20 to 50.", new AcceptableValueRange<int>(20, 50)));
-            string[] guns = new string[4] { "kusma", "smith", "shotgun", "rocket launcher" };
-            SmashKeys = new ConfigEntry<KeyCode>[guns.Length];
-            for (int i = 0; i < guns.Length; i++)
+            string[] array = new string[4] { "kusma", "smith", "shotgun", "rocket launcher" };
+            SmashKeys = new ConfigEntry<KeyCode>[array.Length];
+            for (int i = 0; i < array.Length; i++)
             {
-                SmashKeys[i] = c.Bind("Smash keys", "Slot " + (i + 1) + " " + guns[i], (KeyCode)(49 + i), "Takes out the " + guns[i] + " in smash.");
+                SmashKeys[i] = c.Bind("Smash keys", "Slot " + (i + 1) + " " + array[i], (KeyCode)(49 + i), "Takes out the " + array[i] + " in smash.");
             }
+            GunGameKeys = new ConfigEntry<KeyCode>[2]
+            {
+                c.Bind("Gun game keys", "Main weapon", KeyCode.Alpha1, "Takes out your gun in gun game (with melee demotion on)."),
+                c.Bind("Gun game keys", "Melee", KeyCode.Alpha2, "Takes out your stylus in gun game (with melee demotion on).")
+            };
+            GunGameDemotion = c.Bind("Multiplayer", "Gun game melee demotion", defaultValue: false, "Gun game: everyone also carries a stylus, and a kill with it sends the one you killed back a gun.");
+            GunGameGuns = c.Bind("Multiplayer", "Gun game guns", "classic", "The weapon set: classic, sharpshooter, spray and pray, heavy or comp. Easier to pick in the menu.");
+            GunGameMap = c.Bind("Multiplayer", "Gun game map", "nuketown", "Easier to pick in the menu.");
         }
 
 
@@ -109,6 +124,18 @@ namespace Strafth
         public static ConfigEntry<bool> Netcode;
 
         public static int CountdownSeconds => Mathf.Clamp(Countdown.Value, 0, 3);
+
+
+        public static ConfigEntry<KeyCode>[] GunGameKeys;
+
+
+        public static ConfigEntry<bool> GunGameDemotion;
+
+
+        public static ConfigEntry<string> GunGameGuns;
+
+
+        public static ConfigEntry<string> GunGameMap;
     }
 
     // The look of the floor or the walls.

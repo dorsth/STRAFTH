@@ -12,6 +12,10 @@ using Steamworks;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using System.Text.RegularExpressions;
+using Strafth.Duels;
+using TMPro;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
 
 namespace Strafth
 {
@@ -338,107 +342,70 @@ namespace Strafth
             return d[a.Length, b.Length];
         }
 
-        private static bool loggedWeapons;
-
-        private static readonly FieldInfo PelletsField = AccessTools.Field(typeof(Shotgun), "bulletAmount");
-        private static readonly FieldInfo BoxSize = AccessTools.Field(typeof(LargeRaycastGun), "boxdimensions");
-        private static readonly FieldInfo BoxCastField = AccessTools.Field(typeof(LargeRaycastGun), "boxcast");
-
-        // One line per gun in the log: how its bullets hit, damage, headshot multiplier and fire rate.
-        // Thin bullets are an exact line, fat ones a box swept along the shot, so near misses can still hit.
-        private static void LogGunStats()
-        {
-            CultureInfo invariantCulture = CultureInfo.InvariantCulture;
-            List<string> lines = new List<string>();
-            foreach (KeyValuePair<string, GameObject> pair in SpawnerManager.NameToWeaponDict)
-            {
-                Weapon weapon = ((pair.Value != null) ? pair.Value.GetComponent<Weapon>() : null);
-                if (weapon == null)
-                {
-                    continue;
-                }
-                ItemBehaviour ib = pair.Value.GetComponent<ItemBehaviour>();
-                string kind;
-                if (!(weapon is LargeRaycastGun))
-                {
-                    kind = ((!(weapon.GetType() == typeof(Gun))) ? weapon.GetType().Name : "thin");
-                }
-                else
-                {
-                    bool boxCast = BoxCastField != null && (bool)BoxCastField.GetValue(weapon);
-                    Vector3 box = ((BoxSize != null) ? ((Vector3)BoxSize.GetValue(weapon)) : Vector3.zero);
-                    kind = (boxCast ? ("fat, box " + box.x.ToString("0.###", invariantCulture) + " x " + box.y.ToString("0.###", invariantCulture) + " x " + box.z.ToString("0.###", invariantCulture)) : "thin");
-                }
-                if (weapon is Shotgun && PelletsField != null)
-                {
-                    kind = kind + " x" + Convert.ToString(PelletsField.GetValue(weapon), invariantCulture) + " pellets";
-                }
-                if (weapon is DualLauncher && LaunchedProjectile != null)
-                {
-                    PredictedProjectile predictedProjectile = LaunchedProjectile.GetValue(weapon) as PredictedProjectile;
-                    if (predictedProjectile != null)
-                    {
-                        kind = kind + ", projectile size " + Convert.ToString((ProjSize != null) ? ProjSize.GetValue(predictedProjectile) : "?", invariantCulture) + "m, blast radius " + Convert.ToString((ProjBlast != null) ? ProjBlast.GetValue(predictedProjectile) : "?", invariantCulture) + "m, blast damage " + Convert.ToString((ProjDamage != null) ? ProjDamage.GetValue(predictedProjectile) : "?", invariantCulture);
-                    }
-                }
-                if (weapon.reloadWeapon)
-                {
-                    kind = kind + ", mag " + weapon.ammoCharge.ToString(invariantCulture);
-                }
-                string rpm = ((weapon.timeBetweenFire > 0f) ? Mathf.RoundToInt(60f / weapon.timeBetweenFire).ToString(invariantCulture) : "?");
-                lines.Add(((ib != null) ? ib.weaponName : pair.Key) + ": " + kind + " | damage " + (weapon.damage * 25f).ToString("0.#", invariantCulture) + " | head x" + weapon.headMultiplier.ToString("0.##", invariantCulture) + " | " + rpm + " rpm");
-            }
-            lines.Sort(StringComparer.OrdinalIgnoreCase);
-            Plugin.Log.LogInfo("Gun stats (bullets, damage out of 100 health, headshot multiplier, fire rate):\n  " + string.Join("\n  ", lines));
-        }
-
         public static GameObject FindWeapon(string wanted)
         {
-            try { SpawnerManager.PopulateAllWeapons(); } catch { }
-            string w = Norm(wanted);
-            if (w.Length == 0) return null;
-            GameObject bestGo = null;
-            int bestScore = 0;
-            foreach (var kv in SpawnerManager.NameToWeaponDict)
+            try
             {
-                if (kv.Value == null) continue;
-                var ib = kv.Value.GetComponent<ItemBehaviour>();
-                string a = Norm(kv.Key), b = Norm(ib != null ? ib.weaponName : null);
-                int score = 0;
-                if (a == w || b == w) score = 4;
-                else if ((b.Length > 0 && b.StartsWith(w)) || a.StartsWith(w)) score = 3;
-                else if ((b.Length > 0 && b.Contains(w)) || a.Contains(w)) score = 2;
-                else if ((b.Length > 2 && Distance(b, w) <= 2) || Distance(a, w) <= 2) score = 1;
-                if (score > bestScore) { bestScore = score; bestGo = kv.Value; }
+                SpawnerManager.PopulateAllWeapons();
             }
-            if (bestScore < 2 && w == "revolver")
+            catch
             {
-                foreach (var kv in SpawnerManager.NameToWeaponDict)
+            }
+            string text = Norm(wanted);
+            if (text.Length == 0)
+            {
+                return null;
+            }
+            GameObject result = null;
+            int num = 0;
+            foreach (KeyValuePair<string, GameObject> item in SpawnerManager.NameToWeaponDict)
+            {
+                if (!(item.Value == null))
                 {
-                    var wp = kv.Value != null ? kv.Value.GetComponent<Weapon>() : null;
-                    if (wp != null && wp.revolverShake && !wp.requireBothHands) { bestGo = kv.Value; break; }
+                    ItemBehaviour component = item.Value.GetComponent<ItemBehaviour>();
+                    string text2 = Norm(item.Key);
+                    string text3 = Norm((component != null) ? component.weaponName : null);
+                    int num2 = 0;
+                    if (text2 == text || text3 == text)
+                    {
+                        num2 = 4;
+                    }
+                    else if ((text3.Length > 0 && text3.StartsWith(text)) || text2.StartsWith(text))
+                    {
+                        num2 = 3;
+                    }
+                    else if ((text3.Length > 0 && text3.Contains(text)) || text2.Contains(text))
+                    {
+                        num2 = 2;
+                    }
+                    else if ((text3.Length > 2 && Distance(text3, text) <= 2) || Distance(text2, text) <= 2)
+                    {
+                        num2 = 1;
+                    }
+                    if (num2 > num)
+                    {
+                        num = num2;
+                        result = item.Value;
+                    }
                 }
             }
-            // short names only count on a real match, a typo match could be any gun
-            if (bestScore < 2 && w.Length < 5 && w != "revolver") bestGo = null;
-            if (!loggedWeapons)
+            if (num < 2 && text == "revolver")
             {
-                loggedWeapons = true;
-                var sb = new StringBuilder("Weapons the game has: ");
-                foreach (var kv in SpawnerManager.NameToWeaponDict)
+                foreach (KeyValuePair<string, GameObject> item2 in SpawnerManager.NameToWeaponDict)
                 {
-                    var ib = kv.Value != null ? kv.Value.GetComponent<ItemBehaviour>() : null;
-                    var wp = kv.Value != null ? kv.Value.GetComponent<Weapon>() : null;
-                    sb.Append(kv.Key).Append(" (").Append(ib != null ? ib.weaponName : "?");
-                    // how much a gun slows you down in a match, it's the gun's own setting
-                    if (wp != null && wp.movementFactor != 1f) sb.Append(", move x").Append(wp.movementFactor.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture));
-                    if (wp != null && wp.fireSlowDown) sb.Append(", slows while firing");
-                    sb.Append("), ");
+                    Weapon weapon = ((item2.Value != null) ? item2.Value.GetComponent<Weapon>() : null);
+                    if (weapon != null && weapon.revolverShake && !weapon.requireBothHands)
+                    {
+                        result = item2.Value;
+                        break;
+                    }
                 }
-                Plugin.Log.LogInfo(sb.ToString());
-                LogGunStats();
             }
-            return bestGo;
+            if (num < 2 && text.Length < 5 && text != "revolver")
+            {
+                result = null;
+            }
+            return result;
         }
 
 
@@ -460,23 +427,11 @@ namespace Strafth
         private static int enterResends;
 
 
-        private static readonly FieldInfo LaunchedProjectile = AccessTools.Field(typeof(DualLauncher), "_projectile");
-
-
-        private static readonly FieldInfo ProjBlast = AccessTools.Field(typeof(PredictedProjectile), "explosionRadius");
-
-
-        private static readonly FieldInfo ProjSize = AccessTools.Field(typeof(PredictedProjectile), "radius");
-
-
-        private static readonly FieldInfo ProjDamage = AccessTools.Field(typeof(PredictedProjectile), "damage");
-
-
         // A map opened from the menu that never starts loading (the lobby is made, the map isn't): after a while the
         // lobby is left and the map opened once more, the same as hosting a lobby by hand and leaving it, which got
         // it going again. Once per opening.
-        private static float enterStartedAt = -1f, reopenAt = -1f;
-        private static bool reopened, reopening;
+        private static float enterStartedAt = -1f,reopenAt = -1f;
+        private static bool reopened,reopening;
         private const float StuckAfter = 12f;
 
         private static void TickStuck()
@@ -677,6 +632,45 @@ namespace Strafth
             {
                 Plugin.Log.LogWarning("Steam couldn't make the lobby: " + callback.m_eResult);
             }
+        }
+
+
+        public static float GetFloat(object target, string name)
+        {
+            if (target == null)
+            {
+                return 0f;
+            }
+            Type type = target.GetType();
+            if (!fields.TryGetValue(type, out var value))
+            {
+                value = new Dictionary<string, FieldInfo>();
+                fields[type] = value;
+            }
+            if (!value.TryGetValue(name, out var value2))
+            {
+                value2 = (value[name] = AccessTools.Field(type, name));
+            }
+            if (value2 == null)
+            {
+                return 0f;
+            }
+            try
+            {
+                object value3 = value2.GetValue(target);
+                if (value3 is float result)
+                {
+                    return result;
+                }
+                if (value3 is int)
+                {
+                    return (int)value3;
+                }
+            }
+            catch
+            {
+            }
+            return 0f;
         }
     }
 }

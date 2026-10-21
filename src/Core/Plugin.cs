@@ -12,10 +12,15 @@ using BepInEx.Logging;
 using ComputerysModdingUtilities;
 using HarmonyLib;
 using UnityEngine;
+using FishNet.Connection;
+using Strafth.AimTrainer;
+using System.Collections;
+using System.Diagnostics;
+using System.Globalization;
 
 [assembly: AssemblyTitle("STRAFTH")]
 [assembly: AssemblyDescription("STRAFTH for STRAFTAT. Dorsth was here.")]
-[assembly: AssemblyVersion("1.9.4.0")]
+[assembly: AssemblyVersion("1.9.6.0")]
 [assembly: StraftatMod(isVanillaCompatible: true)]
 
 namespace Strafth
@@ -26,7 +31,7 @@ namespace Strafth
     {
         public const string Guid = "dorsth.straftat.strafth";
         public const string Name = "STRAFTH";
-        public const string Version = "1.9.4";
+        public const string Version = "1.9.6";
 
         // the mod used to be called AimTrainer, its settings and scores carry over
         internal const string OldGuid = "dorsth.straftat.aimtrainer";
@@ -38,29 +43,30 @@ namespace Strafth
 
         private void Awake()
         {
+            HookQuitTrace();
             I = this;
             Log = base.Logger;
-            Settings = Config;
+            Settings = base.Config;
             CarryOverOldConfig();
             QuietLog.Install();
-            Config.SaveOnConfigSet = false;
-            CoreConfig.Bind(Config);
+            base.Config.SaveOnConfigSet = false;
+            CoreConfig.Bind(base.Config);
             Harmony = new Harmony("dorsth.straftat.strafth");
             CorePatches.Apply();
             Lobby.Apply();
-            gameObject.AddComponent<Shell>();
-            gameObject.AddComponent<Net>();
-            gameObject.AddComponent<Ban>();
+            base.gameObject.AddComponent<Shell>();
+            base.gameObject.AddComponent<Net>();
+            base.gameObject.AddComponent<Ban>();
             Features.Add(new ArenaFeature());
-            foreach (Feature f in Features.All)
+            foreach (Feature item in Features.All)
             {
                 try
                 {
-                    f.Init(Config, gameObject);
+                    item.Init(base.Config, base.gameObject);
                 }
                 catch (Exception ex)
                 {
-                    Log.LogError(f.Name + " failed to load: " + ex);
+                    Log.LogError(item.Name + " failed to load: " + ex);
                 }
             }
             if (Chainloader.PluginInfos.ContainsKey("kestrel.straftat.modmenu"))
@@ -74,8 +80,8 @@ namespace Strafth
                     Log.LogWarning("Mod Menu page failed to register: " + ex2.Message);
                 }
             }
-            Config.Save();
-            Log.LogInfo("STRAFTH " + Version + " loaded. Dorsth was here.");
+            base.Config.Save();
+            Log.LogInfo("STRAFTH 1.9.6 loaded. Dorsth was here.");
         }
 
         // When you close the game. Some players' games stay open after the window is gone (Steam stuck on "stopping");
@@ -83,17 +89,42 @@ namespace Strafth
         // nothing when the game closes normally: it ends with the game.
         private void OnApplicationQuit()
         {
-            Config.Save();
+            QuitTrace("closing: saving settings (" + Trainer.QuitState() + ")");
+            base.Config.Save();
             try
             {
-                var watchdog = new System.Threading.Thread(() =>
-                {
-                    System.Threading.Thread.Sleep(10000);
-                    try { System.Diagnostics.Process.GetCurrentProcess().Kill(); } catch { }
-                }) { IsBackground = true, Name = "STRAFTH close" };
-                watchdog.Start();
+                Leaderboard.HandBackTickets();
             }
-            catch { }
+            catch
+            {
+            }
+            Log.LogInfo("Closing the game");
+            try
+            {
+                Process currentProcess = Process.GetCurrentProcess();
+                string text = "STRAFTAT";
+                try
+                {
+                    text = Path.GetFileNameWithoutExtension(currentProcess.MainModule.FileName);
+                }
+                catch
+                {
+                }
+                string text2 = currentProcess.Id.ToString(CultureInfo.InvariantCulture);
+                string text3 = QuitLog.Replace("'", "''");
+                string text4 = "(Get-Date -Format HH:mm:ss.fff)";
+                string text5 = "$f='" + text3 + "'; $p=Get-Process -Id " + text2 + " -ErrorAction SilentlyContinue; if (-not $p -or $p.ProcessName -ne '" + text + "') { Add-Content $f (" + text4 + " + ' helper: game already gone'); exit }; $t=[Diagnostics.Stopwatch]::StartNew(); if ($p.WaitForExit(15000)) { Add-Content $f (" + text4 + " + ' helper: game closed after ' + $t.ElapsedMilliseconds + ' ms') } else { Add-Content $f (" + text4 + " + ' helper: still running after 15 s, ending it'); Stop-Process -Id " + text2 + " -Force -ErrorAction SilentlyContinue; if ($p.WaitForExit(10000)) { Add-Content $f (" + text4 + " + ' helper: ended') } else { Add-Content $f (" + text4 + " + ' helper: could not end it, Windows is holding it') } }";
+                Process.Start(new ProcessStartInfo("powershell.exe", "-NoProfile -NonInteractive -WindowStyle Hidden -Command \"" + text5 + "\"")
+                {
+                    UseShellExecute = true,
+                    WindowStyle = ProcessWindowStyle.Hidden
+                });
+                QuitTrace("closing: helper started");
+            }
+            catch (Exception ex)
+            {
+                QuitTrace("closing: helper didn't start: " + ex.Message);
+            }
         }
 
         private void CarryOverOldConfig()
@@ -106,6 +137,52 @@ namespace Strafth
                 Config.Reload();
             }
             catch (Exception e) { Log.LogWarning("Could not carry over the old settings: " + e.Message); }
+        }
+
+
+        private static string QuitLog => Path.Combine(Paths.BepInExRootPath, "STRAFTH-quit.log");
+
+
+        internal static void QuitTrace(string msg)
+        {
+            try
+            {
+                File.AppendAllText(QuitLog, DateTime.Now.ToString("HH:mm:ss.fff", CultureInfo.InvariantCulture) + " " + msg + "\r\n");
+            }
+            catch
+            {
+            }
+        }
+
+
+        private static void HookQuitTrace()
+        {
+            try
+            {
+                if (File.Exists(QuitLog) && new FileInfo(QuitLog).Length > 200000)
+                {
+                    File.Delete(QuitLog);
+                }
+                QuitTrace("---- STRAFTH 1.9.6 started");
+                Application.wantsToQuit += delegate
+                {
+                    QuitTrace("game asked to close (" + Trainer.QuitState() + ")");
+                    return true;
+                };
+                Application.quitting += delegate
+                {
+                    QuitTrace("game closing");
+                };
+            }
+            catch
+            {
+            }
+        }
+
+
+        private void OnDestroy()
+        {
+            QuitTrace("STRAFTH plugin gone");
         }
     }
 

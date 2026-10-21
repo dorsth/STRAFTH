@@ -6,6 +6,16 @@ using System.Text;
 using HarmonyLib;
 using UnityEngine;
 using Random = UnityEngine.Random;
+using FishNet;
+using FishNet.Object;
+using Strafth.Duels;
+using System.Collections;
+using System.Globalization;
+using TMPro;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.PostProcessing;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 namespace Strafth.AimTrainer
 {
@@ -168,8 +178,8 @@ namespace Strafth.AimTrainer
         // gets its own look then.
         private sealed class Pooled
         {
-            public GameObject Go, Hat;
-            public string Suit, HatName;
+            public GameObject Go,Hat;
+            public string Suit,HatName;
         }
         private readonly Stack<Pooled> pool = new Stack<Pooled>();
         private const int PoolMax = 12;
@@ -178,28 +188,49 @@ namespace Strafth.AimTrainer
         private static bool SameLook(string suit, string hat) { return suit == Cfg.BotSuit.Value && hat == Cfg.BotHat.Value; }
 
         // the look the last body taken from the pool was dressed with (WireBot hands it to its bot)
-        private string takenSuit, takenHat;
+        private string takenSuit,takenHat;
 
         private static bool Reusable() { return Cfg.BotSuit.Value != "random" && Cfg.BotHat.Value != "random"; }
 
         // A bot that's done: kept for later if it can be, otherwise gone.
         private void Retire(Bot b)
         {
-            if (b == null) return;
-            // a body still dressed for an outfit or hat setting from before isn't kept: the next bot is dressed again
-            if (b.Go == null || b.Health == null || pool.Count >= PoolMax || !Reusable() || !SameLook(b.Suit, b.HatName)) { Despawn(b); return; }
+            if (b == null)
+            {
+                return;
+            }
+            if (b.Go == null || b.Health == null || pool.Count >= 12 || !Reusable() || !SameLook(b.Suit, b.HatName))
+            {
+                Despawn(b);
+                return;
+            }
             try
             {
-                // put aside playing, never stopped (a run cleared while paused had stopped it)
-                if (b.Anim != null) b.Anim.speed = 1f;
-                if (b.Pose != null) b.Pose.speed = 1f;
-                if (b.Unseen != null) Reveal(b);
-                b.Go.SetActive(false);
-                pool.Push(new Pooled { Go = b.Go, Hat = b.Hat, Suit = b.Suit, HatName = b.HatName });
+                if (b.Anim != null)
+                {
+                    b.Anim.speed = 1f;
+                }
+                if (b.Pose != null)
+                {
+                    b.Pose.speed = 1f;
+                }
+                if (b.Unseen != null)
+                {
+                    Reveal(b);
+                }
+                StripEffects(b.Go, b.Setup);
+                b.Go.SetActive(value: false);
+                pool.Push(new Pooled
+                {
+                    Go = b.Go,
+                    Hat = b.Hat,
+                    Suit = b.Suit,
+                    HatName = b.HatName
+                });
             }
-            catch (Exception e)
+            catch (Exception ex)
             {
-                Plugin.Log.LogWarning("Bot body not kept: " + e.Message);
+                Plugin.Log.LogWarning("Bot body not kept: " + ex.Message);
                 Despawn(b);
             }
         }
@@ -505,19 +536,18 @@ namespace Strafth.AimTrainer
 
         private static void NewSegment(Bot b, float t, Vector3 dir, Vector3 right, Dodge st, float far)
         {
-            // longer strafes and turns when far, shorter when close (Dodge.ByRange)
-            float k = Mathf.Lerp(1f - st.ByRange, 1f + st.ByRange, far);
-            float roll = UnityEngine.Random.value;
-            float odds = 0f;
+            float num = Mathf.Lerp(1f - st.ByRange, 1f + st.ByRange, far);
+            float value = UnityEngine.Random.value;
+            float num2 = 0f;
             b.JumpAt = 0f;
             b.Radial = UnityEngine.Random.Range(-0.25f, 0.25f);
-            if (roll < (odds += st.Pause))
+            if (value < (num2 += st.Pause))
             {
                 b.Mode = MoveMode.Pause;
                 b.SegEnd = t + UnityEngine.Random.Range(0.08f, 0.22f);
                 return;
             }
-            if (roll < (odds += st.Circle))
+            if (value < (num2 += st.Circle))
             {
                 b.Mode = MoveMode.Circle;
                 b.Sign = ((!(UnityEngine.Random.value < 0.5f)) ? 1 : (-1));
@@ -529,32 +559,27 @@ namespace Strafth.AimTrainer
                 }
                 return;
             }
-            // a slide only comes out of a strafe it was already running at speed, and carries on the same way:
-            // sideways, or a little away from you, never toward you and never from standing still
-            bool canSlide = b.Grounded && b.Mode == MoveMode.Strafe && b.SegSpeed > 7.5f && t - b.SegStart >= 0.15f;
-            if (canSlide && roll < (odds += st.Slide))
+            if (b.Grounded && b.Mode == MoveMode.Strafe && b.SegSpeed > 7.5f && t - b.SegStart >= 0.15f && value < (num2 += st.Slide))
             {
                 b.Mode = MoveMode.Slide;
                 b.SegDir = (right * b.Sign + dir * (st.SideSlides ? 0f : UnityEngine.Random.Range(-0.3f, 0f))).normalized;
-                // some go away from you, still with some of the way it was running
                 if (UnityEngine.Random.value < st.SlideAny)
                 {
                     b.SegDir = (-dir + right * b.Sign * UnityEngine.Random.Range(0.15f, 0.5f)).normalized;
                 }
                 b.Impact += b.SegDir * 6f;
-                if (!st.SideSlides && UnityEngine.Random.value < st.LongSlide)
+                if (!st.SideSlides && (st.Jump <= 0f || UnityEngine.Random.value < st.LongSlide))
                 {
-                    // held for a second or two, no jump at the end
-                    float hold = UnityEngine.Random.Range(1f, 2f);
-                    b.SlideUntil = t + hold;
+                    float num3 = UnityEngine.Random.Range(1f, 2f);
+                    b.SlideUntil = t + num3;
                     b.SlideJumped = true;
-                    b.SegEnd = t + hold + 0.05f;
+                    b.SegEnd = t + num3 + 0.05f;
                 }
                 else
                 {
                     b.SlideUntil = t + 0.32f;
                     b.SlideJumpAt = t + UnityEngine.Random.Range(0.12f, 0.28f);
-                    b.SlideJumped = !st.SideSlides && (st.Jump <= 0f || UnityEngine.Random.value > 0.75f);
+                    b.SlideJumped = false;
                     b.SegEnd = t + 0.45f;
                 }
                 b.SlideJump = !b.SlideJumped;
@@ -563,16 +588,16 @@ namespace Strafth.AimTrainer
             }
             b.Mode = MoveMode.Strafe;
             b.SegStart = t;
-            if (UnityEngine.Random.value < 0.78f && t - b.LastFlip >= st.MinFlip * k)
+            if (UnityEngine.Random.value < 0.78f && t - b.LastFlip >= st.MinFlip * num)
             {
                 b.Sign = -b.Sign;
                 b.LastFlip = t;
                 b.SmoothNow = UnityEngine.Random.value < st.SmoothChance;
             }
-            float drift = ((UnityEngine.Random.value < 0.35f) ? UnityEngine.Random.Range(-0.45f, 0.45f) : 0f);
-            b.SegDir = (right * b.Sign + dir * drift).normalized;
-            bool longOne = UnityEngine.Random.value < st.Long;
-            b.SegEnd = t + (longOne ? UnityEngine.Random.Range(0.55f, 1.1f) : UnityEngine.Random.Range(st.TapMin, st.TapMax)) * k;
+            float num4 = ((UnityEngine.Random.value < 0.35f) ? UnityEngine.Random.Range(-0.45f, 0.45f) : 0f);
+            b.SegDir = (right * b.Sign + dir * num4).normalized;
+            bool flag = UnityEngine.Random.value < st.Long;
+            b.SegEnd = t + (flag ? UnityEngine.Random.Range(0.55f, 1.1f) : UnityEngine.Random.Range(st.TapMin, st.TapMax)) * num;
             b.SegSpeed = ((UnityEngine.Random.value < st.Walk) ? 7f : st.Speed);
             if (UnityEngine.Random.value < st.Jump)
             {

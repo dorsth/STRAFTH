@@ -25,36 +25,36 @@ namespace Strafth.Duels
             DuelSession duel = DuelSession.I;
             ui.Crumb();
             float y = ui.Y;
-            bool host = InstanceFinder.IsServer || (Game.InMainMenu && InstanceFinder.IsOffline);
-            bool running = DuelSession.Active && duel.Mode == mode;
-            if (host && duel != null)
+            bool flag = InstanceFinder.IsServer || (Game.InMainMenu && InstanceFinder.IsOffline);
+            bool num = DuelSession.Active && duel.Mode == mode;
+            if (flag && duel != null)
             {
                 duel.Hello();
             }
             ui.Text(mode.Name, 34f, UI.Txt, 0f, y, 590f, 44f);
             string desc = mode.Desc;
-            TextMeshProUGUI descText = ui.Text(desc, 18f, UI.Mix(0.6f), 0f, y + 48f, 590f, 72f, TextAlignmentOptions.TopLeft);
-            descText.characterSpacing = 0f;
-            float descH = Mathf.Min(72f, descText.GetPreferredValues(desc, 590f, 0f).y);
+            TextMeshProUGUI textMeshProUGUI = ui.Text(desc, 18f, UI.Mix(0.6f), 0f, y + 48f, 590f, 72f, TextAlignmentOptions.TopLeft);
+            textMeshProUGUI.characterSpacing = 0f;
+            float num2 = Mathf.Min(72f, textMeshProUGUI.GetPreferredValues(desc, 590f, 0f).y);
             string why;
-            if (running)
+            if (num)
             {
-                var endBtn = UI.Btn(ui.Root, duel.IsHost ? "end" : "leave", 24f, delegate
+                Button button = UI.Btn(ui.Root, duel.IsHost ? "end" : "leave", 24f, delegate
                 {
                     duel.LeaveSelf();
                     ui.Rebuild();
                 }, filled: true);
-                UI.At((RectTransform)endBtn.transform, 620f, y + 4f, 190f, 54f);
-                endBtn.gameObject.AddComponent<TipArea>().Text = duel.IsHost ? ArenaFeature.EndMatchTip : ArenaFeature.LeaveMatchTip;
+                UI.At((RectTransform)button.transform, 620f, y + 4f, 190f, 54f);
+                button.gameObject.AddComponent<TipArea>().Text = (duel.IsHost ? "end the match for everyone, all players go back to the STRAFTH box" : "leave the match and go back to the STRAFTH box, the others keep playing");
             }
-            else if (host && !DuelSession.Active && DuelSession.CanHost(out why))
+            else if (flag && !DuelSession.Active && DuelSession.CanHost(out why))
             {
                 UI.At((RectTransform)UI.Btn(ui.Root, "start", 24f, delegate
                 {
                     duel.HostStart(mode.Id);
                 }, filled: true).transform, 620f, y + 4f, 190f, 54f);
             }
-            y += 56f + descH;
+            y += 56f + num2;
             ui.Tags(mode.Tags, 0f, y);
             ui.Y = y + 48f;
             if (mode.Rounds)
@@ -92,14 +92,34 @@ namespace Strafth.Duels
             {
                 List<string> mapNames = new List<string>();
                 Stage[] stages = mode.Stages;
-                foreach (Stage stage in stages)
+                foreach (Stage stage2 in stages)
                 {
-                    mapNames.Add(stage.Name);
+                    mapNames.Add(stage2.Name);
                 }
                 Stage picked = mode.Stages[mode.PickedStage()];
                 ui.Pick("map", picked.Label, delegate(int step)
                 {
                     mode.MapSetting().Value = ArenaFeature.Step(mapNames, picked.Name, step);
+                    ui.Rebuild();
+                });
+            }
+            if (mode.GunGame)
+            {
+                GunGame.GunSet set = GunGame.Picked();
+                List<string> setNames = new List<string>();
+                GunGame.GunSet[] sets = GunGame.Sets;
+                foreach (GunGame.GunSet gunSet in sets)
+                {
+                    setNames.Add(gunSet.Name);
+                }
+                ui.Pick("guns", set.Name + "  ·  " + set.Guns.GetLength(0) + ", " + set.Desc, delegate(int step)
+                {
+                    Cfg.GunGameGuns.Value = ArenaFeature.Step(setNames, set.Name, step);
+                    ui.Rebuild();
+                });
+                ui.Pick("melee demotion", Cfg.GunGameDemotion.Value ? "on" : "off", delegate
+                {
+                    Cfg.GunGameDemotion.Value = !Cfg.GunGameDemotion.Value;
                     ui.Rebuild();
                 });
             }
@@ -113,14 +133,14 @@ namespace Strafth.Duels
             }
             if (mode.Instagib)
             {
-                int minutes = ((Cfg.InstagibMinutes.Value > 0) ? Mathf.Clamp(Cfg.InstagibMinutes.Value, 5, 30) : 0);
+                int num3 = ((Cfg.InstagibMinutes.Value > 0) ? Mathf.Clamp(Cfg.InstagibMinutes.Value, 5, 30) : 0);
                 int frags = Mathf.Clamp(Cfg.InstagibFrags.Value, 20, 50);
-                int at = Array.IndexOf(TimeSteps, minutes);
+                int at = Array.IndexOf(TimeSteps, num3);
                 if (at < 0)
                 {
                     at = 1;
                 }
-                ui.Pick("time limit", (minutes == 0) ? "∞" : (minutes + " minutes"), delegate(int step)
+                ui.Pick("time limit", (num3 == 0) ? "∞" : (num3 + " minutes"), delegate(int step)
                 {
                     Cfg.InstagibMinutes.Value = TimeSteps[(at + step + TimeSteps.Length) % TimeSteps.Length];
                     ui.Rebuild();
@@ -131,13 +151,12 @@ namespace Strafth.Duels
                     ui.Rebuild();
                 });
             }
-            // the same for everyone in the match, sent with the start
             ui.Pick("netcode", Cfg.Netcode.Value ? "on" : "off", delegate
             {
                 Cfg.Netcode.Value = !Cfg.Netcode.Value;
                 ui.Rebuild();
             });
-            Players(ui, duel, host);
+            Players(ui, duel, flag);
         }
 
         private static readonly int[] TimeSteps = { 5, 10, 15, 20, 25, 30, 0 };

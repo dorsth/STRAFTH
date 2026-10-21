@@ -94,7 +94,7 @@ namespace Strafth
 
         private static readonly Dictionary<string, Material> made = new Dictionary<string, Material>();
         private static Material original;
-        private static bool changed,logged;
+        private static bool changed;
 
         public static List<string> Names()
         {
@@ -109,7 +109,6 @@ namespace Strafth
             {
                 return value;
             }
-            string texName = null;
             Shader shader = Shader.Find("Skybox/6 Sided");
             if (shader != null && shader.isSupported)
             {
@@ -123,7 +122,6 @@ namespace Strafth
                     Preset preset = p;
                     Hazy.Cube(value, (Vector3 d) => Toward(preset, d), 128);
                 }
-                texName = "6 sided";
             }
             else
             {
@@ -133,7 +131,6 @@ namespace Strafth
                 {
                     value = new Material(shader2);
                     value.SetTexture("_MainTex", Gradient(p, 256, 128));
-                    texName = "panoramic";
                 }
                 else
                 {
@@ -146,13 +143,7 @@ namespace Strafth
                     value.SetFloat("_AtmosphereThickness", p.Atmosphere);
                     value.SetColor("_SkyTint", p.Tint);
                     value.SetColor("_GroundColor", p.Ground);
-                    texName = "procedural";
                 }
-            }
-            if (!logged)
-            {
-                logged = true;
-                Plugin.Log.LogInfo("Skies: " + texName);
             }
             value.name = "AT_Sky";
             UnityEngine.Object.DontDestroyOnLoad(value);

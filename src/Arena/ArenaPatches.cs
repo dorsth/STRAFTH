@@ -7,6 +7,7 @@ using Strafth.AimTrainer;
 using Strafth.Duels;
 using UnityEngine;
 using Object = UnityEngine.Object;
+using UnityEngine.UI;
 
 namespace Strafth
 {
@@ -188,11 +189,31 @@ namespace Strafth
 
         private static bool ProjectilePrefix(PredictedProjectile __instance)
         {
-            return DuelSession.I == null || !DuelSession.I.SmashProjectile(__instance);
+            if (DuelSession.I == null)
+            {
+                return true;
+            }
+            if (DuelSession.I.SmashProjectile(__instance))
+            {
+                return false;
+            }
+            if (DuelSession.SmashActive && Time.unscaledTime >= nextRocketNote)
+            {
+                nextRocketNote = Time.unscaledTime + 10f;
+                Plugin.Log.LogWarning("Smash: a rocket from outside the match went off the game's way");
+            }
+            return true;
         }
 
         // no taunts in smash: the number keys pick your gun, and nobody hears anyone else's either
-        private static bool SkipTaunt() { return !DuelSession.SmashActive; }
+        private static bool SkipTaunt()
+        {
+            if (!DuelSession.SmashActive)
+            {
+                return !DuelSession.GunGameMelee;
+            }
+            return false;
+        }
 
         private static bool HealthUpdatePrefix(PlayerHealth __instance)
         {
@@ -326,7 +347,7 @@ namespace Strafth
         // Its graphics are switched off rather than the object, since the game turns the object back on every frame.
         private static readonly FieldInfo ExploreText = AccessTools.Field(typeof(SceneMotor), "explorationText");
         private static readonly List<UnityEngine.UI.Graphic> exploreHidden = new List<UnityEngine.UI.Graphic>();
-        private static bool boxHud, exploreDone;
+        private static bool boxHud,exploreDone;
         private static GameObject exploreGo;
 
         private static void SceneMotorPostfix(SceneMotor __instance)
@@ -415,5 +436,8 @@ namespace Strafth
         {
             return GunTags.KindOf(__instance) != GunKind.Lightning;
         }
+
+
+        private static float nextRocketNote;
     }
 }

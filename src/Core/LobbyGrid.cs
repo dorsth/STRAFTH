@@ -20,7 +20,7 @@ namespace Strafth
     internal static class LobbyGrid
     {
         private static readonly Type T = typeof(LobbyGrid);
-        private const int Max = Lobby.MaxPlayers;
+        private const int Max = 8;
 
         private static readonly AccessTools.FieldRef<LobbyController, Transform> HostSlot = AccessTools.FieldRefAccess<LobbyController, Transform>("hostPosition");
         private static readonly AccessTools.FieldRef<LobbyController, Transform> TabHostSlot = AccessTools.FieldRefAccess<LobbyController, Transform>("tabhostPosition");
@@ -161,7 +161,7 @@ namespace Strafth
         // A player row in the lobby list or the tab screen: in its place in the grid. True when it's handled here.
         // Whether a player row sits in the tab screen (not the lobby). Its parent's name is read once per parent:
         // reading a name makes a new string, and this runs for every row every frame.
-        private static Transform tabParent, lobbyParent;
+        private static Transform tabParent,lobbyParent;
         public static bool IsTabRow(Transform parent)
         {
             if (parent == null) return false;

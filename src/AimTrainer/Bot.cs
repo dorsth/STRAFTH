@@ -19,7 +19,7 @@ namespace Strafth.AimTrainer
         // its hat, kept so a reused bot keeps the same one
         public GameObject Hat;
         // the outfit and hat settings it was dressed with, so a body only comes back for the same look
-        public string Suit, HatName;
+        public string Suit,HatName;
         public CharacterController CC;
         public Animator Anim;
         // the animator's parameter names, shared by every bot with the same animator (Trainer.ParamsOf)
@@ -38,7 +38,7 @@ namespace Strafth.AimTrainer
         public float Born;
         // the run log's reaction time: when it came into sight (spawned in view during the run, -1 otherwise), how far
         // from your crosshair it was then, and whether your crosshair has been on it since
-        public float SeenAt = -1f, SeenAngle;
+        public float SeenAt = -1f,SeenAngle;
         public bool Acquired;
         public float DeadAt,Expire = -1f;
         public Vector2 ZoneMin,ZoneMax;

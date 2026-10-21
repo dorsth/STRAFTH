@@ -23,6 +23,9 @@ namespace Strafth.Duels
         void Sign(Vector3 at, float yaw, string text, float size, Color color, Vector2 box);
         // a wall you can't see
         void Invisible(Vector3 min, Vector3 max);
+
+
+        void Octagon(Vector3 center, float a, float y0, float y1, int mat);
     }
 
     // Nuketown: two houses facing each other across a street, a bus in the middle, a cul-de-sac at one end and a
@@ -35,48 +38,45 @@ namespace Strafth.Duels
     internal static class NuketownMap
     {
         // the walls round the map are low enough to see the sky over, and carry on up unseen
-        public const float HalfX = 38f, HalfZ = 31f, WallH = 7f, Ceiling = 18f;
+        public const float HalfX = 38f,HalfZ = 31f,WallH = 7f,Ceiling = 18f;
 
         // ---------------------------------------------------------- colors (top, sides)
 
-        public const int Grass = 0, Asphalt = 1, Concrete = 2, Wood = 3, Yellow = 4, Green = 5, RoofRed = 6, RoofSlate = 7,
-            White = 8, Cream = 9, Fence = 10, Sand = 11, Rock = 12, Brick = 13, Dark = 14, Tire = 15, Teal = 16, Red = 17,
-            Blue = 18, Pink = 19, Mint = 20, Leaves = 21, Bark = 22, Line = 23, Metal = 24, Glass = 25, Island = 26,
-            GarageRoof = 27, Floor = 28, Sofa = 29, Bed = 30;
+        public const int Grass = 0,Asphalt = 1,Concrete = 2,Wood = 3,Yellow = 4,Green = 5,RoofRed = 6,RoofSlate = 7,            White = 8,Cream = 9,Fence = 10,Sand = 11,Rock = 12,Brick = 13,Dark = 14,Tire = 15,Teal = 16,Red = 17,            Blue = 18,Pink = 19,Mint = 20,Leaves = 21,Bark = 22,Line = 23,Metal = 24,Glass = 25,Island = 26,            GarageRoof = 27,Floor = 28,Sofa = 29,Bed = 30;
 
-        public static readonly Color[][] Palette =
+        public static readonly Color[][] Palette = new Color[31][]
         {
-            P(0.38f, 0.56f, 0.27f, 0.40f, 0.31f, 0.22f), // grass, dirt sides
-            P(0.22f, 0.23f, 0.25f, 0.26f, 0.26f, 0.27f), // asphalt
-            P(0.74f, 0.73f, 0.70f, 0.64f, 0.63f, 0.60f), // concrete
-            P(0.56f, 0.39f, 0.25f, 0.62f, 0.61f, 0.58f), // wooden floor, concrete foundation
-            P(0.95f, 0.82f, 0.42f, 0.95f, 0.82f, 0.42f), // yellow house
-            P(0.52f, 0.72f, 0.55f, 0.52f, 0.72f, 0.55f), // green house
-            P(0.50f, 0.24f, 0.20f, 0.42f, 0.20f, 0.17f), // red roof
-            P(0.28f, 0.31f, 0.36f, 0.24f, 0.26f, 0.30f), // slate roof
-            P(0.95f, 0.95f, 0.92f, 0.92f, 0.92f, 0.89f), // white trim and fences
-            P(0.92f, 0.88f, 0.78f, 0.90f, 0.86f, 0.76f), // cream inside walls
-            P(0.60f, 0.44f, 0.30f, 0.55f, 0.40f, 0.27f), // wooden fence
-            P(0.84f, 0.74f, 0.56f, 0.82f, 0.71f, 0.53f), // desert sand
-            P(0.58f, 0.48f, 0.39f, 0.52f, 0.43f, 0.35f), // rock
-            P(0.66f, 0.33f, 0.26f, 0.62f, 0.30f, 0.24f), // brick
-            P(0.20f, 0.20f, 0.22f, 0.18f, 0.18f, 0.20f), // dark (grill, tv)
-            P(0.09f, 0.09f, 0.10f, 0.09f, 0.09f, 0.10f), // tires
-            P(0.27f, 0.58f, 0.60f, 0.25f, 0.55f, 0.57f), // teal bus
-            P(0.74f, 0.17f, 0.14f, 0.70f, 0.15f, 0.12f), // red truck
-            P(0.46f, 0.66f, 0.86f, 0.43f, 0.62f, 0.82f), // blue car
-            P(0.92f, 0.62f, 0.68f, 0.88f, 0.58f, 0.64f), // pink car
-            P(0.55f, 0.84f, 0.72f, 0.52f, 0.80f, 0.68f), // mint car
-            P(0.30f, 0.50f, 0.24f, 0.27f, 0.45f, 0.21f), // leaves
-            P(0.40f, 0.29f, 0.20f, 0.38f, 0.27f, 0.19f), // bark
-            P(0.90f, 0.76f, 0.24f, 0.90f, 0.76f, 0.24f), // road line
-            P(0.55f, 0.57f, 0.60f, 0.50f, 0.52f, 0.55f), // metal
-            P(0.24f, 0.32f, 0.38f, 0.22f, 0.29f, 0.35f), // car windows
-            P(0.40f, 0.58f, 0.29f, 0.70f, 0.69f, 0.66f), // planter: grass top, concrete curb
-            P(0.46f, 0.46f, 0.48f, 0.60f, 0.59f, 0.56f), // flat garage roof
-            P(0.52f, 0.37f, 0.24f, 0.52f, 0.37f, 0.24f), // upstairs floor
-            P(0.52f, 0.36f, 0.42f, 0.48f, 0.33f, 0.39f), // sofa
-            P(0.62f, 0.70f, 0.82f, 0.58f, 0.66f, 0.78f), // bed
+            P(0.38f, 0.56f, 0.27f, 0.4f, 0.31f, 0.22f),
+            P(0.22f, 0.23f, 0.25f, 0.26f, 0.26f, 0.27f),
+            P(0.74f, 0.73f, 0.7f, 0.64f, 0.63f, 0.6f),
+            P(0.56f, 0.39f, 0.25f, 0.62f, 0.61f, 0.58f),
+            P(0.95f, 0.82f, 0.42f, 0.95f, 0.82f, 0.42f),
+            P(0.52f, 0.72f, 0.55f, 0.52f, 0.72f, 0.55f),
+            P(0.5f, 0.24f, 0.2f, 0.42f, 0.2f, 0.17f),
+            P(0.28f, 0.31f, 0.36f, 0.24f, 0.26f, 0.3f),
+            P(0.95f, 0.95f, 0.92f, 0.92f, 0.92f, 0.89f),
+            P(0.92f, 0.88f, 0.78f, 0.9f, 0.86f, 0.76f),
+            P(0.6f, 0.44f, 0.3f, 0.55f, 0.4f, 0.27f),
+            P(0.84f, 0.74f, 0.56f, 0.82f, 0.71f, 0.53f),
+            P(0.58f, 0.48f, 0.39f, 0.52f, 0.43f, 0.35f),
+            P(0.66f, 0.33f, 0.26f, 0.62f, 0.3f, 0.24f),
+            P(0.2f, 0.2f, 0.22f, 0.18f, 0.18f, 0.2f),
+            P(0.09f, 0.09f, 0.1f, 0.09f, 0.09f, 0.1f),
+            P(0.27f, 0.58f, 0.6f, 0.25f, 0.55f, 0.57f),
+            P(0.74f, 0.17f, 0.14f, 0.7f, 0.15f, 0.12f),
+            P(0.46f, 0.66f, 0.86f, 0.43f, 0.62f, 0.82f),
+            P(0.92f, 0.62f, 0.68f, 0.88f, 0.58f, 0.64f),
+            P(0.55f, 0.84f, 0.72f, 0.52f, 0.8f, 0.68f),
+            P(0.3f, 0.5f, 0.24f, 0.27f, 0.45f, 0.21f),
+            P(0.4f, 0.29f, 0.2f, 0.38f, 0.27f, 0.19f),
+            P(0.9f, 0.76f, 0.24f, 0.9f, 0.76f, 0.24f),
+            P(0.55f, 0.57f, 0.6f, 0.5f, 0.52f, 0.55f),
+            P(0.24f, 0.32f, 0.38f, 0.22f, 0.29f, 0.35f),
+            P(0.4f, 0.58f, 0.29f, 0.7f, 0.69f, 0.66f),
+            P(0.46f, 0.46f, 0.48f, 0.6f, 0.59f, 0.56f),
+            P(0.52f, 0.37f, 0.24f, 0.52f, 0.37f, 0.24f),
+            P(0.52f, 0.36f, 0.42f, 0.48f, 0.33f, 0.39f),
+            P(0.62f, 0.7f, 0.82f, 0.58f, 0.66f, 0.78f)
         };
 
         private static Color[] P(float r, float g, float b, float r2, float g2, float b2)
@@ -88,16 +88,24 @@ namespace Strafth.Duels
 
         // The first eight spread over the whole map, for the start. Then the rest. Every spot has its twin turned
         // around the middle right after it.
-        public static readonly Vector3[] Spawns =
+        public static readonly Vector3[] Spawns = new Vector3[16]
         {
-            new Vector3(-20f, 0f, -28f), new Vector3(20f, 0f, 28f),      // behind the houses
-            new Vector3(30f, 0f, -14f), new Vector3(-30f, 0f, 14f),      // the far yards
-            new Vector3(-30f, 0.03f, -3f), new Vector3(30f, 0.03f, 3f),  // the dead end, the cul-de-sac
-            new Vector3(-24f, 0f, -11f), new Vector3(24f, 0f, 11f),      // front yards
-            new Vector3(24f, 0f, -28f), new Vector3(-24f, 0f, 28f),
-            new Vector3(11f, 0f, -18f), new Vector3(-11f, 0f, 18f),      // beside the garages
-            new Vector3(-29f, 0f, -27f), new Vector3(29f, 0f, 27f),
-            new Vector3(-22f, 0.03f, -3f), new Vector3(22f, 0.03f, 3f),  // the street
+            new Vector3(-20f, 0f, -28f),
+            new Vector3(20f, 0f, 28f),
+            new Vector3(30f, 0f, -14f),
+            new Vector3(-30f, 0f, 14f),
+            new Vector3(-30f, 0.03f, -3f),
+            new Vector3(30f, 0.03f, 3f),
+            new Vector3(-24f, 0f, -11f),
+            new Vector3(24f, 0f, 11f),
+            new Vector3(24f, 0f, -28f),
+            new Vector3(-24f, 0f, 28f),
+            new Vector3(11f, 0f, -18f),
+            new Vector3(-11f, 0f, 18f),
+            new Vector3(-29f, 0f, -27f),
+            new Vector3(29f, 0f, 27f),
+            new Vector3(-22f, 0.03f, -3f),
+            new Vector3(22f, 0.03f, 3f)
         };
 
         // ---------------------------------------------------------- building
@@ -215,44 +223,37 @@ namespace Strafth.Duels
         // Desert walls all round, with a wooden fence along their foot and a few rocks in front of them.
         private static void Boundary()
         {
-            s.Invisible(new Vector3(-HalfX - 1f, WallH, -HalfZ - 1f), new Vector3(HalfX + 1f, Ceiling, -HalfZ));
-            s.Invisible(new Vector3(-HalfX - 1f, WallH, HalfZ), new Vector3(HalfX + 1f, Ceiling, HalfZ + 1f));
-            s.Invisible(new Vector3(-HalfX - 1f, WallH, -HalfZ), new Vector3(-HalfX, Ceiling, HalfZ));
-            s.Invisible(new Vector3(HalfX, WallH, -HalfZ), new Vector3(HalfX + 1f, Ceiling, HalfZ));
-            B(0, -HalfX - 1f, -1f, -HalfZ - 1f, HalfX + 1f, WallH, -HalfZ, Sand);
-            B(0, -HalfX - 1f, -1f, HalfZ, HalfX + 1f, WallH, HalfZ + 1f, Sand);
-            B(0, -HalfX - 1f, -1f, -HalfZ, -HalfX, WallH, HalfZ, Sand);
-            B(0, HalfX, -1f, -HalfZ, HalfX + 1f, WallH, HalfZ, Sand);
-            // the fence: boards along the foot of the long walls (the ends have rocks instead)
-            B(0, -HalfX, 0f, -HalfZ, HalfX, 2.2f, -HalfZ + 0.12f, Fence);
-            B(0, -HalfX, 0f, HalfZ - 0.12f, HalfX, 2.2f, HalfZ, Fence);
-            // rocks heaped against the far corners
-            Tn(0, -35.5f, 1.4f, -28.5f, 20f, 4.5f, 2.8f, 3.5f, Rock);
-            Tn(0, 35.5f, 1.4f, 28.5f, 20f, 4.5f, 2.8f, 3.5f, Rock);
-            Tn(0, 35.8f, 1.1f, -28.8f, -15f, 3.5f, 2.2f, 3f, Rock);
-            Tn(0, -35.8f, 1.1f, 28.8f, -15f, 3.5f, 2.2f, 3f, Rock);
+            s.Invisible(new Vector3(-39f, 7f, -32f), new Vector3(39f, 18f, -31f));
+            s.Invisible(new Vector3(-39f, 7f, 31f), new Vector3(39f, 18f, 32f));
+            s.Invisible(new Vector3(-39f, 7f, -31f), new Vector3(-38f, 18f, 31f));
+            s.Invisible(new Vector3(38f, 7f, -31f), new Vector3(39f, 18f, 31f));
+            B(0, -39f, -1f, -32f, 39f, 7f, -31f, 11);
+            B(0, -39f, -1f, 31f, 39f, 7f, 32f, 11);
+            B(0, -39f, -1f, -31f, -38f, 7f, 31f, 11);
+            B(0, 38f, -1f, -31f, 39f, 7f, 31f, 11);
+            B(0, -38f, 0f, -31f, 38f, 2.2f, -30.88f, 10);
+            B(0, -38f, 0f, 30.88f, 38f, 2.2f, 31f, 10);
         }
 
         // ---------------------------------------------------------- the street
 
-        private const float StreetZ = 6f, WalkZ = 8f, StreetTop = 0.03f, WalkTop = 0.12f;
+        private const float StreetZ = 6f,WalkZ = 8f,StreetTop = 0.03f,WalkTop = 0.12f;
 
         private static void Street()
         {
-            B(0, -34f, -0.5f, -StreetZ, 26f, StreetTop, StreetZ, Asphalt);
-            // sidewalks on both sides, up to where the cul-de-sac opens out
-            B(0, -34f, -0.5f, -WalkZ, 16.5f, WalkTop, -StreetZ, Concrete);
-            B(0, -34f, -0.5f, StreetZ, 16.5f, WalkTop, WalkZ, Concrete);
-            // dashes down the middle, none under the bus
-            for (float x = -31f; x < 15f; x += 4.5f)
+            B(0, -34f, -0.5f, -6f, 26f, 0.03f, 6f, 1);
+            B(0, -34f, -0.5f, -8f, 16.5f, 0.12f, -6f, 2);
+            B(0, -34f, -0.5f, 6f, 16.5f, 0.12f, 8f, 2);
+            for (float num = -31f; num < 15f; num += 4.5f)
             {
-                if (x + 2f > -7f && x < 7f) continue;
-                B(0, x, StreetTop, -0.08f, x + 2f, StreetTop + 0.02f, 0.08f, Line);
+                if (!(num + 2f > -7f) || !(num < 7f))
+                {
+                    B(0, num, 0.03f, -0.08f, num + 2f, 0.049999997f, 0.08f, 23);
+                }
             }
             Bus();
-            // a red pickup on one side of the bus, a blue car on the other
-            Pickup(0, 12f, -3.2f, Red);
-            Sedan(0, -12f, 3.2f, 0f, Blue);
+            Pickup(0, 12f, -3.2f, 17);
+            Sedan(0, -12f, 3.2f, 0f, 18, 0.03f);
         }
 
         // The bus in the middle of the street, along it. Its wheels stand on the street, the body is up off it, so
@@ -281,81 +282,51 @@ namespace Strafth.Duels
 
         private static void Pickup(int k, float cx, float cz, int paint)
         {
-            const float W = 1.0f;
-            // hood, cab and the bed behind it, along x, nose to -x
-            B(k, cx - 2.7f, 0.5f, cz - W, cx - 1.3f, 1.45f, cz + W, paint);
-            B(k, cx - 1.3f, 0.5f, cz - W, cx + 0.3f, 1.45f, cz + W, paint);
-            B(k, cx - 1.2f, 1.45f, cz - W + 0.08f, cx + 0.2f, 2.25f, cz + W - 0.08f, Glass);
-            B(k, cx - 1.25f, 2.25f, cz - W + 0.05f, cx + 0.25f, 2.4f, cz + W - 0.05f, paint);
-            B(k, cx + 0.3f, 0.5f, cz - W, cx + 3.0f, 0.75f, cz + W, paint);
-            B(k, cx + 0.3f, 0.75f, cz - W, cx + 3.0f, 1.35f, cz - W + 0.12f, paint);
-            B(k, cx + 0.3f, 0.75f, cz + W - 0.12f, cx + 3.0f, 1.35f, cz + W, paint);
-            B(k, cx + 2.88f, 0.75f, cz - W + 0.12f, cx + 3.0f, 1.35f, cz + W - 0.12f, paint);
-            Wheels(k, cx - 1.9f, cx + 2.0f, cz, W, 0.85f);
-        }
-
-        // A car along x, or along z when yaw is 90.
-        private static void Sedan(int k, float cx, float cz, float yaw, int paint)
-        {
-            bool alongZ = Mathf.Abs(Mathf.DeltaAngle(yaw, 90f)) < 1f;
-            const float L = 2.3f, W = 0.95f;
-            if (!alongZ)
-            {
-                B(k, cx - L, 0.42f, cz - W, cx + L, 1.15f, cz + W, paint);
-                B(k, cx - 1.1f, 1.15f, cz - W + 0.1f, cx + 1.0f, 1.8f, cz + W - 0.1f, Glass);
-                B(k, cx - 1.15f, 1.8f, cz - W + 0.06f, cx + 1.05f, 1.9f, cz + W - 0.06f, paint);
-                Wheels(k, cx - 1.5f, cx + 1.5f, cz, W, 0.75f);
-            }
-            else
-            {
-                B(k, cx - W, 0.42f, cz - L, cx + W, 1.15f, cz + L, paint);
-                B(k, cx - W + 0.1f, 1.15f, cz - 1.1f, cx + W - 0.1f, 1.8f, cz + 1.0f, Glass);
-                B(k, cx - W + 0.06f, 1.8f, cz - 1.15f, cx + W - 0.06f, 1.9f, cz + 1.05f, paint);
-                foreach (float z in new[] { cz - 1.5f, cz + 1.5f })
-                {
-                    B(k, cx - W - 0.04f, 0f, z - 0.38f, cx - W + 0.25f, 0.76f, z + 0.38f, Tire);
-                    B(k, cx + W - 0.25f, 0f, z - 0.38f, cx + W + 0.04f, 0.76f, z + 0.38f, Tire);
-                }
-            }
-        }
-
-        private static void Wheels(int k, float xa, float xb, float cz, float w, float d)
-        {
-            foreach (float x in new[] { xa, xb })
-            {
-                B(k, x - d * 0.5f, 0f, cz - w - 0.04f, x + d * 0.5f, d, cz - w + 0.25f, Tire);
-                B(k, x - d * 0.5f, 0f, cz + w - 0.25f, x + d * 0.5f, d, cz + w + 0.04f, Tire);
-            }
+            B(k, cx - 2.7f, 0.5f, cz - 1f, cx - 1.3f, 1.45f, cz + 1f, paint);
+            B(k, cx - 1.3f, 0.5f, cz - 1f, cx + 0.3f, 1.45f, cz + 1f, paint);
+            B(k, cx - 1.2f, 1.45f, cz - 1f + 0.08f, cx + 0.2f, 2.25f, cz + 1f - 0.08f, 25);
+            B(k, cx - 1.25f, 2.25f, cz - 1f + 0.05f, cx + 0.25f, 2.4f, cz + 1f - 0.05f, paint);
+            B(k, cx + 0.3f, 0.5f, cz - 1f, cx + 3f, 0.75f, cz + 1f, paint);
+            B(k, cx + 0.3f, 0.75f, cz - 1f, cx + 3f, 1.35f, cz - 1f + 0.12f, paint);
+            B(k, cx + 0.3f, 0.75f, cz + 1f - 0.12f, cx + 3f, 1.35f, cz + 1f, paint);
+            B(k, cx + 2.88f, 0.75f, cz - 1f + 0.12f, cx + 3f, 1.35f, cz + 1f - 0.12f, paint);
+            Wheels(k, cx - 1.9f, cx + 2f, cz, 1f, 0.85f);
         }
 
         // The round end of the street: an eight sided turning circle with a planter and a tree in the middle, and a
         // car parked on the side.
         private static void CulDeSac()
         {
-            const float cx = 26f;
-            Octagon(new Vector3(cx, 0f, 0f), 9.24f, -0.5f, StreetTop, Asphalt);
-            Octagon(new Vector3(cx, 0f, 0f), 2.8f, 0f, 0.4f, Island);
-            Tree(0, cx, 0f, 0.4f, 4.2f, 2.6f);
-            Sedan(0, 27.5f, -6.6f, 0f, Mint);
-            // a fire hydrant at the corner
-            B(0, 15.6f, 0f, -8.9f, 15.9f, 0.75f, -8.6f, Red);
+            Octagon(new Vector3(26f, 0f, 0f), 9.24f, -0.5f, 0.03f, 1);
+            Octagon(new Vector3(26f, 0f, 0f), 2.8f, 0f, 0.4f, 26);
+            Tree(0, 26f, 0f, 0.4f, 4.2f, 2.6f);
+            Sedan(0, 27.5f, -6.6f, 0f, 20, 0.03f);
+            B(0, 15.6f, 0f, -8.9f, 15.9f, 0.75f, -8.6f, 17);
         }
 
         // The other end: concrete barriers across the street, rocks behind them, and the sign.
         private static void DeadEnd()
         {
-            foreach (var z in new[] { new Vector2(-6f, -3.2f), new Vector2(-1.4f, 1.4f), new Vector2(3.2f, 6f) })
+            Vector2[] array = new Vector2[3]
             {
-                B(0, -33.6f, 0f, z.x, -32.8f, 0.45f, z.y, Concrete);
-                B(0, -33.45f, 0.45f, z.x, -32.95f, 1.05f, z.y, Concrete);
+                new Vector2(-6f, -3.2f),
+                new Vector2(-1.4f, 1.4f),
+                new Vector2(3.2f, 6f)
+            };
+            for (int i = 0; i < array.Length; i++)
+            {
+                Vector2 vector = array[i];
+                B(0, -33.6f, 0f, vector.x, -32.8f, 0.45f, vector.y, 2);
+                B(0, -33.45f, 0.45f, vector.x, -32.95f, 1.05f, vector.y, 2);
             }
-            Tn(0, -36.2f, 1.6f, -3.5f, 12f, 3.2f, 3.2f, 4.5f, Rock);
-            Tn(0, -36.4f, 1.2f, 4.2f, -18f, 3.0f, 2.4f, 4f, Rock);
-            Tn(0, -36.6f, 2.6f, 0.4f, 30f, 2.4f, 2.2f, 2.6f, Rock);
-            // the billboard, facing down the street
-            B(0, -37.4f, 0f, -4.6f, -37.1f, 4.2f, -4.3f, Wood);
-            B(0, -37.4f, 0f, 4.3f, -37.1f, 4.2f, 4.6f, Wood);
-            B(0, -37.4f, 4.2f, -5.2f, -37.1f, 7.4f, 5.2f, White);
+            Boulder(-36.1f, -3.4f, 12f, 3.4f, 2.8f, 4f);
+            Boulder(-36.3f, 3.9f, -18f, 3f, 2.5f, 3.8f);
+            Boulder(-36.7f, 0.3f, 30f, 2.6f, 2.9f, 2.8f);
+            Boulder(-34.5f, -2.3f, 40f, 0.9f, 0.6f, 0.8f);
+            Boulder(-34.6f, 2.3f, -25f, 0.8f, 0.5f, 0.9f);
+            B(0, -37.4f, 0f, -4.6f, -37.1f, 4.2f, -4.3f, 3);
+            B(0, -37.4f, 0f, 4.3f, -37.1f, 4.2f, 4.6f, 3);
+            B(0, -37.4f, 4.2f, -5.2f, -37.1f, 7.4f, 5.2f, 8);
             s.Sign(new Vector3(-37.05f, 5.8f, 0f), 90f, "STRAFTH\n<size=60%>test site</size>", 1.8f, new Color(0.62f, 0.2f, 0.16f), new Vector2(10f, 3f));
         }
 
@@ -363,9 +334,7 @@ namespace Strafth.Duels
         // the shape). a is the distance from the middle to the middle of a side.
         private static void Octagon(Vector3 c, float a, float y0, float y1, int m)
         {
-            float side = 2f * a * Mathf.Tan(22.5f * Mathf.Deg2Rad);
-            for (int i = 0; i < 4; i++)
-                s.Turned(new Vector3(c.x, (y0 + y1) * 0.5f, c.z), 45f * i, new Vector3(a * 2f, y1 - y0, side), m);
+            s.Octagon(c, a, y0, y1, m);
         }
 
         // A tree: a trunk and a block of leaves, both solid.
@@ -378,12 +347,12 @@ namespace Strafth.Duels
         // ---------------------------------------------------------- one side of the street
 
         // the house: x from -17 to 1, z from -25 (its back) to -14 (its front, facing the street)
-        private const float HX0 = -17f, HX1 = 1f, HZ0 = -25f, HZ1 = -14f, T = 0.3f;
+        private const float HX0 = -17f,HX1 = 1f,HZ0 = -25f,HZ1 = -14f,T = 0.3f;
         // ground floor, the upstairs floor, the top of the walls and the top of the roof
-        private const float F1 = 0.3f, C1 = 3.3f, F2 = 3.6f, W2 = 6.6f, Ridge = 9.0f;
-        private const float RidgeZ = (HZ0 + HZ1) * 0.5f;
+        private const float F1 = 0.3f,C1 = 3.3f,F2 = 3.6f,W2 = 6.6f,Ridge = 9.0f;
+        private const float RidgeZ = -19.5f;
         // the garage, on the house's side
-        private const float GX0 = 1f, GX1 = 9f, GZ0 = -24f, GZ1 = -14f, GTop = 3.4f;
+        private const float GX0 = 1f,GX1 = 9f,GZ0 = -24f,GZ1 = -14f,GTop = 3.4f;
 
         private static void Side(int k, int walls, int roof, int car)
         {
@@ -507,20 +476,16 @@ namespace Strafth.Duels
 
         private static void Garage(int k, int walls, int car)
         {
-            B(k, GX0, -1f, GZ0, GX1, 0.15f, GZ1, Concrete);
-            // the door stands half open: a gap under it to walk through
-            WallX(k, GX0, GX1, GZ1 - T, GZ1, 0.15f, GTop, walls, 2f, 8f, 0.15f, 2.45f);
-            B(k, 2f, 2.45f, GZ1 - 0.2f, 8f, 3.1f, GZ1 - 0.06f, White);
-            WallX(k, GX0, GX1, GZ0, GZ0 + T, 0.15f, GTop, walls, 5.5f, 7f, 0.15f, 2.5f);
-            WallZ(k, GZ0 + T, GZ1 - T, GX1 - T, GX1, 0.15f, GTop, walls, -20f, -17f, 1.2f, 2.3f);
-            // the flat roof, which you can get onto from the window upstairs
-            B(k, GX0 - 0.15f, GTop, GZ0 - 0.2f, GX1 + 0.2f, GTop + 0.3f, GZ1 + 0.2f, GarageRoof);
-            B(k, GX1, GTop + 0.3f, GZ0 - 0.2f, GX1 + 0.2f, GTop + 0.8f, GZ1 + 0.2f, walls);
-            // a car inside, a workbench at the back
-            Sedan(k, 5f, -19.5f, 90f, car);
-            B(k, 1.4f, 0.15f, GZ0 + T, 3.8f, 1.05f, GZ0 + 1f, Wood);
-            // the driveway out to the street
-            B(k, 2.2f, -0.5f, GZ1, 7.8f, WalkTop, -WalkZ, Concrete);
+            B(k, 1f, -1f, -24f, 9f, 0.15f, -14f, 2);
+            WallX(k, 1f, 9f, -14.3f, -14f, 0.15f, 3.4f, walls, 2f, 8f, 0.15f, 2.45f);
+            B(k, 2f, 2.3f, -14.2f, 8f, 3.1f, -14.06f, 8);
+            WallX(k, 1f, 9f, -24f, -23.7f, 0.15f, 3.4f, walls, 5.5f, 7f, 0.15f, 2.5f);
+            WallZ(k, -23.7f, -14.3f, 8.7f, 9f, 0.15f, 3.4f, walls, -20f, -17f, 1.2f, 2.3f);
+            B(k, 0.85f, 3.4f, -24.2f, 9.2f, 3.7f, -13.8f, 27);
+            B(k, 9f, 3.7f, -24.2f, 9.2f, 4.2000003f, -13.8f, walls);
+            Sedan(k, 5f, -19.5f, 90f, car, 0.15f);
+            B(k, 1.4f, 0.15f, -23.7f, 3.8f, 1.05f, -23f, 3);
+            B(k, 2.2f, -0.5f, -14f, 7.8f, 0.12f, -8f, 2);
         }
 
         private static void FrontYard(int k)
@@ -568,26 +533,92 @@ namespace Strafth.Duels
         // cul-de-sac side, a tree, bins by the garage.
         private static void FarYards(int k)
         {
-            // camper trailer on its wheels
-            B(k, -35f, 0.55f, -24f, -31f, 3.0f, -16f, Cream);
-            B(k, -35.03f, 1.6f, -24f, -30.97f, 1.95f, -16f, Teal);
-            B(k, -35.03f, 2.1f, -22f, -34.98f, 2.7f, -19f, Glass);
-            B(k, -31.02f, 2.1f, -22.5f, -30.97f, 2.7f, -20.5f, Glass);
-            B(k, -35.1f, 0f, -21.4f, -34.75f, 0.9f, -20.2f, Tire);
-            B(k, -31.25f, 0f, -21.4f, -30.9f, 0.9f, -20.2f, Tire);
-            B(k, -33.15f, 0.4f, -16f, -32.85f, 0.6f, -14.6f, Metal);
-            // swing set
-            foreach (float x in new[] { 18f, 22f })
-                foreach (float z in new[] { -26f, -24f })
-                    B(k, x - 0.07f, 0f, z - 0.07f, x + 0.07f, 2.4f, z + 0.07f, Metal);
-            B(k, 17.9f, 2.4f, -25.08f, 22.1f, 2.55f, -24.92f, Metal);
-            B(k, 19.2f, 0.5f, -25.25f, 20f, 0.58f, -24.75f, Wood);
-            // dog house and bins
-            B(k, 24f, 0f, -20f, 26f, 1.3f, -18.5f, Red);
-            B(k, 23.8f, 1.3f, -20.2f, 26.2f, 1.5f, -18.3f, Wood);
-            B(k, 9.5f, 0f, -16.1f, 10.3f, 1.1f, -15.3f, Metal);
-            B(k, 9.5f, 0f, -15.1f, 10.3f, 1.1f, -14.3f, Metal);
+            B(k, -35f, 0.55f, -24f, -31f, 3f, -16f, 9);
+            B(k, -35.03f, 1.6f, -24.03f, -30.97f, 1.95f, -15.97f, 16);
+            B(k, -35.03f, 2.1f, -22f, -34.98f, 2.7f, -19f, 25);
+            B(k, -31.02f, 2.1f, -22.5f, -30.97f, 2.7f, -20.5f, 25);
+            B(k, -35.1f, 0f, -21.4f, -34.75f, 0.9f, -20.2f, 15);
+            B(k, -31.25f, 0f, -21.4f, -30.9f, 0.9f, -20.2f, 15);
+            B(k, -33.15f, 0.4f, -16f, -32.85f, 0.6f, -14.6f, 24);
+            float[] array = new float[2] { 18f, 22f };
+            foreach (float num in array)
+            {
+                float[] array2 = new float[2] { -26f, -24f };
+                foreach (float num2 in array2)
+                {
+                    B(k, num - 0.07f, 0f, num2 - 0.07f, num + 0.07f, 2.4f, num2 + 0.07f, 24);
+                }
+            }
+            array = new float[2] { 18f, 22f };
+            foreach (float num3 in array)
+            {
+                B(k, num3 - 0.07f, 2.4f, -26.07f, num3 + 0.07f, 2.55f, -23.93f, 24);
+            }
+            B(k, 17.93f, 2.55f, -25.08f, 22.07f, 2.7f, -24.92f, 24);
+            B(k, 19.2f, 0.5f, -25.25f, 20f, 0.58f, -24.75f, 3);
+            array = new float[2] { 19.3f, 19.9f };
+            foreach (float num4 in array)
+            {
+                B(k, num4 - 0.02f, 0.58f, -25.02f, num4 + 0.02f, 2.55f, -24.98f, 24);
+            }
+            B(k, 24f, 0f, -20f, 26f, 1.3f, -18.5f, 17);
+            B(k, 23.8f, 1.3f, -20.2f, 26.2f, 1.5f, -18.3f, 3);
+            B(k, 9.5f, 0f, -16.1f, 10.3f, 1.1f, -15.3f, 24);
+            B(k, 9.5f, 0f, -15.1f, 10.3f, 1.1f, -14.3f, 24);
             Tree(k, 32f, -24f, 0f, 3.6f, 2.2f);
+        }
+
+
+        public static readonly string[] Skins = new string[31]
+        {
+            "grass|dirt", "asphalt", "paving|grain", "planks|grain", "siding", "siding", "rooftiles", "shingles", "wood", "grain",
+            "planks", "rock", "rock", "bricks", "metal", "tire", "paint", "paint", "paint", "paint",
+            "paint", "leaves", "bark", "grain", "metal", "glass", "grass|grain", "asphalt", "planks", "fabric",
+            "fabric"
+        };
+
+
+        private static void Sedan(int k, float cx, float cz, float yaw, int paint, float y = 0f)
+        {
+            if (!(Mathf.Abs(Mathf.DeltaAngle(yaw, 90f)) < 1f))
+            {
+                B(k, cx - 2.3f, y + 0.42f, cz - 0.95f, cx + 2.3f, y + 1.15f, cz + 0.95f, paint);
+                B(k, cx - 1.1f, y + 1.15f, cz - 0.95f + 0.1f, cx + 1f, y + 1.8f, cz + 0.95f - 0.1f, 25);
+                B(k, cx - 1.15f, y + 1.8f, cz - 0.95f + 0.06f, cx + 1.05f, y + 1.9f, cz + 0.95f - 0.06f, paint);
+                Wheels(k, cx - 1.5f, cx + 1.5f, cz, 0.95f, 0.75f, y);
+                return;
+            }
+            B(k, cx - 0.95f, y + 0.42f, cz - 2.3f, cx + 0.95f, y + 1.15f, cz + 2.3f, paint);
+            B(k, cx - 0.95f + 0.1f, y + 1.15f, cz - 1.1f, cx + 0.95f - 0.1f, y + 1.8f, cz + 1f, 25);
+            B(k, cx - 0.95f + 0.06f, y + 1.8f, cz - 1.15f, cx + 0.95f - 0.06f, y + 1.9f, cz + 1.05f, paint);
+            float[] array = new float[2]
+            {
+                cz - 1.5f,
+                cz + 1.5f
+            };
+            foreach (float num in array)
+            {
+                B(k, cx - 0.95f - 0.04f, y, num - 0.38f, cx - 0.95f + 0.25f, y + 0.76f, num + 0.38f, 15);
+                B(k, cx + 0.95f - 0.25f, y, num - 0.38f, cx + 0.95f + 0.04f, y + 0.76f, num + 0.38f, 15);
+            }
+        }
+
+
+        private static void Wheels(int k, float xa, float xb, float cz, float w, float d, float y = 0f)
+        {
+            float[] array = new float[2] { xa, xb };
+            foreach (float num in array)
+            {
+                B(k, num - d * 0.5f, y, cz - w - 0.04f, num + d * 0.5f, y + d, cz - w + 0.25f, 15);
+                B(k, num - d * 0.5f, y, cz + w - 0.25f, num + d * 0.5f, y + d, cz + w + 0.04f, 15);
+            }
+        }
+
+
+        private static void Boulder(float cx, float cz, float yaw, float w, float h, float d)
+        {
+            Tn(0, cx, h * 0.5f, cz, yaw, w, h, d, 12);
+            Tn(0, cx, h * 0.44f, cz, yaw + 45f, w * 0.88f, h * 0.88f, d * 0.82f, 12);
         }
     }
 }

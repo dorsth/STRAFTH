@@ -9,6 +9,8 @@ using FishNet;
 using HarmonyLib;
 using TMPro;
 using UnityEngine;
+using FishNet.Transporting;
+using FishySteamworks;
 
 namespace Strafth
 {
@@ -171,30 +173,65 @@ namespace Strafth
         {
             try
             {
-                var sm = ScoreManager.Instance;
-                if (sm == null || ClientInstance.playerInstances.Count <= 1) return true;
-                var secondary = SecondaryPoints(__instance);
-                var active = ActiveMaterials(__instance);
-                int teams = sm.TeamIdToPlayerIds.Keys.Count(k => sm.TeamIdToPlayerIds[k].Any(p => ClientInstance.playerInstances.ContainsKey(p)));
-                int room = 2 + (secondary != null ? secondary.Length : 0);
-                if (active != null) room = Mathf.Min(room, active.Length);
-                if (teams <= room && sm.TeamIdToPlayerIds.Count <= room) return true;
-                if (secondary != null) for (int i = 0; i < secondary.Length; i++) secondary[i].gameObject.SetActive(i < teams - 2);
-                if (pointsOne == null) pointsOne = AccessTools.Method(typeof(MatchPoitnsHUD), "UpdateVisuals", new[] { typeof(int), typeof(int), typeof(bool), typeof(Material[]) });
-                var mesh = AccessTools.Field(typeof(MatchPoitnsHUD), "primaryPointMesh").GetValue(__instance) as MeshRenderer;
-                if (mesh == null || pointsOne == null) return false;
-                var mats = mesh.materials;
-                var keys = sm.TeamIdToPlayerIds.Keys.ToArray();
-                for (int k = 0; k < keys.Length && k < room; k++)
+                ScoreManager sm = ScoreManager.Instance;
+                if (sm == null || ClientInstance.playerInstances.Count <= 1)
                 {
-                    int score;
-                    roundScores.TryGetValue(keys[k], out score);
-                    pointsOne.Invoke(__instance, new object[] { k, score, keys[k] == winnerTeamId, mats });
+                    return true;
                 }
-                mesh.materials = mats;
+                MeshRenderer[] array = SecondaryPoints(__instance);
+                Material[] array2 = ActiveMaterials(__instance);
+                int num = sm.TeamIdToPlayerIds.Keys.Count((int k) => sm.TeamIdToPlayerIds[k].Any((int p) => ClientInstance.playerInstances.ContainsKey(p)));
+                int num2 = 2 + ((array != null) ? array.Length : 0);
+                if (array2 != null)
+                {
+                    num2 = Mathf.Min(num2, array2.Length);
+                }
+                if (num <= num2 && sm.TeamIdToPlayerIds.Count <= num2)
+                {
+                    return true;
+                }
+                if (array != null)
+                {
+                    for (int i = 0; i < array.Length; i++)
+                    {
+                        array[i].gameObject.SetActive(i < num - 2);
+                    }
+                }
+                if (pointsOne == null)
+                {
+                    pointsOne = AccessTools.Method(typeof(MatchPoitnsHUD), "UpdateVisuals", new Type[4]
+                    {
+                        typeof(int),
+                        typeof(int),
+                        typeof(bool),
+                        typeof(Material[])
+                    });
+                }
+                MeshRenderer meshRenderer = ((PrimaryMesh != null) ? (PrimaryMesh.GetValue(__instance) as MeshRenderer) : null);
+                if (meshRenderer == null || pointsOne == null)
+                {
+                    return false;
+                }
+                Material[] materials = meshRenderer.materials;
+                int[] array3 = sm.TeamIdToPlayerIds.Keys.ToArray();
+                for (int j = 0; j < array3.Length && j < num2; j++)
+                {
+                    roundScores.TryGetValue(array3[j], out var value);
+                    pointsOne.Invoke(__instance, new object[4]
+                    {
+                        j,
+                        value,
+                        array3[j] == winnerTeamId,
+                        materials
+                    });
+                }
+                meshRenderer.materials = materials;
                 return false;
             }
-            catch { return true; }
+            catch
+            {
+                return true;
+            }
         }
 
         // A player's team without making one: the game's GetTeamId puts a player it doesn't know in a team of their
@@ -305,5 +342,8 @@ namespace Strafth
             sl.SetMaxPlayers(d);
             return true;
         }
+
+
+        private static readonly FieldInfo PrimaryMesh = AccessTools.Field(typeof(MatchPoitnsHUD), "primaryPointMesh");
     }
 }

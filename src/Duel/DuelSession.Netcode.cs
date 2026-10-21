@@ -2,6 +2,20 @@
 using System.Collections.Generic;
 using System.Globalization;
 using UnityEngine;
+using FishNet;
+using FishNet.Component.Transforming;
+using FishNet.Managing.Client;
+using FishNet.Managing.Timing;
+using FishNet.Object;
+using HarmonyLib;
+using Strafth.AimTrainer;
+using System;
+using System.Collections;
+using System.Reflection;
+using TMPro;
+using UnityEngine.InputSystem;
+using UnityEngine.Rendering;
+using UnityEngine.SceneManagement;
 
 namespace Strafth.Duels
 {
@@ -30,30 +44,42 @@ namespace Strafth.Duels
     {
         private const float PoseInterval = 1f / 64f;
         // how far ahead a player is ever guessed, and how fast a wrong guess is eased out
-        private const float MaxAhead = 0.15f;
+        private const float MaxAhead = 0.2f;
         // and how far: a rocket jump or a bounce pad can be 40 m/s, which for a whole 0.15 s guess is 6 m of guessing
         private const float MaxLead = 2.5f;
         private const float EaseTime = 0.06f;
         private const float StaleAfter = 0.5f;
 
-        private sealed class PoseSnap { public double T; public Vector3 Pos, Vel; public float Yaw, YawRate; }
+        private sealed class PoseSnap { public double T; public Vector3 Pos,Vel; public float Yaw,YawRate; }
 
         private sealed class RemotePose
         {
             public readonly List<PoseSnap> Snaps = new List<PoseSnap>();
-            public double Offset = double.MaxValue, LastRecv;
+            public double Offset = double.MaxValue,LastRecv;
             public int LastSeq = -1;
             // round trip in seconds, 0 until measured
             public float Rtt;
             // the eased-out difference between the old guess and the new one
             public Vector3 Ease;
             public float EaseYaw;
+
+
+            public float EaseTime = 0.06f;
+
+
+            public Vector3 Shown;
+
+
+            public float ShownYaw;
+
+
+            public double ShownAt = -1.0;
         }
 
         private readonly Dictionary<ulong, RemotePose> remotePoses = new Dictionary<ulong, RemotePose>();
-        private double nextPose, nextPing;
+        private double nextPose,nextPing;
         private int poseSeq;
-        private float lastYaw, lastYawAt;
+        private float lastYaw,lastYawAt;
         private bool netcodeTold;
 
         private bool NetcodeMode { get { return arena != null; } }
@@ -116,39 +142,64 @@ namespace Strafth.Duels
 
         private void OnPose(ulong from, string[] f)
         {
-            if (!NetcodeMode || f.Length < 9 || from == Net.Me || !roster.Contains(from)) return;
-            int seq = Int(f[0]);
-            if (!remotePoses.TryGetValue(from, out var r)) remotePoses[from] = r = new RemotePose();
-            // late and out of order: a newer one is already in
-            if (seq <= r.LastSeq && r.LastSeq - seq < 1000) return;
-            r.LastSeq = seq;
-            double sent = double.Parse(f[1], CultureInfo.InvariantCulture);
-            double recv = Time.realtimeSinceStartupAsDouble;
-            // the smallest gap between their clock and ours is the fastest a message ever came. It creeps up
-            // slowly so a clock drifting or a route getting slower is followed.
-            double gap = recv - sent;
-            if (r.Offset == double.MaxValue) r.Offset = gap;
-            else r.Offset = System.Math.Min(r.Offset + (recv - r.LastRecv) * 0.002, gap);
-            r.LastRecv = recv;
-            var s = new PoseSnap
+            if (!NetcodeMode || f.Length < 9 || from == Net.Me || !roster.Contains(from))
             {
-                T = sent,
+                return;
+            }
+            int num = Int(f[0]);
+            if (!remotePoses.TryGetValue(from, out var value))
+            {
+                value = (remotePoses[from] = new RemotePose());
+            }
+            if (num <= value.LastSeq && value.LastSeq - num < 1000)
+            {
+                return;
+            }
+            value.LastSeq = num;
+            double num2 = double.Parse(f[1], CultureInfo.InvariantCulture);
+            double realtimeSinceStartupAsDouble = Time.realtimeSinceStartupAsDouble;
+            double num3 = realtimeSinceStartupAsDouble - num2;
+            if (value.Offset == double.MaxValue)
+            {
+                value.Offset = num3;
+            }
+            else
+            {
+                value.Offset = Math.Min(value.Offset + (realtimeSinceStartupAsDouble - value.LastRecv) * 0.002, num3);
+            }
+            value.LastRecv = realtimeSinceStartupAsDouble;
+            PoseSnap item = new PoseSnap
+            {
+                T = num2,
                 Pos = new Vector3(Float(f[2]), Float(f[3]), Float(f[4])),
                 Vel = new Vector3(Float(f[5]), Float(f[6]), Float(f[7])),
                 Yaw = Float(f[8]),
-                YawRate = f.Length > 9 ? Float(f[9]) : 0f,
+                YawRate = ((f.Length > 9) ? Float(f[9]) : 0f)
             };
-            // what we were showing a moment ago, so the new guess can be eased in from there
-            bool had = Predict(r, out var before, out var yawBefore);
-            r.Snaps.Add(s);
-            r.Snaps.Sort((a, b) => a.T.CompareTo(b.T));
-            while (r.Snaps.Count > 8) r.Snaps.RemoveAt(0);
-            if (had && Predict(r, out var after, out var yawAfter))
+            bool flag = value.ShownAt >= 0.0 && realtimeSinceStartupAsDouble - value.ShownAt < 0.25;
+            Vector3 shown = value.Shown;
+            float shownYaw = value.ShownYaw;
+            value.Snaps.Add(item);
+            value.Snaps.Sort((PoseSnap a, PoseSnap b) => a.T.CompareTo(b.T));
+            while (value.Snaps.Count > 8)
             {
-                Vector3 jump = before + r.Ease - after;
-                // a respawn or a teleport is shown as the jump it is
-                if (jump.sqrMagnitude > 9f) { r.Ease = Vector3.zero; r.EaseYaw = 0f; }
-                else { r.Ease = jump; r.EaseYaw = Mathf.DeltaAngle(yawAfter, yawBefore + r.EaseYaw); }
+                value.Snaps.RemoveAt(0);
+            }
+            if (flag && Predict(value, out var pos, out var yaw))
+            {
+                Vector3 ease = shown - pos;
+                float magnitude = ease.magnitude;
+                if (magnitude > 10f)
+                {
+                    value.Ease = Vector3.zero;
+                    value.EaseYaw = 0f;
+                }
+                else
+                {
+                    value.Ease = ease;
+                    value.EaseYaw = Mathf.DeltaAngle(yaw, shownYaw);
+                    value.EaseTime = Mathf.Lerp(0.06f, 0.16f, Mathf.Clamp01((magnitude - 0.5f) / 4f));
+                }
             }
         }
 
@@ -160,29 +211,35 @@ namespace Strafth.Duels
 
         private static bool Predict(RemotePose r, out Vector3 pos, out float yaw, out Vector3 from)
         {
-            pos = from = Vector3.zero;
+            pos = (from = Vector3.zero);
             yaw = 0f;
-            if (r.Snaps.Count == 0) return false;
-            double now = Time.realtimeSinceStartupAsDouble;
-            float oneWay = r.Rtt > 0f ? r.Rtt * 0.5f : 0.03f;
-            // their clock now: our clock less the gap to theirs, plus the trip the fastest message still took
-            double theirNow = now - r.Offset + oneWay;
-            PoseSnap last = r.Snaps[r.Snaps.Count - 1];
-            from = last.Pos;
-            float ahead = Mathf.Clamp((float)(theirNow - last.T), 0f, MaxAhead);
-            // in the air they fall (or slow down rising): the pull between their last two messages, so it's right in
-            // low gravity too. Without it a player launched up was guessed on up into the ceiling.
-            float pull = 0f;
-            if (r.Snaps.Count >= 2 && Mathf.Abs(last.Vel.y) > 0.5f)
+            if (r.Snaps.Count == 0)
             {
-                PoseSnap prev = r.Snaps[r.Snaps.Count - 2];
-                float dt = (float)(last.T - prev.T);
-                if (dt > 0.005f && dt < 0.1f) pull = Mathf.Clamp((last.Vel.y - prev.Vel.y) / dt, -60f, 0f);
+                return false;
             }
-            Vector3 lead = last.Vel * ahead + Vector3.up * (0.5f * pull * ahead * ahead);
-            if (lead.sqrMagnitude > MaxLead * MaxLead) lead = lead.normalized * MaxLead;
-            pos = last.Pos + lead;
-            yaw = last.Yaw + Mathf.Clamp(last.YawRate, -1500f, 1500f) * Mathf.Min(ahead, 0.08f);
+            double realtimeSinceStartupAsDouble = Time.realtimeSinceStartupAsDouble;
+            float num = ((r.Rtt > 0f) ? (r.Rtt * 0.5f) : 0.03f);
+            double num2 = realtimeSinceStartupAsDouble - r.Offset + (double)num;
+            PoseSnap poseSnap = r.Snaps[r.Snaps.Count - 1];
+            from = poseSnap.Pos;
+            float num3 = Mathf.Clamp((float)(num2 - poseSnap.T), 0f, 0.2f);
+            float num4 = 0f;
+            if (r.Snaps.Count >= 2 && Mathf.Abs(poseSnap.Vel.y) > 0.5f)
+            {
+                PoseSnap poseSnap2 = r.Snaps[r.Snaps.Count - 2];
+                float num5 = (float)(poseSnap.T - poseSnap2.T);
+                if (num5 > 0.005f && num5 < 0.1f)
+                {
+                    num4 = Mathf.Clamp((poseSnap.Vel.y - poseSnap2.Vel.y) / num5, -60f, 0f);
+                }
+            }
+            Vector3 vector = poseSnap.Vel * num3 + Vector3.up * (0.5f * num4 * num3 * num3);
+            if (vector.sqrMagnitude > 6.25f)
+            {
+                vector = vector.normalized * 2.5f;
+            }
+            pos = poseSnap.Pos + vector;
+            yaw = poseSnap.Yaw + Mathf.Clamp(poseSnap.YawRate, -1500f, 1500f) * Mathf.Min(num3, 0.08f);
             return true;
         }
 
@@ -192,26 +249,50 @@ namespace Strafth.Duels
 
         private void ApplyPoses()
         {
-            // the host turned it off for this match: the game's own movement for everyone
-            if (!NetcodeMode || remotePoses.Count == 0 || !matchNetcode) return;
-            bool moved = false;
-            // the easing fades once a frame however often the poses are put down in it
-            float k = easedFrame == Time.frameCount ? 1f : Mathf.Exp(-Time.unscaledDeltaTime / EaseTime);
-            easedFrame = Time.frameCount;
-            double now = Time.realtimeSinceStartupAsDouble;
-            foreach (var kv in remotePoses)
+            if (!NetcodeMode || remotePoses.Count == 0 || !matchNetcode)
             {
-                RemotePose r = kv.Value;
-                r.Ease *= k;
-                r.EaseYaw *= k;
-                if (kv.Key == Net.Me || now - r.LastRecv > StaleAfter || !Predict(r, out var local, out var yaw, out var from)) continue;
-                FirstPersonController fpc = Game.PlayerOf(kv.Key);
-                if (fpc == null) continue;
-                Vector3 at = Unblocked(fpc, arena.World(from), arena.World(local + r.Ease));
-                fpc.transform.SetPositionAndRotation(at, Quaternion.Euler(0f, yaw + r.EaseYaw, 0f));
-                moved = true;
+                return;
             }
-            if (moved) Physics.SyncTransforms();
+            bool flag = false;
+            bool flag2 = easedFrame != Time.frameCount;
+            easedFrame = Time.frameCount;
+            double realtimeSinceStartupAsDouble = Time.realtimeSinceStartupAsDouble;
+            foreach (KeyValuePair<ulong, RemotePose> remotePose in remotePoses)
+            {
+                RemotePose value = remotePose.Value;
+                if (flag2)
+                {
+                    float num = Mathf.Exp((0f - Time.unscaledDeltaTime) / Mathf.Max(0.01f, value.EaseTime));
+                    value.Ease *= num;
+                    value.EaseYaw *= num;
+                }
+                if (remotePose.Key == Net.Me)
+                {
+                    continue;
+                }
+                FirstPersonController firstPersonController = Game.PlayerOf(remotePose.Key);
+                if (!(firstPersonController == null))
+                {
+                    if (realtimeSinceStartupAsDouble - value.LastRecv > 0.5 || !Predict(value, out var pos, out var yaw, out var from))
+                    {
+                        value.Shown = arena.Local(firstPersonController.transform.position);
+                        value.ShownYaw = firstPersonController.transform.eulerAngles.y;
+                        value.ShownAt = realtimeSinceStartupAsDouble;
+                        continue;
+                    }
+                    Vector3 vector = Unblocked(firstPersonController, arena.World(from), arena.World(pos + value.Ease));
+                    float num2 = yaw + value.EaseYaw;
+                    firstPersonController.transform.SetPositionAndRotation(vector, Quaternion.Euler(0f, num2, 0f));
+                    value.Shown = arena.Local(vector);
+                    value.ShownYaw = num2;
+                    value.ShownAt = realtimeSinceStartupAsDouble;
+                    flag = true;
+                }
+            }
+            if (flag)
+            {
+                Physics.SyncTransforms();
+            }
         }
 
         // The player's body moved from `from` toward `to`, stopping at walls, ledges and ceilings and sliding along them
@@ -261,11 +342,12 @@ namespace Strafth.Duels
         // after a respawn the old positions are of no use
         private void ForgetPoses(ulong id)
         {
-            if (remotePoses.TryGetValue(id, out var r))
+            if (remotePoses.TryGetValue(id, out var value))
             {
-                r.Snaps.Clear();
-                r.Ease = Vector3.zero;
-                r.EaseYaw = 0f;
+                value.Snaps.Clear();
+                value.Ease = Vector3.zero;
+                value.EaseYaw = 0f;
+                value.ShownAt = -1.0;
             }
         }
 

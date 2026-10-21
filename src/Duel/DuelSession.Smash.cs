@@ -9,6 +9,13 @@ using FishNet.Object;
 using HarmonyLib;
 using Strafth.AimTrainer;
 using UnityEngine;
+using FishNet.Component.Transforming;
+using FishNet.Managing.Client;
+using FishNet.Managing.Timing;
+using TMPro;
+using UnityEngine.InputSystem;
+using UnityEngine.Rendering;
+using UnityEngine.SceneManagement;
 
 namespace Strafth.Duels
 {
@@ -851,15 +858,16 @@ namespace Strafth.Duels
                 return false;
             }
             Weapon weapon = proj.weapon;
-            bool ours = weapon != null && gear.Holds(weapon);
-            if (!ours && !InArenaSpace(proj.transform.position))
+            bool flag = weapon != null && gear.Holds(weapon);
+            bool flag2 = flag || FromMember(proj);
+            if (!flag2 && !InArenaSpace(proj.transform.position))
             {
                 return false;
             }
             try
             {
                 Vector3 position = proj.transform.position;
-                if (ours)
+                if (flag)
                 {
                     RevealWhenAway(proj, position);
                 }
@@ -871,35 +879,35 @@ namespace Strafth.Duels
                 GameObject gun = ((ProjGun != null) ? (ProjGun.GetValue(proj) as GameObject) : null);
                 int layerMask = ((ProjMask != null) ? ((LayerMask)ProjMask.GetValue(proj)).value : (-1));
                 float radius = Mathf.Max(0.2f, (ProjRadius != null) ? ((float)ProjRadius.GetValue(proj)) : 0.2f);
-                bool hit = false;
-                int n = Physics.OverlapSphereNonAlloc(position, 0.2f, nearBuf, 2048, QueryTriggerInteraction.Collide);
-                for (int i = 0; i < n; i++)
+                bool flag3 = false;
+                int num = Physics.OverlapSphereNonAlloc(position, 0.2f, nearBuf, 2048, QueryTriggerInteraction.Collide);
+                for (int i = 0; i < num; i++)
                 {
-                    Collider c = nearBuf[i];
-                    if (!Owned(c, root, gun))
+                    Collider collider = nearBuf[i];
+                    if (!Owned(collider, root, gun))
                     {
-                        PlayerHealth componentInParent = c.GetComponentInParent<PlayerHealth>();
+                        PlayerHealth componentInParent = collider.GetComponentInParent<PlayerHealth>();
                         if (componentInParent != null && Member(componentInParent) != 0L && LineOf(Member(componentInParent)).State == 0)
                         {
-                            hit = true;
+                            flag3 = true;
                             break;
                         }
                     }
                 }
-                if (!hit)
+                if (!flag3)
                 {
-                    n = Physics.OverlapSphereNonAlloc(position, radius, nearBuf, layerMask, QueryTriggerInteraction.Ignore);
-                    for (int i = 0; i < n; i++)
+                    num = Physics.OverlapSphereNonAlloc(position, radius, nearBuf, layerMask, QueryTriggerInteraction.Ignore);
+                    for (int j = 0; j < num; j++)
                     {
-                        Collider c = nearBuf[i];
-                        if (!Owned(c, root, gun) && !(c.GetComponentInParent<PlayerHealth>() != null))
+                        Collider collider2 = nearBuf[j];
+                        if (!Owned(collider2, root, gun) && !(collider2.GetComponentInParent<PlayerHealth>() != null))
                         {
-                            hit = true;
+                            flag3 = true;
                             break;
                         }
                     }
                 }
-                if (!hit)
+                if (!flag3)
                 {
                     return true;
                 }
@@ -920,7 +928,18 @@ namespace Strafth.Duels
             catch (Exception ex)
             {
                 Plugin.Log.LogWarning("Smash rocket: " + ex.Message);
-                return false;
+                if (!flag2)
+                {
+                    return false;
+                }
+                try
+                {
+                    proj.enabled = false;
+                    UnityEngine.Object.Destroy(proj.gameObject);
+                }
+                catch
+                {
+                }
             }
             return true;
         }
@@ -1071,11 +1090,6 @@ namespace Strafth.Duels
                 rocket.Falls = Get(ProjUseGravity, o, fallback: false);
                 rocket.Grav = Get(ProjGravStart, o, 0f);
                 rocket.GravRate = Get(ProjGravity, o, 0f);
-                if (!speedLogged)
-                {
-                    speedLogged = true;
-                    Plugin.Log.LogInfo("Smash rocket speed " + rocket.Speed.ToString("0.#") + " m/s");
-                }
                 if (!Fly(rocket, rocket.Dir * 1.1f))
                 {
                     rockets.Add(rocket);

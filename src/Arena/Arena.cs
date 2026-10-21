@@ -387,42 +387,88 @@ namespace Strafth
         // keeps its own material.
         public MeshRenderer Prism(Vector3 a, Vector3 b, Vector3 c, Vector3 depth)
         {
-            Vector3 a2 = a + depth, b2 = b + depth, c2 = c + depth, mid = (a + b + c + a2 + b2 + c2) / 6f;
-            var v = new List<Vector3>();
-            var tris = new List<int>();
-            // each face on its own vertices, so it shades flat, wound to face away from the middle
-            void Face(params Vector3[] q)
+            Vector3 vector = a + depth;
+            Vector3 vector2 = b + depth;
+            Vector3 vector3 = c + depth;
+            Vector3 mid = (a + b + c + vector + vector2 + vector3) / 6f;
+            List<Vector3> v = new List<Vector3>();
+            List<Vector2> uv = new List<Vector2>();
+            List<int> tris = new List<int>();
+            Face(new Vector3[3] { a, b, c });
+            Face(new Vector3[3] { vector, vector2, vector3 });
+            Face(new Vector3[4] { a, b, vector2, vector });
+            Face(new Vector3[4] { b, c, vector3, vector2 });
+            Face(new Vector3[4] { c, a, vector, vector3 });
+            Mesh mesh = new Mesh
             {
-                int i0 = v.Count;
-                v.AddRange(q);
-                Vector3 n = Vector3.Cross(q[1] - q[0], q[2] - q[0]);
-                bool outward = Vector3.Dot(n, q[0] - mid) > 0f;
-                for (int i = 1; i + 1 < q.Length; i++)
-                {
-                    if (outward) tris.AddRange(new[] { i0, i0 + i, i0 + i + 1 });
-                    else tris.AddRange(new[] { i0, i0 + i + 1, i0 + i });
-                }
-            }
-            Face(a, b, c);
-            Face(a2, b2, c2);
-            Face(a, b, b2, a2);
-            Face(b, c, c2, b2);
-            Face(c, a, a2, c2);
-            var mesh = new Mesh { name = "AT_Prism" };
+                name = "AT_Prism"
+            };
             mesh.SetVertices(v);
+            mesh.SetUVs(0, uv);
             mesh.SetTriangles(tris, 0);
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();
             meshes.Add(mesh);
-            var go = new GameObject("ST_Prism");
-            go.transform.SetParent(Root.transform, false);
-            go.layer = layer;
-            try { go.tag = tag; } catch { }
-            go.AddComponent<MeshFilter>().sharedMesh = mesh;
-            var mc = go.AddComponent<MeshCollider>();
-            mc.sharedMesh = mesh;
-            mc.convex = true;
-            return go.AddComponent<MeshRenderer>();
+            GameObject gameObject = new GameObject("ST_Prism");
+            gameObject.transform.SetParent(Root.transform, worldPositionStays: false);
+            gameObject.layer = layer;
+            try
+            {
+                gameObject.tag = tag;
+            }
+            catch
+            {
+            }
+            gameObject.AddComponent<MeshFilter>().sharedMesh = mesh;
+            MeshCollider meshCollider = gameObject.AddComponent<MeshCollider>();
+            meshCollider.sharedMesh = mesh;
+            meshCollider.convex = true;
+            return gameObject.AddComponent<MeshRenderer>();
+            void Face(Vector3[] q)
+            {
+                int count = v.Count;
+                v.AddRange(q);
+                Vector3 lhs = Vector3.Cross(q[1] - q[0], q[2] - q[0]);
+                Vector3 vector4 = new Vector3(Mathf.Abs(lhs.x), Mathf.Abs(lhs.y), Mathf.Abs(lhs.z));
+                for (int i = 0; i < q.Length; i++)
+                {
+                    Vector3 vector5 = q[i];
+                    if (vector4.y >= vector4.x && vector4.y >= vector4.z)
+                    {
+                        uv.Add(new Vector2(vector5.x, vector5.z));
+                    }
+                    else if (vector4.x >= vector4.z)
+                    {
+                        uv.Add(new Vector2(vector5.z, vector5.y));
+                    }
+                    else
+                    {
+                        uv.Add(new Vector2(vector5.x, vector5.y));
+                    }
+                }
+                bool flag = Vector3.Dot(lhs, q[0] - mid) > 0f;
+                for (int j = 1; j + 1 < q.Length; j++)
+                {
+                    if (flag)
+                    {
+                        tris.AddRange(new int[3]
+                        {
+                            count,
+                            count + j,
+                            count + j + 1
+                        });
+                    }
+                    else
+                    {
+                        tris.AddRange(new int[3]
+                        {
+                            count,
+                            count + j + 1,
+                            count + j
+                        });
+                    }
+                }
+            }
         }
 
         // A mesh made for this arena elsewhere, removed along with it.
@@ -448,6 +494,117 @@ namespace Strafth
                 {
                 }
                 gameObject.AddComponent<BoxCollider>().size = new Vector3(width, thick, magnitude);
+            }
+        }
+
+
+        public MeshRenderer Column(Vector2[] ring, float y0, float y1)
+        {
+            List<Vector3> v = new List<Vector3>();
+            List<Vector2> uv = new List<Vector2>();
+            List<int> list = new List<int>();
+            List<int> list2 = new List<int>();
+            Vector3 mid = Vector3.zero;
+            for (int i = 0; i < ring.Length; i++)
+            {
+                Vector2 vector = ring[i];
+                mid += new Vector3(vector.x, (y0 + y1) * 0.5f, vector.y);
+            }
+            mid /= (float)ring.Length;
+            int num = ring.Length;
+            Vector3[] array = new Vector3[num];
+            Vector3[] array2 = new Vector3[num];
+            for (int j = 0; j < num; j++)
+            {
+                array[j] = new Vector3(ring[j].x, y1, ring[j].y);
+                array2[j] = new Vector3(ring[j].x, y0, ring[j].y);
+            }
+            Face(list, array);
+            Face(list, array2);
+            for (int k = 0; k < num; k++)
+            {
+                int num2 = (k + 1) % num;
+                Face(list2, new Vector3[4]
+                {
+                    array2[k],
+                    array2[num2],
+                    array[num2],
+                    array[k]
+                });
+            }
+            Mesh mesh = new Mesh
+            {
+                name = "AT_Column",
+                subMeshCount = 2
+            };
+            mesh.SetVertices(v);
+            mesh.SetUVs(0, uv);
+            mesh.SetTriangles(list, 0);
+            mesh.SetTriangles(list2, 1);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            meshes.Add(mesh);
+            GameObject gameObject = new GameObject("ST_Column");
+            gameObject.transform.SetParent(Root.transform, worldPositionStays: false);
+            gameObject.layer = layer;
+            try
+            {
+                gameObject.tag = tag;
+            }
+            catch
+            {
+            }
+            gameObject.AddComponent<MeshFilter>().sharedMesh = mesh;
+            MeshCollider meshCollider = gameObject.AddComponent<MeshCollider>();
+            meshCollider.sharedMesh = mesh;
+            meshCollider.convex = true;
+            Bounds bounds = mesh.bounds;
+            Grow(bounds.center, Quaternion.identity, bounds.size);
+            return gameObject.AddComponent<MeshRenderer>();
+            void Face(List<int> tris, Vector3[] q)
+            {
+                int count = v.Count;
+                v.AddRange(q);
+                Vector3 lhs = Vector3.Cross(q[1] - q[0], q[2] - q[0]);
+                Vector3 vector2 = new Vector3(Mathf.Abs(lhs.x), Mathf.Abs(lhs.y), Mathf.Abs(lhs.z));
+                for (int l = 0; l < q.Length; l++)
+                {
+                    Vector3 vector3 = q[l];
+                    if (vector2.y >= vector2.x && vector2.y >= vector2.z)
+                    {
+                        uv.Add(new Vector2(vector3.x, vector3.z));
+                    }
+                    else if (vector2.x >= vector2.z)
+                    {
+                        uv.Add(new Vector2(vector3.z, vector3.y));
+                    }
+                    else
+                    {
+                        uv.Add(new Vector2(vector3.x, vector3.y));
+                    }
+                }
+                bool flag = Vector3.Dot(lhs, q[0] - mid) > 0f;
+                for (int m = 1; m + 1 < q.Length; m++)
+                {
+                    if (flag)
+                    {
+                        tris.AddRange(new int[3]
+                        {
+                            count,
+                            count + m,
+                            count + m + 1
+                        });
+                    }
+                    else
+                    {
+                        tris.AddRange(new int[3]
+                        {
+                            count,
+                            count + m + 1,
+                            count + m
+                        });
+                    }
+                }
             }
         }
     }

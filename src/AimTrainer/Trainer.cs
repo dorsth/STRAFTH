@@ -6,6 +6,15 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using Strafth.Duels;
 using System.Globalization;
+using FishNet.Object;
+using HarmonyLib;
+using System.Collections;
+using System.Reflection;
+using System.Text;
+using TMPro;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.PostProcessing;
+using UnityEngine.UI;
 
 namespace Strafth.AimTrainer
 {
@@ -91,10 +100,14 @@ namespace Strafth.AimTrainer
 
         private void OnDestroy()
         {
+            Plugin.QuitTrace("aim trainer gone (" + QuitState() + ")");
             SceneManager.activeSceneChanged -= OnSceneChanged;
             Cfg.BotSuit.SettingChanged -= LookChanged;
             Cfg.BotHat.SettingChanged -= LookChanged;
-            if (I == this) I = null;
+            if (I == this)
+            {
+                I = null;
+            }
         }
 
         private void OnSceneChanged(Scene a, Scene b)
@@ -811,6 +824,67 @@ namespace Strafth.AimTrainer
             return false;
         }
 
-        private static readonly float[] SightHeights = { 0.3f, 1.1f, 1.8f };
+        private static readonly float[] SightHeights = new float[3] { 0.3f, 1.1f, 1.8f };
+
+
+        private static readonly List<ParticleSystem> strayFx = new List<ParticleSystem>(16);
+
+
+        private static readonly HashSet<GameObject> strayRoots = new HashSet<GameObject>();
+
+
+        public static string QuitState()
+        {
+            Trainer i = I;
+            if (i == null)
+            {
+                return "no aim trainer";
+            }
+            return "run " + i.state.ToString() + ((i.arena != null) ? ", in a scenario" : "") + ", " + i.bots.Count + " players up, " + i.pool.Count + " kept" + (i.halted ? ", paused" : "") + ", posting " + Leaderboard.Busy;
+        }
+
+
+        private static void StripEffects(GameObject go, PlayerSetup setup)
+        {
+            if (go == null)
+            {
+                return;
+            }
+            Transform transform = ((setup != null && setup.hatToWearPosition != null) ? setup.hatToWearPosition.transform : null);
+            go.GetComponentsInChildren(includeInactive: true, strayFx);
+            foreach (ParticleSystem item in strayFx)
+            {
+                if (item == null)
+                {
+                    continue;
+                }
+                Transform transform2 = null;
+                Transform parent = item.transform;
+                while (parent != null && parent != go.transform)
+                {
+                    if (transform != null && parent == transform)
+                    {
+                        transform2 = null;
+                        break;
+                    }
+                    if (parent.name.EndsWith("(Clone)", StringComparison.Ordinal))
+                    {
+                        transform2 = parent;
+                    }
+                    parent = parent.parent;
+                }
+                if (transform2 != null)
+                {
+                    strayRoots.Add(transform2.gameObject);
+                }
+            }
+            strayFx.Clear();
+            foreach (GameObject strayRoot in strayRoots)
+            {
+                strayRoot.SetActive(value: false);
+                UnityEngine.Object.Destroy(strayRoot);
+            }
+            strayRoots.Clear();
+        }
     }
 }

@@ -16,6 +16,7 @@ using FishNet.Component.Transforming;
 using FishNet.Managing.Timing;
 using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
+using FishNet.Managing.Client;
 
 namespace Strafth.Duels
 {
@@ -224,14 +225,16 @@ namespace Strafth.Duels
                     Cover.Show(40f);
                 }
             });
-            // the host's map visit is STRAFTH's: into the box like them, unless you're already in it or busy
             Net.On("box", delegate(ulong from, string[] f)
             {
-                // only on STRAFTH's own map in explore mode: never out of a normal match
-                if (from != Game.HostSteamId || InstanceFinder.IsServer || !Game.OnStrafthMapScene) return;
-                if (!Game.JoinVisit()) return;
-                var p = Game.LocalPlayer;
-                if (p != null && !Active && !Trainer.Active && !HomeBox.InBox) HomeBox.Send(p);
+                if (from == Game.HostSteamId && !InstanceFinder.IsServer && Game.OnStrafthMapScene && Game.JoinVisit())
+                {
+                    FirstPersonController localPlayer = Game.LocalPlayer;
+                    if (localPlayer != null && !Active && !Trainer.Active && !HomeBox.InBox)
+                    {
+                        HomeBox.Send(localPlayer);
+                    }
+                }
             });
             Net.On("nostart", delegate(ulong from, string[] f)
             {
@@ -273,6 +276,7 @@ namespace Strafth.Duels
             BeamAwake();
             NetcodeAwake();
             GunGameAwake();
+            MeleeAwake();
         }
 
         private void OnDestroy()
@@ -297,7 +301,7 @@ namespace Strafth.Duels
         // How many reports of hits a player can send the host: refilled over time, up to a small burst. Hits are
         // worked out on the shooter's side, so this caps what an edited game could claim (more often than the gun
         // can fire, or more beam damage than the beam does).
-        private sealed class Budget { public float Left, At; }
+        private sealed class Budget { public float Left,At; }
         private readonly Dictionary<ulong, Budget> budgets = new Dictionary<ulong, Budget>();
 
         private float Spend(ulong from, float want, float perSecond, float burst)
@@ -400,10 +404,10 @@ namespace Strafth.Duels
             ulong hostSteamId = Game.HostSteamId;
             if (hostSteamId != 0L && hostSteamId != Net.Me && Game.InGame(hostSteamId))
             {
-                asked.TryGetValue(hostSteamId, out var askedAt);
-                if (askedAt < 6)
+                asked.TryGetValue(hostSteamId, out var value2);
+                if (value2 < 6)
                 {
-                    asked[hostSteamId] = askedAt + 1;
+                    asked[hostSteamId] = value2 + 1;
                     Net.Send(hostSteamId, "hey", Protocol, Plugin.Version, RealNames.MineField());
                 }
             }
@@ -576,17 +580,17 @@ namespace Strafth.Duels
             {
                 Trainer.I.LeaveArena(teleportBack: true);
             }
-            List<ulong> players = new List<ulong>();
-            List<ulong> watchers = new List<ulong>();
-            Split(modeDef, players, watchers);
-            if (players.Count < 2 && ((modeDef.Rounds && !modeDef.Beam) || modeDef.Smash))
+            List<ulong> list = new List<ulong>();
+            List<ulong> list2 = new List<ulong>();
+            Split(modeDef, list, list2);
+            if (list.Count < 2 && ((modeDef.Rounds && !modeDef.Beam) || modeDef.Smash))
             {
                 Game.Notify(modeDef.Name + " needs a second player with strafth");
                 NoStart();
                 return;
             }
             fixedStage = -1;
-            int stage;
+            int num;
             if (modeDef.Rounds)
             {
                 string b = Vamp1v1Maps.Renamed(Cfg.Event.Value);
@@ -602,64 +606,65 @@ namespace Strafth.Duels
                     fixedStage = 0;
                 }
                 eventBag.Clear();
-                stage = ((fixedStage >= 0) ? fixedStage : UnityEngine.Random.Range(0, modeDef.Stages.Length));
+                num = ((fixedStage >= 0) ? fixedStage : UnityEngine.Random.Range(0, modeDef.Stages.Length));
                 if (fixedStage < 0)
                 {
-                    RefillEvents(modeDef.Stages.Length, stage, withCurrent: false);
+                    RefillEvents(modeDef.Stages.Length, num, withCurrent: false);
                 }
             }
             else
             {
-                stage = modeDef.PickedStage();
+                num = modeDef.PickedStage();
             }
             GameObject gameObject = Game.CharacterPrefab();
-            PlayerHealth ph = ((gameObject != null) ? gameObject.GetComponent<PlayerHealth>() : null);
-            if (ph != null && ph.health > 0f)
+            PlayerHealth playerHealth = ((gameObject != null) ? gameObject.GetComponent<PlayerHealth>() : null);
+            if (playerHealth != null && playerHealth.health > 0f)
             {
-                normalHealth = ph.health;
+                normalHealth = playerHealth.health;
             }
-            Arena.GroundStyle(Game.LocalPlayer, out var layer, out var groundTag);
-            Vector3 space = Arena.FindSpace(modeDef.Space);
-            List<ulong> order = new List<ulong>(players);
-            order.AddRange(watchers);
+            Arena.GroundStyle(Game.LocalPlayer, out var layer, out var text);
+            Vector3 vector = Arena.FindSpace(modeDef.Space);
+            List<ulong> list3 = new List<ulong>(list);
+            list3.AddRange(list2);
             Limits(modeDef, out var time, out var kills);
             matchNetcode = Cfg.Netcode.Value;
-            Net.SendAll(order, "start", space.x, space.y, space.z, layer, groundTag, string.Join(",", players), (int)modeDef.Id, stage, string.Join(",", watchers), PickVariants(), time, kills, TeamsFor(modeDef, players), Cfg.Netcode.Value ? 1 : 0);
+            string text2 = (modeDef.GunGame ? GunGame.Resolve(GunGame.Picked()) : "");
+            int num2 = ((modeDef.GunGame && Cfg.GunGameDemotion.Value) ? 1 : 0);
+            Net.SendAll(list3, "start", vector.x, vector.y, vector.z, layer, text, string.Join(",", list), (int)modeDef.Id, num, string.Join(",", list2), PickVariants(), time, kills, TeamsFor(modeDef, list), Cfg.Netcode.Value ? 1 : 0, text2, num2);
             StartCoroutine(HostSetup());
         }
 
         private void OnStart(ulong from, string[] f)
         {
-            if (Ban.Banned) return;
-            if (f.Length < 6 || from != Game.HostSteamId)
+            if (Ban.Banned || f.Length < 6 || from != Game.HostSteamId)
             {
                 return;
             }
-            List<ulong> players = new List<ulong>();
-            string[] ids = f[5].Split(',');
-            for (int i = 0; i < ids.Length; i++)
+            List<ulong> list = new List<ulong>();
+            string[] array = f[5].Split(',');
+            for (int i = 0; i < array.Length; i++)
             {
-                ulong id = ULong(ids[i]);
-                if (id != 0L)
+                ulong num = ULong(array[i]);
+                if (num != 0L)
                 {
-                    players.Add(id);
+                    list.Add(num);
                 }
             }
-            List<ulong> watchers = new List<ulong>();
+            List<ulong> list2 = new List<ulong>();
             if (f.Length > 8)
             {
-                ids = f[8].Split(',');
-                for (int i = 0; i < ids.Length; i++)
+                array = f[8].Split(',');
+                for (int j = 0; j < array.Length; j++)
                 {
-                    ulong id = ULong(ids[i]);
-                    if (id != 0L)
+                    ulong num2 = ULong(array[j]);
+                    if (num2 != 0L)
                     {
-                        watchers.Add(id);
+                        list2.Add(num2);
                     }
                 }
             }
-            int myIndex = players.IndexOf(Net.Me);
-            if (myIndex < 0 && !watchers.Contains(Net.Me))
+            int num3 = list.IndexOf(Net.Me);
+            if (num3 < 0 && !list2.Contains(Net.Me))
             {
                 HomeBox.Fallback();
                 return;
@@ -688,23 +693,23 @@ namespace Strafth.Duels
             gear.ShowAlways = Stage.ShowAlways;
             overAt = -1f;
             roster.Clear();
-            roster.AddRange(players);
+            roster.AddRange(list);
             specs.Clear();
-            specs.AddRange(watchers);
-            Spectating = myIndex < 0;
+            specs.AddRange(list2);
+            Spectating = num3 < 0;
             Board.Clear();
-            foreach (ulong id in players)
+            foreach (ulong item in list)
             {
-                Board[id] = new Line
+                Board[item] = new Line
                 {
                     Lives = Mode.Lives
                 };
             }
             shots = (hits = 0);
             sentShots = (sentHits = -1);
-            for (int j = 0; j < 4; j++)
+            for (int k = 0; k < 4; k++)
             {
-                gunShots[j] = (gunHits[j] = 0);
+                gunShots[k] = (gunHits[k] = 0);
             }
             pendingGun = -1;
             nextGunCheck = Time.time + 5f;
@@ -720,8 +725,14 @@ namespace Strafth.Duels
             timeLimit = ((f.Length > 10) ? Float(f[10]) : Mode.TimeLimit);
             killLimit = ((f.Length > 11) ? Int(f[11]) : Mode.KillLimit);
             ReadTeams((f.Length > 12) ? f[12] : null);
-            // the host's netcode choice for everyone in the match (a host before 1.9.3 doesn't send one: on)
             matchNetcode = f.Length <= 13 || f[13] != "0";
+            if (Mode.GunGame)
+            {
+                GunGame.Load((f.Length > 14) ? f[14] : null);
+            }
+            MeleeReset();
+            LauncherReset();
+            ggMelee = Mode.GunGame && f.Length > 15 && f[15] == "1";
             arena = new Arena(new Vector3(Float(f[0]), Float(f[1]), Float(f[2])), Int(f[3]), f[4]);
             if (!BuildStage())
             {
@@ -757,6 +768,10 @@ namespace Strafth.Duels
             if (Spectating)
             {
                 hud.Say("you're spectating");
+            }
+            else if (ggMelee)
+            {
+                hud.Say(PageUI.KeyLabel(Cfg.GunGameKeys[1].Value) + " for your stylus, a stylus kill sends them back a gun");
             }
             StartCountdown();
             if (Shell.IsOpen)
@@ -861,18 +876,49 @@ namespace Strafth.Duels
         private IEnumerator HostSetup()
         {
             float until = Time.time + 3f;
-            while (arena == null && Time.time < until) yield return null;
-            graceUntil = Time.time + CountdownTime + 0.2f;
-            // the others need a moment to build their arena too, their gun lands in it
+            while (arena == null && Time.time < until)
+            {
+                yield return null;
+            }
+            graceUntil = Time.time + 3f + 0.2f;
             yield return new WaitForSeconds(0.5f);
-            if (!IsHost) yield break;
-            if (Mode.Smash) StartCoroutine(HostKits());
-            else foreach (var id in roster.ToArray()) yield return GiveGun(id);
-            foreach (var id in roster) SetHealth(id, Mode.Smash ? SmashHealth : MaxHealth);
-            foreach (var id in specs) SetHealth(id, MaxHealth);
+            if (!IsHost)
+            {
+                yield break;
+            }
+            if (Mode.Smash)
+            {
+                StartCoroutine(HostKits());
+            }
+            else
+            {
+                ulong[] array = roster.ToArray();
+                foreach (ulong id in array)
+                {
+                    yield return GiveGun(id);
+                }
+            }
+            if (ggMelee)
+            {
+                StartCoroutine(HostKnives());
+            }
+            foreach (ulong item in roster)
+            {
+                SetHealth(item, Mode.Smash ? 4000f : MaxHealth);
+            }
+            foreach (ulong spec in specs)
+            {
+                SetHealth(spec, MaxHealth);
+            }
             SendBoard();
-            // gun game: everyone's second gun waits in the locker from the start
-            if (Mode.GunGame) foreach (var id in roster.ToArray()) PrepareNext(id);
+            if (Mode.GunGame)
+            {
+                ulong[] array2 = roster.ToArray();
+                foreach (ulong id2 in array2)
+                {
+                    PrepareNext(id2);
+                }
+            }
         }
 
         private IEnumerator GiveGun(ulong id)
@@ -996,11 +1042,25 @@ namespace Strafth.Duels
             TickCountdown();
             TickCallouts();
             TickMovers(localPlayer);
-            bool playing = !Spectating && !SmashDown;
-            if (playing) CheckFall(localPlayer);
-            else KeepWatching(localPlayer);
+            int num;
+            if (!Spectating)
+            {
+                num = ((!SmashDown) ? 1 : 0);
+                if (num != 0)
+                {
+                    CheckFall(localPlayer);
+                    goto IL_00a2;
+                }
+            }
+            else
+            {
+                num = 0;
+            }
+            KeepWatching(localPlayer);
+            goto IL_00a2;
+            IL_00a2:
             SendPose(localPlayer);
-            if (playing)
+            if (num != 0)
             {
                 gear.Maintain(localPlayer);
                 TakePendingGun(localPlayer);
@@ -1014,6 +1074,11 @@ namespace Strafth.Duels
             if (Mode.Smash)
             {
                 SmashTick(localPlayer);
+            }
+            if (Mode.GunGame)
+            {
+                MeleeTick(localPlayer);
+                LauncherTick(localPlayer);
             }
             else
             {
@@ -1143,28 +1208,58 @@ namespace Strafth.Duels
         // The host spawned our gun, it shows up here a moment later. Once it's here and set up, it goes in our hand.
         private void TakePendingGun(FirstPersonController p)
         {
-            if (pendingGun < 0) return;
-            if (Time.time - pendingSince > 10f) { pendingGun = -1; return; }
-            NetworkObject nob;
-            var cm = InstanceFinder.ClientManager;
-            if (cm == null || !cm.Objects.Spawned.TryGetValue(pendingGun, out nob) || nob == null) return;
-            // give the gun's own Start a moment to find its grips
-            if (pendingSeen < 0f) pendingSeen = Time.time;
-            if (Time.time - pendingSeen < 0.15f) return;
-            var pickup = p.GetComponent<PlayerPickup>();
-            var go = nob.gameObject;
-            if (pickup == null || go.GetComponent<Weapon>() == null) { pendingGun = -1; return; }
+            if (pendingGun < 0)
+            {
+                return;
+            }
+            if (Time.time - pendingSince > 10f)
+            {
+                pendingGun = -1;
+                return;
+            }
+            ClientManager clientManager = InstanceFinder.ClientManager;
+            if (clientManager == null || !clientManager.Objects.Spawned.TryGetValue(pendingGun, out var value) || value == null)
+            {
+                return;
+            }
+            if (pendingSeen < 0f)
+            {
+                pendingSeen = Time.time;
+            }
+            if (Time.time - pendingSeen < 0.15f)
+            {
+                return;
+            }
+            PlayerPickup component = p.GetComponent<PlayerPickup>();
+            GameObject gameObject = value.gameObject;
+            if (component == null || gameObject.GetComponent<Weapon>() == null)
+            {
+                pendingGun = -1;
+                return;
+            }
             pendingGun = -1;
+            if (ggMelee)
+            {
+                PutKnifeAway(component);
+            }
             Gear.DropHeld(p);
             gear.Forget();
-            gear.HideNew(go);
-            // set up like in the trainer: the yangtse kicks from the same spot every shot, the silenzzio kicks less,
-            // the havoc gets its steady spread. Gun game's guns stay as the game has them.
-            if (!Mode.GunGame) Trainer.SetUpWeapon(go.GetComponent<Weapon>(), Stage.Gun);
-            else if (GunGame.IsImpetus(go.GetComponent<Weapon>())) GunGame.Gild(go);
-            gear.Set(go, true);
-            if (!Gear.Equip(pickup, go, true)) Game.Notify("could not put the gun in your hand, check the log");
+            gear.HideNew(gameObject);
+            if (!Mode.GunGame)
+            {
+                Trainer.SetUpWeapon(gameObject.GetComponent<Weapon>(), Stage.Gun);
+            }
+            else if (GunGame.IsImpetus(gameObject.GetComponent<Weapon>()))
+            {
+                GunGame.Gild(gameObject);
+            }
+            gear.Set(gameObject, right: true);
+            if (!Gear.Equip(component, gameObject, right: true))
+            {
+                Game.Notify("could not put the gun in your hand, check the log");
+            }
             gear.ApplyViewmodel(p);
+            GunTaken(gameObject);
         }
 
         // If the gun is gone from your hand, ask the host for a new one.
@@ -1407,25 +1502,6 @@ namespace Strafth.Duels
             return "<b><color=#" + hex + ">" + Game.NameOf(id) + "</color></b>";
         }
 
-        private void FeedKill(ulong victim, ulong killer, bool fell)
-        {
-            string victimName = FeedName(victim, victim: true);
-            bool byOther = killer != 0L && killer != victim;
-            if (fell)
-            {
-                Feed(byOther ? (victimName + " was knocked into the void by " + FeedName(killer, victim: false)) : (victimName + " fell into the void"));
-                return;
-            }
-            if (!byOther)
-            {
-                Feed(victimName + " died");
-                return;
-            }
-            string weapon = Mode.GunGame ? GunGame.NameAt(LevelOf(killer)) : Stage.Weapon;
-            bool vowel = weapon.Length > 0 && "aeiouAEIOU".IndexOf(weapon[0]) >= 0;
-            Feed(victimName + " was killed with " + (vowel ? "an" : "a") + " <b><color=white>" + weapon + "</color></b> by " + FeedName(killer, victim: false));
-        }
-
         private static readonly Dictionary<Type, MethodInfo> giveDamage = new Dictionary<Type, MethodInfo>();
 
         // The shooter's side of a kill: instead of killing them here, send the host a hit that's surely lethal.
@@ -1540,19 +1616,39 @@ namespace Strafth.Duels
         // Damage from anything else. If it kills, whoever hit them last in the past few seconds gets the kill.
         public bool HostRemoveHealth(PlayerHealth victim, float damage)
         {
-            // gun game: a rocket on its shooter's side takes no health there, only the host's counts (your own
-            // rocket could otherwise kill you for real on your side)
-            if (!Running) return !(Active && Mode.GunGame && IsMember(victim)) && !AfterEnd(victim, damage);
-            if (IsWatcher(victim)) return false;
-            ulong vid = Member(victim);
-            if (vid == 0) return true;
-            if (Mode.Smash || JustFragged(vid)) return false;
-            KeyValuePair<ulong, float> lh;
-            bool recent = lastHit.TryGetValue(vid, out lh) && Time.time - lh.Value < 5f;
-            float hp = victim.sync___get_value_health();
-            if (recent && Time.time - lh.Value < 0.5f) NoteDealt(vid, lh.Key, Mathf.Clamp(damage, 0f, Mathf.Max(0f, hp)));
-            if (hp - damage > 0f) return true;
-            Frag(vid, recent ? lh.Key : 0);
+            if (!Running)
+            {
+                if (!Active || (!Mode.GunGame && !Mode.Smash) || !IsMember(victim))
+                {
+                    return !AfterEnd(victim, damage);
+                }
+                return false;
+            }
+            if (IsWatcher(victim))
+            {
+                return false;
+            }
+            ulong num = Member(victim);
+            if (num == 0L)
+            {
+                return true;
+            }
+            if (Mode.Smash || JustFragged(num))
+            {
+                return false;
+            }
+            KeyValuePair<ulong, float> value;
+            bool flag = lastHit.TryGetValue(num, out value) && Time.time - value.Value < 5f;
+            float num2 = victim.sync___get_value_health();
+            if (flag && Time.time - value.Value < 0.5f)
+            {
+                NoteDealt(num, value.Key, Mathf.Clamp(damage, 0f, Mathf.Max(0f, num2)));
+            }
+            if (num2 - damage > 0f)
+            {
+                return true;
+            }
+            Frag(num, flag ? value.Key : 0);
             return false;
         }
 
@@ -1567,29 +1663,56 @@ namespace Strafth.Duels
 
         private void Frag(ulong victim, ulong killer, bool fell = false)
         {
-            if (Mode.GunGame) { GgFrag(victim, killer, fell); return; }
-            FeedKill(victim, killer, fell);
-            Line v, k;
-            bool won = false;
-            if (Board.TryGetValue(victim, out v)) v.Deaths++;
-            if (killer != 0 && killer != victim && Board.TryGetValue(killer, out k))
+            if (Mode.GunGame)
             {
-                k.Kills++;
-                won = killLimit > 0 && k.Kills >= killLimit;
-                SetHealth(killer, MaxHealth);
-                if (!Mode.Rounds) Net.Send(killer, "frag", victim);
-            }
-            if (won) { EndMatch(killer); return; }
-            // in rounds, any death (a fall too) ends the round: the other one gets the point
-            if (Mode.Rounds)
-            {
-                if (killer == 0 || killer == victim)
-                    foreach (var id in roster)
-                        if (id != victim && Board.TryGetValue(id, out k)) { killer = id; k.Kills++; if (killLimit > 0 && k.Kills >= killLimit) { EndMatch(id); return; } break; }
-                NextRound(killer, victim);
+                GgFrag(victim, killer, fell);
                 return;
             }
-            RespawnVictim(victim, killer);
+            FeedKill(victim, killer, fell);
+            bool flag = false;
+            if (Board.TryGetValue(victim, out var value))
+            {
+                value.Deaths++;
+            }
+            if (killer != 0L && killer != victim && Board.TryGetValue(killer, out var value2))
+            {
+                value2.Kills++;
+                flag = killLimit > 0 && value2.Kills >= killLimit;
+                SetHealth(killer, MaxHealth);
+                if (!Mode.Rounds)
+                {
+                    Net.Send(killer, "frag", victim);
+                }
+            }
+            if (flag)
+            {
+                EndMatch(killer);
+            }
+            else if (Mode.Rounds)
+            {
+                if (killer == 0L || killer == victim)
+                {
+                    foreach (ulong item in roster)
+                    {
+                        if (item != victim && Board.TryGetValue(item, out value2))
+                        {
+                            killer = item;
+                            value2.Kills++;
+                            if (killLimit > 0 && value2.Kills >= killLimit)
+                            {
+                                EndMatch(item);
+                                return;
+                            }
+                            break;
+                        }
+                    }
+                }
+                NextRound(killer, victim);
+            }
+            else
+            {
+                RespawnVictim(victim, killer);
+            }
         }
 
         // Back to full health on the spawn furthest from everyone, with a moment of spawn protection.
@@ -2101,14 +2224,31 @@ namespace Strafth.Duels
 
         private void Respawn(int index, ulong killer, float immune, int variant)
         {
-            var p = Game.LocalPlayer;
-            if (p == null || arena == null || Spectating) return;
-            if (Mode.Smash) { SmashRespawn(p, index, immune, variant); return; }
+            FirstPersonController localPlayer = Game.LocalPlayer;
+            if (localPlayer == null || arena == null || Spectating)
+            {
+                return;
+            }
+            if (Mode.Smash)
+            {
+                SmashRespawn(localPlayer, index, immune, variant);
+                return;
+            }
             myImmuneUntil = Time.time + Mathf.Max(0f, immune);
-            SpawnAt(p, index, variant);
+            SpawnAt(localPlayer, index, variant);
             gear.ReloadHeld();
-            if (hud != null) hud.Say(killer != 0 && killer != Net.Me ? "killed by " + Game.NameOf(killer) : "respawned");
-            StartCoroutine(Regrab());
+            if (hud != null && Time.time - knifedAt > 1f)
+            {
+                hud.Say((killer != 0L && killer != Net.Me) ? ("killed by " + Game.NameOf(killer)) : "respawned");
+            }
+            if (ggMelee && knifeOut && myGun != null)
+            {
+                GgWield(knife: false);
+            }
+            else
+            {
+                StartCoroutine(Regrab());
+            }
         }
 
         // A respawn picks the gun up again, the way the game does, so everyone sees it held right in the new spot.
@@ -2290,7 +2430,7 @@ namespace Strafth.Duels
         private void SpawnAt(FirstPersonController p, int index, int variant)
         {
             index = Mathf.Clamp(index, 0, Stage.Spawns.Length - 1);
-            Place(p, arena.World(SpawnPos(index, variant)), ModeDef.Yaw(Stage.Spawns[index]));
+            Place(p, arena.World(SpawnPos(index, variant)), SpawnYaw(Stage.Spawns[index]));
         }
 
         // A teleport that sticks: everyone sees you jump there instead of sliding through the walls on the way
@@ -2451,8 +2591,11 @@ namespace Strafth.Duels
 
         private void Leave(bool teleportBack)
         {
-            if (arena == null) return;
-            var p = Game.LocalPlayer;
+            if (arena == null)
+            {
+                return;
+            }
+            FirstPersonController localPlayer = Game.LocalPlayer;
             gear.RestoreViewmodel();
             UnghostAll();
             if (IsHost)
@@ -2460,22 +2603,53 @@ namespace Strafth.Duels
                 lastRoster.Clear();
                 lastRoster.AddRange(roster);
                 endedAt = Time.time;
-                foreach (var id in roster) SetHealth(id, normalHealth);
-                foreach (var id in specs) SetHealth(id, normalHealth);
-                // the others drop their gun when "end" reaches them, take the guns away a moment after
-                var left = new List<GameObject>();
-                foreach (var kv in guns) if (kv.Key != Net.Me) left.Add(kv.Value);
-                // every smash gun, your own spare ones too: your right hand's goes with gear.Remove
-                foreach (var kv in hostKits) foreach (var go in kv.Value) if (go != null && go != gear.Right) left.Add(go);
-                // gun game's next guns, still in the locker
-                foreach (var go in ggNext.Values) if (go != null) left.Add(go);
-                StartCoroutine(DespawnLater(left));
+                foreach (ulong item in roster)
+                {
+                    SetHealth(item, normalHealth);
+                }
+                foreach (ulong spec in specs)
+                {
+                    SetHealth(spec, normalHealth);
+                }
+                List<GameObject> list = new List<GameObject>();
+                foreach (KeyValuePair<ulong, GameObject> gun in guns)
+                {
+                    if (gun.Key != Net.Me || gun.Value != gear.Right)
+                    {
+                        list.Add(gun.Value);
+                    }
+                }
+                foreach (KeyValuePair<ulong, GameObject[]> hostKit in hostKits)
+                {
+                    GameObject[] value = hostKit.Value;
+                    foreach (GameObject gameObject in value)
+                    {
+                        if (gameObject != null && gameObject != gear.Right)
+                        {
+                            list.Add(gameObject);
+                        }
+                    }
+                }
+                foreach (GameObject value2 in ggNext.Values)
+                {
+                    if (value2 != null)
+                    {
+                        list.Add(value2);
+                    }
+                }
+                StartCoroutine(DespawnLater(list));
             }
             remotePoses.Clear();
             netcodeTold = false;
             SmashLeave();
-            if (gear.Has) StartCoroutine(gear.Remove());
-            if (teleportBack && p != null) HomeBox.Send(p);
+            if (gear.Has)
+            {
+                StartCoroutine(gear.Remove());
+            }
+            if (teleportBack && localPlayer != null)
+            {
+                HomeBox.Send(localPlayer);
+            }
             KeepNetworkObjects();
             Cleanup();
             Skies.Restore();
@@ -2516,6 +2690,9 @@ namespace Strafth.Duels
             ggNextMade.Clear();
             ggDealt.Clear();
             ggKillWeapon = null;
+            MeleeReset();
+            LauncherReset();
+            ggMelee = false;
             gunWeapons.Clear();
             tended.Clear();
             armsDefault.Clear();
@@ -2652,7 +2829,7 @@ namespace Strafth.Duels
         private const int BeamPoints = 12;
 
 
-        private static readonly Vector3[] beamPts = new Vector3[BeamPoints];
+        private static readonly Vector3[] beamPts = new Vector3[12];
 
 
         private readonly Dictionary<Weapon, KeyValuePair<Transform, Vector3>> barrels = new Dictionary<Weapon, KeyValuePair<Transform, Vector3>>();
@@ -2851,15 +3028,6 @@ namespace Strafth.Duels
 
 
         private FirstPersonController leanOff;
-
-
-
-
-
-
-
-
-        private bool speedLogged;
 
 
         private const int BodyLayer = 2048;
@@ -3250,7 +3418,7 @@ namespace Strafth.Duels
         // a beam hitting you up close (or yours on someone close) swelled up and seemed to lock on. Closer than
         // 8m it's thinned in step with the distance, so on screen it stays about as wide as it is 8m away (never
         // under a floor, so your own beam still starts a little wider at the gun).
-        private static readonly Keyframe[] widthKeys = new Keyframe[BeamPoints];
+        private static readonly Keyframe[] widthKeys = new Keyframe[12];
         private static readonly AnimationCurve widthCurve = new AnimationCurve();
         private const float BeamFullWidthAt = 8f;
         // how thick the beam is drawn (1 was the first size)
@@ -3538,29 +3706,33 @@ namespace Strafth.Duels
 
         private Vector3 RemoteMuzzle(ulong id, Vector3 aimAt)
         {
-            PlayerHealth ph = HealthOf(id);
-            if (ph == null)
+            PlayerHealth playerHealth = HealthOf(id);
+            if (playerHealth == null)
             {
                 return Vector3.zero;
             }
-            Vector3 eye = ph.transform.position + Vector3.up * 1.5f;
-            if (guns.TryGetValue(id, out var gunGo) && gunGo != null)
+            Vector3 vector = playerHealth.transform.position + Vector3.up * 1.5f;
+            if (guns.TryGetValue(id, out var value) && value != null)
             {
-                Weapon gun = gunGo.GetComponent<Weapon>() ?? gunGo.GetComponentInChildren<Weapon>();
-                Transform sp = MuzzlePoint(gun);
-                if (sp != null && (sp.position - eye).sqrMagnitude < 9f)
+                Weapon weapon = value.GetComponent<Weapon>();
+                if (weapon == null)
                 {
-                    return sp.position;
+                    weapon = value.GetComponentInChildren<Weapon>();
+                }
+                Transform transform = MuzzlePoint(weapon);
+                if (transform != null && (transform.position - vector).sqrMagnitude < 9f)
+                {
+                    return transform.position;
                 }
             }
-            Vector3 aim = aimAt - eye;
-            aim = ((aim.sqrMagnitude > 0.0001f) ? aim.normalized : ph.transform.forward);
-            Transform transform = HandOf(id, ph);
-            if (!(transform != null))
+            Vector3 vector2 = aimAt - vector;
+            vector2 = ((vector2.sqrMagnitude > 0.0001f) ? vector2.normalized : playerHealth.transform.forward);
+            Transform transform2 = HandOf(id, playerHealth);
+            if (!(transform2 != null))
             {
-                return eye + Vector3.down * 0.35f + aim * 0.5f;
+                return vector + Vector3.down * 0.35f + vector2 * 0.5f;
             }
-            return transform.position + aim * HandToBarrel;
+            return transform2.position + vector2 * 1.1f;
         }
 
 
@@ -3635,9 +3807,13 @@ namespace Strafth.Duels
             {
                 return null;
             }
-            PlayerSetup setup = p.GetComponent<PlayerSetup>() ?? p.GetComponentInParent<PlayerSetup>();
-            Camera[] cams = ((setup != null) ? (SetupCameras.GetValue(setup) as Camera[]) : null);
-            Camera camera = ((cams != null && cams.Length > 1) ? cams[1] : null);
+            PlayerSetup playerSetup = p.GetComponent<PlayerSetup>();
+            if (playerSetup == null)
+            {
+                playerSetup = p.GetComponentInParent<PlayerSetup>();
+            }
+            Camera[] array = ((playerSetup != null) ? (SetupCameras.GetValue(playerSetup) as Camera[]) : null);
+            Camera camera = ((array != null && array.Length > 1) ? array[1] : null);
             if (!(camera != null) || !camera.isActiveAndEnabled)
             {
                 return null;
@@ -4988,6 +5164,642 @@ namespace Strafth.Duels
                 }
             }
             mates.Clear();
+        }
+
+
+        private const float EaseTimeBig = 0.16f;
+
+
+        private const float TeleportDist = 10f;
+
+
+        private bool ggMelee;
+
+
+        private readonly Dictionary<ulong, int> ggKnifeIds = new Dictionary<ulong, int>();
+
+
+        private readonly Dictionary<ulong, int> ggGunIds = new Dictionary<ulong, int>();
+
+
+        private readonly HashSet<ulong> ggKnifeOut = new HashSet<ulong>();
+
+
+        private GameObject myKnife;
+
+
+        private GameObject myGun;
+
+
+        private bool knifeOut;
+
+
+        private bool knifePending;
+
+
+        private float knifeSeenAt = -1f;
+
+
+        private float knifeAskedAt;
+
+
+        private float nextGgHide;
+
+
+        private float knifedAt = -10f;
+
+
+        private static bool knifeLogged;
+
+
+        public const int LauncherShots = 3;
+
+
+        public const float LauncherRefill = 1.5f;
+
+
+        private GameObject lnGun;
+
+
+        private int lnShots = 3;
+
+
+        private int lnLastAmmo;
+
+
+        private float lnNextBack;
+
+
+        private float lnLastTimer;
+
+
+        private bool lnLimited;
+
+
+        private static readonly RaycastHit[] viewHits = new RaycastHit[16];
+
+
+        private static readonly float[] viewTurns = new float[14]
+        {
+            0f, 25f, -25f, 50f, -50f, 75f, -75f, 100f, -100f, 130f,
+            -130f, 160f, -160f, 180f
+        };
+
+
+        public static bool GunGameMelee
+        {
+            get
+            {
+                if (Active && I.Mode.GunGame)
+                {
+                    return I.ggMelee;
+                }
+                return false;
+            }
+        }
+
+
+        private bool FromMember(PredictedProjectile proj)
+        {
+            try
+            {
+                GameObject gameObject = ((ProjRoot != null) ? (ProjRoot.GetValue(proj) as GameObject) : null);
+                if (gameObject != null && Member(gameObject.GetComponentInParent<PlayerHealth>()) != 0L)
+                {
+                    return true;
+                }
+                Weapon weapon = proj.weapon;
+                return weapon != null && Member(weapon.GetComponentInParent<PlayerHealth>()) != 0;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+
+        private void MeleeAwake()
+        {
+            Net.On("ggknife", delegate(ulong from, string[] f)
+            {
+                if (FromHost(from) && f.Length >= 2)
+                {
+                    ulong num2 = ULong(f[0]);
+                    ggKnifeIds[num2] = Int(f[1]);
+                    nextGgHide = 0f;
+                    if (num2 == Net.Me && myKnife == null)
+                    {
+                        knifePending = true;
+                        knifeSeenAt = -1f;
+                    }
+                }
+            });
+            Net.On("needknife", delegate(ulong from, string[] f)
+            {
+                if (IsHost && GunGameMelee && hostKits.TryGetValue(from, out var value))
+                {
+                    SendKnife(from, value);
+                }
+            });
+            Net.On("ggslot", delegate(ulong from, string[] f)
+            {
+                if (Active && f.Length >= 3 && ULong(f[0]) == from)
+                {
+                    if (Int(f[1]) == 1)
+                    {
+                        ggKnifeOut.Add(from);
+                    }
+                    else
+                    {
+                        ggKnifeOut.Remove(from);
+                    }
+                    int num = Int(f[2]);
+                    if (num >= 0)
+                    {
+                        ggGunIds[from] = num;
+                    }
+                    if (f.Length > 3 && Int(f[3]) >= 0)
+                    {
+                        ggKnifeIds[from] = Int(f[3]);
+                    }
+                    nextGgHide = 0f;
+                }
+            });
+        }
+
+
+        private void MeleeReset()
+        {
+            ggKnifeIds.Clear();
+            ggGunIds.Clear();
+            ggKnifeOut.Clear();
+            myKnife = (myGun = null);
+            knifeOut = (knifePending = false);
+            knifeSeenAt = -1f;
+            knifeAskedAt = 0f;
+            nextGgHide = 0f;
+        }
+
+
+        private IEnumerator HostKnives()
+        {
+            GameObject gameObject = GunGame.KnifePrefab();
+            if (gameObject == null)
+            {
+                Game.Notify("could not find the stylus, no melee demotion");
+                yield break;
+            }
+            if (!knifeLogged)
+            {
+                knifeLogged = true;
+                MeleeWeapon component = gameObject.GetComponent<MeleeWeapon>();
+                if (component != null)
+                {
+                    Traverse traverse = Traverse.Create(component);
+                    Plugin.Log.LogInfo("Gun game stylus: " + traverse.Field("baseAttackDamage").GetValue()?.ToString() + " damage, " + traverse.Field("secondAttackDamage").GetValue()?.ToString() + " on the second attack, x" + traverse.Field("headMultiplier").GetValue()?.ToString() + " on the head");
+                }
+            }
+            List<NetworkObject> made = new List<NetworkObject>();
+            ulong[] array = roster.ToArray();
+            foreach (ulong num in array)
+            {
+                try
+                {
+                    GameObject gameObject2 = UnityEngine.Object.Instantiate(gameObject, arena.World(GunGameMaps.Locker(8 + Mathf.Max(0, roster.IndexOf(num)))), Quaternion.identity, arena.Root.transform);
+                    InstanceFinder.ServerManager.Spawn(gameObject2);
+                    hostKits[num] = new GameObject[1] { gameObject2 };
+                    NetworkObject component2 = gameObject2.GetComponent<NetworkObject>();
+                    if (component2 != null)
+                    {
+                        made.Add(component2);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Plugin.Log.LogError("Gun game stylus failed: " + ex);
+                }
+            }
+            for (int i = 0; i < 120; i++)
+            {
+                bool flag = true;
+                foreach (NetworkObject item in made)
+                {
+                    if (item != null && !item.IsSpawned)
+                    {
+                        flag = false;
+                    }
+                }
+                if (flag)
+                {
+                    break;
+                }
+                yield return null;
+            }
+            RefreshGunList();
+            foreach (KeyValuePair<ulong, GameObject[]> hostKit in hostKits)
+            {
+                GameObject[] value = hostKit.Value;
+                foreach (GameObject gameObject3 in value)
+                {
+                    if (gameObject3 != null)
+                    {
+                        Gear.SetVolume(gameObject3.GetComponent<Weapon>());
+                    }
+                }
+            }
+            yield return new WaitForSeconds(0.5f);
+            if (!IsHost || arena == null)
+            {
+                yield break;
+            }
+            foreach (KeyValuePair<ulong, GameObject[]> hostKit2 in hostKits)
+            {
+                SendKnife(hostKit2.Key, hostKit2.Value);
+            }
+        }
+
+
+        private void SendKnife(ulong owner, GameObject[] kit)
+        {
+            NetworkObject networkObject = ((kit.Length != 0 && kit[0] != null) ? kit[0].GetComponent<NetworkObject>() : null);
+            if (networkObject != null)
+            {
+                SendEveryone("ggknife", owner, networkObject.ObjectId);
+            }
+        }
+
+
+        private bool IsKnife(Weapon w)
+        {
+            if (w == null || !Mode.GunGame)
+            {
+                return false;
+            }
+            foreach (GameObject[] value in hostKits.Values)
+            {
+                foreach (GameObject gameObject in value)
+                {
+                    if (gameObject != null && gameObject == w.gameObject)
+                    {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+
+        private void LevelDown(ulong id, Line l, ulong by)
+        {
+            if (l.Level <= 0)
+            {
+                SendEveryone("lvl", id, 0, l.Assists, "knifed", by);
+            }
+            else
+            {
+                l.Level--;
+                l.Assists = 0;
+                SendEveryone("lvl", id, l.Level, l.Assists, "knifed", by);
+                boardDirtyAt = Time.time;
+                StartCoroutine(GgSwap(id, l.Level));
+            }
+        }
+
+
+        private static int IdOf(GameObject go)
+        {
+            NetworkObject networkObject = ((go != null) ? go.GetComponent<NetworkObject>() : null);
+            if (!(networkObject != null))
+            {
+                return -1;
+            }
+            return networkObject.ObjectId;
+        }
+
+
+        private void MeleeTick(FirstPersonController p)
+        {
+            if (!ggMelee)
+            {
+                return;
+            }
+            TakeKnife();
+            HideMelee();
+            if (Spectating)
+            {
+                return;
+            }
+            if (knifePending || myKnife == null)
+            {
+                if (Time.time - startedAt > 8f && Time.time - knifeAskedAt > 5f)
+                {
+                    knifeAskedAt = Time.time;
+                    Net.Send(host, "needknife");
+                }
+            }
+            else
+            {
+                if (Shell.IsOpen || Game.Typing || pendingGun >= 0)
+                {
+                    return;
+                }
+                PauseManager instance = PauseManager.Instance;
+                if (!(instance != null) || !instance.pause || Frozen)
+                {
+                    if (!knifeOut && Shell.KeyDown(Cfg.GunGameKeys[1].Value))
+                    {
+                        GgWield(knife: true);
+                    }
+                    else if (knifeOut && Shell.KeyDown(Cfg.GunGameKeys[0].Value))
+                    {
+                        GgWield(knife: false);
+                    }
+                }
+            }
+        }
+
+
+        private void TakeKnife()
+        {
+            if (!knifePending || !ggKnifeIds.TryGetValue(Net.Me, out var value))
+            {
+                return;
+            }
+            GameObject gameObject = Spawned(value);
+            if (!(gameObject == null))
+            {
+                if (knifeSeenAt < 0f)
+                {
+                    knifeSeenAt = Time.time;
+                }
+                if (!(Time.time - knifeSeenAt < 0.2f))
+                {
+                    knifePending = false;
+                    myKnife = gameObject;
+                    Weapon component = gameObject.GetComponent<Weapon>();
+                    Gear.SetVolume(component);
+                    Gear.Bloodless(component);
+                }
+            }
+        }
+
+
+        private void GgWield(bool knife)
+        {
+            FirstPersonController localPlayer = Game.LocalPlayer;
+            PlayerPickup playerPickup = ((localPlayer != null) ? localPlayer.GetComponent<PlayerPickup>() : null);
+            GameObject gameObject = (knife ? myKnife : myGun);
+            if (playerPickup == null || gameObject == null)
+            {
+                return;
+            }
+            GameObject right = gear.Right;
+            if (right != null && right != gameObject)
+            {
+                Weapon component = right.GetComponent<Weapon>();
+                if (component != null)
+                {
+                    component.inRightHand = false;
+                    component.inLeftHand = false;
+                    component.isClicked = false;
+                }
+            }
+            knifeOut = knife;
+            gear.Forget();
+            gear.Set(gameObject, right: true);
+            GameObject gameObject2 = (knife ? myGun : myKnife);
+            Weapon weapon = ((gameObject2 != null) ? gameObject2.GetComponent<Weapon>() : null);
+            if (weapon != null)
+            {
+                gear.Spare.Add(weapon);
+            }
+            if (!Gear.Equip(playerPickup, gameObject, right: true))
+            {
+                Game.Notify("could not put the " + (knife ? "stylus" : "gun") + " in your hand, check the log");
+            }
+            gear.ApplyViewmodel(localPlayer);
+            SendSlot();
+        }
+
+
+        private void SendSlot()
+        {
+            SendEveryone("ggslot", Net.Me, knifeOut ? 1 : 0, IdOf(myGun), IdOf(myKnife));
+        }
+
+
+        private void PutKnifeAway(PlayerPickup pickup)
+        {
+            if (myKnife == null || pickup == null || pickup.sync___get_value_objInHand() != myKnife)
+            {
+                return;
+            }
+            Weapon component = myKnife.GetComponent<Weapon>();
+            if (component != null)
+            {
+                component.inRightHand = false;
+                component.inLeftHand = false;
+                component.isClicked = false;
+            }
+            try
+            {
+                pickup.sync___set_value_hasObjectInHand(value: false, asServer: true);
+                pickup.sync___set_value_objInHand((GameObject)null, asServer: true);
+                pickup.HandsReconstruct();
+            }
+            catch (Exception ex)
+            {
+                Plugin.Log.LogWarning("Stylus away failed: " + ex.Message);
+            }
+        }
+
+
+        private void GunTaken(GameObject go)
+        {
+            if (ggMelee)
+            {
+                myGun = go;
+                knifeOut = false;
+                Weapon weapon = ((myKnife != null) ? myKnife.GetComponent<Weapon>() : null);
+                if (weapon != null)
+                {
+                    gear.Spare.Add(weapon);
+                }
+                SendSlot();
+            }
+        }
+
+
+        private void HideMelee()
+        {
+            if (Time.time < nextGgHide)
+            {
+                return;
+            }
+            nextGgHide = Time.time + 0.2f;
+            foreach (KeyValuePair<ulong, int> ggKnifeId in ggKnifeIds)
+            {
+                bool flag = roster.Contains(ggKnifeId.Key);
+                bool flag2 = ggKnifeOut.Contains(ggKnifeId.Key);
+                MeleeShow(ggKnifeId.Value, flag && flag2);
+                if (ggGunIds.TryGetValue(ggKnifeId.Key, out var value))
+                {
+                    MeleeShow(value, flag && !flag2);
+                }
+            }
+        }
+
+
+        private void MeleeShow(int id, bool show)
+        {
+            if (id >= 0 && show != !kitHidden.Contains(id) && ShowKitGun(id, show))
+            {
+                if (show)
+                {
+                    kitHidden.Remove(id);
+                }
+                else
+                {
+                    kitHidden.Add(id);
+                }
+            }
+        }
+
+
+        private void LauncherReset()
+        {
+            lnGun = null;
+            lnLimited = false;
+            lnShots = 3;
+            lnNextBack = 0f;
+        }
+
+
+        private void LauncherTick(FirstPersonController p)
+        {
+            PlayerPickup playerPickup = ((p != null) ? p.GetComponent<PlayerPickup>() : null);
+            GameObject gameObject = ((playerPickup != null) ? playerPickup.sync___get_value_objInHand() : null);
+            Weapon weapon = ((gameObject != null) ? gameObject.GetComponent<Weapon>() : null);
+            if (weapon != null && gameObject != lnGun && (!ggMelee || !(gameObject == myKnife)))
+            {
+                lnGun = gameObject;
+                lnLimited = GunGame.IsLimited(weapon);
+                lnShots = 3;
+                lnNextBack = 0f;
+                lnLastAmmo = weapon.sync___get_value_currentAmmo();
+                lnLastTimer = Game.GetFloat(weapon, "fireTimer");
+            }
+            if (!lnLimited)
+            {
+                return;
+            }
+            if (lnShots < 3 && Time.time >= lnNextBack)
+            {
+                lnShots++;
+                lnNextBack = ((lnShots < 3) ? (Time.time + 1.5f) : 0f);
+            }
+            if (weapon == null || gameObject != lnGun)
+            {
+                return;
+            }
+            int num = weapon.sync___get_value_currentAmmo();
+            float num2 = Game.GetFloat(weapon, "fireTimer");
+            int num3 = 0;
+            if (num < lnLastAmmo && num > 0)
+            {
+                num3 = lnLastAmmo - num;
+            }
+            else if (!weapon.needsAmmo && num2 > lnLastTimer + 0.05f)
+            {
+                num3 = 1;
+            }
+            lnLastAmmo = num;
+            if (num3 > 0)
+            {
+                if (lnShots >= 3)
+                {
+                    lnNextBack = Time.time + 1.5f;
+                }
+                lnShots = Mathf.Max(0, lnShots - num3);
+            }
+            if (lnShots <= 0)
+            {
+                float num4 = Mathf.Max(0.05f, lnNextBack - Time.time);
+                if (num2 < num4)
+                {
+                    Game.SetField(weapon, "fireTimer", num4);
+                }
+                num2 = Mathf.Max(num2, num4);
+            }
+            lnLastTimer = num2;
+        }
+
+
+        private string LauncherLine()
+        {
+            if (!lnLimited || lnGun == null)
+            {
+                return "";
+            }
+            return "   shots " + lnShots + "/" + 3;
+        }
+
+
+        private void FeedKill(ulong victim, ulong killer, bool fell, string with = null)
+        {
+            string text = FeedName(victim, victim: true);
+            bool flag = killer != 0L && killer != victim;
+            if (fell)
+            {
+                Feed(flag ? (text + " was knocked into the void by " + FeedName(killer, victim: false)) : (text + " fell into the void"));
+                return;
+            }
+            if (!flag)
+            {
+                Feed(text + " died");
+                return;
+            }
+            string text2 = with ?? (Mode.GunGame ? GunGame.NameAt(LevelOf(killer)) : Stage.Weapon);
+            bool flag2 = text2.Length > 0 && "aeiouAEIOU".IndexOf(text2[0]) >= 0;
+            Feed(text + " was killed with " + (flag2 ? "an" : "a") + " <b><color=white>" + text2 + "</color></b> by " + FeedName(killer, victim: false));
+        }
+
+
+        private float SpawnYaw(Vector3 spawn)
+        {
+            float num = ModeDef.Yaw(spawn);
+            if (!Mode.GunGame || arena == null)
+            {
+                return num;
+            }
+            Vector3 origin = arena.World(spawn) + Vector3.up * 1.6f;
+            float result = num;
+            float num2 = -1f;
+            float[] array = viewTurns;
+            foreach (float num3 in array)
+            {
+                float num4 = num + num3;
+                Vector3 direction = Quaternion.Euler(0f, num4, 0f) * Vector3.forward;
+                float num5 = 30f;
+                int num6 = Physics.RaycastNonAlloc(origin, direction, viewHits, num5, -1, QueryTriggerInteraction.Ignore);
+                for (int j = 0; j < num6; j++)
+                {
+                    if (arena.Owns(viewHits[j].collider) && viewHits[j].distance < num5)
+                    {
+                        num5 = viewHits[j].distance;
+                    }
+                }
+                if (num5 >= 6f)
+                {
+                    return num4;
+                }
+                if (num5 > num2)
+                {
+                    num2 = num5;
+                    result = num4;
+                }
+            }
+            return result;
         }
     }
 }

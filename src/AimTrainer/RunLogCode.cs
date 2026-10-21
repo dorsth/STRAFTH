@@ -26,7 +26,7 @@ namespace Strafth.AimTrainer
     {
         private static readonly string[] AimTypes = { "FirstPersonController", "Weapon", "Gun", "Shotgun", "Minigun", "ChargeGun", "BeamGun",
             "LargeRaycastGun", "Crosshair", "Camera", "Physics", "Input", "Transform", "PlayerPickup", "Settings" };
-        private const int MaxHooks = 60, MaxCode = 60;
+        private const int MaxHooks = 60,MaxCode = 60;
 
         public static void AppendHooks(StringBuilder sb, Action<StringBuilder, string> str)
         {

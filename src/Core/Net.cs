@@ -5,6 +5,8 @@ using System.Runtime.InteropServices;
 using System.Text;
 using Steamworks;
 using UnityEngine;
+using System.Diagnostics;
+using System.Globalization;
 
 namespace Strafth
 {
@@ -110,43 +112,84 @@ namespace Strafth
         {
             while (local.Count > 0)
             {
-                var m = local.Dequeue();
-                Dispatch(m.Key, m.Value);
+                KeyValuePair<ulong, string> keyValuePair = local.Dequeue();
+                Dispatch(keyValuePair.Key, keyValuePair.Value);
             }
-            if (!Ready()) return;
-            int n;
-            try { n = SteamNetworkingMessages.ReceiveMessagesOnChannel(Channel, inbox, inbox.Length); }
-            catch { return; }
-            for (int i = 0; i < n; i++)
+            if (!Ready())
             {
-                string line = null;
-                ulong from = 0;
+                return;
+            }
+            long timestamp = Stopwatch.GetTimestamp();
+            int num;
+            try
+            {
+                num = SteamNetworkingMessages.ReceiveMessagesOnChannel(74711, inbox, inbox.Length);
+            }
+            catch
+            {
+                return;
+            }
+            Slow("Steam message check", timestamp);
+            for (int i = 0; i < num; i++)
+            {
+                string text = null;
+                ulong num2 = 0uL;
                 try
                 {
-                    var msg = SteamNetworkingMessage_t.FromIntPtr(inbox[i]);
-                    from = msg.m_identityPeer.GetSteamID64();
-                    if (msg.m_cbSize > 0 && msg.m_cbSize < 4096)
+                    SteamNetworkingMessage_t steamNetworkingMessage_t = SteamNetworkingMessage_t.FromIntPtr(inbox[i]);
+                    num2 = steamNetworkingMessage_t.m_identityPeer.GetSteamID64();
+                    if (steamNetworkingMessage_t.m_cbSize > 0 && steamNetworkingMessage_t.m_cbSize < 4096)
                     {
-                        Marshal.Copy(msg.m_pData, readBuf, 0, msg.m_cbSize);
-                        line = Encoding.UTF8.GetString(readBuf, 0, msg.m_cbSize);
+                        Marshal.Copy(steamNetworkingMessage_t.m_pData, readBuf, 0, steamNetworkingMessage_t.m_cbSize);
+                        text = Encoding.UTF8.GetString(readBuf, 0, steamNetworkingMessage_t.m_cbSize);
                     }
                 }
-                catch { }
-                finally { SteamNetworkingMessage_t.Release(inbox[i]); }
-                if (line != null && Game.InGame(from)) Dispatch(from, line);
+                catch
+                {
+                }
+                finally
+                {
+                    SteamNetworkingMessage_t.Release(inbox[i]);
+                }
+                if (text != null && Game.InGame(num2))
+                {
+                    Dispatch(num2, text);
+                }
             }
         }
 
         private static void Dispatch(ulong from, string text)
         {
-            var parts = text.Split('|');
-            if (parts.Length < 2 || parts[0] != Tag) return;
-            Action<ulong, string[]> h;
-            if (!handlers.TryGetValue(parts[1], out h)) return;
-            var fields = new string[parts.Length - 2];
-            Array.Copy(parts, 2, fields, 0, fields.Length);
-            try { h(from, fields); }
-            catch (Exception e) { Plugin.Log.LogError("Message " + parts[1] + " failed: " + e); }
+            string[] array = text.Split('|');
+            if (array.Length >= 2 && !(array[0] != "STRAFTH1") && handlers.TryGetValue(array[1], out var value))
+            {
+                string[] array2 = new string[array.Length - 2];
+                Array.Copy(array, 2, array2, 0, array2.Length);
+                long timestamp = Stopwatch.GetTimestamp();
+                try
+                {
+                    value(from, array2);
+                }
+                catch (Exception ex)
+                {
+                    Plugin.Log.LogError("Message " + array[1] + " failed: " + ex);
+                }
+                Slow("Message " + array[1], timestamp);
+            }
+        }
+
+
+        private static float nextSlowNote;
+
+
+        private static void Slow(string what, long since)
+        {
+            double num = (double)(Stopwatch.GetTimestamp() - since) * 1000.0 / (double)Stopwatch.Frequency;
+            if (!(num < 20.0) && !(Time.unscaledTime < nextSlowNote))
+            {
+                nextSlowNote = Time.unscaledTime + 5f;
+                Plugin.Log.LogWarning(what + " took " + num.ToString("0", CultureInfo.InvariantCulture) + " ms");
+            }
         }
     }
 }

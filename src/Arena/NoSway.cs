@@ -14,9 +14,9 @@ namespace Strafth
         private static readonly AccessTools.FieldRef<FPArms, Vector3> Fall = AccessTools.FieldRefAccess<FPArms, Vector3>("fallOffset");
 
         private static FirstPersonController player;
-        private static FPArms arms, zeroed;
+        private static FPArms arms,zeroed;
         private static float rotation;
-        private static Vector3 jump, fall;
+        private static Vector3 jump,fall;
 
         // every frame on a map
         public static void Tick(bool on)

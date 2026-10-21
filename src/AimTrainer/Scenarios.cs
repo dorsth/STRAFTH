@@ -1,6 +1,7 @@
 // STRAFTH - a STRAFTAT mod (BepInEx 5). Dorsth was here.
 using System.Collections.Generic;
 using UnityEngine;
+using System.Globalization;
 
 namespace Strafth.AimTrainer
 {
@@ -124,7 +125,6 @@ namespace Strafth.AimTrainer
                 Group = "clicking",
                 Kind = ScoreKind.Kills,
                 Gun = GunKind.Click,
-                // headshots do head damage again: kills come quicker, so a new board
                 Rules = 2,
                 HalfW = 22f,
                 Back = 6f,
@@ -136,7 +136,6 @@ namespace Strafth.AimTrainer
                 Count = 3,
                 Move = new Dodge
                 {
-                    // never crouches or slides, and no bursts of quick turns
                     TapMin = 0.24f,
                     TapMax = 0.75f,
                     Long = 0.22f,
@@ -360,8 +359,8 @@ namespace Strafth.AimTrainer
                 Dual = true,
                 Ramp = true,
                 HalfW = 12.6f,
-                Back = RampBack,
-                Front = RampFront,
+                Back = 5.4f,
+                Front = 14.4f,
                 WallH = 15f,
                 ZoneMin = new Vector2(-9.9f, 2.7f),
                 ZoneMax = new Vector2(9.9f, 11.7f),
@@ -436,7 +435,8 @@ namespace Strafth.AimTrainer
                     Circle = 0.18f,
                     Slide = 0.05f,
                     Jump = 0.12f,
-                    Crouch = 0.06f
+                    Crouch = 0.06f,
+                    SideSlides = true
                 }
             },
             new ScenarioDef
@@ -461,7 +461,6 @@ namespace Strafth.AimTrainer
                     Long = 0.08f,
                     Pause = 0.08f,
                     Circle = 0.12f,
-                    // never slides: its slides turned it toward you out of nowhere
                     Jump = 0.1f,
                     Crouch = 0.05f,
                     Walk = 0.08f
@@ -522,7 +521,6 @@ namespace Strafth.AimTrainer
                 Group = "tracking",
                 Kind = ScoreKind.Track,
                 Gun = GunKind.AR,
-                // a hit on the head is worth two, and the player moves differently: a new board
                 HeadMult = 2f,
                 Rules = 2,
                 HalfW = 26f,
@@ -532,13 +530,9 @@ namespace Strafth.AimTrainer
                 ZoneMax = new Vector2(22f, 26f),
                 MinDist = 10f,
                 MaxDist = 19f,
-                // shows up in the middle in front of you for 12.75 seconds, then 3 seconds gone: four times in a run,
-                // and the run ends with the last one still up (12.75 3 12.75 3 12.75 3 12.75)
                 Centered = true,
                 Stay = 12.75f,
                 Gap = 3f,
-                // never slides or crouches, short strafes with a lot of direction changes, a little slower than a
-                // player at full speed
                 Move = new Dodge
                 {
                     Speed = 8f,
@@ -578,7 +572,6 @@ namespace Strafth.AimTrainer
                     Jump = 0.1f,
                     Crouch = 0.05f,
                     Walk = 0.12f,
-                    // slides only to the side out of a running strafe: they used to set off toward you at once
                     SideSlides = true
                 }
             },
@@ -788,7 +781,7 @@ namespace Strafth.AimTrainer
         // the ramp room: the floor climbs this much from the back wall (where you stand) to the front one, where the
         // bot is, so it's always above you
         public const float RampRise = 7.5f;
-        public const float RampBack = 5.4f, RampFront = 14.4f;
+        public const float RampBack = 5.4f,RampFront = 14.4f;
 
         // the height of the ramp's floor at a distance in front of the middle of the room
         public static float RampHeight(float z) { return RampRise * (z + RampBack + 0.5f) / (RampBack + RampFront + 1f); }

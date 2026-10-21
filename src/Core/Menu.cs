@@ -9,6 +9,7 @@ using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using Strafth.AimTrainer;
 
 namespace Strafth
 {
@@ -226,98 +227,101 @@ namespace Strafth
         private void Build()
         {
             Teardown();
-            // above everything the game draws, the main menu included
             canvas = UI.MakeCanvas("ST_Menu", 32000);
-            if (avatar == null && Time.unscaledTime > avatarRetry) TryAvatarQuiet();
-
-            var root = (RectTransform)canvas.transform;
-            // an invisible layer over the game that catches clicks (the game isn't dimmed), then the window
-            var dim = UI.Panel(root, new Color(0f, 0f, 0f, 0f));
-            UI.Fill(dim.rectTransform);
-            dim.raycastTarget = true;
-
-            // see-through with the game blurred behind it in a match; solid in the main menu, the lobby and over the
-            // game's own pause menu
-            bool solid = Game.InMainMenu || pauseBefore;
-            var win = solid ? UI.Glass(root, 1f) : UI.Glass(root, UI.MenuGlassAlpha);
-            var w = win.rectTransform;
-            w.anchorMin = w.anchorMax = new Vector2(0.5f, 0.5f);
-            w.sizeDelta = new Vector2(W, H);
-            win.raycastTarget = true;
-
-            // header: steam profile on the left, close on the right
+            if (avatar == null && Time.unscaledTime > avatarRetry)
+            {
+                TryAvatarQuiet();
+            }
+            RectTransform rectTransform = (RectTransform)canvas.transform;
+            Image image = UI.Panel(rectTransform, new Color(0f, 0f, 0f, 0f));
+            UI.Fill(image.rectTransform);
+            image.raycastTarget = true;
+            Image obj = ((Game.InMainMenu || pauseBefore) ? UI.Glass(rectTransform, 1f) : UI.Glass(rectTransform, 0.66f));
+            RectTransform rectTransform2 = obj.rectTransform;
+            Vector2 anchorMin = (rectTransform2.anchorMax = new Vector2(0.5f, 0.5f));
+            rectTransform2.anchorMin = anchorMin;
+            rectTransform2.sizeDelta = new Vector2(1080f, 680f);
+            obj.raycastTarget = true;
             if (avatar != null)
             {
-                var raw = UI.Node("avatar", w).gameObject.AddComponent<RawImage>();
-                raw.texture = avatar;
-                raw.raycastTarget = false;
-                UI.At(raw.rectTransform, 20f, 14f, 44f, 44f);
+                RawImage rawImage = UI.Node("avatar", rectTransform2).gameObject.AddComponent<RawImage>();
+                rawImage.texture = avatar;
+                rawImage.raycastTarget = false;
+                UI.At(rawImage.rectTransform, 20f, 14f, 44f, 44f);
             }
             else
             {
-                var frame = UI.Panel(w, UI.Tint(0.2f), UI.RoundSmall);
-                UI.At(frame.rectTransform, 20f, 14f, 44f, 44f);
+                UI.At(UI.Panel(rectTransform2, UI.Tint(0.2f), UI.RoundSmall).rectTransform, 20f, 14f, 44f, 44f);
             }
-            var brand = UI.Label(w, "strafth " + Plugin.Version, 14f, UI.Dim);
-            UI.At(brand.rectTransform, 76f, 12f, 400f, 20f);
-            var nameT = UI.Label(w, string.IsNullOrEmpty(steamName) ? "player" : steamName, 24f, UI.Txt);
-            nameT.enableWordWrapping = false;
-            // a name with a symbol the menu font doesn't have (★) takes it from a font with taller lines: it used to
-            // overflow its box and get cut off with "...". Room enough for that, and never cut.
-            nameT.overflowMode = TextOverflowModes.Overflow;
-            UI.At(nameT.rectTransform, 76f, 28f, 600f, 40f);
-            var close = UI.Btn(w, "x", 20f, () => Close(true));
-            UI.At((RectTransform)close.transform, W - 64f, 16f, 40f, 40f);
-            UI.Center(close);
-
-            var line = UI.Panel(w, UI.Tint(0.15f));
-            UI.At(line.rectTransform, 0f, 72f, W, 1f);
-            var vline = UI.Panel(w, UI.Tint(0.15f));
-            UI.At(vline.rectTransform, 210f, 73f, 1f, H - 73f);
-
-            float y = 92f;
-            foreach (var tab in Tabs)
+            UI.At(UI.Label(rectTransform2, "strafth 1.9.6", 14f, UI.Dim).rectTransform, 76f, 12f, 400f, 20f);
+            TextMeshProUGUI textMeshProUGUI = UI.Label(rectTransform2, string.IsNullOrEmpty(steamName) ? "player" : steamName, 24f, UI.Txt);
+            textMeshProUGUI.enableWordWrapping = false;
+            textMeshProUGUI.overflowMode = TextOverflowModes.Overflow;
+            UI.At(textMeshProUGUI.rectTransform, 76f, 28f, 600f, 40f);
+            Button button = UI.Btn(rectTransform2, "x", 20f, delegate
             {
-                var t = tab;
+                Close(byUser: true);
+            });
+            UI.At((RectTransform)button.transform, 1016f, 16f, 40f, 40f);
+            UI.Center(button);
+            UI.At(UI.Panel(rectTransform2, UI.Tint(0.15f)).rectTransform, 0f, 72f, 1080f, 1f);
+            UI.At(UI.Panel(rectTransform2, UI.Tint(0.15f)).rectTransform, 210f, 73f, 1f, 607f);
+            float num = 92f;
+            foreach (MenuTab tab in Tabs)
+            {
+                MenuTab t = tab;
                 if (t == page.Tab)
                 {
-                    var hl = UI.Accent(w);
-                    UI.At(hl.rectTransform, 14f, y, 182f, 44f);
+                    UI.At(UI.Accent(rectTransform2).rectTransform, 14f, num, 182f, 44f);
                 }
-                var b = UI.Btn(w, t.Label, 22f, () => Show(RootOf(t)));
-                UI.At((RectTransform)b.transform, 14f, y, 182f, 44f);
-                y += 50f;
-            }
-
-            // feature buttons sit at the bottom of the nav, newest on top
-            float by = H - 66f;
-            foreach (var f in Features.All)
-            {
-                IEnumerable<MenuAction> actions;
-                try { actions = f.Actions(); }
-                catch (Exception e) { Plugin.Log.LogError(f.Name + " actions failed: " + e); continue; }
-                foreach (var a in actions)
+                UI.At((RectTransform)UI.Btn(rectTransform2, t.Label, 22f, delegate
                 {
-                    var act = a;
-                    var b = UI.Btn(w, act.Label, 22f, () => act.Run(), act.Filled);
-                    UI.At((RectTransform)b.transform, 14f, by, 182f, 44f);
-                    UI.LeftAlign(b);
-                    if (act.Tip != null) b.gameObject.AddComponent<TipArea>().Text = act.Tip;
-                    by -= 50f;
+                    Show(RootOf(t));
+                }).transform, 14f, num, 182f, 44f);
+                num += 50f;
+            }
+            float num2 = 614f;
+            foreach (Feature item in Features.All)
+            {
+                IEnumerable<MenuAction> enumerable;
+                try
+                {
+                    enumerable = item.Actions();
+                }
+                catch (Exception ex)
+                {
+                    Plugin.Log.LogError(item.Name + " actions failed: " + ex);
+                    continue;
+                }
+                foreach (MenuAction item2 in enumerable)
+                {
+                    MenuAction act = item2;
+                    Button button2 = UI.Btn(rectTransform2, act.Label, 22f, delegate
+                    {
+                        act.Run();
+                    }, act.Filled);
+                    UI.At((RectTransform)button2.transform, 14f, num2, 182f, 44f);
+                    UI.LeftAlign(button2);
+                    if (act.Tip != null)
+                    {
+                        button2.gameObject.AddComponent<TipArea>().Text = act.Tip;
+                    }
+                    num2 -= 50f;
                 }
             }
-
-            var content = UI.Node("content", w);
-            UI.At(content, 240f, 88f, W - 270f, H - 108f);
-            var ui = new PageUI(this, content, page);
-            try { page.Build(ui); }
-            catch (Exception e)
+            RectTransform rectTransform3 = UI.Node("content", rectTransform2);
+            UI.At(rectTransform3, 240f, 88f, 810f, 572f);
+            PageUI ui = new PageUI(this, rectTransform3, page);
+            try
             {
-                Plugin.Log.LogError("Menu page failed: " + e);
-                var err = UI.Label(content, "this page failed to load, check the log", 18f, UI.Mix(0.6f));
-                UI.At(err.rectTransform, 0f, 60f, PageUI.CW, 30f);
+                page.Build(ui);
             }
-            BuildTip(root);
+            catch (Exception ex2)
+            {
+                Plugin.Log.LogError("Menu page failed: " + ex2);
+                UI.At(UI.Label(rectTransform3, "this page failed to load, check the log", 18f, UI.Mix(0.6f)).rectTransform, 0f, 60f, 810f, 30f);
+            }
+            BuildTip(rectTransform);
         }
 
         // ---- hover tips

@@ -219,7 +219,7 @@ namespace Strafth.AimTrainer
 
         // The game's own clip, from any gun that has one: for the beam (no gun of the game's plays it) and the
         // preview in the menu.
-        private static AudioClip gameBody, gameHead, gameKill;
+        private static AudioClip gameBody,gameHead,gameKill;
         // looked for again at most once a second while one is missing, not on every hit
         private static float nextClipFind;
         private static AudioClip GameClip(int kind)

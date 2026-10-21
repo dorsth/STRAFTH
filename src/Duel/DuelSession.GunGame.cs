@@ -7,6 +7,16 @@ using FishNet.Object;
 using Strafth.AimTrainer;
 using UnityEngine;
 using Object = UnityEngine.Object;
+using FishNet.Component.Transforming;
+using FishNet.Managing.Client;
+using FishNet.Managing.Timing;
+using HarmonyLib;
+using System.Globalization;
+using System.Reflection;
+using TMPro;
+using UnityEngine.InputSystem;
+using UnityEngine.Rendering;
+using UnityEngine.SceneManagement;
 
 namespace Strafth.Duels
 {
@@ -22,7 +32,7 @@ namespace Strafth.Duels
     internal sealed partial class DuelSession
     {
         // assists: damage dealt to someone in the last few seconds before they died, at least a quarter of their health
-        private const float AssistWindow = 8f, AssistMin = 1f;
+        private const float AssistWindow = 8f,AssistMin = 1f;
 
         // host: each player's next gun, waiting in the locker, and the level it's for
         private readonly Dictionary<ulong, GameObject> ggNext = new Dictionary<ulong, GameObject>();
@@ -75,25 +85,46 @@ namespace Strafth.Duels
         // an assist, the victim respawns.
         private void GgFrag(ulong victim, ulong killer, bool fell)
         {
-            Weapon w = ggKillWeapon;
+            Weapon weapon = ggKillWeapon;
             ggKillWeapon = null;
-            FeedKill(victim, killer, fell);
-            Line v, k;
-            if (Board.TryGetValue(victim, out v)) v.Deaths++;
-            bool won = false;
-            if (killer != 0 && killer != victim && Board.TryGetValue(killer, out k))
+            bool flag = ggMelee && !fell && killer != 0L && killer != victim && IsKnife(weapon);
+            FeedKill(victim, killer, fell, flag ? "stylus" : null);
+            if (Board.TryGetValue(victim, out var value))
             {
-                k.Kills++;
+                value.Deaths++;
+            }
+            bool flag2 = false;
+            if (killer != 0L && killer != victim && Board.TryGetValue(killer, out var value2))
+            {
+                value2.Kills++;
                 SetHealth(killer, MaxHealth);
-                // before the level up, so the new gun's line is the one that stays on screen
                 Net.Send(killer, "frag", victim);
-                if (k.Level >= GunGame.Last) won = w != null && GunGame.IsImpetus(w);
-                else LevelUp(killer, k, "kill");
+                if (!flag)
+                {
+                    if (value2.Level >= GunGame.Last)
+                    {
+                        flag2 = weapon != null && GunGame.IsImpetus(weapon);
+                    }
+                    else
+                    {
+                        LevelUp(killer, value2, "kill");
+                    }
+                }
+            }
+            if (flag && value != null)
+            {
+                LevelDown(victim, value, killer);
             }
             Assists(victim, killer);
             ggDealt.Remove(victim);
-            if (won) { EndMatch(killer); return; }
-            RespawnVictim(victim, killer);
+            if (flag2)
+            {
+                EndMatch(killer);
+            }
+            else
+            {
+                RespawnVictim(victim, killer);
+            }
         }
 
         private void Assists(ulong victim, ulong killer)
@@ -253,28 +284,59 @@ namespace Strafth.Duels
         // Someone moved up a gun (or got an assist): their level on the board right away, and a line for you.
         private void OnLevel(ulong from, string[] f)
         {
-            if (!FromHost(from) || f.Length < 3) return;
-            ulong id = ULong(f[0]);
-            int level = Mathf.Clamp(Int(f[1]), 0, GunGame.Last);
-            string why = f.Length > 3 ? f[3] : "";
-            Line l;
-            if (Board.TryGetValue(id, out l))
+            if (!FromHost(from) || f.Length < 3)
             {
-                l.Level = level;
-                l.Assists = Int(f[2]);
+                return;
             }
-            // the golden impetus turns gold on this side as soon as it's handed over
+            ulong num = ULong(f[0]);
+            int num2 = Mathf.Clamp(Int(f[1]), 0, GunGame.Last);
+            string text = ((f.Length > 3) ? f[3] : "");
+            if (Board.TryGetValue(num, out var value))
+            {
+                value.Level = num2;
+                value.Assists = Int(f[2]);
+            }
             nextScan = Mathf.Min(nextScan, Time.time + 0.6f);
-            if (hud == null) return;
-            hud.BoardChanged();
-            if (id == Net.Me)
+            if (hud == null)
             {
-                if (why == "assist") { hud.Say("assist, one more for the next gun"); return; }
-                Sounds.Go();
-                if (level >= GunGame.Last) hud.Say("golden impetus! one hit kills, get a kill with it to win");
-                else hud.Say((why == "assists" ? "two assists: " : "") + GunGame.NameAt(level) + "  ·  " + (level + 1) + "/" + GunGame.Count);
+                return;
             }
-            else if (level >= GunGame.Last && why != "assist") hud.Say(Game.NameOf(id) + " has the golden impetus");
+            hud.BoardChanged();
+            if (text == "knifed")
+            {
+                ulong num3 = ((f.Length > 4) ? ULong(f[4]) : 0);
+                if (num == Net.Me)
+                {
+                    knifedAt = Time.time;
+                }
+                if (num == Net.Me)
+                {
+                    hud.Say("demoted" + ((num3 != 0L) ? (" by " + Game.NameOf(num3)) : "") + ": " + GunGame.NameAt(num2) + "  ·  " + (num2 + 1) + "/" + GunGame.Count);
+                }
+                else if (num3 == Net.Me)
+                {
+                    hud.Say("you demoted " + Game.NameOf(num) + ", back to the " + GunGame.NameAt(num2));
+                }
+            }
+            else if (num == Net.Me)
+            {
+                if (text == "assist")
+                {
+                    hud.Say("assist, one more for the next gun");
+                    return;
+                }
+                Sounds.Go();
+                if (num2 >= GunGame.Last)
+                {
+                    hud.Say("golden impetus! one hit kills, get a kill with it to win");
+                    return;
+                }
+                hud.Say(((text == "assists") ? "two assists: " : "") + GunGame.NameAt(num2) + "  ·  " + (num2 + 1) + "/" + GunGame.Count);
+            }
+            else if (num2 >= GunGame.Last && text != "assist")
+            {
+                hud.Say(Game.NameOf(num) + " has the golden impetus");
+            }
         }
 
         // The gun someone just swapped away from, hidden here while it drops (the host removes it a moment later).
@@ -289,22 +351,30 @@ namespace Strafth.Duels
         // The top line in gun game: your gun and the next one, the time left. Spectators see who's in front.
         private string GgTopLine()
         {
-            string time = "";
+            string text = "";
             if (timeLimit > 0f)
             {
-                float elapsed = Mathf.Max(0f, Time.time - startedAt - CountdownTime);
-                int left = Mathf.Max(0, Mathf.CeilToInt(timeLimit - elapsed));
-                time = (left / 60) + ":" + (left % 60).ToString("00", System.Globalization.CultureInfo.InvariantCulture);
+                float num = Mathf.Max(0f, Time.time - startedAt - 3f);
+                int num2 = Mathf.Max(0, Mathf.CeilToInt(timeLimit - num));
+                text = num2 / 60 + ":" + (num2 % 60).ToString("00", CultureInfo.InvariantCulture);
             }
             if (Spectating || !roster.Contains(Net.Me))
             {
-                ulong lead = GgLeader();
-                return (lead != 0 ? Game.NameOf(lead) + " in front, " + (LevelOf(lead) + 1) + "/" + GunGame.Count + "   " : "") + time;
+                ulong num3 = GgLeader();
+                return ((num3 != 0L) ? (Game.NameOf(num3) + " in front, " + (LevelOf(num3) + 1) + "/" + GunGame.Count + "   ") : "") + text;
             }
-            int lv = LevelOf(Net.Me);
-            string s = (lv + 1) + "/" + GunGame.Count + "  " + GunGame.NameAt(lv);
-            if (lv < GunGame.Last) s += "   next: " + GunGame.NameAt(lv + 1);
-            return time.Length > 0 ? s + "     " + time : s;
+            int num4 = LevelOf(Net.Me);
+            string text2 = num4 + 1 + "/" + GunGame.Count + "  " + GunGame.NameAt(num4);
+            text2 += LauncherLine();
+            if (num4 < GunGame.Last)
+            {
+                text2 = text2 + "   next: " + GunGame.NameAt(num4 + 1);
+            }
+            if (text.Length <= 0)
+            {
+                return text2;
+            }
+            return text2 + "     " + text;
         }
     }
 }

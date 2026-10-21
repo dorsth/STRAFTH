@@ -27,17 +27,17 @@ namespace Strafth.AimTrainer
         // the ticket strafth.com gave this run when it started, null without one
         public static string Ticket;
 
-        private static StringBuilder ev, fr;
-        private static float mouseYaw, mousePitch, lastYaw, lastPitch;
+        private static StringBuilder ev,fr;
+        private static float mouseYaw,mousePitch,lastYaw,lastPitch;
         private static bool haveLast;
         private static float bucketEnd;
-        private static float bMouseYaw, bMousePitch, bOtherYaw, bOtherPitch;
-        private static bool bFired, bOnTarget;
-        private static float onTargetSince = -1f, lastShot = -10f;
-        private static double realSum, gameSum;
+        private static float bMouseYaw,bMousePitch,bOtherYaw,bOtherPitch;
+        private static bool bFired,bOnTarget;
+        private static float onTargetSince = -1f,lastShot = -10f;
+        private static double realSum,gameSum;
         private static int frames;
         private static float worstFrame;
-        private static float minScale = 1f, maxScale = 1f;
+        private static float minScale = 1f,maxScale = 1f;
         // the lowest field of view setting (not the zoom while aiming) during the run
         public static float MinFov { get; private set; }
         private static int shots;

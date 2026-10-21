@@ -73,6 +73,7 @@ namespace Strafth
         {
             yield return new SettingsLink("aim trainer", "hud, countdown, restart", () => new TrainerSettingsPage());
             yield return new SettingsLink("smash", "keys, numbers, scoreboard", () => new SmashKeysPage());
+            yield return new SettingsLink("gun game", "gun and melee keys", () => new GunGameKeysPage());
         }
 
         public override void OnMenuOpened() { if (Trainer.I != null) Trainer.I.OnMenuOpened(); }

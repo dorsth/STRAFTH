@@ -133,7 +133,7 @@ namespace Strafth
         public const float MenuGlassAlpha = 0.66f;
         // the hud panels that are always up (no edge): the same tint as the menu but half opaque, and a lighter blur
         // (the sharp game shows through it), so they stay out of the way
-        public const float HudGlassAlpha = 0.4f, HudBlur = 0.5f;
+        public const float HudGlassAlpha = 0.4f,HudBlur = 0.5f;
         // small text (captions, column names, values on the right): bright enough to read over a busy game
         public static readonly Color Dim = Mix(0.66f);
         // each row is its own darker bar inside the glass, so its text stays readable whatever is behind
@@ -206,7 +206,6 @@ namespace Strafth
             if (alpha < 1f) Blur.Behind(bg, edge ? 1f : HudBlur);
             return bg;
         }
-        private static bool fontsLogged;
 
         public static void Prepare()
         {
@@ -236,69 +235,107 @@ namespace Strafth
 
         private static void FindFonts()
         {
-            // searching every font asset is slow, only until both are found
-            if (Font != null && HudFont != null) return;
-            TMP_FontAsset[] all;
-            try { all = Resources.FindObjectsOfTypeAll<TMP_FontAsset>(); } catch { all = new TMP_FontAsset[0]; }
-            if (!fontsLogged)
+            if (Font != null && HudFont != null)
             {
-                fontsLogged = true;
-                var sb = new StringBuilder("Fonts loaded: ");
-                foreach (var f in all) if (f != null) sb.Append(f.name).Append(", ");
-                Plugin.Log.LogInfo(sb.ToString());
+                return;
+            }
+            TMP_FontAsset[] array;
+            try
+            {
+                array = Resources.FindObjectsOfTypeAll<TMP_FontAsset>();
+            }
+            catch
+            {
+                array = new TMP_FontAsset[0];
             }
             if (Font == null)
             {
-                int best = 0;
-                foreach (var f in all)
+                int num = 0;
+                TMP_FontAsset[] array2 = array;
+                foreach (TMP_FontAsset tMP_FontAsset in array2)
                 {
-                    if (f == null) continue;
-                    string n = f.name.ToLowerInvariant();
-                    int s = 0;
-                    if (n.Contains("gothic") || n.Contains("century")) s = 2;
-                    if (n.Contains("gothicbi")) s = 5;
-                    else if (s > 0 && n.Contains("bold") && n.Contains("italic")) s = 4;
-                    else if (s > 0 && (n.Contains("bold") || n.Contains("italic"))) s = 3;
-                    if (s > best) { best = s; Font = f; }
+                    if (!(tMP_FontAsset == null))
+                    {
+                        string text = tMP_FontAsset.name.ToLowerInvariant();
+                        int num2 = 0;
+                        if (text.Contains("gothic") || text.Contains("century"))
+                        {
+                            num2 = 2;
+                        }
+                        if (text.Contains("gothicbi"))
+                        {
+                            num2 = 5;
+                        }
+                        else if (num2 > 0 && text.Contains("bold") && text.Contains("italic"))
+                        {
+                            num2 = 4;
+                        }
+                        else if (num2 > 0 && (text.Contains("bold") || text.Contains("italic")))
+                        {
+                            num2 = 3;
+                        }
+                        if (num2 > num)
+                        {
+                            num = num2;
+                            Font = tMP_FontAsset;
+                        }
+                    }
                 }
                 if (Font != null)
                 {
-                    // GOTHICBI is already bold italic.
-                    string n = Font.name.ToLowerInvariant();
+                    string text2 = Font.name.ToLowerInvariant();
                     Style = FontStyles.Normal;
-                    if (!n.Contains("gothicbi"))
+                    if (!text2.Contains("gothicbi"))
                     {
-                        if (!n.Contains("italic")) Style |= FontStyles.Italic;
-                        if (!n.Contains("bold")) Style |= FontStyles.Bold;
+                        if (!text2.Contains("italic"))
+                        {
+                            Style |= FontStyles.Italic;
+                        }
+                        if (!text2.Contains("bold"))
+                        {
+                            Style |= FontStyles.Bold;
+                        }
                     }
-                    Plugin.Log.LogInfo("Menu font: " + Font.name);
-                    AddFallbackFor(Font, '\u221E', all);
+                    AddFallbackFor(Font, '∞', array);
                 }
             }
             if (HudFont == null)
             {
                 try
                 {
-                    var pm = PauseManager.Instance;
-                    if (pm != null && pm.minimalistUi != null)
+                    PauseManager instance = PauseManager.Instance;
+                    if (instance != null && instance.minimalistUi != null)
                     {
-                        var t = pm.minimalistUi.GetComponentInChildren<TMP_Text>(true);
-                        if (t != null) HudFont = t.font;
+                        TMP_Text componentInChildren = instance.minimalistUi.GetComponentInChildren<TMP_Text>(includeInactive: true);
+                        if (componentInChildren != null)
+                        {
+                            HudFont = componentInChildren.font;
+                        }
                     }
                 }
-                catch { }
+                catch
+                {
+                }
             }
             if (Font == null)
             {
                 try
                 {
-                    var pm = PauseManager.Instance;
-                    var t = pm != null ? pm.GetComponentInChildren<TMP_Text>(true) : null;
-                    if (t != null) Font = t.font;
+                    PauseManager instance2 = PauseManager.Instance;
+                    TMP_Text tMP_Text = ((instance2 != null) ? instance2.GetComponentInChildren<TMP_Text>(includeInactive: true) : null);
+                    if (tMP_Text != null)
+                    {
+                        Font = tMP_Text.font;
+                    }
                 }
-                catch { }
+                catch
+                {
+                }
             }
-            if (Font == null) Font = TMP_Settings.defaultFontAsset;
+            if (Font == null)
+            {
+                Font = TMP_Settings.defaultFontAsset;
+            }
         }
 
         // a rounded rectangle, or only its edge (ring: how thick the edge is, 0 for filled)
@@ -410,51 +447,63 @@ namespace Strafth
             return t;
         }
 
-        // what the font's material had and what ours has, once per font, to see why text looks soft if it still does
-        private static void LogMaterial(Material from, Material to)
-        {
-            try
-            {
-                var sb = new StringBuilder("Font material " + from.name + " (" + (from.shader != null ? from.shader.name : "?") + "): ");
-                foreach (var p in new[] { "_GradientScale", "_ScaleRatioA", "_Sharpness", "_FaceDilate", "_OutlineWidth", "_OutlineSoftness", "_UnderlaySoftness", "_UnderlayDilate", "_WeightNormal", "_WeightBold", "_TextureWidth" })
-                    if (from.HasProperty(p)) sb.Append(p).Append(' ').Append(from.GetFloat(p).ToString("0.###")).Append(" > ").Append(to.GetFloat(p).ToString("0.###")).Append(", ");
-                sb.Append("keywords ").Append(string.Join(" ", from.shaderKeywords));
-                Plugin.Log.LogInfo(sb.ToString());
-            }
-            catch { }
-        }
-
         private static readonly Dictionary<TMP_FontAsset, Material> cleanMats = new Dictionary<TMP_FontAsset, Material>();
 
         // A copy of the font's material without outline, shadow (underlay), glow or thickening.
         private static Material CleanMaterial(TMP_FontAsset font)
         {
-            if (font == null || font.material == null) return null;
-            Material m;
-            if (cleanMats.TryGetValue(font, out m) && m != null) return m;
+            if (font == null || font.material == null)
+            {
+                return null;
+            }
+            if (cleanMats.TryGetValue(font, out var value) && value != null)
+            {
+                return value;
+            }
             try
             {
-                m = new Material(font.material) { name = font.material.name + " (strafth clean)" };
-                m.DisableKeyword("OUTLINE_ON");
-                m.DisableKeyword("UNDERLAY_ON");
-                m.DisableKeyword("UNDERLAY_INNER");
-                m.DisableKeyword("GLOW_ON");
-                foreach (var p in new[] { "_OutlineWidth", "_OutlineSoftness", "_FaceDilate", "_UnderlayOffsetX", "_UnderlayOffsetY", "_UnderlayDilate", "_UnderlaySoftness", "_GlowPower", "_GlowOuter", "_GlowInner", "_GlowOffset" })
-                    if (m.HasProperty(p)) m.SetFloat(p, 0f);
-                if (m.HasProperty("_UnderlayColor")) m.SetColor("_UnderlayColor", new Color(0f, 0f, 0f, 0f));
-                if (m.HasProperty("_OutlineColor")) m.SetColor("_OutlineColor", new Color(0f, 0f, 0f, 0f));
-                // a slightly sharper edge than the default
-                if (m.HasProperty("_Sharpness")) m.SetFloat("_Sharpness", 0.35f);
-                // the edge softness is worked out from the outline and shadow sizes: with those gone, work it out again
-                // (left as it was, the letters keep the soft edge the outline needed)
+                value = new Material(font.material)
+                {
+                    name = font.material.name + " (strafth clean)"
+                };
+                value.DisableKeyword("OUTLINE_ON");
+                value.DisableKeyword("UNDERLAY_ON");
+                value.DisableKeyword("UNDERLAY_INNER");
+                value.DisableKeyword("GLOW_ON");
+                string[] array = new string[11]
+                {
+                    "_OutlineWidth", "_OutlineSoftness", "_FaceDilate", "_UnderlayOffsetX", "_UnderlayOffsetY", "_UnderlayDilate", "_UnderlaySoftness", "_GlowPower", "_GlowOuter", "_GlowInner",
+                    "_GlowOffset"
+                };
+                foreach (string name in array)
+                {
+                    if (value.HasProperty(name))
+                    {
+                        value.SetFloat(name, 0f);
+                    }
+                }
+                if (value.HasProperty("_UnderlayColor"))
+                {
+                    value.SetColor("_UnderlayColor", new Color(0f, 0f, 0f, 0f));
+                }
+                if (value.HasProperty("_OutlineColor"))
+                {
+                    value.SetColor("_OutlineColor", new Color(0f, 0f, 0f, 0f));
+                }
+                if (value.HasProperty("_Sharpness"))
+                {
+                    value.SetFloat("_Sharpness", 0.35f);
+                }
                 ShaderUtilities.GetShaderPropertyIDs();
-                ShaderUtilities.UpdateShaderRatios(m);
-                Object.DontDestroyOnLoad(m);
-                LogMaterial(font.material, m);
+                ShaderUtilities.UpdateShaderRatios(value);
+                UnityEngine.Object.DontDestroyOnLoad(value);
             }
-            catch { m = null; }
-            cleanMats[font] = m;
-            return m;
+            catch
+            {
+                value = null;
+            }
+            cleanMats[font] = value;
+            return value;
         }
 
         // Letter spacing by role: what you read first or act on (titles, headers, names, buttons, the main number)
