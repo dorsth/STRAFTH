@@ -161,6 +161,22 @@ namespace Strafth.Duels
 
         private static readonly int[] TimeSteps = { 5, 10, 15, 20, 25, 30, 0 };
 
+        private const float AvatarSize = 28f;
+        private static readonly Dictionary<ulong, Texture2D> faces = new Dictionary<ulong, Texture2D>();
+        private static readonly Dictionary<ulong, float> faceRetry = new Dictionary<ulong, float>();
+
+        // a player's Steam picture (rounded), kept once Steam has it and asked for again every couple of seconds
+        // until then; the page shows it the next time it's built
+        private static Texture2D Face(ulong id)
+        {
+            if (faces.TryGetValue(id, out var t) && t != null) return t;
+            if (faceRetry.TryGetValue(id, out float next) && Time.unscaledTime < next) return null;
+            faceRetry[id] = Time.unscaledTime + 2f;
+            t = UI.Avatar(id, false);
+            if (t != null) faces[id] = t;
+            return t;
+        }
+
         // past the last value back to the first, and the other way round
         private static int Wrap(int v, int lo, int hi) { return v > hi ? lo : v < lo ? hi : v; }
 
@@ -216,7 +232,16 @@ namespace Strafth.Duels
                 bool teamColored = teams && plays.Contains(id);
                 Button button = UI.Btn(ui.Root, teamColored ? Game.PlainName(id) : Game.NameOf(id), 20f, onClick);
                 UI.At((RectTransform)button.transform, x, rowY, colW, RowH);
-                TextMeshProUGUI nameText = (teamColored ? button.GetComponentInChildren<TextMeshProUGUI>() : null);
+                // their Steam picture on the left, the name moves over for it
+                TextMeshProUGUI label = button.GetComponentInChildren<TextMeshProUGUI>();
+                if (label != null) label.margin = new Vector4(48f, 0f, 16f, 0f);
+                RawImage pic = UI.Node("avatar", button.transform).gameObject.AddComponent<RawImage>();
+                pic.raycastTarget = false;
+                UI.At(pic.rectTransform, 10f, (RowH - AvatarSize) * 0.5f, AvatarSize, AvatarSize);
+                Texture2D face = Face(id);
+                if (face != null) pic.texture = face;
+                else pic.color = UI.Tint(0.14f);
+                TextMeshProUGUI nameText = (teamColored ? label : null);
                 if (nameText != null)
                 {
                     nameText.color = DuelSession.TeamColor(duel.TeamPick(id));
