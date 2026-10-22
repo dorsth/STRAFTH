@@ -210,7 +210,18 @@ namespace Strafth
             t.wrapMode = TextureWrapMode.Clamp;
             if (flip) Graphics.Blit(src, a, new Vector2(1f, -1f), new Vector2(0f, 1f));
             else Graphics.Blit(src, a);
-            Graphics.Blit(a, dst);
+            if (rounds > 2)
+            {
+                // the menu: halved once more and brought back up first, so thin bright lines (text, edges) are
+                // spread out before the Gaussian and can't leave streaks
+                var e = RenderTexture.GetTemporary(Mathf.Max(8, w / 2), Mathf.Max(8, h / 2), 0, RenderTextureFormat.ARGB32);
+                e.filterMode = FilterMode.Bilinear;
+                Graphics.Blit(a, dst);
+                Graphics.Blit(dst, e);
+                Graphics.Blit(e, dst);
+                RenderTexture.ReleaseTemporary(e);
+            }
+            else Graphics.Blit(a, dst);
             src.filterMode = oldFilter;
                         for (int i = 0; i < rounds; i++)
             {
@@ -225,41 +236,11 @@ namespace Strafth
         // is blurred for it. So the blur is live everywhere (the home screen, a lobby, the game's pause menu and
         // settings are drawn flat over the cameras, a camera's picture never has them) and never has the menu in it.
 
+        // a layer none of the game's cameras draw (its cameras use the others), for the menu and nothing else
+        public const int MenuLayer = 31;
+
         private static ScreenGlass screenGlass;
         private static Material over, alphaOnly;
-
-        // TEMP (test build only): pictures of each step, once per scene, to see why the home screen blurs less
-        private static string snapped;
-        private static int snapFrame;
-        private static void TempSnap(RenderTexture grab, RenderTexture menu)
-        {
-            string scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
-            if (snapped == scene) return;
-            if (snapFrame == 0) { snapFrame = Time.frameCount + 30; return; }
-            if (Time.frameCount < snapFrame) return;
-            snapped = scene;
-            snapFrame = 0;
-            try
-            {
-                string dir = BepInEx.Paths.BepInExRootPath;
-                TempSave(ScreenResult, System.IO.Path.Combine(dir, "STRAFTH-blur-test-" + scene + "-blurred.png"), false);
-                TempSave(menu, System.IO.Path.Combine(dir, "STRAFTH-blur-test-" + scene + "-menu.png"), true);
-                Plugin.Log.LogInfo("TEMP blur snap " + scene + ": ztest " + Shader.GetGlobalFloat("unity_GUIZTestMode") + ", invert " + GL.invertCulling + ", srgb " + GL.sRGBWrite + ", color space " + QualitySettings.activeColorSpace);
-            }
-            catch (System.Exception e) { Plugin.Log.LogWarning("TEMP blur snap failed: " + e); }
-        }
-
-        private static void TempSave(RenderTexture rt, string path, bool alpha)
-        {
-            var prev = RenderTexture.active;
-            RenderTexture.active = rt;
-            var t = new Texture2D(rt.width, rt.height, alpha ? TextureFormat.RGBA32 : TextureFormat.RGB24, false);
-            t.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0);
-            t.Apply();
-            RenderTexture.active = prev;
-            System.IO.File.WriteAllBytes(path, t.EncodeToPNG());
-            Object.Destroy(t);
-        }
 
         // lays the menu's picture over the screen by its see-through-ness
         private static Material Over()
@@ -294,7 +275,8 @@ namespace Strafth
                 // it draws into its own see-through picture, laid over the screen after
                 cam.clearFlags = CameraClearFlags.SolidColor;
                 cam.backgroundColor = new Color(0f, 0f, 0f, 0f);
-                cam.cullingMask = (1 << 0) | (1 << 5);
+                // only the menu's own layer: the game's interface is in the blurred copy already, never drawn again
+                cam.cullingMask = 1 << MenuLayer;
                 cam.orthographic = true;
                 cam.nearClipPlane = 0.01f;
                 cam.farClipPlane = 20f;
@@ -359,7 +341,6 @@ namespace Strafth
                         if (Cam.targetTexture != menu) Cam.targetTexture = menu;
                         Cam.Render();
                         Graphics.Blit(menu, (RenderTexture)null, Over());
-                        TempSnap(grab, menu);
                     }
                     catch (System.Exception e) { Plugin.Log.LogWarning("Menu blur: " + e.Message); }
                 }

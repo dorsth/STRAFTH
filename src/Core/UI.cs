@@ -490,6 +490,8 @@ namespace Strafth
         {
             var go = new GameObject(name, typeof(RectTransform));
             go.transform.SetParent(parent, false);
+            // on its canvas's layer (the menu has a layer of its own, see Blur.MenuLayer)
+            if (parent != null) go.layer = parent.gameObject.layer;
             return (RectTransform)go.transform;
         }
 
@@ -723,6 +725,7 @@ namespace Strafth
         {
             var go = new GameObject(name);
             Object.DontDestroyOnLoad(go);
+            if (cam != null) go.layer = Blur.MenuLayer;
             var c = go.AddComponent<Canvas>();
             if (cam != null)
             {

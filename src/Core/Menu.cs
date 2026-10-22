@@ -62,8 +62,9 @@ namespace Strafth
 
         // ---- the window: where it is, moved by its top bar, kept on screen
 
-        // the frame escape closed the menu (that press doesn't also reach the game's pause menu)
-        public static int ClosedByEscape { get; private set; } = -10;
+        // when escape closed the menu: that press doesn't also reach the game's pause menu, which hears it through
+        // the newer input system a frame or more later (a few milliseconds at high frame rates)
+        public static float ClosedByEscape { get; private set; } = -10f;
 
         private static Vector2? spot;
 
@@ -180,7 +181,7 @@ namespace Strafth
             // escape closes the menu, unless it's stopping a text field
             else if (open && KeyDown(KeyCode.Escape) && !Game.Typing && Time.frameCount - TextBox.LastTypingFrame > 1 && Time.frameCount - SearchBox.LastEditFrame > 1)
             {
-                ClosedByEscape = Time.frameCount;
+                ClosedByEscape = Time.unscaledTime;
                 Close(byUser: true);
             }
             else if (KeyDown(CoreConfig.MenuKey.Value) && !Game.Typing)

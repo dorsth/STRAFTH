@@ -169,7 +169,7 @@ namespace Strafth
         // Escape closes the STRAFTH menu: that press doesn't also open or close the game's pause menu under it.
         private static bool PauseMenuPrefix()
         {
-            return !Shell.IsOpen && Time.frameCount - Shell.ClosedByEscape > 1;
+            return !Shell.IsOpen && Time.unscaledTime - Shell.ClosedByEscape > 0.25f;
         }
 
         private static bool PauseUpdatePrefix(PauseManager __instance)
