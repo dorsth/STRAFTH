@@ -10,7 +10,7 @@
 - The m2000 scenarios are under clicking. Their scores carry on.
 - Search at the top of the menu finds any scenario, mode or setting. Click a result to open its page.
 - "last played" at the top of play opens your last scenario.
-- Long pages and lists scroll with the mouse wheel or the bar on the right.
+- Long pages and lists scroll with the mouse wheel anywhere over them, or the bar on the right.
 - Visuals is split into arena, players, your gun and menu and hud. Audio into sounds and volume. Settings into general, single-player and multiplayer.
 - Menu and hud colors: pick any text and background color, or reset to the default.
 - Every color picker has a hex field. Click it, then type or paste a code. ctrl+c copies it.

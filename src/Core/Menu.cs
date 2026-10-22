@@ -479,6 +479,10 @@ namespace Strafth
             rectTransform3.sizeDelta = new Vector2(810f, pageH);
             if (pageH > PageUI.ContentH + 0.5f)
             {
+                // see-through, but it catches the wheel between and beside the rows too (without it only a row under
+                // the mouse scrolled the page)
+                var catcher = view.gameObject.AddComponent<Image>();
+                catcher.color = new Color(0f, 0f, 0f, 0f);
                 var sr = view.gameObject.AddComponent<ScrollRect>();
                 sr.content = rectTransform3;
                 sr.viewport = view;
