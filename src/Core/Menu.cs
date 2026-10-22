@@ -52,8 +52,19 @@ namespace Strafth
         private void Update()
         {
             if (open && avatar == null && Time.unscaledTime > avatarRetry && Time.unscaledTime < avatarGiveUp) TryAvatar();
+            // a color being dragged on a picker: the menu is built again with it once the mouse lets go
+            if (rebuildOnRelease && !Input.GetMouseButton(0)) { rebuildOnRelease = false; Rebuild(); }
             HandleKeys();
         }
+
+        private bool rebuildOnRelease;
+
+        // build the menu again once the mouse button is up (a picker can't be rebuilt under the mouse mid drag)
+        public void RebuildWhenReleased() { rebuildOnRelease = true; }
+
+        // where the page was scrolled to, kept while the same page is built again (a toggle, a pick)
+        private MenuPage scrolledPage;
+        private float scrolledTo;
 
         private void LateUpdate()
         {
@@ -256,6 +267,7 @@ namespace Strafth
                 pages.Add(() => Under(RootOf(visuals), new SurfacePage(Cfg.Wall, "walls")));
                 pages.Add(() => Under(RootOf(visuals), new BotsPage()));
                 pages.Add(() => Under(RootOf(visuals), new SkyPage()));
+                pages.Add(() => Under(RootOf(visuals), new MenuColorPage()));
                 pages.Add(() => RootOf(visuals));
             }
             var audio = Tab("audio");
@@ -469,8 +481,12 @@ namespace Strafth
                     num2 -= 50f;
                 }
             }
-            RectTransform rectTransform3 = UI.Node("content", rectTransform2);
-            UI.At(rectTransform3, 240f, 88f, 810f, PageUI.ContentH);
+            // the page, in a view that scrolls (mouse wheel, or the bar on the right) when it's taller than the window
+            RectTransform view = UI.Node("content", rectTransform2);
+            UI.At(view, 240f, 88f, 830f, PageUI.ContentH);
+            view.gameObject.AddComponent<RectMask2D>();
+            RectTransform rectTransform3 = UI.Node("page", view);
+            UI.At(rectTransform3, 0f, 0f, 810f, PageUI.ContentH);
             PageUI ui = new PageUI(this, rectTransform3, page);
             try
             {
@@ -481,6 +497,37 @@ namespace Strafth
                 Plugin.Log.LogError("Menu page failed: " + ex2);
                 UI.At(UI.Label(rectTransform3, "this page failed to load, check the log", 18f, UI.Mix(0.6f)).rectTransform, 0f, 60f, 810f, 30f);
             }
+            float pageH = Mathf.Max(PageUI.ContentH, ui.Y + 8f);
+            rectTransform3.sizeDelta = new Vector2(810f, pageH);
+            if (pageH > PageUI.ContentH + 0.5f)
+            {
+                var sr = view.gameObject.AddComponent<ScrollRect>();
+                sr.content = rectTransform3;
+                sr.viewport = view;
+                sr.horizontal = false;
+                sr.vertical = true;
+                sr.movementType = ScrollRect.MovementType.Clamped;
+                sr.inertia = false;
+                sr.scrollSensitivity = PageUI.Step;
+                var track = UI.Panel(view, UI.Tint(0.06f), UI.RoundSmall);
+                track.raycastTarget = true;
+                UI.At(track.rectTransform, 816f, 0f, 5f, PageUI.ContentH);
+                var area = UI.Node("handle area", track.transform);
+                UI.Fill(area);
+                var handle = UI.Panel(area, UI.Tint(0.35f), UI.RoundSmall);
+                handle.raycastTarget = true;
+                UI.Fill(handle.rectTransform);
+                var bar = track.gameObject.AddComponent<Scrollbar>();
+                bar.handleRect = handle.rectTransform;
+                bar.targetGraphic = handle;
+                bar.direction = Scrollbar.Direction.BottomToTop;
+                sr.verticalScrollbar = bar;
+                sr.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.Permanent;
+                if (scrolledPage == page) rectTransform3.anchoredPosition = new Vector2(0f, Mathf.Clamp(scrolledTo, 0f, pageH - PageUI.ContentH));
+                var shownPage = page;
+                sr.onValueChanged.AddListener(_ => { scrolledPage = shownPage; scrolledTo = rectTransform3.anchoredPosition.y; });
+            }
+            if (scrolledPage != page) { scrolledPage = page; scrolledTo = 0f; }
             BuildTip(rectTransform);
         }
 

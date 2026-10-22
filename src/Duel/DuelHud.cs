@@ -827,7 +827,7 @@ namespace Strafth.Duels
         }
 
 
-        private static readonly string WhiteTag = "<color=#" + ColorUtility.ToHtmlStringRGB(UI.Txt) + ">";
+        private static string WhiteTag { get { return "<color=#" + ColorUtility.ToHtmlStringRGB(UI.Txt) + ">"; } }
 
         private sealed class TeamTitle
         {
@@ -951,7 +951,7 @@ namespace Strafth.Duels
         private Image totalLine;
 
 
-        private static readonly Color GunTxt = UI.Mix(0.7f);
+        private static Color GunTxt { get { return UI.Mix(0.7f); } }
 
 
         private readonly Image[] bands = new Image[5];

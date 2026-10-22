@@ -71,9 +71,8 @@ namespace Strafth
         // Settings that belong to a mode live on that mode's page; here is only what the trainer has.
         public override IEnumerable<SettingsLink> Settings()
         {
-            yield return new SettingsLink("aim trainer", "hud, countdown, restart", () => new TrainerSettingsPage());
-            yield return new SettingsLink("smash", "keys, numbers, scoreboard", () => new SmashKeysPage());
-            yield return new SettingsLink("gun game", "gun and melee keys", () => new GunGameKeysPage());
+            yield return new SettingsLink("single-player", "stats hud, countdown, restart key", () => new TrainerSettingsPage());
+            yield return new SettingsLink("multiplayer", "smash and gun game keys, smash hud", () => new SmashKeysPage());
         }
 
         public override void OnMenuOpened() { if (Trainer.I != null) Trainer.I.OnMenuOpened(); }
@@ -144,6 +143,8 @@ namespace Strafth
         public override void Build(PageUI ui)
         {
             ui.Crumb();
+            // what the maps look like
+            ui.Header("arena");
             ui.Row("floor", Cfg.Floor.Texture.Value.ToLowerInvariant(), delegate
             {
                 ui.Show(Child(new SurfacePage(Cfg.Floor, "floor")));
@@ -151,10 +152,6 @@ namespace Strafth
             ui.Row("walls", Cfg.Wall.Texture.Value.ToLowerInvariant(), delegate
             {
                 ui.Show(Child(new SurfacePage(Cfg.Wall, "walls")));
-            });
-            ui.Row("bots", Trainer.Pretty(Cfg.BotSuit.Value) + "  ·  " + Trainer.Pretty(Cfg.BotHat.Value), delegate
-            {
-                ui.Show(Child(new BotsPage()));
             });
             ui.Row("sky", Cfg.Sky.Value, delegate
             {
@@ -164,6 +161,27 @@ namespace Strafth
             {
                 Dressing.PadTint = c;
             });
+            // the players you shoot at
+            ui.Header("players");
+            ui.Row("outfit and hat", Trainer.Pretty(Cfg.BotSuit.Value) + "  ·  " + Trainer.Pretty(Cfg.BotHat.Value), delegate
+            {
+                ui.Show(Child(new BotsPage()));
+            });
+            ui.Toggle("outlines", "red outline on players you shoot", Cfg.Outlines.Value, delegate(bool v)
+            {
+                Cfg.Outlines.Value = v;
+                if (Trainer.I != null)
+                {
+                    Trainer.I.RefreshOutlines();
+                }
+            });
+            ui.Toggle("blood sparks", "sparks on hits. off: no blood", Cfg.BloodSparks.Value, delegate(bool v)
+            {
+                Cfg.BloodSparks.Value = v;
+                Retune();
+            });
+            // your own gun and shots
+            ui.Header("your gun");
             ui.Toggle("viewmodel", "show your gun. some guns always show", Cfg.Viewmodel.Value, delegate(bool v)
             {
                 Cfg.Viewmodel.Value = v;
@@ -187,18 +205,10 @@ namespace Strafth
                 Cfg.Hitmarker.Value = v;
                 Retune();
             });
-            ui.Toggle("outlines", "red outline on players you shoot", Cfg.Outlines.Value, delegate(bool v)
+            ui.Header("menu and hud");
+            ui.Row("color", Theme.NameOf(Cfg.MenuColor.Value), delegate
             {
-                Cfg.Outlines.Value = v;
-                if (Trainer.I != null)
-                {
-                    Trainer.I.RefreshOutlines();
-                }
-            });
-            ui.Toggle("blood sparks", "sparks on hits. off: no blood", Cfg.BloodSparks.Value, delegate(bool v)
-            {
-                Cfg.BloodSparks.Value = v;
-                Retune();
+                ui.Show(Child(new MenuColorPage()));
             });
         }
 
@@ -206,6 +216,33 @@ namespace Strafth
         {
             if (Trainer.I != null) Trainer.I.RetuneWeapons();
             if (DuelSession.I != null) DuelSession.I.RetuneWeapons();
+        }
+    }
+
+    // visuals / menu and hud: the color of the STRAFTH menu and hud
+    internal sealed class MenuColorPage : MenuPage
+    {
+        public override string[] Path { get { return new[] { "visuals", "menu and hud" }; } }
+
+        public override void Build(PageUI ui)
+        {
+            ui.Crumb();
+            string now = Theme.NameOf(Cfg.MenuColor.Value);
+            ui.Pick("color", now, st =>
+            {
+                Cfg.MenuColor.Value = ArenaFeature.Step(Theme.Choices(), now, st);
+                Theme.Apply();
+                ui.Rebuild();
+            });
+            ui.ColorPicker("custom", Theme.Of(Cfg.MenuColor.Value), c =>
+            {
+                Cfg.MenuColor.Value = ColorUtility.ToHtmlStringRGB(c);
+                Theme.Apply();
+                Shell.I.RebuildWhenReleased();
+            });
+            ui.Button("reset", PageUI.Pad, 140f, () => { Cfg.MenuColor.Value = "mint"; Theme.Apply(); ui.Rebuild(); });
+            ui.Text("the menu changes right away, the hud in a run or match from the next one", 16f, UI.Dim, PageUI.Pad, ui.Y, PageUI.CW, 26f);
+            ui.Y += 34f;
         }
     }
 
@@ -232,7 +269,7 @@ namespace Strafth
 
     internal sealed class BotsPage : MenuPage
     {
-        public override string[] Path { get { return new[] { "visuals", "bots" }; } }
+        public override string[] Path { get { return new[] { "visuals", "outfit and hat" }; } }
 
         public override void Build(PageUI ui)
         {
@@ -272,6 +309,7 @@ namespace Strafth
         public override void Build(PageUI ui)
         {
             ui.Crumb();
+            ui.Header("sounds");
             ui.Pick("hit", Cfg.HitSound.Value, delegate(int st)
             {
                 Cfg.HitSound.Value = ArenaFeature.Step(new List<string>(Sounds.HitNames), Cfg.HitSound.Value, st);
@@ -290,6 +328,7 @@ namespace Strafth
                 Sounds.Preview(2);
                 ui.Rebuild();
             });
+            ui.Header("volume");
             ui.Slider("hit volume", 0f, 1f, Cfg.Volume.Value, PageUI.Pct, delegate(float x)
             {
                 Cfg.Volume.Value = x;
@@ -312,11 +351,12 @@ namespace Strafth
 
     internal sealed class TrainerSettingsPage : MenuPage
     {
-        public override string[] Path { get { return new[] { "settings", "aim trainer" }; } }
+        public override string[] Path { get { return new[] { "settings", "single-player" }; } }
 
         public override void Build(PageUI ui)
         {
             ui.Crumb();
+            ui.Header("aim trainer");
             ui.Toggle("stats hud", "time, score and accuracy while you play", Cfg.StatsHud.Value, v => Cfg.StatsHud.Value = v);
             int secs = Cfg.CountdownSeconds;
             ui.Pick("countdown", secs switch { 1 => "1 second", 0 => "off", _ => secs + " seconds" }, st =>
@@ -330,21 +370,21 @@ namespace Strafth
         }
     }
 
-    // settings / smash: the weapon keys
+    // settings / multiplayer: smash's keys and hud, gun game's keys
     internal sealed class SmashKeysPage : MenuPage
     {
-        public override string[] Path { get { return new[] { "settings", "smash" }; } }
+        public override string[] Path { get { return new[] { "settings", "multiplayer" }; } }
 
         public override void Build(PageUI ui)
         {
             ui.Crumb();
-            ui.Header("weapon keys");
+            ui.Header("smash  ·  weapon keys");
             string[] guns = new string[4] { "kusma", "smith", "shotgun", "rocket launcher" };
             for (int i = 0; i < Cfg.SmashKeys.Length && i < guns.Length; i++)
             {
                 ui.Key(guns[i], "takes out the " + guns[i], Cfg.SmashKeys[i]);
             }
-            ui.Header("hud");
+            ui.Header("smash  ·  hud");
             ui.Toggle("knockback numbers", "how hard each hit launches", Cfg.HitNumbers.Value, delegate(bool v)
             {
                 Cfg.HitNumbers.Value = v;
@@ -353,6 +393,9 @@ namespace Strafth
             {
                 Cfg.SmashDetailed.Value = v;
             });
+            ui.Header("gun game  ·  keys with melee demotion on");
+            ui.Key("main weapon", "takes out your gun", Cfg.GunGameKeys[0]);
+            ui.Key("melee", "takes out your stylus", Cfg.GunGameKeys[1]);
         }
     }
 }

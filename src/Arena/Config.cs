@@ -22,6 +22,8 @@ namespace Strafth
         public static ConfigEntry<bool> SmashTeams;
         // finished trainer runs go on the strafth.com leaderboard
         public static ConfigEntry<bool> ShareScores;
+        // the menu and hud color: a preset name (Theme.Presets) or a hex color
+        public static ConfigEntry<string> MenuColor;
         public static Surface Floor,Wall;
 
         public static void Bind(ConfigFile c)
@@ -47,6 +49,8 @@ namespace Strafth
             GunVolume = c.Bind("Audio", "Gun volume", 1f, new ConfigDescription("Volume of the guns in the arena, yours and the other players'.", new AcceptableValueRange<float>(0f, 1f)));
             PadColor = c.Bind("Settings", "Jump pad color", "B5F7B7", "Hex color of the jump pads in the multiplayer arenas.");
             ShareScores = c.Bind("Settings", "Share scores", defaultValue: true, "Post your finished aim trainer runs to the leaderboard on strafth.com, under your Steam name.");
+            MenuColor = c.Bind("Settings", "Menu color", "mint", "The color of the STRAFTH menu and hud: mint, white, amber, red, blue, pink, purple, or a hex color like B5F7B7. Easier to pick in the menu.");
+            Theme.Apply();
             Scenario = c.Bind("Settings", "Last scenario", ScenarioId.GroundClicking, "The scenario the restart key runs.");
             Floor = new Surface(c, "Floor", "Grid Dark");
             Wall = new Surface(c, "Wall", "Grid Light");

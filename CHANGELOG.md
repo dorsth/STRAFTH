@@ -1,6 +1,9 @@
 # STRAFTH changelog
 
 ## 1.9.8
+- Menu and hud color, under visuals: mint (as before), white, amber, red, blue, pink or purple, or any color of your own with the color picker. The background is a very dark shade of the same color, so it always stays readable. The menu changes right away, the hud in a run or match from the next one.
+- Clearer menu. Visuals is split into arena (floor, walls, sky, jump pads), players (outfit and hat, outlines, blood sparks), your gun (viewmodel, bullet trails, hitmarker) and menu and hud. Audio into sounds and volume. Settings follows the play tab: general, single-player and multiplayer (smash and gun game together).
+- A menu page taller than the window scrolls (mouse wheel or the bar on the right), so nothing falls off the bottom anymore, like the last players on instagib and gun game with a full lobby.
 - Lighting on every STRAFTH map (aim trainer rooms and multiplayer maps): one sun and an even fill light, the same everywhere. The game map's own suns are off while you're on it, and its light probes and reflections no longer reach the arena, so surfaces facing the same way get the same shade (some parts used to be much darker than others for no clear reason, easiest to see with a solid color). The game's lighting comes back when you leave.
 - The two m2000 scenarios (far strafes, close quickscopes) are under clicking now, the sniper group is gone. Their scores carry on.
 - Gun game: the gun set picker shows just the set's name (classic, sharpshooter, spray and pray, heavy, comp).

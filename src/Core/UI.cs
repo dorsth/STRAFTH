@@ -117,8 +117,31 @@ namespace Strafth
         public static TMP_FontAsset Font,HudFont;
         public static FontStyles Style = FontStyles.Bold | FontStyles.Italic;
         public static Sprite Round,RoundSmall,RoundRing,RoundSmallRing;
-        public static readonly Color Txt = new Color32(0xb5, 0xf7, 0xb7, 0xff);
-        public static readonly Color Bg = new Color32(0x15, 0x16, 0x10, 0xff);
+        // the menu and hud colors: the text (and accent) color and the background, everything else is mixed from
+        // these two. Mint on dark olive unless a menu color is picked (visuals, menu and hud: Theme)
+        public static readonly Color MintTxt = new Color32(0xb5, 0xf7, 0xb7, 0xff), MintBg = new Color32(0x15, 0x16, 0x10, 0xff),
+            MintGlass = new Color32(0x0c, 0x0d, 0x09, 0xff);
+        public static Color Txt = MintTxt;
+        public static Color Bg = MintBg;
+
+        // A menu color: the text color, and the background and glass made from it (the same hue, very dark), so
+        // any pick stays readable. Mint gives the original olive background.
+        public static void SetAccent(Color c)
+        {
+            if (Mathf.Abs(c.r - MintTxt.r) + Mathf.Abs(c.g - MintTxt.g) + Mathf.Abs(c.b - MintTxt.b) < 0.01f)
+            {
+                Txt = MintTxt;
+                Bg = MintBg;
+                GlassTint = MintGlass;
+                return;
+            }
+            Color.RGBToHSV(c, out float h, out float s, out float v);
+            // light enough to read on the dark background
+            Txt = Color.HSVToRGB(h, s, Mathf.Max(v, 0.62f));
+            float bs = Mathf.Min(s, 0.6f) * 0.5f;
+            Bg = Color.HSVToRGB(h, bs, 0.085f);
+            GlassTint = Color.HSVToRGB(h, bs * 0.9f, 0.05f);
+        }
         public static Color Mix(float k) { return Color.Lerp(Bg, Txt, k); }
         public static Color A(Color c, float a) { c.a = a; return c; }
         // Mix(k) for a fill drawn over the menu's see-through background: the same color over the dark, but the
@@ -128,18 +151,18 @@ namespace Strafth
         public const float GlassAlpha = 0.86f;
         // see-through panels are a darker tint than the solid ones, so the game shows through more without washing
         // the text out
-        public static readonly Color GlassTint = new Color32(0x0c, 0x0d, 0x09, 0xff);
+        public static Color GlassTint = MintGlass;
         // how solid every see-through panel is: the menu over a match, the scoreboards and the hud panels alike
         public const float MenuGlassAlpha = 0.66f;
         // the hud panels that are always up (no edge): the same tint as the menu but half opaque, and a lighter blur
         // (the sharp game shows through it), so they stay out of the way
         public const float HudGlassAlpha = 0.4f,HudBlur = 0.5f;
         // small text (captions, column names, values on the right): bright enough to read over a busy game
-        public static readonly Color Dim = Mix(0.66f);
+        public static Color Dim { get { return Mix(0.66f); } }
         // each row is its own darker bar inside the glass, so its text stays readable whatever is behind
-        public static readonly Color RowBack = A(Bg, 0.5f);
+        public static Color RowBack { get { return A(Bg, 0.5f); } }
         // the same on the solid menu: a touch lighter than the window instead
-        public static readonly Color MenuRow = Tint(0.06f);
+        public static Color MenuRow { get { return Tint(0.06f); } }
         // text this size or smaller is spaced out a little; headers aren't
         public const float SmallText = 18f,SmallSpacing = 5f;
 

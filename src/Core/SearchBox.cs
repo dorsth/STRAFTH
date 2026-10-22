@@ -15,7 +15,9 @@ namespace Strafth
         private static SearchBox current;
 
         // darker than the window (a field you type in, not a button), with a thin edge that lights up while typing
-        public static readonly Color Fill = UI.A(UI.Bg, 0.55f), EdgeIdle = UI.Tint(0.16f), EdgeTyping = UI.Tint(0.45f);
+        public static Color Fill { get { return UI.A(UI.Bg, 0.55f); } }
+        public static Color EdgeIdle { get { return UI.Tint(0.16f); } }
+        public static Color EdgeTyping { get { return UI.Tint(0.45f); } }
 
         private static Texture2D icon;
 
