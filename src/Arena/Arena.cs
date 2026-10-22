@@ -119,6 +119,35 @@ namespace Strafth
             Piece(center, Quaternion.identity, size, center);
         }
 
+        private readonly List<Material> signMats = new List<Material>();
+
+        // A flat picture on a wall (a sign), facing back toward the start (-z), lit like the room. Not part of the
+        // floor and wall looks, and nothing to bump into.
+        public void Sign(Vector3 center, Vector2 size, Texture2D tex)
+        {
+            if (tex == null || Root == null) return;
+            var go = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            var col = go.GetComponent<Collider>();
+            if (col != null) UnityEngine.Object.Destroy(col);
+            go.name = "ST_Sign";
+            go.transform.SetParent(Root.transform, false);
+            go.transform.localPosition = center;
+            go.transform.localRotation = Quaternion.identity;
+            go.transform.localScale = new Vector3(size.x, size.y, 1f);
+            go.layer = layer;
+            try { go.tag = tag; } catch { }
+            var sh = Looks.Plain();
+            var mat = sh != null ? new Material(sh) : new Material(Shader.Find("Sprites/Default"));
+            mat.name = "ST_Sign";
+            mat.mainTexture = tex;
+            if (mat.HasProperty("_Glossiness")) mat.SetFloat("_Glossiness", 0.08f);
+            if (mat.HasProperty("_Metallic")) mat.SetFloat("_Metallic", 0f);
+            signMats.Add(mat);
+            var mr = go.GetComponent<MeshRenderer>();
+            mr.sharedMaterial = mat;
+            mr.shadowCastingMode = ShadowCastingMode.Off;
+        }
+
         // A box like Box, its sides a little darker than the wall look.
         public void DarkBox(Vector3 min, Vector3 max)
         {
@@ -318,6 +347,8 @@ namespace Strafth
             renderers.Clear();
             shaded.Clear();
             if (shadedWall != null) { UnityEngine.Object.Destroy(shadedWall); shadedWall = null; }
+            foreach (var m in signMats) if (m != null) UnityEngine.Object.Destroy(m);
+            signMats.Clear();
             foreach (Mesh mesh in meshes)
             {
                 if (mesh != null)

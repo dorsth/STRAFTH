@@ -156,7 +156,7 @@ namespace Strafth
             });
         }
 
-        private static Shader Plain()
+        internal static Shader Plain()
         {
             if (Looks.shader != null)
             {

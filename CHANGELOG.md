@@ -5,6 +5,8 @@
 - Gun game: the gun set picker shows just the set's name (classic, sharpshooter, spray and pray, heavy, comp).
 - Multiplayer: the players list on a mode's page shows each player's Steam picture next to their name.
 - Aim trainer: three pauses a run. Each pause tells you how many are left; after the third, opening a menu mid run doesn't stop it anymore, the clock and the players go on. fg reflex flicks pauses like every other scenario now (it used to wait for the player up to be gone).
+- revolver leap flicks has a sign on its wall: WARNING! JUMPER, with an arrow each way, in black marker on an off white board like a kid drew it.
+- Aim trainer: a new player shows up already holding its gun, instead of standing for a moment and then raising it (easiest to see on fg reflex flicks).
 - New clicking scenario, revolver leap flicks (dual revolvers, one hit kills): one player at a time waits behind a wall straight ahead, then leaps out to the left or right like ar leaptrack's players and keeps leaping. It's gone 2.4 s after it leaps out.
 - New clicking scenario, revolver ascended (dual revolvers): kusma ascended's steps with three players, each strafing left and right on its own step. They never jump, crouch or change steps, and never three on one step.
 - Yangtse close strafes: the players no longer crouch while strafing. Slide jumps stay, and a slide now picks its way once, to a side with room for the whole slide and jump, and keeps it instead of turning back and forth mid slide. One that still runs out of room just ends.

@@ -41,6 +41,8 @@ namespace Strafth.AimTrainer
             {
                 // the wall the player hides behind, straight ahead, a little darker than the room
                 arena.DarkBox(new Vector3(-LeapWallHalf, 0f, 11f), new Vector3(LeapWallHalf, 3f, 12.5f));
+                // a kid's warning sign taped on it
+                arena.Sign(new Vector3(0f, 1.75f, 10.98f), new Vector2(3.4f, 1.7f), JumperSign.Texture());
             }
             if (d.Ramp)
             {

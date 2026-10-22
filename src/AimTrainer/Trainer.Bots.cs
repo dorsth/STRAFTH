@@ -148,8 +148,32 @@ namespace Strafth.AimTrainer
 
         private static void Reveal(Bot b)
         {
+            Settle(b);
             foreach (var r in b.Unseen) if (r != null) r.forceRenderingOff = false;
             b.Unseen = null;
+        }
+
+        // A new body eases from its standing pose into holding its gun over a fraction of a second: that's played
+        // through before it's first seen, so it shows up already holding it.
+        private static void Settle(Bot b)
+        {
+            try
+            {
+                if (b.Pose != null)
+                {
+                    if (b.PoseParams.Count == 0) b.PoseParams = ParamsOf(b.Pose);
+                    SetPose(b, "TwoHanded", true);
+                    SetPose(b, "DoubleSingle", false);
+                    SetPose(b, "SingleHanded", false);
+                    SetPose(b, "LeftHanded", false);
+                }
+                for (int i = 0; i < 4; i++)
+                {
+                    if (b.Anim != null && b.Anim.speed > 0f) b.Anim.Update(0.15f);
+                    if (b.Pose != null && b.Pose != b.Anim && b.Pose.speed > 0f) b.Pose.Update(0.15f);
+                }
+            }
+            catch { }
         }
 
         private static readonly List<Renderer> despawnRenderers = new List<Renderer>(64);
