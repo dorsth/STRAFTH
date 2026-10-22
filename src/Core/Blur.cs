@@ -192,10 +192,11 @@ namespace Strafth
 
         // The picture, halved to a quarter and blurred, into dst. flip: the picture is upside down (a copy of the
         // screen on DirectX).
-        private static void Process(Texture src, ref RenderTexture dst, bool flip)
+        private static void Process(Texture src, ref RenderTexture dst, bool flip, int down = 4)
         {
-            // a quarter of the screen: a light blur, the game still reads through it
-            int w = Mathf.Max(8, src.width / 4), h = Mathf.Max(8, src.height / 4);
+            // a quarter of the screen for the hud panels: a light blur, the game still reads through it. The menu
+            // takes an eighth: frosted, so text behind it can't be read, and even cheaper
+            int w = Mathf.Max(8, src.width / down), h = Mathf.Max(8, src.height / down);
             if (dst == null || dst.width != w || dst.height != h)
             {
                 if (dst != null) { dst.Release(); Object.Destroy(dst); }
@@ -209,7 +210,16 @@ namespace Strafth
             t.wrapMode = TextureWrapMode.Clamp;
             if (flip) Graphics.Blit(src, a, new Vector2(1f, -1f), new Vector2(0f, 1f));
             else Graphics.Blit(src, a);
-            Graphics.Blit(a, dst);
+            if (down > 4)
+            {
+                // one more halving on the way down, so every step averages its pixels and nothing flickers
+                var q = RenderTexture.GetTemporary(Mathf.Max(8, src.width / 4), Mathf.Max(8, src.height / 4), 0, RenderTextureFormat.ARGB32);
+                q.filterMode = FilterMode.Bilinear;
+                Graphics.Blit(a, q);
+                Graphics.Blit(q, dst);
+                RenderTexture.ReleaseTemporary(q);
+            }
+            else Graphics.Blit(a, dst);
             src.filterMode = oldFilter;
             // across, down, and once more: soft enough to stretch over the panel without any blocks
             Pass(dst, t, true);
@@ -225,6 +235,26 @@ namespace Strafth
         // settings are drawn flat over the cameras, a camera's picture never has them) and never has the menu in it.
 
         private static ScreenGlass screenGlass;
+        private static Material over, alphaOnly;
+
+        // lays the menu's picture over the screen by its see-through-ness
+        private static Material Over()
+        {
+            if (over == null) over = new Material(Shader.Find("UI/Default")) { hideFlags = HideFlags.HideAndDontSave };
+            return over;
+        }
+
+        // For the last thing on the menu window: it makes the window fully solid in the menu's picture (only the
+        // see-through-ness, not the color), so the screen under it doesn't show through when it's laid over.
+        public static Material AlphaOnly()
+        {
+            if (alphaOnly == null)
+            {
+                alphaOnly = new Material(Shader.Find("UI/Default")) { hideFlags = HideFlags.HideAndDontSave };
+                if (alphaOnly.HasProperty("_ColorMask")) alphaOnly.SetFloat("_ColorMask", 1f);
+            }
+            return alphaOnly;
+        }
 
         // The camera a menu canvas goes on (made once).
         public static Camera MenuCamera()
@@ -237,8 +267,9 @@ namespace Strafth
                 go.transform.position = new Vector3(0f, -50000f, 0f);
                 var cam = go.AddComponent<Camera>();
                 cam.enabled = false;
-                // depth only: the finished frame stays, and the map's depth can't hide parts of the menu
-                cam.clearFlags = CameraClearFlags.Depth;
+                // it draws into its own see-through picture, laid over the screen after
+                cam.clearFlags = CameraClearFlags.SolidColor;
+                cam.backgroundColor = new Color(0f, 0f, 0f, 0f);
                 cam.cullingMask = (1 << 0) | (1 << 5);
                 cam.orthographic = true;
                 cam.nearClipPlane = 0.01f;
@@ -261,34 +292,14 @@ namespace Strafth
             screenGlass.enabled = c != null;
             // started here, not when it's switched on: the first time it's switched on there's no menu yet
             if (c != null) screenGlass.Run();
-            if (c != null) Dump();
         }
 
-        // TEMP (1.9.9 test builds only): what draws on the screen, once per scene, to find what the blur misses
-        private static string dumped;
-        private static void Dump()
-        {
-            string scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
-            if (dumped == scene) return;
-            dumped = scene;
-            var sb = new System.Text.StringBuilder("TEMP blur check in " + scene + "\n");
-            foreach (var cam in Camera.allCameras)
-                sb.Append("  camera ").Append(cam.name).Append(" depth ").Append(cam.depth).Append(" mask ").Append(cam.cullingMask).Append(" clear ").Append(cam.clearFlags).Append(" rt ").Append(cam.targetTexture != null ? cam.targetTexture.name : "-").Append('\n');
-            foreach (var cv in Object.FindObjectsOfType<Canvas>())
-            {
-                if (!cv.isRootCanvas || !cv.isActiveAndEnabled) continue;
-                sb.Append("  canvas ").Append(cv.name).Append(" mode ").Append(cv.renderMode).Append(" order ").Append(cv.sortingOrder)
-                  .Append(" layer ").Append(cv.gameObject.layer).Append(" cam ").Append(cv.worldCamera != null ? cv.worldCamera.name + (cv.worldCamera.enabled ? "" : " (off)") : "-")
-                  .Append(" display ").Append(cv.targetDisplay).Append('\n');
-            }
-            Plugin.Log.LogInfo(sb.ToString());
-        }
 
         private sealed class ScreenGlass : MonoBehaviour
         {
             public Camera Cam;
             public Canvas Menu;
-            private RenderTexture grab;
+            private RenderTexture grab, menu;
             private readonly WaitForEndOfFrame endOfFrame = new WaitForEndOfFrame();
             private bool running;
 
@@ -312,11 +323,20 @@ namespace Strafth
                             DontDestroyOnLoad(grab);
                         }
                         ScreenCapture.CaptureScreenshotIntoRenderTexture(grab);
-                        Process(grab, ref ScreenResult, SystemInfo.graphicsUVStartsAtTop);
+                        Process(grab, ref ScreenResult, SystemInfo.graphicsUVStartsAtTop, 8);
+                        // the menu into its own picture (a camera drawing to the screen would have the game draw its
+                        // flat interface again on top of it), then that laid over the finished frame
+                        if (menu == null || menu.width != w || menu.height != h)
+                        {
+                            if (menu != null) { Cam.targetTexture = null; menu.Release(); Destroy(menu); }
+                            menu = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32) { name = "ST_MenuPicture" };
+                            DontDestroyOnLoad(menu);
+                        }
+                        if (Cam.targetTexture != menu) Cam.targetTexture = menu;
+                        Cam.Render();
+                        Graphics.Blit(menu, (RenderTexture)null, Over());
                     }
                     catch (System.Exception e) { Plugin.Log.LogWarning("Menu blur: " + e.Message); }
-                    // the menu over the finished frame
-                    Cam.Render();
                 }
                 running = false;
             }

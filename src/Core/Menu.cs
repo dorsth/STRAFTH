@@ -603,6 +603,10 @@ namespace Strafth
                 sr.onValueChanged.AddListener(_ => { scrolledPage = shownPage; scrolledTo = rectTransform3.anchoredPosition.y; });
             }
             if (scrolledPage != page) { scrolledPage = page; scrolledTo = 0f; }
+            // last on the window: makes it solid in the menu's picture (see Blur.AlphaOnly)
+            var seal = UI.Panel(rectTransform2, Color.white, UI.Round);
+            seal.material = Blur.AlphaOnly();
+            UI.Fill(seal.rectTransform);
             BuildTip(rectTransform);
         }
 
