@@ -113,7 +113,7 @@ namespace Strafth.AimTrainer
 
     internal static class Scenarios
     {
-        public static readonly string[] Groups = new string[4] { "clicking", "tracking", "switching", "sniper" };
+        public static readonly string[] Groups = new string[3] { "clicking", "tracking", "switching" };
 
         // Speeds are capped at real ground strafing speed (Bot.GroundSpeed), so the movement tuning here is about
         // how often they change direction, jump and slide. Taps got longer and jumps rarer across the board, the
@@ -770,7 +770,7 @@ namespace Strafth.AimTrainer
             {
                 Id = ScenarioId.SniperMoving,
                 Title = "m2000 far strafes",
-                Group = "sniper",
+                Group = "clicking",
                 Kind = ScoreKind.Kills,
                 Gun = GunKind.Sniper,
                 HalfW = 26f,
@@ -799,7 +799,7 @@ namespace Strafth.AimTrainer
             {
                 Id = ScenarioId.Quickscopes,
                 Title = "m2000 close quickscopes",
-                Group = "sniper",
+                Group = "clicking",
                 Kind = ScoreKind.Kills,
                 Gun = GunKind.Sniper,
                 HalfW = 18f,
