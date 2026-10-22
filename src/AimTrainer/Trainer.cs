@@ -495,9 +495,22 @@ namespace Strafth.AimTrainer
             }
             PauseManager pm = PauseManager.Instance;
             bool wantPause = menuPause || (state == RunState.Running && pm != null && pm.pause) || TrainerPatches.PauseMenuOpen(pm);
-            // fg reflex flicks: a pause waits until the player up now is killed or gone (a second at most), so a pause
-            // can't freeze a player that just appeared and give you all the time you want to find it
-            if (wantPause && !halted && state == RunState.Running && cur != null && cur.Id == ScenarioId.FgFlick && AnyBotUp()) wantPause = false;
+            // three pauses a run: after that a menu opened mid run doesn't stop it, the clock and the players go on
+            if (wantPause && !halted && state == RunState.Running)
+            {
+                if (pausesUsed >= MaxPauses)
+                {
+                    wantPause = false;
+                    if (!toldNoPauses) { toldNoPauses = true; Game.Notify("no pauses left this run, it goes on"); }
+                }
+                else
+                {
+                    pausesUsed++;
+                    int left = MaxPauses - pausesUsed;
+                    Game.Notify(left == 0 ? "paused, that was the last pause this run" : "paused, " + left + (left == 1 ? " pause" : " pauses") + " left this run");
+                }
+            }
+            else if (!wantPause) toldNoPauses = false;
             SetHalted(wantPause);
             if (!halted)
             {
@@ -545,6 +558,8 @@ namespace Strafth.AimTrainer
                     FinishInitial();
                     state = RunState.Running;
                     runEnd = clock + Duration;
+                    pausesUsed = 0;
+                    toldNoPauses = false;
                     RunLog.Begin();
                     foreach (Bot bot in bots)
                     {
@@ -638,11 +653,10 @@ namespace Strafth.AimTrainer
 
         private void RestoreHud() { HudLock.Restore(); }
 
-        private bool AnyBotUp()
-        {
-            foreach (var b in bots) if (!b.Dead && b.Go != null) return true;
-            return false;
-        }
+        // pauses a run can have, and how many this one has had
+        private const int MaxPauses = 3;
+        private int pausesUsed;
+        private bool toldNoPauses;
 
 
         private void LateUpdate()
