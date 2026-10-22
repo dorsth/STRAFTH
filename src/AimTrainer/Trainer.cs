@@ -100,7 +100,6 @@ namespace Strafth.AimTrainer
 
         private void OnDestroy()
         {
-            Plugin.QuitTrace("aim trainer gone (" + QuitState() + ")");
             SceneManager.activeSceneChanged -= OnSceneChanged;
             Cfg.BotSuit.SettingChanged -= LookChanged;
             Cfg.BotHat.SettingChanged -= LookChanged;
@@ -345,7 +344,6 @@ namespace Strafth.AimTrainer
         private void ClearRun()
         {
             RunLog.Stop();
-            animLogged = false;
             pausedSince = -1f;
             // a run that ends (or starts over) stands you back up
             if (arena != null) TrainerPatches.ResetPose(Game.LocalPlayer);
@@ -847,15 +845,6 @@ namespace Strafth.AimTrainer
         private static readonly HashSet<GameObject> strayRoots = new HashSet<GameObject>();
 
 
-        public static string QuitState()
-        {
-            Trainer i = I;
-            if (i == null)
-            {
-                return "no aim trainer";
-            }
-            return "run " + i.state.ToString() + ((i.arena != null) ? ", in a scenario" : "") + ", " + i.bots.Count + " players up, " + i.pool.Count + " kept" + (i.halted ? ", paused" : "") + ", posting " + Leaderboard.Busy;
-        }
 
 
         private static void StripEffects(GameObject go, PlayerSetup setup)

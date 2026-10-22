@@ -325,9 +325,19 @@ namespace Strafth.Duels
             }
         }
 
+        // Everyone, put in one list kept for it, for loops that only send (nothing in them may call this again)
+        private readonly List<ulong> sendTo = new List<ulong>();
+        private List<ulong> SendList()
+        {
+            sendTo.Clear();
+            sendTo.AddRange(roster);
+            foreach (var id in specs) if (!roster.Contains(id)) sendTo.Add(id);
+            return sendTo;
+        }
+
         private void SendEveryone(string kind, params object[] fields)
         {
-            foreach (var id in new List<ulong>(Everyone)) Net.Send(id, kind, fields);
+            foreach (var id in SendList()) Net.Send(id, kind, fields);
         }
 
         // ---------------------------------------------------------- lobby
@@ -2129,7 +2139,7 @@ namespace Strafth.Duels
                 }
             }
             string msg = string.Join(",", rows);
-            foreach (ulong to in new List<ulong>(Everyone))
+            foreach (ulong to in SendList())
             {
                 if (to != Net.Me)
                 {
@@ -2533,7 +2543,7 @@ namespace Strafth.Duels
         public void HostEnd()
         {
             if (!IsHost) return;
-            foreach (var id in new List<ulong>(Everyone)) if (id != Net.Me) Net.Send(id, "end");
+            foreach (var id in SendList()) if (id != Net.Me) Net.Send(id, "end");
             Leave(true);
         }
 
@@ -3211,7 +3221,7 @@ namespace Strafth.Duels
             {
                 beamNextShow = Time.time + BeamShow;
                 CultureInfo invariantCulture = CultureInfo.InvariantCulture;
-                foreach (ulong to in new List<ulong>(Everyone))
+                foreach (ulong to in SendList())
                 {
                     if (to != Net.Me)
                     {
@@ -3259,7 +3269,7 @@ namespace Strafth.Duels
             {
                 return;
             }
-            foreach (ulong to in new List<ulong>(Everyone))
+            foreach (ulong to in SendList())
             {
                 if (to != Net.Me)
                 {
@@ -5209,9 +5219,6 @@ namespace Strafth.Duels
         private float knifedAt = -10f;
 
 
-        private static bool knifeLogged;
-
-
         public const int LauncherShots = 3;
 
 
@@ -5348,16 +5355,6 @@ namespace Strafth.Duels
             {
                 Game.Notify("could not find the stylus, no melee demotion");
                 yield break;
-            }
-            if (!knifeLogged)
-            {
-                knifeLogged = true;
-                MeleeWeapon component = gameObject.GetComponent<MeleeWeapon>();
-                if (component != null)
-                {
-                    Traverse traverse = Traverse.Create(component);
-                    Plugin.Log.LogInfo("Gun game stylus: " + traverse.Field("baseAttackDamage").GetValue()?.ToString() + " damage, " + traverse.Field("secondAttackDamage").GetValue()?.ToString() + " on the second attack, x" + traverse.Field("headMultiplier").GetValue()?.ToString() + " on the head");
-                }
             }
             List<NetworkObject> made = new List<NetworkObject>();
             ulong[] array = roster.ToArray();

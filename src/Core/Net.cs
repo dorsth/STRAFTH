@@ -129,7 +129,7 @@ namespace Strafth
             {
                 return;
             }
-            Slow("Steam message check", timestamp);
+            Slow("Steam message check", null, timestamp);
             for (int i = 0; i < num; i++)
             {
                 string text = null;
@@ -174,7 +174,7 @@ namespace Strafth
                 {
                     Plugin.Log.LogError("Message " + array[1] + " failed: " + ex);
                 }
-                Slow("Message " + array[1], timestamp);
+                Slow("Message ", array[1], timestamp);
             }
         }
 
@@ -182,13 +182,14 @@ namespace Strafth
         private static float nextSlowNote;
 
 
-        private static void Slow(string what, long since)
+        // a warning when something took 20 ms or more (at most every 5 s); the text is only put together then
+        private static void Slow(string what, string kind, long since)
         {
             double num = (double)(Stopwatch.GetTimestamp() - since) * 1000.0 / (double)Stopwatch.Frequency;
             if (!(num < 20.0) && !(Time.unscaledTime < nextSlowNote))
             {
                 nextSlowNote = Time.unscaledTime + 5f;
-                Plugin.Log.LogWarning(what + " took " + num.ToString("0", CultureInfo.InvariantCulture) + " ms");
+                Plugin.Log.LogWarning(what + kind + " took " + num.ToString("0", CultureInfo.InvariantCulture) + " ms");
             }
         }
     }

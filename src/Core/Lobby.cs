@@ -320,7 +320,7 @@ namespace Strafth
 
 
         // The size a lobby starts with when the game opens: 2 players. Lobbies of 4 or more don't show in the game's lobby
-        // browser, so a bigger default hid normal lobbies until the host changed it. The game's own choice is logged.
+        // browser, so a bigger default hid normal lobbies until the host changed it.
         private const int DefaultPlayers = 2;
 
         private static bool ToDefault(SteamLobby sl)
@@ -330,7 +330,6 @@ namespace Strafth
             {
                 return false;
             }
-            Plugin.Log.LogInfo("The game's own lobby size: " + (d.value + 2) + " players (" + sl.maxPlayers + " before a lobby), STRAFTH starts it at " + DefaultPlayers);
             Expand(d);
             int i = d.options.FindIndex((TMP_Dropdown.OptionData o) => o.text == DefaultPlayers + " Players");
             if (i < 0)

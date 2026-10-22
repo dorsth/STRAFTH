@@ -21,6 +21,7 @@ using System.Globalization;
 [assembly: AssemblyTitle("STRAFTH")]
 [assembly: AssemblyDescription("STRAFTH for STRAFTAT. Dorsth was here.")]
 [assembly: AssemblyVersion("1.9.8.0")]
+[assembly: AssemblyFileVersion("1.9.8.0")]
 [assembly: StraftatMod(isVanillaCompatible: true)]
 
 namespace Strafth
@@ -33,9 +34,6 @@ namespace Strafth
         public const string Name = "STRAFTH";
         public const string Version = "1.9.8";
 
-        // the mod used to be called AimTrainer, its settings and scores carry over
-        internal const string OldGuid = "dorsth.straftat.aimtrainer";
-
         internal static ManualLogSource Log;
         internal static Harmony Harmony;
         internal static ConfigFile Settings;
@@ -43,11 +41,9 @@ namespace Strafth
 
         private void Awake()
         {
-            HookQuitTrace();
             I = this;
             Log = base.Logger;
             Settings = base.Config;
-            CarryOverOldConfig();
             QuietLog.Install();
             base.Config.SaveOnConfigSet = false;
             CoreConfig.Bind(base.Config);
@@ -84,105 +80,11 @@ namespace Strafth
             Log.LogInfo("STRAFTH " + Version + " loaded. Dorsth was here.");
         }
 
-        // When you close the game. Some players' games stay open after the window is gone (Steam stuck on "stopping");
-        // the cause isn't known. A background timer ends the game if it's still closing 10 seconds later. It does
-        // nothing when the game closes normally: it ends with the game.
         private void OnApplicationQuit()
         {
-            QuitTrace("closing: saving settings (" + Trainer.QuitState() + ")");
             base.Config.Save();
-            try
-            {
-                Leaderboard.HandBackTickets();
-            }
-            catch
-            {
-            }
-            Log.LogInfo("Closing the game");
-            try
-            {
-                Process currentProcess = Process.GetCurrentProcess();
-                string text = "STRAFTAT";
-                try
-                {
-                    text = Path.GetFileNameWithoutExtension(currentProcess.MainModule.FileName);
-                }
-                catch
-                {
-                }
-                string text2 = currentProcess.Id.ToString(CultureInfo.InvariantCulture);
-                string text3 = QuitLog.Replace("'", "''");
-                string text4 = "(Get-Date -Format HH:mm:ss.fff)";
-                string text5 = "$f='" + text3 + "'; $p=Get-Process -Id " + text2 + " -ErrorAction SilentlyContinue; if (-not $p -or $p.ProcessName -ne '" + text + "') { Add-Content $f (" + text4 + " + ' helper: game already gone'); exit }; $t=[Diagnostics.Stopwatch]::StartNew(); if ($p.WaitForExit(15000)) { Add-Content $f (" + text4 + " + ' helper: game closed after ' + $t.ElapsedMilliseconds + ' ms') } else { Add-Content $f (" + text4 + " + ' helper: still running after 15 s, ending it'); Stop-Process -Id " + text2 + " -Force -ErrorAction SilentlyContinue; if ($p.WaitForExit(10000)) { Add-Content $f (" + text4 + " + ' helper: ended') } else { Add-Content $f (" + text4 + " + ' helper: could not end it, Windows is holding it') } }";
-                Process.Start(new ProcessStartInfo("powershell.exe", "-NoProfile -NonInteractive -WindowStyle Hidden -Command \"" + text5 + "\"")
-                {
-                    UseShellExecute = true,
-                    WindowStyle = ProcessWindowStyle.Hidden
-                });
-                QuitTrace("closing: helper started");
-            }
-            catch (Exception ex)
-            {
-                QuitTrace("closing: helper didn't start: " + ex.Message);
-            }
-        }
-
-        private void CarryOverOldConfig()
-        {
-            try
-            {
-                string old = Path.Combine(Paths.ConfigPath, OldGuid + ".cfg");
-                if (File.Exists(Config.ConfigFilePath) || !File.Exists(old)) return;
-                File.Copy(old, Config.ConfigFilePath);
-                Config.Reload();
-            }
-            catch (Exception e) { Log.LogWarning("Could not carry over the old settings: " + e.Message); }
-        }
-
-
-        private static string QuitLog => Path.Combine(Paths.BepInExRootPath, "STRAFTH-quit.log");
-
-
-        internal static void QuitTrace(string msg)
-        {
-            try
-            {
-                File.AppendAllText(QuitLog, DateTime.Now.ToString("HH:mm:ss.fff", CultureInfo.InvariantCulture) + " " + msg + "\r\n");
-            }
-            catch
-            {
-            }
-        }
-
-
-        private static void HookQuitTrace()
-        {
-            try
-            {
-                if (File.Exists(QuitLog) && new FileInfo(QuitLog).Length > 200000)
-                {
-                    File.Delete(QuitLog);
-                }
-                QuitTrace("---- STRAFTH " + Version + " started");
-                Application.wantsToQuit += delegate
-                {
-                    QuitTrace("game asked to close (" + Trainer.QuitState() + ")");
-                    return true;
-                };
-                Application.quitting += delegate
-                {
-                    QuitTrace("game closing");
-                };
-            }
-            catch
-            {
-            }
-        }
-
-
-        private void OnDestroy()
-        {
-            QuitTrace("STRAFTH plugin gone");
+            try { Leaderboard.HandBackTickets(); }
+            catch { }
         }
     }
 
@@ -194,23 +96,8 @@ namespace Strafth
         public static void Bind(ConfigFile c)
         {
             MenuKey = c.Bind("Keys", "Menu", KeyCode.F7, "Opens the STRAFTH menu.");
-            CarryOver(c, new ConfigDefinition("Keys", "Open menu"), MenuKey);
             // rebinding it in another config menu is saved right away
             MenuKey.SettingChanged += (s, e) => c.Save();
-        }
-
-        // picks up a value saved under an older name
-        private static void CarryOver(ConfigFile c, ConfigDefinition old, ConfigEntryBase now)
-        {
-            try
-            {
-                var orphans = HarmonyLib.AccessTools.Property(typeof(ConfigFile), "OrphanedEntries")?.GetValue(c, null) as Dictionary<ConfigDefinition, string>;
-                string value;
-                if (orphans == null || !orphans.TryGetValue(old, out value)) return;
-                now.SetSerializedValue(value);
-                orphans.Remove(old);
-            }
-            catch (Exception e) { Plugin.Log.LogWarning("Could not carry over " + old.Key + ": " + e.Message); }
         }
     }
 

@@ -112,7 +112,7 @@ namespace Strafth.Duels
             {
                 nextPing = now + 0.5;
                 string[] ping = { now.ToString("0.0000", CultureInfo.InvariantCulture) };
-                foreach (ulong id in Everyone)
+                foreach (ulong id in SendList())
                 {
                     if (id != Net.Me) Net.SendFast(id, "pg", ping);
                 }
@@ -134,7 +134,7 @@ namespace Strafth.Duels
                 vel.x.ToString("0.##", ic), vel.y.ToString("0.##", ic), vel.z.ToString("0.##", ic),
                 yaw.ToString("0.#", ic), Mathf.Clamp(yawRate, -2000f, 2000f).ToString("0", ic),
             };
-            foreach (ulong id in Everyone)
+            foreach (ulong id in SendList())
             {
                 if (id != Net.Me) Net.SendFast(id, "ps", f);
             }

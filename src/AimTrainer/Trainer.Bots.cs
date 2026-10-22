@@ -1026,7 +1026,6 @@ namespace Strafth.AimTrainer
             SetBool(b, "LeanRight", false);
             SetFloat(b, "MovementSpeed", b.AnimSpeed);
             SetFloat(b, "Vertical", vertical);
-            LogAnimOnce(b);
 
             // arms up like holding a rifle, the way players hold their gun in a match
             if (b.Pose != null)
@@ -1036,48 +1035,6 @@ namespace Strafth.AimTrainer
                 SetPose(b, "SingleHanded", false);
                 SetPose(b, "LeftHanded", false);
             }
-        }
-
-        // Once per scenario start, a couple of seconds in: what the first player's animator is doing, in the log, to
-        // find out why players got stuck crouching in 1.9.3 testing.
-        private bool animLogged;
-        private void LogAnimOnce(Bot b)
-        {
-            if (animLogged || b == null || b.Anim == null || state != RunState.Running || RunTime < 2f) return;
-            animLogged = true;
-            try
-            {
-                var a = b.Anim;
-                var info = a.GetCurrentAnimatorStateInfo(0);
-                string F(string n) { return b.Params.Contains(n) ? a.GetFloat(n).ToString("0.##") : "-"; }
-                string B(string n) { return b.Params.Contains(n) ? (a.GetBool(n) ? "1" : "0") : "-"; }
-                Plugin.Log.LogInfo("Bot animation: " + a.gameObject.name + " on " + (a.runtimeAnimatorController != null ? a.runtimeAnimatorController.name : "no controller") +
-                    ", " + b.Params.Count + " controls, enabled " + a.enabled + ", active " + a.isActiveAndEnabled + ", speed " + a.speed +
-                    ", state " + info.shortNameHash + " | Crouch " + B("Crouch") + " Slide " + B("Slide") + " Grounded " + B("Grounded") +
-                    " crouchMove " + F("crouchMove") + " MovementSpeed " + F("MovementSpeed") + " Vertical " + F("Vertical") +
-                    " | bot crouch " + b.Crouch + " sliding " + b.Sliding + " grounded " + b.Grounded + " height " + (b.CC != null ? b.CC.height.ToString("0.00") : "-") + "/" + b.StandHeight.ToString("0.00") +
-                    " | playing: " + Clips(b.Go));
-            }
-            catch (Exception e) { Plugin.Log.LogWarning("Bot animation log failed: " + e.Message); }
-        }
-
-        // every animator on a player and the clip each of its layers is playing, with the layer's weight
-        private static string Clips(GameObject go)
-        {
-            var sb = new StringBuilder();
-            foreach (var a in go.GetComponentsInChildren<Animator>(true))
-            {
-                if (sb.Length > 0) sb.Append(" || ");
-                sb.Append(a.gameObject.name).Append(a.isActiveAndEnabled ? "" : " (off)").Append(':');
-                for (int l = 0; l < a.layerCount; l++)
-                {
-                    sb.Append(' ').Append(a.GetLayerName(l)).Append('@').Append(a.GetLayerWeight(l).ToString("0.##")).Append('=');
-                    var clips = a.GetCurrentAnimatorClipInfo(l);
-                    for (int i = 0; i < clips.Length; i++)
-                        sb.Append(i > 0 ? "+" : "").Append(clips[i].clip != null ? clips[i].clip.name : "?").Append(clips[i].weight < 0.99f ? "(" + clips[i].weight.ToString("0.##") + ")" : "");
-                }
-            }
-            return sb.ToString();
         }
 
         private static void SetPose(Bot b, string n, bool v) { if (b.PoseParams.Contains(n) && b.Pose.GetBool(n) != v) b.Pose.SetBool(n, v); }

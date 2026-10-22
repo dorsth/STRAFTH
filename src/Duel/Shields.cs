@@ -50,11 +50,15 @@ namespace Strafth.Duels
             return rings.TryGetValue(id, out r) && r.Root != null && Time.time < r.Until;
         }
 
+        private readonly List<ulong> waitingIds = new List<ulong>();
+
         public void Tick()
         {
             if (waiting.Count > 0)
             {
-                foreach (var id in new List<ulong>(waiting.Keys))
+                waitingIds.Clear();
+                waitingIds.AddRange(waiting.Keys);
+                foreach (var id in waitingIds)
                 {
                     var w = waiting[id];
                     if (Time.time >= w.Key) { waiting.Remove(id); continue; }

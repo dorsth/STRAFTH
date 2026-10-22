@@ -35,14 +35,9 @@ namespace Strafth
             host.AddComponent<DuelSession>();
         }
 
-        // scores carry over from when the mod was called AimTrainer
         private static string StatsPath()
         {
-            string now = Path.Combine(Paths.ConfigPath, Plugin.Guid + ".aimtrainer.stats.txt");
-            string old = Path.Combine(Paths.ConfigPath, Plugin.OldGuid + ".stats.txt");
-            try { if (!File.Exists(now) && File.Exists(old)) File.Copy(old, now); }
-            catch (Exception e) { Plugin.Log.LogWarning("Could not carry over old scores: " + e.Message); }
-            return now;
+            return Path.Combine(Paths.ConfigPath, Plugin.Guid + ".aimtrainer.stats.txt");
         }
 
         public override IEnumerable<MenuTab> Tabs()
