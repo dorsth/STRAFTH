@@ -10,8 +10,9 @@ namespace Strafth
     // Touchpads and free spinning wheels send smaller amounts and move by just that much. The bar still drags.
     internal sealed class SmoothWheel : MonoBehaviour, IScrollHandler, IEventSystemHandler
     {
-        // how far one notch moves the list, and how quickly it gets there (about 60 ms)
-        private const float PerNotch = 36f, Rate = 30f;
+        // how far one notch moves the list (about a row), and how quickly it eases in (most of the way in about
+        // 150 ms): quick spins add up into one glide
+        private const float PerNotch = 50f, Rate = 15f;
 
         private ScrollRect scroll;
         private float target;
@@ -46,7 +47,7 @@ namespace Strafth
             if (!gliding || scroll == null || scroll.content == null) return;
             var pos = scroll.content.anchoredPosition;
             float next = Mathf.Lerp(pos.y, target, 1f - Mathf.Exp(-Rate * Time.unscaledDeltaTime));
-            if (Mathf.Abs(next - target) < 0.5f) { next = target; gliding = false; }
+            if (Mathf.Abs(next - target) < 0.1f) { next = target; gliding = false; }
             pos.y = next;
             scroll.content.anchoredPosition = pos;
         }
