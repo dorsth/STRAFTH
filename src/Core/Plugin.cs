@@ -93,10 +93,12 @@ namespace Strafth
     internal static class CoreConfig
     {
         public static ConfigEntry<KeyCode> MenuKey;
+        public static ConfigEntry<string> MenuSpot;
 
         public static void Bind(ConfigFile c)
         {
             MenuKey = c.Bind("Keys", "Menu", KeyCode.F7, "Opens the STRAFTH menu.");
+            MenuSpot = c.Bind("Menu", "Window", "0,0", "Where the menu window is, from the middle of the screen. Drag its top bar to move it, double-click the bar to center it.");
             // rebinding it in another config menu is saved right away
             MenuKey.SettingChanged += (s, e) => c.Save();
         }
@@ -107,6 +109,7 @@ namespace Strafth
         public static void Apply()
         {
             Patcher.Pre(typeof(PauseManager), "Update", typeof(CorePatches), nameof(PauseUpdatePrefix));
+            Patcher.Pre(typeof(PauseManager), "Menu", typeof(CorePatches), nameof(PauseMenuPrefix));
             foreach (var m in Patcher.Find((t, m) => t == typeof(SceneMotor) && m.Name.StartsWith("RpcLogic___EnterScene_", StringComparison.Ordinal)
                                                      && Patcher.Takes(m, typeof(string), typeof(FishNet.Connection.NetworkConnection))))
             {
@@ -163,6 +166,12 @@ namespace Strafth
 
         // Menu open: the game's pause script would lock the cursor every frame and the menu would unlock it again,
         // which makes the mouse flicker. While the menu is open the script waits and the game stays paused.
+        // Escape closes the STRAFTH menu: that press doesn't also open or close the game's pause menu under it.
+        private static bool PauseMenuPrefix()
+        {
+            return !Shell.IsOpen && Time.frameCount - Shell.ClosedByEscape > 1;
+        }
+
         private static bool PauseUpdatePrefix(PauseManager __instance)
         {
             if (!Shell.IsOpen) return true;

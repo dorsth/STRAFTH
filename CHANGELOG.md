@@ -5,6 +5,14 @@
 - Friends, under profile: your Steam friends who are online, the ones in STRAFTAT first. Invite them to your lobby or join theirs. Friends with STRAFTH have a small tag. The list updates by itself.
 - Find a player, under profile: search strafth.com by name or Steam profile link and open anyone's profile. Add them as a Steam friend from there.
 - STRAFTH sets a hidden Steam status so your friends' STRAFTH can tag you. Vanilla players see nothing.
+- Click your picture or name at the top of the menu to open your profile.
+- The menu is see-through and blurred everywhere: in a match, the home screen, a lobby and the game's own menus. The blur is live.
+- Drag the menu's top bar to move it. It stays on screen and remembers where you put it. Double-click the bar to center it.
+- Escape closes the menu (it stops typing first when you're in a text field). It no longer opens the game's pause menu underneath.
+- Text fields look right with a light background color too.
+- Invite and join buttons light up when you hover them, and the row stays lit.
+- Search finds friends and find a player, and opens a page directly when you search its name. Reset buttons and single skies aren't in the results anymore.
+- The strafth.com row moved from settings to profile. The menu and hud colors page is called that now.
 
 ## 1.9.8
 - New clicking scenario, revolver leap flicks (dual revolvers, one hit kills). A player waits behind a wall straight ahead, leaps out to one side like in ar leaptrack and is gone 2.4 s later. The wall has a CAUTION! JUMPER sign.

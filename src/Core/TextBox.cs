@@ -34,7 +34,8 @@ namespace Strafth
 
         private Image edge;
         private string key;
-        private int pendingCaret = -1;
+        private int pendingCaret = -1, caretFrames;
+        private string pendingText;
 
         // the field that had the focus last, so a page built again can give it back
         private static string focusKey;
@@ -46,21 +47,33 @@ namespace Strafth
             if (transform.parent != null) ExecuteEvents.ExecuteHierarchy(transform.parent.gameObject, e, ExecuteEvents.scrollHandler);
         }
 
+        // the last frame any field was being typed in (escape there stops typing, it doesn't close the menu)
+        public static int LastTypingFrame { get; private set; } = -10;
+
         protected override void LateUpdate()
         {
             base.LateUpdate();
-            // the cursor goes back once the field has the focus (taking it moves the cursor)
+            // the cursor goes back where it was once the field has the focus, and stays there the next few frames
+            // (taking the focus moves it), until something is typed
             if (pendingCaret >= 0 && isFocused)
             {
-                int c = Mathf.Clamp(pendingCaret, 0, text.Length);
-                pendingCaret = -1;
-                caretPosition = selectionAnchorPosition = selectionFocusPosition = c;
+                if (text != pendingText || caretFrames <= 0) pendingCaret = -1;
+                else
+                {
+                    int c = Mathf.Clamp(pendingCaret, 0, text.Length);
+                    stringPosition = selectionStringAnchorPosition = selectionStringFocusPosition = c;
+                    caretFrames--;
+                }
             }
-            if (key != null && isFocused)
+            if (isFocused)
             {
-                focusKey = key;
-                focusCaret = caretPosition;
-                focusFrame = Time.frameCount;
+                LastTypingFrame = Time.frameCount;
+                if (key != null)
+                {
+                    focusKey = key;
+                    focusCaret = stringPosition;
+                    focusFrame = Time.frameCount;
+                }
             }
         }
 
@@ -159,6 +172,8 @@ namespace Strafth
             if (carryOn || o.Focus)
             {
                 f.pendingCaret = carryOn ? focusCaret : f.text.Length;
+                f.pendingText = f.text;
+                f.caretFrames = 4;
                 f.Select();
                 f.ActivateInputField();
             }

@@ -17,8 +17,6 @@ namespace Strafth.Social
 
         private bool Me { get { return id != 0 && id == Net.Me; } }
 
-        public override bool InSearch { get { return false; } }
-
         public override string[] Path
         {
             get
@@ -62,6 +60,13 @@ namespace Strafth.Social
         public override void Build(PageUI ui)
         {
             ui.Crumb();
+            // the search reads the two pages it leads to, nothing from strafth.com or Steam
+            if (ui.Reading)
+            {
+                ui.Link("friends", null, () => Child(new FriendsPage()));
+                ui.Link("find a player", null, () => Child(new FindPage()));
+                return;
+            }
             if (id == 0)
             {
                 ui.Note("steam isn't running");
@@ -76,8 +81,8 @@ namespace Strafth.Social
             {
                 if (!share)
                     ui.Toggle("share my scores", "post finished runs to strafth.com", false, v => Cfg.ShareScores.Value = v);
-                ui.Row("friends", Summary(Friends.Online()), () => ui.Show(Child(new FriendsPage())));
-                ui.Row("find a player", "by name or steam link", () => ui.Show(Child(new FindPage())));
+                ui.Link("friends", Summary(Friends.Online()), () => Child(new FriendsPage()));
+                ui.Link("find a player", "by name or steam link", () => Child(new FindPage()));
             }
             Scores(ui, p);
             if (p != null && p.State == Profiles.State.Ready)
@@ -161,7 +166,6 @@ namespace Strafth.Social
     internal sealed class FriendsPage : MenuPage
     {
         public override string[] Path { get { return new[] { "profile", "friends" }; } }
-        public override bool InSearch { get { return false; } }
 
         public override string Live()
         {
@@ -174,6 +178,7 @@ namespace Strafth.Social
         public override void Build(PageUI ui)
         {
             ui.Crumb();
+            if (ui.Reading) return;
             var all = Friends.Online();
             if (all.Count == 0)
             {
@@ -203,7 +208,6 @@ namespace Strafth.Social
         private bool opened;
 
         public override string[] Path { get { return new[] { "profile", "find a player" }; } }
-        public override bool InSearch { get { return false; } }
 
         public override string Live()
         {
@@ -215,6 +219,7 @@ namespace Strafth.Social
         public override void Build(PageUI ui)
         {
             ui.Crumb();
+            if (ui.Reading) return;
             ui.Field(new TextBox.Options
             {
                 Text = query,

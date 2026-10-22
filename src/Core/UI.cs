@@ -12,6 +12,66 @@ using Object = UnityEngine.Object;
 
 namespace Strafth
 {
+    // The menu's raycaster: its clicks come before the game's own menus under it (those are drawn flat over the
+    // screen, which the event system would otherwise put first).
+    internal sealed class TopRaycaster : GraphicRaycaster
+    {
+        public override int sortOrderPriority { get { return int.MaxValue; } }
+        public override int renderOrderPriority { get { return int.MaxValue; } }
+    }
+
+    // The menu window's top bar: drag it to move the window (never past the edge of the screen), double-click it to
+    // put the window back in the middle.
+    internal sealed class WindowDrag : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler, IPointerClickHandler
+    {
+        public RectTransform Window;
+        public Func<Vector2, Vector2> Clamp;
+        public Action<Vector2> Moved;
+
+        public void OnBeginDrag(PointerEventData e) { }
+
+        public void OnDrag(PointerEventData e)
+        {
+            var c = Window.GetComponentInParent<Canvas>();
+            float scale = c != null && c.rootCanvas.scaleFactor > 0f ? c.rootCanvas.scaleFactor : 1f;
+            Window.anchoredPosition = Clamp(Window.anchoredPosition + e.delta / scale);
+        }
+
+        public void OnEndDrag(PointerEventData e) { Moved(Window.anchoredPosition); }
+
+        public void OnPointerClick(PointerEventData e)
+        {
+            if (e.clickCount < 2) return;
+            Window.anchoredPosition = Vector2.zero;
+            Moved(Vector2.zero);
+        }
+    }
+
+    // A small button on a row (invite, join): hovering it keeps the row lit and fills the button in, so it's clear
+    // what a click there does.
+    internal sealed class Chip : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
+    {
+        public Image Back;
+        public TextMeshProUGUI Label;
+        public Selectable Row;
+        public Color Idle, IdleText;
+
+        public void OnPointerEnter(PointerEventData e)
+        {
+            Back.color = UI.Txt;
+            Label.color = UI.Bg;
+            if (Row != null) ExecuteEvents.Execute(Row.gameObject, e, ExecuteEvents.pointerEnterHandler);
+        }
+
+        public void OnPointerExit(PointerEventData e)
+        {
+            Back.color = Idle;
+            Label.color = IdleText;
+            // back onto the row: the event system lights it again right after this
+            if (Row != null) ExecuteEvents.Execute(Row.gameObject, e, ExecuteEvents.pointerExitHandler);
+        }
+    }
+
     // Reports where you click or drag inside it, from 0 to 1 on both axes.
     internal sealed class DragArea : MonoBehaviour, IPointerDownHandler, IDragHandler
     {
@@ -638,19 +698,37 @@ namespace Strafth
             return s;
         }
 
-        public static Canvas MakeCanvas(string name, int order)
+        // A canvas over the screen, 1080 high. With a camera (the menu's) it's drawn by that camera instead, and its
+        // clicks come before anything else's.
+        public static Canvas MakeCanvas(string name, int order, Camera cam = null)
         {
             var go = new GameObject(name);
             Object.DontDestroyOnLoad(go);
             var c = go.AddComponent<Canvas>();
-            c.renderMode = RenderMode.ScreenSpaceOverlay;
+            if (cam != null)
+            {
+                c.renderMode = RenderMode.ScreenSpaceCamera;
+                c.worldCamera = cam;
+                c.planeDistance = 10f;
+            }
+            else c.renderMode = RenderMode.ScreenSpaceOverlay;
             c.sortingOrder = order;
             var sc = go.AddComponent<CanvasScaler>();
             sc.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             sc.referenceResolution = new Vector2(1920f, 1080f);
             sc.matchWidthOrHeight = 1f;
-            go.AddComponent<GraphicRaycaster>();
+            if (cam != null) go.AddComponent<TopRaycaster>();
+            else go.AddComponent<GraphicRaycaster>();
             return c;
+        }
+
+        // the camera a piece of UI is drawn with, null when it's drawn flat over the screen (for screen positions)
+        public static Camera CamOf(Component c)
+        {
+            var canvas = c != null ? c.GetComponentInParent<Canvas>() : null;
+            if (canvas == null) return null;
+            canvas = canvas.rootCanvas;
+            return canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
         }
 
         public static void EnsureEventSystem()

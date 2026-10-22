@@ -5,14 +5,16 @@ using Object = UnityEngine.Object;
 
 namespace Strafth
 {
-    // A soft blur of the game behind the see-through panels (the scoreboards, the hud boxes, the menu in a match).
+    // A soft blur of the game behind the see-through panels (the scoreboards, the hud boxes, the menu).
     // The game camera's picture is copied each frame, halved to a quarter (each halving averages 2x2 pixels), then
     // blurred properly: a Gaussian across and then down, twice, drawn with the game's own UI shader. A picture that
     // soft stays smooth however much it's stretched back up. Each panel shows it behind itself, cut to its rounded
     // shape. Only runs while a panel is on screen.
     internal static class Blur
     {
-        public static RenderTexture Result;
+        // the game camera's picture blurred (hud panels in a match), and the whole finished screen blurred (the menu,
+        // anywhere: home screen, lobby, pause menu, match)
+        public static RenderTexture Result, ScreenResult;
         private static int wantedFrame = -10;
         private static Grabber grabber;
         private static Material mat;
@@ -91,13 +93,18 @@ namespace Strafth
             public Image Panel;
             public RawImage Pic;
             private readonly Vector3[] corners = new Vector3[4];
+            private Camera cam;
+            private bool checkedCam;
 
             private void LateUpdate()
             {
                 if (Panel == null) { Destroy(gameObject); return; }
                 bool on = Panel.isActiveAndEnabled;
-                if (on) Want();
-                bool show = on && Usable;
+                // on the menu (drawn by its own camera after the whole screen is copied) or on a hud panel
+                if (cam == null && !checkedCam) { checkedCam = true; var c = Panel.canvas != null ? Panel.canvas.rootCanvas : null; if (c != null && c.renderMode != RenderMode.ScreenSpaceOverlay) cam = c.worldCamera; }
+                var src = cam != null ? ScreenResult : Result;
+                if (on && cam == null) Want();
+                bool show = on && src != null && (cam != null || Usable);
                 if (Pic.enabled != show) Pic.enabled = show;
                 if (!show) return;
                 var me = (RectTransform)transform;
@@ -109,11 +116,12 @@ namespace Strafth
                 if (me.anchoredPosition != pr.anchoredPosition) me.anchoredPosition = pr.anchoredPosition;
                 if (me.sizeDelta != pr.sizeDelta) me.sizeDelta = pr.sizeDelta;
                 if (me.localScale != pr.localScale) me.localScale = pr.localScale;
-                if (Pic.texture != Result) Pic.texture = Result;
-                // overlay canvases are in screen pixels: the part of the picture right behind the panel
+                if (Pic.texture != src) Pic.texture = src;
+                // the part of the picture right behind the panel, in screen pixels
                 me.GetWorldCorners(corners);
+                Vector2 a = RectTransformUtility.WorldToScreenPoint(cam, corners[0]), b = RectTransformUtility.WorldToScreenPoint(cam, corners[2]);
                 float w = Mathf.Max(1f, Screen.width), h = Mathf.Max(1f, Screen.height);
-                var uv = new Rect(corners[0].x / w, corners[0].y / h, (corners[2].x - corners[0].x) / w, (corners[2].y - corners[0].y) / h);
+                var uv = new Rect(a.x / w, a.y / h, (b.x - a.x) / w, (b.y - a.y) / h);
                 if (Pic.uvRect != uv) Pic.uvRect = uv;
             }
         }
@@ -178,36 +186,117 @@ namespace Strafth
             {
                 Graphics.Blit(src, dst);
                 if (!Wanted || src == null || Game.InMainMenu) return;
-                Process(src);
+                Process(src, ref Result, false);
             }
         }
 
-        // The picture, halved to a quarter and blurred, into Result.
-        private static void Process(Texture src)
+        // The picture, halved to a quarter and blurred, into dst. flip: the picture is upside down (a copy of the
+        // screen on DirectX).
+        private static void Process(Texture src, ref RenderTexture dst, bool flip)
         {
             // a quarter of the screen: a light blur, the game still reads through it
             int w = Mathf.Max(8, src.width / 4), h = Mathf.Max(8, src.height / 4);
-            if (Result == null || Result.width != w || Result.height != h)
+            if (dst == null || dst.width != w || dst.height != h)
             {
-                if (Result != null) { Result.Release(); Object.Destroy(Result); }
-                Result = new RenderTexture(w, h, 0, RenderTextureFormat.ARGB32) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp, name = "ST_Blur" };
-                Object.DontDestroyOnLoad(Result);
+                if (dst != null) { dst.Release(); Object.Destroy(dst); }
+                dst = new RenderTexture(w, h, 0, RenderTextureFormat.ARGB32) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp, name = "ST_Blur" };
+                Object.DontDestroyOnLoad(dst);
             }
             var a = RenderTexture.GetTemporary(Mathf.Max(8, src.width / 2), Mathf.Max(8, src.height / 2), 0, RenderTextureFormat.ARGB32);
             var t = RenderTexture.GetTemporary(w, h, 0, RenderTextureFormat.ARGB32);
             var oldFilter = src.filterMode;
             src.filterMode = a.filterMode = t.filterMode = FilterMode.Bilinear;
             t.wrapMode = TextureWrapMode.Clamp;
-            Graphics.Blit(src, a);
-            Graphics.Blit(a, Result);
+            if (flip) Graphics.Blit(src, a, new Vector2(1f, -1f), new Vector2(0f, 1f));
+            else Graphics.Blit(src, a);
+            Graphics.Blit(a, dst);
             src.filterMode = oldFilter;
             // across, down, and once more: soft enough to stretch over the panel without any blocks
-            Pass(Result, t, true);
-            Pass(t, Result, false);
-            Pass(Result, t, true);
-            Pass(t, Result, false);
+            Pass(dst, t, true);
+            Pass(t, dst, false);
+            Pass(dst, t, true);
+            Pass(t, dst, false);
             RenderTexture.ReleaseTemporary(a);
             RenderTexture.ReleaseTemporary(t);
+        }
+
+        // ---- the menu: drawn by its own camera at the very end of each frame, after a copy of the finished screen
+        // is blurred for it. So the blur is live everywhere (the home screen, a lobby, the game's pause menu and
+        // settings are drawn flat over the cameras, a camera's picture never has them) and never has the menu in it.
+
+        private static ScreenGlass screenGlass;
+
+        // The camera a menu canvas goes on (made once).
+        public static Camera MenuCamera()
+        {
+            if (screenGlass == null)
+            {
+                var go = new GameObject("ST_MenuCamera");
+                Object.DontDestroyOnLoad(go);
+                // far from any map, so nothing of the world is ever in front of it
+                go.transform.position = new Vector3(0f, -50000f, 0f);
+                var cam = go.AddComponent<Camera>();
+                cam.enabled = false;
+                // depth only: the finished frame stays, and the map's depth can't hide parts of the menu
+                cam.clearFlags = CameraClearFlags.Depth;
+                cam.cullingMask = (1 << 0) | (1 << 5);
+                cam.orthographic = true;
+                cam.nearClipPlane = 0.01f;
+                cam.farClipPlane = 20f;
+                cam.depth = 1000f;
+                cam.useOcclusionCulling = false;
+                cam.allowHDR = false;
+                cam.allowMSAA = false;
+                screenGlass = go.AddComponent<ScreenGlass>();
+                screenGlass.Cam = cam;
+            }
+            return screenGlass.Cam;
+        }
+
+        // the canvas the camera draws: set while the menu is up, null when it closes
+        public static void DrawMenu(Canvas c)
+        {
+            MenuCamera();
+            screenGlass.Menu = c;
+            screenGlass.enabled = c != null;
+        }
+
+        private sealed class ScreenGlass : MonoBehaviour
+        {
+            public Camera Cam;
+            public Canvas Menu;
+            private RenderTexture grab;
+            private readonly WaitForEndOfFrame endOfFrame = new WaitForEndOfFrame();
+            private bool running;
+
+            private void OnEnable() { if (!running) StartCoroutine(Loop()); }
+
+            private System.Collections.IEnumerator Loop()
+            {
+                running = true;
+                while (enabled && Menu != null)
+                {
+                    yield return endOfFrame;
+                    if (Menu == null || !Menu.isActiveAndEnabled) continue;
+                    try
+                    {
+                        int w = Screen.width, h = Screen.height;
+                        if (grab == null || grab.width != w || grab.height != h)
+                        {
+                            if (grab != null) { grab.Release(); Destroy(grab); }
+                            grab = new RenderTexture(w, h, 0, RenderTextureFormat.ARGB32) { name = "ST_ScreenCopy" };
+                            DontDestroyOnLoad(grab);
+                        }
+                        ScreenCapture.CaptureScreenshotIntoRenderTexture(grab);
+                        Process(grab, ref ScreenResult, SystemInfo.graphicsUVStartsAtTop);
+                    }
+                    catch (System.Exception e) { Plugin.Log.LogWarning("Menu blur: " + e.Message); }
+                    // the menu over the finished frame
+                    Cam.Render();
+                }
+                running = false;
+            }
+
         }
     }
 }

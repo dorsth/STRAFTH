@@ -60,6 +60,46 @@ namespace Strafth
 
         private bool rebuildOnRelease;
 
+        // ---- the window: where it is, moved by its top bar, kept on screen
+
+        // the frame escape closed the menu (that press doesn't also reach the game's pause menu)
+        public static int ClosedByEscape { get; private set; } = -10;
+
+        private static Vector2? spot;
+
+        private static Vector2 Spot()
+        {
+            if (spot.HasValue) return spot.Value;
+            var v = Vector2.zero;
+            var parts = (CoreConfig.MenuSpot.Value ?? "").Split(',');
+            if (parts.Length == 2)
+            {
+                float.TryParse(parts[0], NumberStyles.Float, CultureInfo.InvariantCulture, out v.x);
+                float.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out v.y);
+            }
+            spot = v;
+            return v;
+        }
+
+        private static void SaveSpot(Vector2 p)
+        {
+            spot = p;
+            CoreConfig.MenuSpot.Value = Mathf.RoundToInt(p.x).ToString(CultureInfo.InvariantCulture) + "," + Mathf.RoundToInt(p.y).ToString(CultureInfo.InvariantCulture);
+        }
+
+        // the whole window stays on the screen (the canvas is 1080 high, as wide as the screen's shape makes it)
+        private static Vector2 ClampSpot(Vector2 p)
+        {
+            float canvasW = 1080f * Screen.width / Mathf.Max(1f, Screen.height);
+            float hw = Mathf.Max(0f, (canvasW - W) / 2f), hh = Mathf.Max(0f, (1080f - H) / 2f);
+            return new Vector2(Mathf.Clamp(p.x, -hw, hw), Mathf.Clamp(p.y, -hh, hh));
+        }
+
+        private void OpenProfile()
+        {
+            foreach (var t in Tabs) if (t.Label == "profile") { Show(RootOf(t)); return; }
+        }
+
         // a live page (MenuPage.Live) is built again when what it shows changes, not while the mouse is held
         private string liveShown;
         private float liveNext;
@@ -136,6 +176,12 @@ namespace Strafth
                         return;
                     }
                 }
+            }
+            // escape closes the menu, unless it's stopping a text field
+            else if (open && KeyDown(KeyCode.Escape) && !Game.Typing && Time.frameCount - TextBox.LastTypingFrame > 1 && Time.frameCount - SearchBox.LastEditFrame > 1)
+            {
+                ClosedByEscape = Time.frameCount;
+                Close(byUser: true);
             }
             else if (KeyDown(CoreConfig.MenuKey.Value) && !Game.Typing)
             {
@@ -300,8 +346,10 @@ namespace Strafth
                     var ui = new PageUI(this, root, p) { Recorded = new List<string>(), Links = new List<Func<MenuPage>>() };
                     try { p.Build(ui); }
                     catch (Exception e) { Plugin.Log.LogWarning("Search couldn't read " + where + ": " + e.Message); return; }
-                    foreach (string r in ui.Recorded) Add(r, where, "setting", make);
+                    // the pages it links to first: a row that opens a page is found as that page (opening it), and
+                    // only as the row when that page isn't read (it says so with InSearch)
                     foreach (var link in ui.Links) Read(link, depth + 1);
+                    foreach (string r in ui.Recorded) Add(r, where, "setting", make);
                 }
                 foreach (var t in Tabs) { var tab = t; Read(() => RootOf(tab), 0); }
             }
@@ -340,6 +388,7 @@ namespace Strafth
             open = false;
             Rebinding = null;
             Teardown();
+            Blur.DrawMenu(null);
             // the menu held the game paused, give it back what it had
             var pm = PauseManager.Instance;
             if (pm != null) pm.pause = pauseBefore;
@@ -381,7 +430,9 @@ namespace Strafth
             bool typing = SearchBox.Editing || keepTyping;
             keepTyping = false;
             Teardown();
-            canvas = UI.MakeCanvas("ST_Menu", 32000);
+            // drawn by its own camera at the end of each frame, over a live blur of everything under it
+            canvas = UI.MakeCanvas("ST_Menu", 32000, Blur.MenuCamera());
+            Blur.DrawMenu(canvas);
             if (avatar == null && Time.unscaledTime > avatarRetry)
             {
                 TryAvatarQuiet();
@@ -390,12 +441,24 @@ namespace Strafth
             Image image = UI.Panel(rectTransform, new Color(0f, 0f, 0f, 0f));
             UI.Fill(image.rectTransform);
             image.raycastTarget = true;
-            Image obj = ((Game.InMainMenu || pauseBefore) ? UI.Glass(rectTransform, 1f) : UI.Glass(rectTransform, 0.66f));
+            // see-through and blurred everywhere: in a match, the home screen, a lobby, the game's menus
+            Image obj = UI.Glass(rectTransform, UI.MenuGlassAlpha);
             RectTransform rectTransform2 = obj.rectTransform;
             Vector2 anchorMin = (rectTransform2.anchorMax = new Vector2(0.5f, 0.5f));
             rectTransform2.anchorMin = anchorMin;
             rectTransform2.sizeDelta = new Vector2(1080f, 680f);
+            rectTransform2.anchoredPosition = ClampSpot(Spot());
             obj.raycastTarget = true;
+            // the top bar moves the window
+            var dragBar = UI.Panel(rectTransform2, new Color(0f, 0f, 0f, 0f));
+            dragBar.raycastTarget = true;
+            UI.At(dragBar.rectTransform, 0f, 0f, 1080f, 72f);
+            var drag = dragBar.gameObject.AddComponent<WindowDrag>();
+            drag.Window = rectTransform2;
+            drag.Clamp = ClampSpot;
+            drag.Moved = SaveSpot;
+            // your picture and name open your profile
+            var meButton = UI.Btn(rectTransform2, null, 20f, OpenProfile);
             if (avatar != null)
             {
                 RawImage rawImage = UI.Node("avatar", rectTransform2).gameObject.AddComponent<RawImage>();
@@ -407,11 +470,14 @@ namespace Strafth
             {
                 UI.At(UI.Panel(rectTransform2, UI.Tint(0.2f), UI.RoundSmall).rectTransform, 20f, 14f, 44f, 44f);
             }
-            UI.At(UI.Label(rectTransform2, "strafth " + Plugin.Version, 14f, UI.Dim).rectTransform, 76f, 12f, 400f, 20f);
+            // the line over your name says what clicking there does
+            UI.At(UI.Label(rectTransform2, "strafth " + Plugin.Version + "  ·  view profile", 14f, UI.Dim).rectTransform, 76f, 12f, 400f, 20f);
             TextMeshProUGUI textMeshProUGUI = UI.Label(rectTransform2, string.IsNullOrEmpty(steamName) ? "player" : steamName, 24f, UI.Txt);
             textMeshProUGUI.enableWordWrapping = false;
             textMeshProUGUI.overflowMode = TextOverflowModes.Overflow;
             UI.At(textMeshProUGUI.rectTransform, 76f, 28f, 540f, 40f);
+            float nameW = Mathf.Min(540f, textMeshProUGUI.GetPreferredValues(textMeshProUGUI.text).x);
+            UI.At((RectTransform)meButton.transform, 12f, 8f, Mathf.Max(140f, 76f + nameW + 14f - 12f), 56f);
             // search everything in the menu: scenarios, modes, settings. A field, not a button: darker than the
             // window with a thin edge, and a magnifier in front
             Image searchBack = UI.Panel(rectTransform2, SearchBox.Fill, UI.RoundSmall);
@@ -573,7 +639,7 @@ namespace Strafth
         {
             if (tipRoot == null || !tipRoot.gameObject.activeSelf) return;
             Vector2 local;
-            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRoot, screen, null, out local)) return;
+            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRoot, screen, UI.CamOf(canvasRoot), out local)) return;
             var half = canvasRoot.rect.size * 0.5f;
             float x = Mathf.Min(local.x + 18f, half.x - tipRoot.sizeDelta.x - 8f);
             tipRoot.anchoredPosition = new Vector2(x, local.y - 22f);
@@ -621,6 +687,10 @@ namespace Strafth
         public RectTransform Root { get; private set; }
         // while the search reads a page (Shell.SearchIndex): every row's label and tip, nothing is shown or clicked
         public List<string> Recorded;
+        // true while the search reads the page: nothing is shown, so a page can skip asking strafth.com or Steam
+        public bool Reading { get { return Recorded != null; } }
+        // rows from here on aren't found by the search (a reset button, a list of choices like the skies)
+        public bool Unlisted;
         // and the pages its links open, so the search goes on into them
         public List<Func<MenuPage>> Links;
         public readonly MenuPage Page;
@@ -753,7 +823,7 @@ namespace Strafth
         // A full width clickable row with an optional value on the right, and an optional tip on hover.
         public void Row(string left, string right, UnityAction onClick, bool selected = false, string tip = null, Color? rightColor = null)
         {
-            if (Recorded != null) Recorded.Add(left + (tip != null ? "\n" + tip : ""));
+            if (Recorded != null && !Unlisted) Recorded.Add(left + (tip != null ? "\n" + tip : ""));
             if (selected) UI.At(UI.Accent(Root).rectTransform, 0f, Y, CW, RowHeight);
             else Bar();
             var b = UI.Btn(Root, left, 22f, onClick);
@@ -807,7 +877,7 @@ namespace Strafth
 
         private void Label(string label, bool bar = true)
         {
-            if (Recorded != null) Recorded.Add(label);
+            if (Recorded != null && !Unlisted) Recorded.Add(label);
             if (bar) Bar();
             var t = Text(label, 22f, UI.Txt, Pad, Y, ControlX - Pad, RowH);
             t.enableWordWrapping = false;
@@ -860,7 +930,7 @@ namespace Strafth
         {
             const float S = 128f, hexW = 150f, hexH = 40f;
             float rowH = S + 6f;
-            if (Recorded != null) Recorded.Add(label);
+            if (Recorded != null && !Unlisted) Recorded.Add(label);
             UI.At(UI.Panel(Root, UI.MenuRow, UI.RoundSmall).rectTransform, 0f, Y, CW, rowH);
             Text(label, 22f, UI.Txt, Pad, Y, ControlX - Pad, RowH).enableWordWrapping = false;
             float y = Y + 3f;
@@ -971,7 +1041,7 @@ namespace Strafth
 
         // small buttons from the right edge leftward, in the middle of a row h high; a button without a click is
         // shown as done (like "invited"). Returns where the leftmost starts.
-        private float RowButtons(IList<RowButton> buttons, float y, float h)
+        private float RowButtons(IList<RowButton> buttons, float y, float h, Selectable row = null)
         {
             float x = RightEdge - 6f;
             if (buttons == null) return RightEdge;
@@ -991,6 +1061,15 @@ namespace Strafth
                 b.colors = cb;
                 UI.Edge((Image)b.targetGraphic, UI.Tint(rb.Click != null ? 0.3f : 0.12f)).raycastTarget = false;
                 if (rb.Click == null) { b.interactable = false; label.color = UI.Dim; }
+                else
+                {
+                    var chip = b.gameObject.AddComponent<Chip>();
+                    chip.Back = (Image)b.targetGraphic;
+                    chip.Label = label;
+                    chip.Row = row;
+                    chip.Idle = chip.Back.color;
+                    chip.IdleText = label.color;
+                }
                 x -= w + 8f;
             }
             return x + 2f;
@@ -1017,12 +1096,12 @@ namespace Strafth
         // right, and buttons. Clicking the row opens them.
         public void Person(Texture2D face, string name, string right, UnityAction open, IList<RowButton> buttons = null, string tag = null)
         {
-            if (Recorded != null) Recorded.Add(name);
+            // people aren't settings: the search never lists them
             Bar();
             var row = UI.Btn(Root, "", 22f, open);
             UI.At((RectTransform)row.transform, 0f, Y, CW, RowHeight);
             Face(face, 8f, Y + 6f, 34f);
-            float bx = RowButtons(buttons, Y, RowHeight);
+            float bx = RowButtons(buttons, Y, RowHeight, row);
             float nameX = 54f;
             float rightW = 0f;
             TextMeshProUGUI r = null;
@@ -1133,7 +1212,6 @@ namespace Strafth
             ui.Key("menu key", "opens this menu", CoreConfig.MenuKey);
             ui.Header("leaderboard");
             ui.Toggle("share my scores", "post finished runs to strafth.com", Cfg.ShareScores.Value, v => Cfg.ShareScores.Value = v);
-            ui.Row("strafth.com", "your scores", () => Application.OpenURL(AimTrainer.Leaderboard.ProfileUrl()));
         }
     }
 

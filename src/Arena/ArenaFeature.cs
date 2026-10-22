@@ -205,7 +205,7 @@ namespace Strafth
     // visuals / menu and hud: the color of the STRAFTH menu and hud
     internal sealed class MenuColorPage : MenuPage
     {
-        public override string[] Path { get { return new[] { "visuals", "menu and hud" }; } }
+        public override string[] Path { get { return new[] { "visuals", "menu and hud colors" }; } }
 
         public override void Build(PageUI ui)
         {
@@ -222,6 +222,7 @@ namespace Strafth
                 Theme.Apply();
                 Shell.I.RebuildWhenReleased();
             });
+            ui.Unlisted = true;
             ui.Row("reset", "default colors", () => { Theme.Reset(); ui.Rebuild(); });
         }
     }
@@ -243,6 +244,7 @@ namespace Strafth
             ui.Slider("scale", 1f, 16f, sf.Scale.Value, x => x.ToString("0.#", CultureInfo.InvariantCulture) + "m", x => { sf.Scale.Value = x; Arena.LookChanged(); });
             ui.Slider("brightness", 0.3f, 1.6f, sf.Brightness.Value, PageUI.Pct, x => { sf.Brightness.Value = x; Arena.LookChanged(); });
             ui.Slider("saturation", 0f, 2f, sf.Saturation.Value, PageUI.Pct, x => { sf.Saturation.Value = x; Arena.LookChanged(); });
+            ui.Unlisted = true;
             ui.Row("reset", "default look", () => { sf.Reset(); Arena.LookChanged(); ui.Rebuild(); });
         }
     }
@@ -266,6 +268,8 @@ namespace Strafth
         public override void Build(PageUI ui)
         {
             ui.Crumb();
+            // the skies are choices, not settings: the search finds this page, not each sky
+            ui.Unlisted = true;
             foreach (var n in Skies.Names())
             {
                 string name = n;

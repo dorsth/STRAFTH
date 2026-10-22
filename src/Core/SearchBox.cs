@@ -14,10 +14,22 @@ namespace Strafth
         public static bool Editing { get { return current != null && current.editing; } }
         private static SearchBox current;
 
-        // darker than the window (a field you type in, not a button), with a thin edge that lights up while typing.
-        // A shade of the background toward black, so it stays darker with a light background too.
-        public static Color Fill { get { return UI.A(Color.Lerp(UI.Bg, Color.black, 0.6f), 0.5f); } }
-        public static Color EdgeIdle { get { return UI.Tint(0.16f); } }
+        // The style of every text field in the menu (this one, the hex codes, find a player). A field sits a shade
+        // darker than the window, with a thin edge that lights up while typing. Over a dark background it's a lot
+        // darker and half see-through, over a light one only a little darker and nearly solid: either way it reads
+        // as a field, not a hole or a gray block.
+        public static Color Fill
+        {
+            get
+            {
+                float t = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.15f, 0.6f, UI.Bg.grayscale));
+                return UI.A(Color.Lerp(UI.Bg, Color.black, Mathf.Lerp(0.6f, 0.08f, t)), Mathf.Lerp(0.5f, 0.92f, t));
+            }
+        }
+        public static Color EdgeIdle { get { return UI.Tint(0.2f); } }
+
+        // the last frame this box was being typed in (escape there stops typing, it doesn't close the menu)
+        public static int LastEditFrame { get; private set; } = -10;
         public static Color EdgeTyping { get { return UI.Tint(0.45f); } }
 
         private static Texture2D icon;
@@ -80,7 +92,8 @@ namespace Strafth
         private void Update()
         {
             if (!editing || Time.frameCount == madeFrame) return;
-            if (Input.GetMouseButtonDown(0) && !RectTransformUtility.RectangleContainsScreenPoint(back.rectTransform, Input.mousePosition, null))
+            LastEditFrame = Time.frameCount;
+            if (Input.GetMouseButtonDown(0) && !RectTransformUtility.RectangleContainsScreenPoint(back.rectTransform, Input.mousePosition, UI.CamOf(back)))
             {
                 Finish();
                 return;
