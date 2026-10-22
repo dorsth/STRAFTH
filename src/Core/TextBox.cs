@@ -48,6 +48,30 @@ namespace Strafth
             if (transform.parent != null) ExecuteEvents.ExecuteHierarchy(transform.parent.gameObject, e, ExecuteEvents.scrollHandler);
         }
 
+        // The cursor: solid while you type or move it, blinking at the usual Windows pace once you stop.
+        private string blinkText;
+        private int blinkPos = -1;
+        private float lastInput;
+        private bool caretShown = true;
+
+        private void Blink()
+        {
+            if (text != blinkText || stringPosition != blinkPos)
+            {
+                blinkText = text;
+                blinkPos = stringPosition;
+                lastInput = Time.unscaledTime;
+            }
+            float idle = Time.unscaledTime - lastInput;
+            // on for 0.53 s, off for 0.53 s, starting over (on) with every key or cursor move
+            bool show = idle % 1.06f < 0.53f;
+            if (show == caretShown) return;
+            caretShown = show;
+            var c = UI.Txt;
+            c.a = show ? 1f : 0f;
+            caretColor = c;
+        }
+
         // the last frame any field was being typed in (escape there stops typing, it doesn't close the menu)
         public static int LastTypingFrame { get; private set; } = -10;
 
@@ -66,6 +90,7 @@ namespace Strafth
                     caretFrames--;
                 }
             }
+            if (isFocused) Blink();
             if (isFocused)
             {
                 LastTypingFrame = Time.frameCount;
@@ -156,8 +181,8 @@ namespace Strafth
             f.customCaretColor = true;
             f.caretColor = UI.Txt;
             f.caretWidth = 2;
-            // the usual Windows pace: on and off about every half second
-            f.caretBlinkRate = 0.94f;
+            // blinking is done here (Blink), not by the field
+            f.caretBlinkRate = 0f;
             f.selectionColor = UI.A(UI.Txt, 0.35f);
             f.SetTextWithoutNotify(o.Text ?? "");
             if (o.Changed != null) f.onValueChanged.AddListener(v => o.Changed(v));
