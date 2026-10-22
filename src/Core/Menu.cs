@@ -829,13 +829,18 @@ namespace Strafth
         // have no saturation, so reading them back from the color alone would jump the picker to red.
         private static readonly Dictionary<string, Vector3> pickerHsv = new Dictionary<string, Vector3>();
 
-        // A saturation/value square and a hue strip, like any color picker, with the color and its hex code beside.
-        // Everything lines up with the square: 160 high.
+        // A saturation/value square and a hue strip, like any color picker, with the hex code and the color beside.
+        // It sits on a taller bar like any row: the label on the left, the picker against the right edge, the hex
+        // field on the label's line like on a hex row.
         public void ColorPicker(string label, Color start, Action<Color> set)
         {
-            Label(label, false);
-            const float S = 160f;
-            float x = ControlX, y = Y + 3f;
+            const float S = 128f, hexW = 150f, hexH = 40f;
+            float rowH = S + 6f;
+            if (Recorded != null) Recorded.Add(label);
+            UI.At(UI.Panel(Root, UI.MenuRow, UI.RoundSmall).rectTransform, 0f, Y, CW, rowH);
+            Text(label, 22f, UI.Txt, Pad, Y, ControlX - Pad, RowH).enableWordWrapping = false;
+            float y = Y + 3f;
+            float stripX = RightEdge - 22f, x = stripX - 12f - S, colX = x - 16f - hexW;
             float h, sat, value;
             Color.RGBToHSV(start, out h, out sat, out value);
             string key = string.Join("/", Page.Path) + "/" + label;
@@ -851,7 +856,7 @@ namespace Strafth
             square.texture = svTex;
 
             var strip = UI.Node("hue", Root).gameObject.AddComponent<RawImage>();
-            UI.At(strip.rectTransform, x + S + 12f, y, 22f, S);
+            UI.At(strip.rectTransform, stripX, y, 22f, S);
             var hueTex = Own(new Texture2D(1, 64, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear });
             for (int i = 0; i < 64; i++) hueTex.SetPixel(0, i, Color.HSVToRGB(i / 63f, 1f, 1f));
             hueTex.Apply();
@@ -865,10 +870,9 @@ namespace Strafth
             bar.rectTransform.anchorMax = new Vector2(1f, 0f);
             bar.rectTransform.sizeDelta = new Vector2(6f, 3f);
 
-            // the color on top, its hex code below, the pair as tall as the square
-            float cx = x + S + 12f + 22f + 16f, cw = 140f, hexH = 40f;
+            // the hex code on the label's line, the color under it down to the square's bottom
             var swatch = UI.Panel(Root, start, UI.RoundSmall);
-            UI.At(swatch.rectTransform, cx, y, cw, S - hexH - 10f);
+            UI.At(swatch.rectTransform, colX, y + hexH + 10f, hexW, S - hexH - 10f);
 
             Action<string> showHex = null;
             Action redraw = () =>
@@ -897,7 +901,7 @@ namespace Strafth
                 showHex(ColorUtility.ToHtmlStringRGB(c).ToLowerInvariant());
                 send(c);
             };
-            showHex = HexBox.Make(Root, cx, y + S - hexH, cw, hexH, 18f, start, c =>
+            showHex = HexBox.Make(Root, colX, y, hexW, hexH, 18f, start, c =>
             {
                 float nh, ns, nv;
                 Color.RGBToHSV(c, out nh, out ns, out nv);
@@ -914,7 +918,7 @@ namespace Strafth
 
             square.gameObject.AddComponent<DragArea>().OnPick = v => { sat = v.x; value = v.y; apply(); };
             strip.gameObject.AddComponent<DragArea>().OnPick = v => { h = v.y; redraw(); apply(); };
-            Y += S + 3f + Step - RowH;
+            Y += rowH + (Step - RowH);
         }
 
         private static bool Same(Color a, Color b)

@@ -13,7 +13,7 @@ namespace Strafth
     internal sealed class HexBox : TMP_InputField
     {
         private string good;
-        private Image back;
+        private Image edge;
 
         // the wheel over the field scrolls the page, like anywhere else on it
         public override void OnScroll(PointerEventData e)
@@ -25,17 +25,23 @@ namespace Strafth
         // but not while you're typing in it.
         public static Action<string> Make(Transform parent, float x, float y, float w, float h, float size, Color start, Action<Color> set)
         {
-            var bg = UI.Panel(parent, UI.Tint(0.14f), UI.RoundSmall);
+            // the same field as the search box: darker than the window, a thin edge that lights up while typing
+            var bg = UI.Panel(parent, SearchBox.Fill, UI.RoundSmall);
             bg.raycastTarget = true;
             UI.At(bg.rectTransform, x, y, w, h);
+            var edge = UI.Edge(bg, SearchBox.EdgeIdle);
+            edge.raycastTarget = false;
 
             // "#" sits in front and isn't part of the text, so selecting and copying get just the digits
             var hash = UI.Label(bg.transform, "#", size, UI.Txt, TextAlignmentOptions.Left);
             hash.enableWordWrapping = false;
             hash.raycastTarget = false;
+            hash.characterSpacing = 0f;
             UI.Fill(hash.rectTransform);
+            // measured without the margin, so the digits start right after the "#"
+            hash.margin = Vector4.zero;
+            float left = 12f + hash.GetPreferredValues("#").x + 2f;
             hash.margin = new Vector4(12f, 0f, 0f, 0f);
-            float left = 12f + hash.GetPreferredValues("#").x + 1f;
 
             var area = UI.Node("area", bg.transform);
             area.anchorMin = Vector2.zero;
@@ -54,7 +60,7 @@ namespace Strafth
             var go = bg.gameObject;
             go.SetActive(false);
             var f = go.AddComponent<HexBox>();
-            f.back = bg;
+            f.edge = edge;
             f.textViewport = area;
             f.textComponent = text;
             f.targetGraphic = bg;
@@ -80,10 +86,10 @@ namespace Strafth
                 f.good = v;
                 set(c);
             });
-            f.onSelect.AddListener(v => f.back.color = UI.Tint(0.24f));
+            f.onSelect.AddListener(v => f.edge.color = SearchBox.EdgeTyping);
             f.onDeselect.AddListener(v =>
             {
-                f.back.color = UI.Tint(0.14f);
+                f.edge.color = SearchBox.EdgeIdle;
                 if (f.text.Length != 6) f.SetTextWithoutNotify(f.good);
             });
             go.AddComponent<MenuSound>();

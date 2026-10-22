@@ -106,13 +106,6 @@ namespace Strafth
         public override void Build(PageUI ui)
         {
             ui.Crumb();
-            // the scenario you played last, one click away
-            var last = Scenarios.Get(Cfg.Scenario.Value);
-            if (last != null && Records.Get(last.Id).Scores.Count > 0)
-            {
-                var lastId = last.Id;
-                ui.Link("last played", last.Title, () => TrainerPages.ScenarioPageFor(lastId));
-            }
             ui.Link("single-player", Scenarios.All.Length + " scenarios", () => Child(new SinglePlayerPage()));
             ui.Link("multiplayer", DuelSession.Active ? "playing " + DuelSession.I.Mode.Name : ModeDef.All.Length + " modes", () => Child(new MultiplayerPage()));
         }
