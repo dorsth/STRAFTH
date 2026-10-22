@@ -110,6 +110,8 @@ namespace Strafth
         {
             Patcher.Pre(typeof(PauseManager), "Update", typeof(CorePatches), nameof(PauseUpdatePrefix));
             Patcher.Pre(typeof(PauseManager), "Menu", typeof(CorePatches), nameof(PauseMenuPrefix));
+            // the home screen opens its own menu panel on escape, apart from the pause script
+            Patcher.Pre(typeof(WindowPositionTween), "Update", typeof(CorePatches), nameof(PauseMenuPrefix));
             foreach (var m in Patcher.Find((t, m) => t == typeof(SceneMotor) && m.Name.StartsWith("RpcLogic___EnterScene_", StringComparison.Ordinal)
                                                      && Patcher.Takes(m, typeof(string), typeof(FishNet.Connection.NetworkConnection))))
             {
@@ -166,7 +168,8 @@ namespace Strafth
 
         // Menu open: the game's pause script would lock the cursor every frame and the menu would unlock it again,
         // which makes the mouse flicker. While the menu is open the script waits and the game stays paused.
-        // Escape closes the STRAFTH menu: that press doesn't also open or close the game's pause menu under it.
+        // Escape closes the STRAFTH menu: that press doesn't also open or close the game's pause menu (in a map) or
+        // its menu panel (on the home screen) under it.
         private static bool PauseMenuPrefix()
         {
             return !Shell.IsOpen && Time.unscaledTime - Shell.ClosedByEscape > 0.25f;
