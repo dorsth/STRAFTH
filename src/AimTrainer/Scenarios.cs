@@ -28,7 +28,9 @@ namespace Strafth.AimTrainer
         GroundPlaza,
         FrogKilla,
         TwoTargets,
-        BounceHouse
+        BounceHouse,
+        RevolverLeap,
+        RevolverAscended
 }
     // Duel is retired, kept so old scores still read
     internal enum ScoreKind { 	Kills,
@@ -116,7 +118,7 @@ namespace Strafth.AimTrainer
         // Speeds are capped at real ground strafing speed (Bot.GroundSpeed), so the movement tuning here is about
         // how often they change direction, jump and slide. Taps got longer and jumps rarer across the board, the
         // clicking, peek and tracking ones the most: they were too hard.
-        public static readonly ScenarioDef[] All = new ScenarioDef[23]
+        public static readonly ScenarioDef[] All = new ScenarioDef[25]
         {
             new ScenarioDef
             {
@@ -210,6 +212,8 @@ namespace Strafth.AimTrainer
                 Group = "clicking",
                 Kind = ScoreKind.Kills,
                 Gun = GunKind.FG,
+                // 2: steady flicks of 30 to 100 degrees, a still moment, then one steady strafe (1.9.8)
+                Rules = 2,
                 HalfW = 26f,
                 Back = 6f,
                 Front = 26f,
@@ -312,6 +316,54 @@ namespace Strafth.AimTrainer
                     Jump = 0.06f,
                     Crouch = 0.04f,
                     Walk = 0.25f
+                }
+            },
+            new ScenarioDef
+            {
+                // one player at a time hides behind a wall straight ahead, then leaps out to the left or right like
+                // ar leaptrack's players and keeps leaping: flick to it and kill it, one hit kills
+                Id = ScenarioId.RevolverLeap,
+                Title = "revolver leap peeks",
+                Group = "clicking",
+                Kind = ScoreKind.Kills,
+                Gun = GunKind.Revolver,
+                Dual = true,
+                OneShot = true,
+                HalfW = 22f,
+                Back = 6f,
+                Front = 24f,
+                ZoneMin = new Vector2(-19f, 13f),
+                ZoneMax = new Vector2(19f, 21f),
+                MinDist = 10f,
+                MaxDist = 22f,
+                Count = 1,
+                Move = new Dodge()
+            },
+            new ScenarioDef
+            {
+                // kusma ascended's steps with three players, each staying on its own step, strafing left and right on
+                // the ground; never three on one step
+                Id = ScenarioId.RevolverAscended,
+                Title = "revolver ascended",
+                Group = "clicking",
+                Kind = ScoreKind.Kills,
+                Gun = GunKind.Revolver,
+                HalfW = 16f,
+                Back = 6f,
+                Front = 28f,
+                WallH = 13f,
+                ZoneMin = new Vector2(-13f, 12.5f),
+                ZoneMax = new Vector2(13f, 23.4f),
+                MinDist = 0f,
+                MaxDist = 999f,
+                Tiers = true,
+                Count = 3,
+                Move = new Dodge
+                {
+                    TapMin = 0.25f,
+                    TapMax = 0.7f,
+                    Long = 0.2f,
+                    Pause = 0.1f
                 }
             },
             new ScenarioDef

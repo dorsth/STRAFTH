@@ -377,6 +377,12 @@ namespace Strafth.AimTrainer
             case ScenarioId.FgFlick:
                 FlickMove(b, t, pp);
                 break;
+            case ScenarioId.RevolverLeap:
+                LeapPeek(b, t, pp);
+                break;
+            case ScenarioId.RevolverAscended:
+                StepStrafe(b, t);
+                break;
             case ScenarioId.LeapTracking:
             case ScenarioId.FrogKilla:
                 Leap(b, t, pp);
@@ -390,6 +396,60 @@ namespace Strafth.AimTrainer
                 DodgeMove(b, t, pp, cur.Move);
                 break;
             }
+        }
+
+        // revolver leap peeks: stands behind its wall, then one big leap straight out to the left or right (the side
+        // with room), and from there on leaps like ar leaptrack's players. It's gone 2.4 s after it leapt out.
+        private void LeapPeek(Bot b, float t, Vector3 pp)
+        {
+            if (b.OutOfCover) { Leap(b, t, pp); return; }
+            b.Wish = Vector3.zero;
+            b.WishSpeed = 0f;
+            b.Crouch = false;
+            b.Sliding = false;
+            b.FaceMove = false;
+            if (t < b.NextAct || !b.Grounded) return;
+            Vector3 to = pp - b.T.position;
+            to.y = 0f;
+            Vector3 dir = to.sqrMagnitude > 0.0001f ? to.normalized : Vector3.forward;
+            Vector3 right = Vector3.Cross(Vector3.up, dir);
+            int s = Random.value < 0.5f ? -1 : 1;
+            float want = Random.Range(11f, 16f);
+            if (Room(b, right * s) < want * 0.7f && Room(b, right * -s) > Room(b, right * s)) s = -s;
+            Vector3 ld = right * s;
+            b.Sign = s;
+            b.SegDir = ld;
+            b.LeapTravel = Mathf.Max(8f, Mathf.Min(want, Room(b, ld) - 1.5f));
+            b.LeapVY = Random.Range(10.5f, 12.5f);
+            b.Impact = ld * 7f;
+            b.SlideUntil = t + Random.Range(0.06f, 0.1f);
+            b.LeapPhase = 1;
+            b.OutOfCover = true;
+            b.Expire = t + 2.4f;
+            Leap(b, t, pp);
+        }
+
+        // revolver ascended: strafes left and right on its own step, never jumping, sliding or crouching, and never
+        // to another step
+        private void StepStrafe(Bot b, float t)
+        {
+            Dodge move = cur.Move;
+            Vector3 pos = arena.Local(b.T.position);
+            if (t >= b.SegEnd && b.Grounded)
+            {
+                if (Random.value < 0.75f) b.Sign = -b.Sign;
+                bool longOne = Random.value < move.Long;
+                b.SegEnd = t + (longOne ? Random.Range(0.55f, 1f) : Random.Range(move.TapMin, move.TapMax));
+                b.SegSpeed = Random.value < move.Pause ? 0f : Bot.GroundSpeed;
+            }
+            if ((b.Sign > 0 && pos.x > b.ZoneMax.x - 2f) || (b.Sign < 0 && pos.x < b.ZoneMin.x + 2f)) b.Sign = -b.Sign;
+            int tier = Mathf.Clamp(b.Tier, 0, TierZ.Length - 1);
+            float zMove = Mathf.Clamp((TierZ[tier] - pos.z) * 1.2f, -1f, 1f);
+            b.Crouch = false;
+            b.Sliding = false;
+            b.FaceMove = false;
+            b.Wish = new Vector3(b.SegSpeed > 0f ? b.Sign : 0f, 0f, zMove);
+            b.WishSpeed = Mathf.Max(b.SegSpeed, Mathf.Abs(zMove) > 0.1f ? 3f : 0f);
         }
 
         // fg reflex flicks: how long a new player stands still (you react to it there), then one steady strafe

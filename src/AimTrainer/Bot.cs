@@ -58,6 +58,8 @@ namespace Strafth.AimTrainer
         public bool SlideJumped,LastHead;
         public int Tier,TargetTier,LeapPhase;
         public float NextAct,HoldZUntil,LeapTravel,LeapVY;
+        // revolver leap peeks: it has leapt out from behind its wall
+        public bool OutOfCover;
 
 
         public const float AirAccel = 0.75f;

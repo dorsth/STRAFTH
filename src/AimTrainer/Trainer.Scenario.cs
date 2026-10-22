@@ -15,6 +15,8 @@ namespace Strafth.AimTrainer
         // ---------------------------------------------------------- room
 
         public static readonly float[] TierZ = new float[4] { 13.5f, 16.5f, 19.5f, 22.5f };
+        // revolver leap peeks: half the width of the wall straight ahead
+        private const float LeapWallHalf = 3.5f;
         private const float TierStep = 2.6f;
 
         // The room for a scenario: floor and four walls, the peek cover, or the steps for evolved tracking.
@@ -34,6 +36,11 @@ namespace Strafth.AimTrainer
                 arena.Box(new Vector3(-6f, 0f, 3f), new Vector3(6f, h, 4f));
                 arena.Box(new Vector3(12f, 0f, 3f), new Vector3(w, h, 4f));
                 arena.Box(new Vector3(-1f, 0f, 4f), new Vector3(1f, h, f));
+            }
+            if (d.Id == ScenarioId.RevolverLeap)
+            {
+                // the wall the player hides behind, straight ahead
+                arena.Box(new Vector3(-LeapWallHalf, 0f, 11f), new Vector3(LeapWallHalf, 3f, 12.5f));
             }
             if (d.Ramp)
             {
@@ -411,6 +418,27 @@ namespace Strafth.AimTrainer
             spawnMark.enabled = true;
         }
 
+        // revolver ascended: a step for a new player, never one with two on it already, and a spot on it away from
+        // the other player there
+        private Vector3 StepSpot(ScenarioDef d, out int tier)
+        {
+            var count = new int[TierZ.Length];
+            foreach (var o in bots) if (!o.Dead && o.Tier >= 0 && o.Tier < count.Length) count[o.Tier]++;
+            var open = new List<int>();
+            for (int i = 0; i < count.Length; i++) if (count[i] < 2) open.Add(i);
+            tier = open.Count > 0 ? open[Random.Range(0, open.Count)] : Random.Range(0, TierZ.Length);
+            float x = 0f;
+            for (int i = 0; i < 12; i++)
+            {
+                x = Random.Range(d.ZoneMin.x + 1f, d.ZoneMax.x - 1f);
+                bool near = false;
+                foreach (var o in bots)
+                    if (!o.Dead && o.Tier == tier && o.T != null && Mathf.Abs(arena.Local(o.T.position).x - x) < 5f) { near = true; break; }
+                if (!near) break;
+            }
+            return new Vector3(x, 0f, TierZ[tier]);
+        }
+
         private bool peekLeft;
 
         // Peeks: one player at a time, switching sections after every kill.
@@ -426,7 +454,13 @@ namespace Strafth.AimTrainer
         {
             Vector2 zMin = d.ZoneMin, zMax = d.ZoneMax;
             if (d.Peek) PeekZone(out zMin, out zMax);
-            Vector3 l = d.Peek ? new Vector3(Random.Range(zMin.x, zMax.x), 0f, Random.Range(zMin.y, zMax.y)) : PickSpot(d);
+            int tier = 0;
+            Vector3 l;
+            if (d.Peek) l = new Vector3(Random.Range(zMin.x, zMax.x), 0f, Random.Range(zMin.y, zMax.y));
+            // hidden right behind the wall
+            else if (d.Id == ScenarioId.RevolverLeap) l = new Vector3(Random.Range(-1.2f, 1.2f), 0f, Random.Range(14f, 15.5f));
+            else if (d.Id == ScenarioId.RevolverAscended) l = StepSpot(d, out tier);
+            else l = PickSpot(d);
             bool tracking = d.Kind == ScoreKind.Track;
             float health = tracking ? 1000f : d.OneShot ? 0.01f : realHealth;
             Vector3 pos = arena.Ground(l.x, l.z) + Vector3.up * 0.05f;
@@ -435,6 +469,9 @@ namespace Strafth.AimTrainer
             b.ZoneMin = zMin;
             b.ZoneMax = zMax;
             b.Sign = Random.value < 0.5f ? -1 : 1;
+            b.Tier = b.TargetTier = tier;
+            // leap peeks: waits behind its wall a moment before it leaps out
+            if (d.Id == ScenarioId.RevolverLeap) b.NextAct = Clock + Random.Range(0.3f, 1.1f);
             // bounce house: two of them leap, the others strafe on the ground
             if (d.Id == ScenarioId.BounceHouse)
             {
