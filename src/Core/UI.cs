@@ -255,7 +255,8 @@ namespace Strafth
         // A small outlined pill with a short fact in it ("6 players", "first to 10"). Its width fits the text.
         public static TextMeshProUGUI Pill(Transform parent, string text, float size = 15f)
         {
-            var p = Panel(parent, A(Bg, 0.35f), RoundSmall);
+            // tinted from the text color like the rows and buttons, so it matches them on any background color
+            var p = Panel(parent, Tint(0.1f), RoundSmall);
             Edge(p, Tint(0.28f));
             var t = Label(p.transform, text, size, Mix(0.85f), TextAlignmentOptions.Center);
             t.enableWordWrapping = false;
