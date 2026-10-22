@@ -124,23 +124,15 @@ namespace Strafth
         public static Color Txt = MintTxt;
         public static Color Bg = MintBg;
 
-        // A menu color: the text color, and the background and glass made from it (the same hue, very dark), so
-        // any pick stays readable. Mint gives the original olive background.
-        public static void SetAccent(Color c)
+        // The menu and hud colors picked in visuals, menu and hud: the text and the background. The see-through
+        // panels take a darker shade of the background.
+        public static void SetColors(Color text, Color back)
         {
-            if (Mathf.Abs(c.r - MintTxt.r) + Mathf.Abs(c.g - MintTxt.g) + Mathf.Abs(c.b - MintTxt.b) < 0.01f)
-            {
-                Txt = MintTxt;
-                Bg = MintBg;
-                GlassTint = MintGlass;
-                return;
-            }
-            Color.RGBToHSV(c, out float h, out float s, out float v);
-            // light enough to read on the dark background
-            Txt = Color.HSVToRGB(h, s, Mathf.Max(v, 0.62f));
-            float bs = Mathf.Min(s, 0.6f) * 0.5f;
-            Bg = Color.HSVToRGB(h, bs, 0.085f);
-            GlassTint = Color.HSVToRGB(h, bs * 0.9f, 0.05f);
+            text.a = back.a = 1f;
+            Txt = text;
+            Bg = back;
+            bool mint = Mathf.Abs(back.r - MintBg.r) + Mathf.Abs(back.g - MintBg.g) + Mathf.Abs(back.b - MintBg.b) < 0.01f;
+            GlassTint = mint ? MintGlass : new Color(back.r * 0.6f, back.g * 0.6f, back.b * 0.6f, 1f);
         }
         public static Color Mix(float k) { return Color.Lerp(Bg, Txt, k); }
         public static Color A(Color c, float a) { c.a = a; return c; }

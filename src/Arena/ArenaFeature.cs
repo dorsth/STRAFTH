@@ -207,7 +207,7 @@ namespace Strafth
                 Retune();
             });
             ui.Header("menu and hud");
-            ui.Row("color", Theme.NameOf(Cfg.MenuColor.Value), delegate
+            ui.Row("colors", Theme.IsDefault ? "default" : "custom", delegate
             {
                 ui.Show(Child(new MenuColorPage()));
             });
@@ -228,20 +228,19 @@ namespace Strafth
         public override void Build(PageUI ui)
         {
             ui.Crumb();
-            string now = Theme.NameOf(Cfg.MenuColor.Value);
-            ui.Pick("color", now, st =>
+            ui.ColorPicker("text", Theme.Text, c =>
             {
-                Cfg.MenuColor.Value = ArenaFeature.Step(Theme.Choices(), now, st);
-                Theme.Apply();
-                ui.Rebuild();
-            });
-            ui.ColorPicker("custom", Theme.Of(Cfg.MenuColor.Value), c =>
-            {
-                Cfg.MenuColor.Value = ColorUtility.ToHtmlStringRGB(c);
+                Cfg.MenuColor.Value = Theme.Hex(c);
                 Theme.Apply();
                 Shell.I.RebuildWhenReleased();
             });
-            ui.Button("reset", PageUI.Pad, 140f, () => { Cfg.MenuColor.Value = "mint"; Theme.Apply(); ui.Rebuild(); });
+            ui.ColorPicker("background", Theme.Back, c =>
+            {
+                Cfg.MenuBackground.Value = Theme.Hex(c);
+                Theme.Apply();
+                Shell.I.RebuildWhenReleased();
+            });
+            ui.Button("reset", PageUI.Pad, 140f, () => { Theme.Reset(); ui.Rebuild(); });
             ui.Text("the menu changes right away, the hud in a run or match from the next one", 16f, UI.Dim, PageUI.Pad, ui.Y, PageUI.CW, 26f);
             ui.Y += 34f;
         }
