@@ -508,7 +508,7 @@ namespace Strafth
                 sr.vertical = true;
                 sr.movementType = ScrollRect.MovementType.Clamped;
                 sr.inertia = false;
-                sr.scrollSensitivity = PageUI.Step;
+                view.gameObject.AddComponent<SmoothWheel>().Init(sr);
                 var track = UI.Panel(view, UI.Tint(0.06f), UI.RoundSmall);
                 track.raycastTarget = true;
                 UI.At(track.rectTransform, 816f, 0f, 5f, PageUI.ContentH);
@@ -699,7 +699,7 @@ namespace Strafth
             sr.vertical = true;
             sr.movementType = ScrollRect.MovementType.Clamped;
             sr.inertia = false;
-            sr.scrollSensitivity = Step;
+            view.gameObject.AddComponent<SmoothWheel>().Init(sr);
             // a thin bar on the right edge, only when there's more to scroll to
             var track = UI.Panel(Root, UI.Tint(0.06f), UI.RoundSmall);
             UI.At(track.rectTransform, CW + 6f, Y, 5f, ContentH - Y);
@@ -863,7 +863,16 @@ namespace Strafth
 
             var swatch = UI.Panel(Root, start, UI.RoundSmall);
             UI.At(swatch.rectTransform, x + 210f, y, 60f, 60f);
-            var hex = Text("#" + ColorUtility.ToHtmlStringRGB(start).ToLowerInvariant(), 16f, UI.Mix(0.6f), x + 210f, y + 66f, 140f, 24f);
+            // the color as hex: type one in (6 digits) or watch it follow the picker
+            Image hexBack = UI.Panel(Root, UI.Tint(0.14f), UI.RoundSmall);
+            hexBack.raycastTarget = true;
+            UI.At(hexBack.rectTransform, x + 210f, y + 70f, 140f, 36f);
+            TextMeshProUGUI hexText = UI.Label(hexBack.transform, "", 17f, UI.Txt, TextAlignmentOptions.Left);
+            hexText.enableWordWrapping = false;
+            UI.Fill(hexText.rectTransform);
+            hexText.margin = new Vector4(12f, 0f, 8f, 0f);
+            hexBack.gameObject.AddComponent<MenuSound>();
+            var hexBox = hexBack.gameObject.AddComponent<HexBox>();
             var white = UI.Btn(Root, "white", 16f, null);
             UI.At((RectTransform)white.transform, x + 210f, y + 120f, 100f, 36f);
             UI.Center(white);
@@ -886,9 +895,18 @@ namespace Strafth
                 var c = Color.HSVToRGB(h, sat, value);
                 place();
                 swatch.color = c;
-                hex.text = "#" + ColorUtility.ToHtmlStringRGB(c).ToLowerInvariant();
+                hexBox.Set(ColorUtility.ToHtmlStringRGB(c).ToLowerInvariant());
                 set(c);
             };
+            hexBox.Init(hexBack, hexText, ColorUtility.ToHtmlStringRGB(start).ToLowerInvariant(), typed =>
+            {
+                if (!ColorUtility.TryParseHtmlString("#" + typed, out var c)) return;
+                Color.RGBToHSV(c, out h, out sat, out value);
+                redraw();
+                place();
+                swatch.color = c;
+                set(c);
+            });
             redraw();
             place();
 

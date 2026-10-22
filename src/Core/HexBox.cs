@@ -31,6 +31,14 @@ namespace Strafth
             Show();
         }
 
+        // shown from outside (a color picker dragged): not while you're typing in it
+        public void Set(string hex)
+        {
+            if (editing || hex == null) return;
+            value = good = hex;
+            Show();
+        }
+
         public void OnPointerClick(PointerEventData e)
         {
             editing = true;
