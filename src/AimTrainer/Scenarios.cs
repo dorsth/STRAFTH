@@ -405,7 +405,6 @@ namespace Strafth.AimTrainer
                     Circle = 0.16f,
                     Slide = 0.05f,
                     Jump = 0.08f,
-                    Crouch = 0.05f,
                     Walk = 0.08f,
                     Smooth = true,
                     SideSlides = true

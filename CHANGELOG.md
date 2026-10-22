@@ -1,5 +1,8 @@
 # STRAFTH changelog
 
+## 1.9.8
+- Yangtse close strafes: the players no longer crouch while strafing. Slide jumps stay, and a slide now picks its way once, to a side with room for the whole slide and jump, and keeps it instead of turning back and forth mid slide. One that still runs out of room just ends.
+
 ## 1.9.7
 - Aim trainer: a run's log for strafth.com also has when in each frame your view turned without the mouse (before the game's scripts run, before or after the game's mouse look, or at the very end just before the frame is drawn), and for any code in the game from outside BepInEx, what's in it and which parts of it are running. Nothing else from your computer.
 

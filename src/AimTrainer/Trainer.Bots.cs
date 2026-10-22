@@ -478,7 +478,19 @@ namespace Strafth.AimTrainer
             }
             // a smooth turn takes a moment, so it looks further ahead for the edge of its zone
             float ahead = (st.Smooth || b.SmoothNow) ? 3.2f : 2.2f;
-            if (b.Grounded && Outside(b, b.T.position + wish.normalized * ahead, 0.3f))
+            // a slide keeps its way: its room was checked when it started, and one that still runs out of room
+            // ends there (and doesn't jump) instead of turning around mid slide
+            if (b.Mode == MoveMode.Slide)
+            {
+                if (b.Grounded && t < b.SegEnd && Outside(b, b.T.position + b.SegDir * 1.5f, 0.3f))
+                {
+                    b.SlideUntil = t;
+                    b.SlideJumped = true;
+                    b.Sliding = false;
+                    b.SegEnd = t;
+                }
+            }
+            else if (b.Grounded && Outside(b, b.T.position + wish.normalized * ahead, 0.3f))
             {
                 b.LastFlip = t;
                 b.Sign = -b.Sign;
@@ -534,7 +546,7 @@ namespace Strafth.AimTrainer
             return b.Heading;
         }
 
-        private static void NewSegment(Bot b, float t, Vector3 dir, Vector3 right, Dodge st, float far)
+        private void NewSegment(Bot b, float t, Vector3 dir, Vector3 right, Dodge st, float far)
         {
             float num = Mathf.Lerp(1f - st.ByRange, 1f + st.ByRange, far);
             float value = UnityEngine.Random.value;
@@ -559,14 +571,10 @@ namespace Strafth.AimTrainer
                 }
                 return;
             }
-            if (b.Grounded && b.Mode == MoveMode.Strafe && b.SegSpeed > 7.5f && t - b.SegStart >= 0.15f && value < (num2 += st.Slide))
+            if (b.Grounded && b.Mode == MoveMode.Strafe && b.SegSpeed > 7.5f && t - b.SegStart >= 0.15f && value < (num2 += st.Slide)
+                && SlideWay(b, dir, right, st))
             {
                 b.Mode = MoveMode.Slide;
-                b.SegDir = (right * b.Sign + dir * (st.SideSlides ? 0f : UnityEngine.Random.Range(-0.3f, 0f))).normalized;
-                if (UnityEngine.Random.value < st.SlideAny)
-                {
-                    b.SegDir = (-dir + right * b.Sign * UnityEngine.Random.Range(0.15f, 0.5f)).normalized;
-                }
                 b.Impact += b.SegDir * 6f;
                 if (!st.SideSlides && (st.Jump <= 0f || UnityEngine.Random.value < st.LongSlide))
                 {
@@ -607,6 +615,24 @@ namespace Strafth.AimTrainer
             {
                 b.CrouchUntil = t + UnityEngine.Random.Range(0.2f, 0.5f);
             }
+        }
+
+        // The way a slide goes, picked once before it starts: the side it's strafing to, or the other side when that
+        // one has no room for the whole slide and its jump. False when neither has room: it strafes instead.
+        private bool SlideWay(Bot b, Vector3 dir, Vector3 right, Dodge st)
+        {
+            bool any = UnityEngine.Random.value < st.SlideAny;
+            float back = st.SideSlides ? 0f : UnityEngine.Random.Range(-0.3f, 0f), side = UnityEngine.Random.Range(0.15f, 0.5f);
+            for (int i = 0; i < 2; i++)
+            {
+                int sign = i == 0 ? b.Sign : -b.Sign;
+                Vector3 way = any ? (-dir + right * sign * side).normalized : (right * sign + dir * back).normalized;
+                if (Outside(b, b.T.position + way * 6f, 0.3f)) continue;
+                b.Sign = sign;
+                b.SegDir = way;
+                return true;
+            }
+            return false;
         }
 
         // Strafes along a tier and hops up or drops down a level every so often.
