@@ -1,0 +1,247 @@
+// STRAFTH - a STRAFTAT mod (BepInEx 5). Dorsth was here.
+using System.Collections.Generic;
+using System.Globalization;
+using System.Text;
+using Steamworks;
+using UnityEngine;
+using Strafth.AimTrainer;
+
+namespace Strafth.Social
+{
+    // profile: a player (you on the tab, or anyone you open), their benchmark rank and best scores
+    internal sealed class ProfilePage : MenuPage
+    {
+        private readonly ulong id;
+        private readonly string hint;
+        public ProfilePage(ulong id, string name = null) { this.id = id; hint = name; }
+
+        private bool Me { get { return id != 0 && id == Net.Me; } }
+
+        public override bool InSearch { get { return false; } }
+
+        public override string[] Path
+        {
+            get
+            {
+                if (Parent == null) return new[] { "profile" };
+                var up = new List<string>(Parent.Path) { DisplayName() };
+                return up.ToArray();
+            }
+        }
+
+        private string DisplayName()
+        {
+            if (Me) { try { return SteamFriends.GetPersonaName(); } catch { } }
+            string n = Friends.IsFriend(id) ? Friends.Name(id) : null;
+            if (string.IsNullOrEmpty(n) && Profiles.Get(id).Name != null) n = Profiles.Get(id).Name;
+            return string.IsNullOrEmpty(n) ? hint ?? "player" : n;
+        }
+
+        public override string Live()
+        {
+            var sb = new StringBuilder();
+            sb.Append(Profiles.Version).Append(Friends.HasFace(id, true) ? 'F' : '-').Append(Cfg.ShareScores.Value ? 'S' : '-');
+            if (Me)
+            {
+                var all = Friends.Online();
+                sb.Append(Summary(all));
+            }
+            else sb.Append(Friends.IsFriend(id) ? 'f' : '-').Append(Friends.InLobby ? 'L' : '-').Append(Friends.Invited(id) ? 'I' : '-');
+            return sb.ToString();
+        }
+
+        private static string Summary(List<Friends.Friend> all)
+        {
+            int inGame = 0;
+            foreach (var f in all) if (f.InGame) inGame++;
+            if (all.Count == 0) return "no one online";
+            if (inGame == 0) return all.Count + " online";
+            return inGame + " in straftat  ·  " + all.Count + " online";
+        }
+
+        public override void Build(PageUI ui)
+        {
+            ui.Crumb();
+            if (id == 0)
+            {
+                ui.Note("steam isn't running");
+                return;
+            }
+            bool share = Cfg.ShareScores.Value;
+            // your own scores from strafth.com only while you share them, otherwise the ones on this pc
+            var p = Me && !share ? null : Profiles.Get(id);
+            ui.Head(Friends.Face(id, true), DisplayName(), RankLine(p, share), Buttons());
+
+            if (Me)
+            {
+                if (!share)
+                    ui.Toggle("share my scores", "post finished runs to strafth.com", false, v => Cfg.ShareScores.Value = v);
+                ui.Row("friends", Summary(Friends.Online()), () => ui.Show(Child(new FriendsPage())));
+                ui.Row("find a player", "by name or steam link", () => ui.Show(Child(new FindPage())));
+            }
+            Scores(ui, p);
+            if (p != null && p.State == Profiles.State.Ready)
+                ui.Row("strafth.com", Me ? "your page" : "their page", () => Application.OpenURL(Leaderboard.PlayerUrl(id)));
+        }
+
+        private string RankLine(Profiles.Player p, bool share)
+        {
+            if (Me && !share) return "score sharing is off, your ranks need it on";
+            if (p.Banned) return "banned from the strafth.com leaderboards";
+            var row = Profiles.Bench(id);
+            if (row != null)
+                return Profiles.RankName(row.level) + "  ·  #" + row.place + " of " + Profiles.BenchPlayers + " on the benchmark";
+            if (p.State == Profiles.State.Failed) return "couldn't reach strafth.com";
+            if (p.State == Profiles.State.None) return "no scores on strafth.com yet";
+            if (p.State == Profiles.State.Loading || !Profiles.BenchReady) return "loading";
+            return "no benchmark rank yet";
+        }
+
+        private List<PageUI.RowButton> Buttons()
+        {
+            if (Me) return null;
+            var list = new List<PageUI.RowButton>();
+            if (!Friends.IsFriend(id))
+            {
+                list.Add(new PageUI.RowButton("add friend", () => Friends.AddFriend(id)));
+                return list;
+            }
+            foreach (var f in Friends.Online())
+                if (f.Id == id && f.Joinable && !f.InMyLobby)
+                {
+                    var target = f;
+                    list.Add(new PageUI.RowButton("join", () => Friends.Join(target)));
+                }
+            if (Friends.InLobby)
+                list.Add(Friends.Invited(id) ? new PageUI.RowButton("invited", null) : new PageUI.RowButton("invite", () => Friends.Invite(id)));
+            return list;
+        }
+
+        // best scores by group: from strafth.com with the place on each board, or your own from this pc
+        private void Scores(PageUI ui, Profiles.Player p)
+        {
+            bool local = p == null || (Me && p.State != Profiles.State.Ready);
+            if (!local && p.State != Profiles.State.Ready)
+            {
+                ui.Note(p.State == Profiles.State.Loading ? "loading scores" : p.State == Profiles.State.None ? "no scores on strafth.com" : "couldn't reach strafth.com");
+                return;
+            }
+            int shown = 0;
+            var groups = new List<string>(Scenarios.Groups);
+            foreach (var d in Scenarios.All) if (!groups.Contains(d.Group)) groups.Add(d.Group);
+            foreach (string g in groups)
+            {
+                bool header = false;
+                foreach (var d in Scenarios.All)
+                {
+                    if (d.Group != g) continue;
+                    string right;
+                    if (local)
+                    {
+                        var rec = Records.Get(d.Id);
+                        if (rec.High < 0f) continue;
+                        right = "best " + ArenaFeature.Fmt(rec.High);
+                    }
+                    else
+                    {
+                        if (!p.Best.TryGetValue(d.Id.ToString(), out var b)) continue;
+                        right = ArenaFeature.Fmt(b.score) + "   ·   #" + b.rank.ToString(CultureInfo.InvariantCulture) + " of " + b.total.ToString(CultureInfo.InvariantCulture);
+                    }
+                    if (!header) { ui.Header(g); header = true; }
+                    var sid = d.Id;
+                    ui.Row(d.Title, right, () => ui.Show(TrainerPages.ScenarioPageFor(sid)));
+                    shown++;
+                }
+            }
+            if (shown == 0) ui.Note(Me ? "play a scenario under play and your best scores show up here" : "no scores yet");
+        }
+    }
+
+    // profile / friends: your Steam friends who are online, the ones in STRAFTAT first
+    internal sealed class FriendsPage : MenuPage
+    {
+        public override string[] Path { get { return new[] { "profile", "friends" }; } }
+        public override bool InSearch { get { return false; } }
+
+        public override string Live()
+        {
+            var all = Friends.Online();
+            int faces = 0;
+            foreach (var f in all) if (Friends.HasFace(f.Id, false)) faces++;
+            return Friends.Signature(all) + faces;
+        }
+
+        public override void Build(PageUI ui)
+        {
+            ui.Crumb();
+            var all = Friends.Online();
+            if (all.Count == 0)
+            {
+                ui.Note("none of your steam friends are online");
+                return;
+            }
+            if (!Friends.InLobby) ui.Note("make or join a lobby to invite friends");
+            bool inGame = false, online = false;
+            foreach (var f in all)
+            {
+                if (f.InGame && !inGame) { ui.Header("in straftat"); inGame = true; }
+                if (!f.InGame && !online) { ui.Header("online"); online = true; }
+                var friend = f;
+                var buttons = new List<PageUI.RowButton>();
+                if (f.Joinable && !f.InMyLobby) buttons.Add(new PageUI.RowButton("join", () => Friends.Join(friend)));
+                if (Friends.InLobby && !f.InMyLobby)
+                    buttons.Add(Friends.Invited(f.Id) ? new PageUI.RowButton("invited", null) : new PageUI.RowButton("invite", () => Friends.Invite(friend.Id)));
+                ui.Person(Friends.Face(f.Id, false), f.Name, f.Status, () => ui.Show(Child(new ProfilePage(friend.Id, friend.Name))), buttons, f.HasStrafth ? "strafth" : null);
+            }
+        }
+    }
+
+    // profile / find a player: anyone with scores on strafth.com, by name or Steam profile link
+    internal sealed class FindPage : MenuPage
+    {
+        private static string query = "";
+        private bool opened;
+
+        public override string[] Path { get { return new[] { "profile", "find a player" }; } }
+        public override bool InSearch { get { return false; } }
+
+        public override string Live()
+        {
+            int faces = 0;
+            foreach (var h in Profiles.Hits) if (ulong.TryParse(h.steam, out ulong id) && Friends.HasFace(id, false)) faces++;
+            return Profiles.Version + "|" + faces;
+        }
+
+        public override void Build(PageUI ui)
+        {
+            ui.Crumb();
+            ui.Field(new TextBox.Options
+            {
+                Text = query,
+                Icon = true,
+                Placeholder = "name or steam profile link",
+                Limit = 100,
+                Key = "find a player",
+                Focus = !opened,
+                Changed = q => { query = q; Profiles.Search(q); },
+            });
+            opened = true;
+            if (query.Trim().Length == 0) return;
+            var hits = Profiles.Hits;
+            if (hits.Count == 0)
+            {
+                if (Profiles.Searching || Profiles.SearchFor != query.Trim()) ui.Note("searching");
+                else if (Profiles.SearchFailed) ui.Note("couldn't reach strafth.com");
+                else ui.Note("no one found. only players who share their scores are on strafth.com");
+                return;
+            }
+            foreach (var h in hits)
+            {
+                if (!ulong.TryParse(h.steam, out ulong id)) continue;
+                string name = h.name;
+                ui.Person(Friends.Face(id, false), name, id == Net.Me ? "you" : Friends.IsFriend(id) ? "friend" : null,
+                    () => ui.Show(Child(new ProfilePage(id, name))));
+            }
+        }
+    }
+}

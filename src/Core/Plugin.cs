@@ -20,8 +20,8 @@ using System.Globalization;
 
 [assembly: AssemblyTitle("STRAFTH")]
 [assembly: AssemblyDescription("STRAFTH for STRAFTAT. Dorsth was here.")]
-[assembly: AssemblyVersion("1.9.8.0")]
-[assembly: AssemblyFileVersion("1.9.8.0")]
+[assembly: AssemblyVersion("1.9.9.0")]
+[assembly: AssemblyFileVersion("1.9.9.0")]
 [assembly: StraftatMod(isVanillaCompatible: true)]
 
 namespace Strafth
@@ -32,7 +32,7 @@ namespace Strafth
     {
         public const string Guid = "dorsth.straftat.strafth";
         public const string Name = "STRAFTH";
-        public const string Version = "1.9.8";
+        public const string Version = "1.9.9";
 
         internal static ManualLogSource Log;
         internal static Harmony Harmony;
@@ -54,6 +54,7 @@ namespace Strafth
             base.gameObject.AddComponent<Net>();
             base.gameObject.AddComponent<Ban>();
             Features.Add(new ArenaFeature());
+            Features.Add(new Social.SocialFeature());
             foreach (Feature item in Features.All)
             {
                 try

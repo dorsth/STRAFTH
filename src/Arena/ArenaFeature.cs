@@ -21,9 +21,9 @@ namespace Strafth
 
         public override void Init(ConfigFile config, GameObject host)
         {
-            PlayTab = new MenuTab("play", () => new PlayPage());
-            VisualsTab = new MenuTab("visuals", () => new VisualsPage());
-            AudioTab = new MenuTab("audio", () => new AudioPage());
+            PlayTab = new MenuTab("play", () => new PlayPage(), 10);
+            VisualsTab = new MenuTab("visuals", () => new VisualsPage(), 30);
+            AudioTab = new MenuTab("audio", () => new AudioPage(), 40);
             Cfg.Bind(config);
             Records.Load(StatsPath());
             Looks.Init();

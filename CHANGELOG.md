@@ -1,5 +1,11 @@
 # STRAFTH changelog
 
+## 1.9.9
+- New profile tab. It shows your Steam picture, your benchmark rank and place, and your best score and place on each scenario you've played. Click a score to open that scenario. With score sharing off it shows your own bests from this PC.
+- Friends, under profile: your Steam friends who are online, the ones in STRAFTAT first. Invite them to your lobby or join theirs. Friends with STRAFTH have a small tag. The list updates by itself.
+- Find a player, under profile: search strafth.com by name or Steam profile link and open anyone's profile. Add them as a Steam friend from there.
+- STRAFTH sets a hidden Steam status so your friends' STRAFTH can tag you. Vanilla players see nothing.
+
 ## 1.9.8
 - New clicking scenario, revolver leap flicks (dual revolvers, one hit kills). A player waits behind a wall straight ahead, leaps out to one side like in ar leaptrack and is gone 2.4 s later. The wall has a CAUTION! JUMPER sign.
 - New clicking scenario, revolver ascended (dual revolvers). kusma ascended's steps with three players, each strafing on its own step. They never jump, crouch or change steps.

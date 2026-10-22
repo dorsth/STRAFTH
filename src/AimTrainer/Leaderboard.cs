@@ -37,6 +37,9 @@ namespace Strafth.AimTrainer
         // The scenario's board on the website.
         public static string BoardUrl(ScenarioId id) { return Site + "/leaderboards/" + id; }
 
+        // a player's page on strafth.com
+        public static string PlayerUrl(ulong steam) { return Site + "/player/" + steam.ToString(CultureInfo.InvariantCulture); }
+
         public static string ProfileUrl()
         {
             ulong me = Net.Me;

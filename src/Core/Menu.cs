@@ -54,10 +54,26 @@ namespace Strafth
             if (open && avatar == null && Time.unscaledTime > avatarRetry && Time.unscaledTime < avatarGiveUp) TryAvatar();
             // a color being dragged on a picker: the menu is built again with it once the mouse lets go
             if (rebuildOnRelease && !Input.GetMouseButton(0)) { rebuildOnRelease = false; Rebuild(); }
+            if (open) CheckLive();
             HandleKeys();
         }
 
         private bool rebuildOnRelease;
+
+        // a live page (MenuPage.Live) is built again when what it shows changes, not while the mouse is held
+        private string liveShown;
+        private float liveNext;
+
+        private void CheckLive()
+        {
+            if (page == null || Time.unscaledTime < liveNext || Input.GetMouseButton(0)) return;
+            liveNext = Time.unscaledTime + 0.5f;
+            string now;
+            try { now = page.Live(); }
+            catch (Exception e) { Plugin.Log.LogWarning("Live page check failed: " + e.Message); now = null; }
+            if (now != null && liveShown != null && now != liveShown) Rebuild();
+            else liveShown = now;
+        }
 
         // build the menu again once the mouse button is up (a picker can't be rebuilt under the mouse mid drag)
         public void RebuildWhenReleased() { rebuildOnRelease = true; }
@@ -147,7 +163,13 @@ namespace Strafth
                     try { tabs.AddRange(f.Tabs()); }
                     catch (Exception e) { Plugin.Log.LogError(f.Name + " tabs failed: " + e); }
                 }
-                tabs.Add(new MenuTab("settings", () => new SettingsPage()));
+                tabs.Add(new MenuTab("settings", () => new SettingsPage(), 100));
+                // by order, and in the order they came for the same order
+                var sorted = new List<KeyValuePair<int, MenuTab>>();
+                for (int i = 0; i < tabs.Count; i++) sorted.Add(new KeyValuePair<int, MenuTab>(tabs[i].Order * 1000 + i, tabs[i]));
+                sorted.Sort((a, b) => a.Key.CompareTo(b.Key));
+                tabs.Clear();
+                foreach (var kv in sorted) tabs.Add(kv.Value);
                 return tabs;
             }
         }
@@ -469,6 +491,8 @@ namespace Strafth
             try
             {
                 page.Build(ui);
+                liveShown = page.Live();
+                liveNext = Time.unscaledTime + 0.5f;
             }
             catch (Exception ex2)
             {
@@ -935,6 +959,130 @@ namespace Strafth
             return b;
         }
 
+
+        // ---- people: a Steam picture, a name, what they're doing, and small buttons (invite, join) on the right
+
+        public sealed class RowButton
+        {
+            public string Text;
+            public UnityAction Click;
+            public RowButton(string text, UnityAction click) { Text = text; Click = click; }
+        }
+
+        // small buttons from the right edge leftward, in the middle of a row h high; a button without a click is
+        // shown as done (like "invited"). Returns where the leftmost starts.
+        private float RowButtons(IList<RowButton> buttons, float y, float h)
+        {
+            float x = RightEdge - 6f;
+            if (buttons == null) return RightEdge;
+            for (int i = buttons.Count - 1; i >= 0; i--)
+            {
+                var rb = buttons[i];
+                if (rb == null) continue;
+                var b = UI.Btn(Root, rb.Text, 17f, rb.Click);
+                var label = b.GetComponentInChildren<TextMeshProUGUI>();
+                float w = Mathf.Max(86f, label.GetPreferredValues(rb.Text).x + 30f);
+                UI.At((RectTransform)b.transform, x - w, y + (h - 34f) / 2f, w, 34f);
+                UI.Center(b);
+                // a chip you can see before the mouse is on it
+                var cb = b.colors;
+                cb.normalColor = cb.selectedColor = new Color(1f, 1f, 1f, 0.75f);
+                cb.disabledColor = new Color(1f, 1f, 1f, 0.35f);
+                b.colors = cb;
+                UI.Edge((Image)b.targetGraphic, UI.Tint(rb.Click != null ? 0.3f : 0.12f)).raycastTarget = false;
+                if (rb.Click == null) { b.interactable = false; label.color = UI.Dim; }
+                x -= w + 8f;
+            }
+            return x + 2f;
+        }
+
+        // a Steam picture, or a soft square until Steam has it
+        public void Face(Texture2D face, float x, float y, float size)
+        {
+            if (face != null)
+            {
+                var img = UI.Node("face", Root).gameObject.AddComponent<RawImage>();
+                img.texture = face;
+                img.raycastTarget = false;
+                UI.At(img.rectTransform, x, y, size, size);
+            }
+            else
+            {
+                var ph = UI.Panel(Root, UI.Tint(0.1f), UI.RoundSmall);
+                UI.At(ph.rectTransform, x, y, size, size);
+            }
+        }
+
+        // A player on a row: picture, name (with a small tag after it, like "strafth"), what they're doing on the
+        // right, and buttons. Clicking the row opens them.
+        public void Person(Texture2D face, string name, string right, UnityAction open, IList<RowButton> buttons = null, string tag = null)
+        {
+            if (Recorded != null) Recorded.Add(name);
+            Bar();
+            var row = UI.Btn(Root, "", 22f, open);
+            UI.At((RectTransform)row.transform, 0f, Y, CW, RowHeight);
+            Face(face, 8f, Y + 6f, 34f);
+            float bx = RowButtons(buttons, Y, RowHeight);
+            float nameX = 54f;
+            float rightW = 0f;
+            TextMeshProUGUI r = null;
+            if (!string.IsNullOrEmpty(right))
+            {
+                r = Text(right, 18f, UI.Dim, nameX, Y, bx - nameX - 12f, RowH, TextAlignmentOptions.MidlineRight);
+                r.enableWordWrapping = false;
+                r.raycastTarget = false;
+                rightW = r.GetPreferredValues(right).x + 16f;
+            }
+            float room = bx - nameX - 12f - rightW;
+            var n = Text(name ?? "", 22f, UI.Txt, nameX, Y, room, RowH);
+            n.enableWordWrapping = false;
+            n.overflowMode = TextOverflowModes.Ellipsis;
+            n.raycastTarget = false;
+            if (!string.IsNullOrEmpty(tag))
+            {
+                float nw = Mathf.Min(n.GetPreferredValues(name ?? "").x, room);
+                var pill = UI.Pill(Root, tag, 14f);
+                float pw = UI.SetPill(pill, tag);
+                if (nw + 10f + pw <= room)
+                {
+                    UI.At((RectTransform)pill.transform.parent, nameX + nw + 10f, Y + 11f, pw, 24f);
+                }
+                else UnityEngine.Object.Destroy(pill.transform.parent.gameObject);
+            }
+            Y += RowStep;
+        }
+
+        // The top of a profile: a big picture, the name, one line under it, and buttons on the right.
+        public void Head(Texture2D face, string title, string line, IList<RowButton> buttons = null)
+        {
+            const float H = 80f;
+            UI.At(UI.Panel(Root, UI.MenuRow, UI.RoundSmall).rectTransform, 0f, Y, CW, H);
+            Face(face, 10f, Y + 10f, 60f);
+            float bx = RowButtons(buttons, Y, H);
+            var t = Text(title ?? "", 26f, UI.Txt, 86f, Y + 12f, bx - 86f - 12f, 32f);
+            t.enableWordWrapping = false;
+            t.overflowMode = TextOverflowModes.Ellipsis;
+            var l = Text(line ?? "", 17f, UI.Dim, 86f, Y + 44f, bx - 86f - 12f, 24f);
+            l.enableWordWrapping = false;
+            l.overflowMode = TextOverflowModes.Ellipsis;
+            Y += H + (Step - RowH);
+        }
+
+        // a short dim line, for "loading" and "no one found"
+        public void Note(string text)
+        {
+            var t = Text(text, 17f, UI.Dim, Pad, Y, CW - Pad * 2f, 30f);
+            t.enableWordWrapping = false;
+            Y += 38f;
+        }
+
+        // a text field the width of the page, as tall as a row
+        public TextBox Field(TextBox.Options o)
+        {
+            var f = TextBox.Make(Root, 0f, Y, CW, RowH, o);
+            Y += Step;
+            return f;
+        }
 
         // label  [#hex code]  [color]
         public void HexColor(string label, Color start, Action<Color> set)

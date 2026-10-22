@@ -11,8 +11,8 @@ namespace Strafth
     //
     // Adding a page: make a MenuPage, build it with PageUI's rows (Row, Toggle, Pick, Slider, Key, ColorPicker...)
     // and open it from another page with ui.Link. Linked pages are found by the search on their own; a page the
-    // search shouldn't read (a long list it covers another way) overrides InSearch. A settings section is a
-    // SettingsLink from the feature's Settings().
+    // search shouldn't read (a long list it covers another way) overrides InSearch. A page that changes by itself
+    // overrides Live. A settings section is a SettingsLink from the feature's Settings().
     internal abstract class Feature
     {
         public abstract string Name { get; }
@@ -49,7 +49,9 @@ namespace Strafth
     {
         public string Label;
         public Func<MenuPage> Root;
-        public MenuTab(string label, Func<MenuPage> root) { Label = label; Root = root; }
+        // where it goes in the nav, lowest first: play 10, profile 20, visuals 30, audio 40, settings 100
+        public int Order;
+        public MenuTab(string label, Func<MenuPage> root, int order = 50) { Label = label; Root = root; Order = order; }
     }
 
     // A row on the settings page that opens a page of settings, with a short summary on the right.
@@ -81,6 +83,10 @@ namespace Strafth
         // Whether the search reads this page and the pages it links to (PageUI.Link). Pages the search lists in its
         // own way (scenarios, modes) or that only lead to those say no.
         public virtual bool InSearch { get { return true; } }
+
+        // What the page shows that can change on its own (friends coming online, an answer from strafth.com). While
+        // the page is open the menu asks twice a second and builds it again when this changes. Null: nothing live.
+        public virtual string Live() { return null; }
 
         protected T Child<T>(T page) where T : MenuPage
         {

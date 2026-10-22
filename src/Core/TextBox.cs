@@ -1,0 +1,168 @@
+// STRAFTH - a STRAFTAT mod (BepInEx 5). Dorsth was here.
+using System;
+using TMPro;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+namespace Strafth
+{
+    // A text field in the menu, in the search box's style: darker than the window, a thin edge that lights up while
+    // typing. It's a normal text field (click to place the cursor, drag, double-click or shift+arrows to select,
+    // ctrl+a/c/v/x). A field made with a key keeps its focus and cursor when the page is built again under it.
+    internal sealed class TextBox : TMP_InputField
+    {
+        public sealed class Options
+        {
+            public string Text = "";
+            // shown in front and not part of the text, like the "#" of a hex code
+            public string Prefix;
+            // a magnifier in front, like the search box
+            public bool Icon;
+            public string Placeholder;
+            public int Limit;
+            // turns a typed or pasted character into what goes in, or '\0' to drop it
+            public Func<char, char> Filter;
+            public Action<string> Changed;
+            public Action<string> Left;
+            public float Size = 18f;
+            // keeps its focus when the page is built again under it
+            public string Key;
+            // takes the focus right away, so you can type without clicking it first
+            public bool Focus;
+        }
+
+        private Image edge;
+        private string key;
+        private int pendingCaret = -1;
+
+        // the field that had the focus last, so a page built again can give it back
+        private static string focusKey;
+        private static int focusCaret, focusFrame = -10;
+
+        // the wheel over the field scrolls the page, like anywhere else on it
+        public override void OnScroll(PointerEventData e)
+        {
+            if (transform.parent != null) ExecuteEvents.ExecuteHierarchy(transform.parent.gameObject, e, ExecuteEvents.scrollHandler);
+        }
+
+        protected override void LateUpdate()
+        {
+            base.LateUpdate();
+            // the cursor goes back once the field has the focus (taking it moves the cursor)
+            if (pendingCaret >= 0 && isFocused)
+            {
+                int c = Mathf.Clamp(pendingCaret, 0, text.Length);
+                pendingCaret = -1;
+                caretPosition = selectionAnchorPosition = selectionFocusPosition = c;
+            }
+            if (key != null && isFocused)
+            {
+                focusKey = key;
+                focusCaret = caretPosition;
+                focusFrame = Time.frameCount;
+            }
+        }
+
+        public static TextBox Make(Transform parent, float x, float y, float w, float h, Options o)
+        {
+            var bg = UI.Panel(parent, SearchBox.Fill, UI.RoundSmall);
+            bg.raycastTarget = true;
+            UI.At(bg.rectTransform, x, y, w, h);
+            var edge = UI.Edge(bg, SearchBox.EdgeIdle);
+            edge.raycastTarget = false;
+
+            float left = 12f;
+            if (o.Icon)
+            {
+                var glass = UI.Node("icon", bg.transform).gameObject.AddComponent<RawImage>();
+                glass.texture = SearchBox.Icon();
+                glass.color = UI.Mix(0.5f);
+                glass.raycastTarget = false;
+                UI.At(glass.rectTransform, 12f, (h - 18f) / 2f, 18f, 18f);
+                left = 40f;
+            }
+            if (!string.IsNullOrEmpty(o.Prefix))
+            {
+                var pre = UI.Label(bg.transform, o.Prefix, o.Size, UI.Txt, TextAlignmentOptions.Left);
+                pre.enableWordWrapping = false;
+                pre.raycastTarget = false;
+                pre.characterSpacing = 0f;
+                UI.Fill(pre.rectTransform);
+                // measured without the margin, so the text starts right after it
+                pre.margin = Vector4.zero;
+                float pw = pre.GetPreferredValues(o.Prefix).x;
+                pre.margin = new Vector4(left, 0f, 0f, 0f);
+                left += pw + 2f;
+            }
+
+            var area = UI.Node("area", bg.transform);
+            area.anchorMin = Vector2.zero;
+            area.anchorMax = Vector2.one;
+            area.offsetMin = new Vector2(left, 0f);
+            area.offsetMax = new Vector2(-10f, 0f);
+            area.gameObject.AddComponent<RectMask2D>();
+            // middle by the font's line height, not the letters': the text doesn't move as you type
+            var text = UI.Label(area, "", o.Size, UI.Txt, TextAlignmentOptions.Left);
+            text.enableWordWrapping = false;
+            text.richText = false;
+            UI.Fill(text.rectTransform);
+            text.margin = Vector4.zero;
+            TextMeshProUGUI hint = null;
+            if (!string.IsNullOrEmpty(o.Placeholder))
+            {
+                hint = UI.Label(area, o.Placeholder, o.Size, UI.Mix(0.45f), TextAlignmentOptions.Left);
+                hint.enableWordWrapping = false;
+                hint.raycastTarget = false;
+                UI.Fill(hint.rectTransform);
+                hint.margin = Vector4.zero;
+            }
+
+            // set up while inactive, so the field starts with its parts in place
+            var go = bg.gameObject;
+            go.SetActive(false);
+            var f = go.AddComponent<TextBox>();
+            f.edge = edge;
+            f.key = o.Key;
+            f.textViewport = area;
+            f.textComponent = text;
+            f.placeholder = hint;
+            f.targetGraphic = bg;
+            f.transition = Selectable.Transition.None;
+            f.navigation = new Navigation { mode = Navigation.Mode.None };
+            f.lineType = LineType.SingleLine;
+            f.contentType = ContentType.Custom;
+            f.characterValidation = CharacterValidation.None;
+            f.characterLimit = o.Limit;
+            f.richText = false;
+            f.restoreOriginalTextOnEscape = o.Key == null;
+            f.onFocusSelectAll = o.Key == null;
+            if (o.Filter != null) { var filter = o.Filter; f.onValidateInput = (s, i, c) => filter(c); }
+            f.customCaretColor = true;
+            f.caretColor = UI.Txt;
+            f.caretWidth = 2;
+            f.caretBlinkRate = 1.6f;
+            f.selectionColor = UI.A(UI.Txt, 0.35f);
+            f.SetTextWithoutNotify(o.Text ?? "");
+            if (o.Changed != null) f.onValueChanged.AddListener(v => o.Changed(v));
+            f.onSelect.AddListener(v => f.edge.color = SearchBox.EdgeTyping);
+            f.onDeselect.AddListener(v =>
+            {
+                f.edge.color = SearchBox.EdgeIdle;
+                if (o.Left != null) o.Left(f.text);
+            });
+            go.AddComponent<MenuSound>();
+            go.SetActive(true);
+
+            // typing in this field when the page was built again: carry on where the cursor was
+            bool carryOn = o.Key != null && o.Key == focusKey && Time.frameCount - focusFrame <= 2;
+            if (carryOn || o.Focus)
+            {
+                f.pendingCaret = carryOn ? focusCaret : f.text.Length;
+                f.Select();
+                f.ActivateInputField();
+            }
+            return f;
+        }
+    }
+}
