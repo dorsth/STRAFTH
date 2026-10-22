@@ -337,8 +337,8 @@ namespace Strafth.AimTrainer
                 MinDist = 7f,
                 MaxDist = 17f,
                 Count = 1,
-                // a bit in front of the middle: 6 m from the wall
-                Start = new Vector3(0f, 0f, 5f),
+                // a little in front of the middle: 9 m from the wall
+                Start = new Vector3(0f, 0f, 2f),
                 Move = new Dodge()
             },
             new ScenarioDef

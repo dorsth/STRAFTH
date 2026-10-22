@@ -16,7 +16,7 @@ namespace Strafth.AimTrainer
 
         public static readonly float[] TierZ = new float[4] { 13.5f, 16.5f, 19.5f, 22.5f };
         // revolver leap peeks: half the width of the wall straight ahead
-        private const float LeapWallHalf = 3.5f;
+        private const float LeapWallHalf = 2.5f;
         private const float TierStep = 2.6f;
 
         // The room for a scenario: floor and four walls, the peek cover, or the steps for evolved tracking.
