@@ -364,7 +364,7 @@ namespace Strafth.Duels
                 if (remotePoses.TryGetValue(id, out var r) && Time.realtimeSinceStartupAsDouble - r.LastRecv < 1.0)
                     Game.Notify("netcode on, " + Game.PlainName(id) + " at " + Mathf.RoundToInt(r.Rtt * 1000f) + " ms");
                 else
-                    Game.Notify("netcode: nothing from " + Game.PlainName(id) + ", they need STRAFTH 1.7.3");
+                    Game.Notify("netcode: nothing from " + Game.PlainName(id) + " yet, the game's own movement for them");
             }
         }
     }

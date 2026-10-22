@@ -81,7 +81,7 @@ namespace Strafth
                 }
             }
             base.Config.Save();
-            Log.LogInfo("STRAFTH 1.9.6 loaded. Dorsth was here.");
+            Log.LogInfo("STRAFTH " + Version + " loaded. Dorsth was here.");
         }
 
         // When you close the game. Some players' games stay open after the window is gone (Steam stuck on "stopping");
@@ -163,7 +163,7 @@ namespace Strafth
                 {
                     File.Delete(QuitLog);
                 }
-                QuitTrace("---- STRAFTH 1.9.6 started");
+                QuitTrace("---- STRAFTH " + Version + " started");
                 Application.wantsToQuit += delegate
                 {
                     QuitTrace("game asked to close (" + Trainer.QuitState() + ")");

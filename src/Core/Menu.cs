@@ -253,7 +253,7 @@ namespace Strafth
             {
                 UI.At(UI.Panel(rectTransform2, UI.Tint(0.2f), UI.RoundSmall).rectTransform, 20f, 14f, 44f, 44f);
             }
-            UI.At(UI.Label(rectTransform2, "strafth 1.9.6", 14f, UI.Dim).rectTransform, 76f, 12f, 400f, 20f);
+            UI.At(UI.Label(rectTransform2, "strafth " + Plugin.Version, 14f, UI.Dim).rectTransform, 76f, 12f, 400f, 20f);
             TextMeshProUGUI textMeshProUGUI = UI.Label(rectTransform2, string.IsNullOrEmpty(steamName) ? "player" : steamName, 24f, UI.Txt);
             textMeshProUGUI.enableWordWrapping = false;
             textMeshProUGUI.overflowMode = TextOverflowModes.Overflow;
