@@ -405,7 +405,7 @@ namespace Strafth
     internal sealed class PageUI
     {
         public const float CW = 810f;
-        public readonly RectTransform Root;
+        public RectTransform Root { get; private set; }
         public readonly MenuPage Page;
         public float Y;
         private readonly Shell shell;
@@ -462,19 +462,88 @@ namespace Strafth
 
         // Every row is the same height and spacing, labels start at 16 and values end 16 from the right edge.
         public const float RowH = 46f,Step = 52f,Pad = 16f;
-        // the rows' height and spacing on this page: a long list (the clicking scenarios) packs them a little
-        // closer so they all fit (Fit)
         public float RowHeight = RowH, RowStep = Step;
         public const float ContentH = 572f;
 
-        // rows a little closer together when this many wouldn't fit below where the page is now
-        public void Fit(int rows)
+        // A list from here to the bottom of the page that scrolls (mouse wheel, or the bar on the right) when its
+        // rows don't all fit. Fill it with FillList.
+        public sealed class ScrollList
         {
-            if (rows <= 0) return;
-            float step = (ContentH - Y) / rows;
-            if (step >= Step) return;
-            RowStep = Mathf.Max(38f, step);
-            RowHeight = RowStep - 6f;
+            public RectTransform View, Content;
+            public ScrollRect Scroll;
+        }
+
+        public ScrollList List()
+        {
+            var view = UI.Node("list", Root);
+            UI.At(view, 0f, Y, CW, ContentH - Y);
+            view.gameObject.AddComponent<RectMask2D>();
+            // see-through, but it catches the wheel between rows too
+            var catcher = view.gameObject.AddComponent<Image>();
+            catcher.color = new Color(0f, 0f, 0f, 0f);
+            var content = UI.Node("rows", view);
+            UI.At(content, 0f, 0f, CW, 0f);
+            var sr = view.gameObject.AddComponent<ScrollRect>();
+            sr.content = content;
+            sr.viewport = view;
+            sr.horizontal = false;
+            sr.vertical = true;
+            sr.movementType = ScrollRect.MovementType.Clamped;
+            sr.inertia = false;
+            sr.scrollSensitivity = Step;
+            // a thin bar on the right edge, only when there's more to scroll to
+            var track = UI.Panel(Root, UI.Tint(0.06f), UI.RoundSmall);
+            UI.At(track.rectTransform, CW + 6f, Y, 5f, ContentH - Y);
+            var area = UI.Node("handle area", track.transform);
+            UI.Fill(area);
+            var handle = UI.Panel(area, UI.Tint(0.35f), UI.RoundSmall);
+            handle.raycastTarget = true;
+            UI.Fill(handle.rectTransform);
+            var bar = track.gameObject.AddComponent<Scrollbar>();
+            bar.handleRect = handle.rectTransform;
+            bar.targetGraphic = handle;
+            bar.direction = Scrollbar.Direction.BottomToTop;
+            track.raycastTarget = true;
+            sr.verticalScrollbar = bar;
+            sr.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHide;
+            Y = ContentH;
+            return new ScrollList { View = view, Content = content, Scroll = sr };
+        }
+
+        // (Re)builds a list's rows with the page's own row methods, keeping where it was scrolled to when it can.
+        public void FillList(ScrollList list, Action rows)
+        {
+            for (int i = list.Content.childCount - 1; i >= 0; i--) UnityEngine.Object.Destroy(list.Content.GetChild(i).gameObject);
+            var root = Root;
+            float y = Y;
+            Root = list.Content;
+            Y = 0f;
+            try { rows(); }
+            finally
+            {
+                float h = Mathf.Max(0f, Y - (RowStep - RowHeight));
+                Root = root;
+                Y = y;
+                list.Content.sizeDelta = new Vector2(CW, h);
+                float most = Mathf.Max(0f, h - list.View.rect.height);
+                var pos = list.Content.anchoredPosition;
+                list.Content.anchoredPosition = new Vector2(0f, Mathf.Clamp(pos.y, 0f, most));
+            }
+        }
+
+        // A full width search field. onChange gets every change as you type.
+        public void Search(string placeholder, string value, Action<string> onChange, bool focus = false)
+        {
+            Image box = UI.Panel(Root, UI.Tint(0.14f), UI.RoundSmall);
+            box.raycastTarget = true;
+            UI.At(box.rectTransform, 0f, Y, CW, RowH);
+            TextMeshProUGUI t = UI.Label(box.transform, "", 20f, UI.Txt, TextAlignmentOptions.Left);
+            t.enableWordWrapping = false;
+            UI.Fill(t.rectTransform);
+            t.margin = new Vector4(Pad, 0f, Pad, 0f);
+            box.gameObject.AddComponent<MenuSound>();
+            box.gameObject.AddComponent<SearchBox>().Init(box, t, value, placeholder, onChange, focus);
+            Y += Step;
         }
         private const float ControlX = 250f,RightEdge = 794f;
 

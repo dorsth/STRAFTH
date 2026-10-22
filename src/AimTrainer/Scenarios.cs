@@ -839,6 +839,23 @@ namespace Strafth.AimTrainer
             return All[0];
         }
 
+        // The scenarios whose name, group or gun has every word typed (in any order): "revolver", "fg flick",
+        // "tracking", "dual".
+        public static List<ScenarioDef> Find(string query)
+        {
+            var l = new List<ScenarioDef>();
+            string[] words = (query ?? "").ToLowerInvariant().Split(new[] { ' ' }, System.StringSplitOptions.RemoveEmptyEntries);
+            if (words.Length == 0) return l;
+            foreach (var d in All)
+            {
+                string hay = (d.Title + " " + d.Group + " " + WeaponName(d.Gun) + (d.Dual ? " dual double" : "")).ToLowerInvariant();
+                bool all = true;
+                foreach (string w in words) if (!hay.Contains(w)) { all = false; break; }
+                if (all) l.Add(d);
+            }
+            return l;
+        }
+
         public static List<ScenarioDef> InGroup(string g)
         {
             var l = new List<ScenarioDef>();

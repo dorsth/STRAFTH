@@ -179,6 +179,7 @@ namespace Strafth
         {
             get
             {
+                if (SearchBox.Editing) return true;
                 var es = UnityEngine.EventSystems.EventSystem.current;
                 var go = es != null ? es.currentSelectedGameObject : null;
                 if (go != null)

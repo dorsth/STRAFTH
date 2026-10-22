@@ -25,19 +25,47 @@ namespace Strafth.AimTrainer
     {
         public override string[] Path { get { return new[] { "play", "single-player" }; } }
 
+        // what's typed in the search, kept while you open a scenario and come back
+        private string query = "";
+
         public override void Build(PageUI ui)
         {
             ui.Crumb();
-            foreach (var g in Scenarios.Groups)
+            PageUI.ScrollList list = null;
+            ui.Search("search scenarios: a name, a gun or a group", query, q =>
             {
-                var list = Scenarios.InGroup(g);
-                string group = g;
-                ui.Row(g, list.Count == 1 ? "1 scenario" : list.Count + " scenarios", () =>
+                query = q;
+                if (list != null) ui.FillList(list, () => Rows(ui));
+            });
+            list = ui.List();
+            ui.FillList(list, () => Rows(ui));
+        }
+
+        // the groups, or with something typed, every scenario that matches it
+        private void Rows(PageUI ui)
+        {
+            if (query.Trim().Length == 0)
+            {
+                foreach (var g in Scenarios.Groups)
                 {
-                    if (list.Count == 1) ui.Show(Child(new ScenarioPage(list[0].Id)));
-                    else ui.Show(Child(new GroupPage(group)));
-                });
+                    var list = Scenarios.InGroup(g);
+                    string group = g;
+                    ui.Row(g, list.Count == 1 ? "1 scenario" : list.Count + " scenarios", () =>
+                    {
+                        if (list.Count == 1) ui.Show(Child(new ScenarioPage(list[0].Id)));
+                        else ui.Show(Child(new GroupPage(group)));
+                    });
+                }
+                return;
             }
+            var found = Scenarios.Find(query);
+            if (found.Count == 0)
+            {
+                ui.Text("no scenario matches that", 18f, UI.Dim, PageUI.Pad, ui.Y + 8f, PageUI.CW, 30f);
+                ui.Y += PageUI.Step;
+                return;
+            }
+            foreach (var d in found) GroupPage.ScenarioRow(ui, d, id => ui.Show(Child(new ScenarioPage(id))));
         }
     }
 
@@ -50,14 +78,21 @@ namespace Strafth.AimTrainer
         public override void Build(PageUI ui)
         {
             ui.Crumb();
-            var list = Scenarios.InGroup(group);
-            ui.Fit(list.Count);
-            foreach (var d in list)
+            var scenarios = Scenarios.InGroup(group);
+            // scrolls when there are more than fit
+            var list = ui.List();
+            ui.FillList(list, () =>
             {
-                var rec = Records.Get(d.Id);
-                var id = d.Id;
-                ui.Row(d.Title, rec.High >= 0f ? "best " + ArenaFeature.Fmt(rec.High) : "not played yet", () => ui.Show(Child(new ScenarioPage(id))), d.Id == Cfg.Scenario.Value);
-            }
+                foreach (var d in scenarios) ScenarioRow(ui, d, id => ui.Show(Child(new ScenarioPage(id))));
+            });
+        }
+
+        // a scenario's row: its name and your best, opening its page
+        public static void ScenarioRow(PageUI ui, ScenarioDef d, System.Action<ScenarioId> open)
+        {
+            var rec = Records.Get(d.Id);
+            var id = d.Id;
+            ui.Row(d.Title, rec.High >= 0f ? "best " + ArenaFeature.Fmt(rec.High) : "not played yet", () => open(id), d.Id == Cfg.Scenario.Value);
         }
     }
 
