@@ -1,6 +1,7 @@
 # STRAFTH changelog
 
 ## 1.9.8
+- Lighting on every STRAFTH map (aim trainer rooms and multiplayer maps): one sun and an even fill light, the same everywhere. The game map's own suns are off while you're on it, and its light probes and reflections no longer reach the arena, so surfaces facing the same way get the same shade (some parts used to be much darker than others for no clear reason, easiest to see with a solid color). The game's lighting comes back when you leave.
 - The two m2000 scenarios (far strafes, close quickscopes) are under clicking now, the sniper group is gone. Their scores carry on.
 - Gun game: the gun set picker shows just the set's name (classic, sharpshooter, spray and pray, heavy, comp).
 - Multiplayer: the players list on a mode's page shows each player's Steam picture next to their name.

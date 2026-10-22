@@ -234,20 +234,21 @@ namespace Strafth
             fill.intensity = 0.75f;
             fill.color = new Color(1f, 0.98f, 0.94f);
             fill.shadows = LightShadows.None;
-            if (Roofed)
+            // one light for the whole map, the same everywhere: no shadows, and none of the game map's own light
+            // probes or reflections (they're baked for wherever the arena happens to stand, and made some parts much
+            // darker than others). With the game map's suns off while it's up (Indoors), every surface facing the
+            // same way gets the same shade.
+            foreach (MeshRenderer r in renderers)
             {
-                foreach (MeshRenderer r in renderers)
+                if (!(r == null))
                 {
-                    if (!(r == null))
-                    {
-                        r.shadowCastingMode = ShadowCastingMode.Off;
-                        r.receiveShadows = false;
-                        r.lightProbeUsage = LightProbeUsage.Off;
-                        r.reflectionProbeUsage = ReflectionProbeUsage.Off;
-                    }
+                    r.shadowCastingMode = ShadowCastingMode.Off;
+                    r.receiveShadows = false;
+                    r.lightProbeUsage = LightProbeUsage.Off;
+                    r.reflectionProbeUsage = ReflectionProbeUsage.Off;
                 }
             }
-            Indoors.Set(this, Roofed);
+            Indoors.Set(this, true);
             if (Floor != null)
             {
                 SetMaterials(Floor, Wall);

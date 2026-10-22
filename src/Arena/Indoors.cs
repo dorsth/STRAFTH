@@ -6,8 +6,9 @@ using UnityEngine.SceneManagement;
 
 namespace Strafth
 {
-    // Flat, even light while you're in an arena with a ceiling, so closed rooms aren't dark. The map's own lighting
-    // comes back once you're out.
+    // While a STRAFTH map is up (any arena with its own light): a flat, even fill light and only the arena's own sun,
+    // the game map's suns switched off, so every surface is lit the same way wherever it stands and closed rooms
+    // aren't dark. The map's own lighting comes back once you're out.
     internal static class Indoors
     {
         private static readonly Color Ambient = new Color(0.5f, 0.5f, 0.52f);
@@ -25,6 +26,9 @@ namespace Strafth
         private static SphericalHarmonicsL2 probe;
 
         private static int scene;
+
+        // the game map's suns switched off while a STRAFTH map is up
+        private static readonly List<Light> suns = new List<Light>();
 
         public static void Set(Arena room, bool roofed)
         {
@@ -46,6 +50,14 @@ namespace Strafth
                 SphericalHarmonicsL2 ambientProbe = default(SphericalHarmonicsL2);
                 ambientProbe.AddAmbientLight(Ambient);
                 RenderSettings.ambientProbe = ambientProbe;
+                suns.Clear();
+                foreach (var l in Object.FindObjectsOfType<Light>())
+                {
+                    if (l == null || !l.enabled || l.type != LightType.Directional) continue;
+                    if (l.gameObject.name.StartsWith("ST_", System.StringComparison.Ordinal)) continue;
+                    l.enabled = false;
+                    suns.Add(l);
+                }
             }
             else if (rooms.Count == 0 && saved)
             {
@@ -57,6 +69,8 @@ namespace Strafth
                     RenderSettings.ambientIntensity = intensity;
                     RenderSettings.ambientProbe = probe;
                 }
+                foreach (var l in suns) if (l != null) l.enabled = true;
+                suns.Clear();
             }
         }
     }
