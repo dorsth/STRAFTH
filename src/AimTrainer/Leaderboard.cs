@@ -35,7 +35,7 @@ namespace Strafth.AimTrainer
         }
 
         // The scenario's board on the website.
-        public static string BoardUrl(ScenarioId id) { return Site + "/#/scenario/" + id; }
+        public static string BoardUrl(ScenarioId id) { return Site + "/leaderboards/" + id; }
 
         public static string ProfileUrl()
         {

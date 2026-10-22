@@ -258,52 +258,30 @@ namespace Strafth
                     Add(def.Name, "multiplayer", string.Join(" ", def.Tags ?? new string[0]) + " mode",
                         () => Under(Under(RootOf(play), new MultiplayerPage()), new Duels.DuelPage(def)));
                 }
-            // pages of settings, each read for its rows
-            var pages = new List<Func<MenuPage>>();
-            var visuals = Tab("visuals");
-            if (visuals != null)
-            {
-                pages.Add(() => Under(RootOf(visuals), new SurfacePage(Cfg.Floor, "floor")));
-                pages.Add(() => Under(RootOf(visuals), new SurfacePage(Cfg.Wall, "walls")));
-                pages.Add(() => Under(RootOf(visuals), new BotsPage()));
-                pages.Add(() => Under(RootOf(visuals), new SkyPage()));
-                pages.Add(() => Under(RootOf(visuals), new MenuColorPage()));
-                pages.Add(() => RootOf(visuals));
-            }
-            var audio = Tab("audio");
-            if (audio != null) pages.Add(() => RootOf(audio));
-            var settings = Tab("settings");
-            if (settings != null)
-            {
-                pages.Add(() => Under(RootOf(settings), new GeneralSettingsPage()));
-                foreach (var f in Features.All)
-                {
-                    IEnumerable<SettingsLink> links;
-                    try { links = f.Settings(); } catch { continue; }
-                    foreach (var l in links) { var link = l; pages.Add(() => Under(RootOf(settings), link.Page())); }
-                }
-                pages.Add(() => RootOf(settings));
-            }
+            // every other page: from each tab's first page along the links on it, each page read for its rows
             var holder = new GameObject("ST_SearchRead");
             holder.SetActive(false);
             try
             {
                 var root = holder.AddComponent<RectTransform>();
-                foreach (var make in pages)
+                var visited = new HashSet<string>();
+                void Read(Func<MenuPage> make, int depth)
                 {
-                    try
-                    {
-                        var p = make();
-                        string[] path = p.Path;
-                        string where = string.Join(" / ", path);
-                        // the page itself, under where it is
-                        Add(path[path.Length - 1], string.Join(" / ", path, 0, path.Length - 1), "", make);
-                        var ui = new PageUI(this, root, p) { Recorded = new List<string>() };
-                        p.Build(ui);
-                        foreach (string r in ui.Recorded) Add(r, where, "setting", make);
-                    }
-                    catch (Exception e) { Plugin.Log.LogWarning("Search couldn't read a page: " + e.Message); }
+                    MenuPage p;
+                    try { p = make(); } catch (Exception e) { Plugin.Log.LogWarning("Search couldn't open a page: " + e.Message); return; }
+                    if (p == null || !p.InSearch || depth > 6) return;
+                    string[] path = p.Path;
+                    string where = string.Join(" / ", path);
+                    if (!visited.Add(where)) return;
+                    // the page itself, under where it is
+                    if (path.Length > 1) Add(path[path.Length - 1], string.Join(" / ", path, 0, path.Length - 1), "", make);
+                    var ui = new PageUI(this, root, p) { Recorded = new List<string>(), Links = new List<Func<MenuPage>>() };
+                    try { p.Build(ui); }
+                    catch (Exception e) { Plugin.Log.LogWarning("Search couldn't read " + where + ": " + e.Message); return; }
+                    foreach (string r in ui.Recorded) Add(r, where, "setting", make);
+                    foreach (var link in ui.Links) Read(link, depth + 1);
                 }
+                foreach (var t in Tabs) { var tab = t; Read(() => RootOf(tab), 0); }
             }
             finally { Destroy(holder); }
             return index;
@@ -615,6 +593,8 @@ namespace Strafth
         public RectTransform Root { get; private set; }
         // while the search reads a page (Shell.SearchIndex): every row's label and tip, nothing is shown or clicked
         public List<string> Recorded;
+        // and the pages its links open, so the search goes on into them
+        public List<Func<MenuPage>> Links;
         public readonly MenuPage Page;
         public float Y;
         private readonly Shell shell;
@@ -759,6 +739,14 @@ namespace Strafth
             }
             // no tips on the rows: the labels say enough, only the leave and end buttons explain themselves
             Y += RowStep;
+        }
+
+        // A row that opens another page. Use it for every row that leads somewhere: the search follows these to
+        // find every page, so a new page is searchable as soon as a page links to it.
+        public void Link(string left, string right, Func<MenuPage> open, bool selected = false)
+        {
+            if (Links != null) Links.Add(open);
+            Row(left, right, () => shell.Show(open()), selected);
         }
 
         // A row that flips a setting when clicked.
@@ -960,7 +948,7 @@ namespace Strafth
         public override void Build(PageUI ui)
         {
             ui.Crumb();
-            ui.Row("general", "menu key, leaderboard", () => ui.Show(Child(new GeneralSettingsPage())));
+            ui.Link("general", "menu key, leaderboard", () => Child(new GeneralSettingsPage()));
             foreach (var f in Features.All)
             {
                 IEnumerable<SettingsLink> links;
@@ -969,7 +957,7 @@ namespace Strafth
                 foreach (var l in links)
                 {
                     var link = l;
-                    ui.Row(link.Label, link.Info, () => ui.Show(Child(link.Page())));
+                    ui.Link(link.Label, link.Info, () => Child(link.Page()));
                 }
             }
         }
@@ -986,7 +974,7 @@ namespace Strafth
             ui.Key("menu key", "opens this menu", CoreConfig.MenuKey);
             ui.Header("leaderboard");
             ui.Toggle("share my scores", "post finished runs to strafth.com", Cfg.ShareScores.Value, v => Cfg.ShareScores.Value = v);
-            ui.Row("open strafth.com", null, () => Application.OpenURL(AimTrainer.Leaderboard.ProfileUrl()), false, "your scores in your browser");
+            ui.Row("strafth.com", "your scores", () => Application.OpenURL(AimTrainer.Leaderboard.ProfileUrl()));
         }
     }
 
@@ -994,6 +982,7 @@ namespace Strafth
     internal sealed class SearchPage : MenuPage
     {
         public override string[] Path { get { return new[] { "search" }; } }
+        public override bool InSearch { get { return false; } }
 
         private PageUI ui;
         private PageUI.ScrollList list;

@@ -106,14 +106,23 @@ namespace Strafth
         public override void Build(PageUI ui)
         {
             ui.Crumb();
-            ui.Row("single-player", Scenarios.All.Length + " scenarios", () => ui.Show(Child(new SinglePlayerPage())));
-            ui.Row("multiplayer", DuelSession.Active ? "playing " + DuelSession.I.Mode.Name : ModeDef.All.Length + " modes", () => ui.Show(Child(new MultiplayerPage())));
+            // the scenario you played last, one click away
+            var last = Scenarios.Get(Cfg.Scenario.Value);
+            if (last != null && Records.Get(last.Id).Scores.Count > 0)
+            {
+                var lastId = last.Id;
+                ui.Link("last played", last.Title, () => TrainerPages.ScenarioPageFor(lastId));
+            }
+            ui.Link("single-player", Scenarios.All.Length + " scenarios", () => Child(new SinglePlayerPage()));
+            ui.Link("multiplayer", DuelSession.Active ? "playing " + DuelSession.I.Mode.Name : ModeDef.All.Length + " modes", () => Child(new MultiplayerPage()));
         }
     }
 
     internal sealed class MultiplayerPage : MenuPage
     {
         public override string[] Path { get { return new[] { "play", "multiplayer" }; } }
+        // the search lists the modes itself
+        public override bool InSearch { get { return false; } }
 
         public override void Build(PageUI ui)
         {
@@ -124,7 +133,7 @@ namespace Strafth
                 bool on = DuelSession.Active && DuelSession.I.Mode == def;
                 string info = def.Spectators ? "1v1, others spectate" : "up to " + def.MaxPlayers + " players";
                 if (def.PickMap) info += "  ·  " + def.Stages.Length + " maps";
-                ui.Row(def.Name, on ? "playing" : info, () => ui.Show(Child(new DuelPage(def))), on);
+                ui.Link(def.Name, on ? "playing" : info, () => Child(new DuelPage(def)), on);
             }
         }
     }
@@ -140,18 +149,9 @@ namespace Strafth
             ui.Crumb();
             // what the maps look like
             ui.Header("arena");
-            ui.Row("floor", Cfg.Floor.Texture.Value.ToLowerInvariant(), delegate
-            {
-                ui.Show(Child(new SurfacePage(Cfg.Floor, "floor")));
-            });
-            ui.Row("walls", Cfg.Wall.Texture.Value.ToLowerInvariant(), delegate
-            {
-                ui.Show(Child(new SurfacePage(Cfg.Wall, "walls")));
-            });
-            ui.Row("sky", Cfg.Sky.Value, delegate
-            {
-                ui.Show(Child(new SkyPage()));
-            });
+            ui.Link("floor", Cfg.Floor.Texture.Value.ToLowerInvariant(), () => Child(new SurfacePage(Cfg.Floor, "floor")));
+            ui.Link("walls", Cfg.Wall.Texture.Value.ToLowerInvariant(), () => Child(new SurfacePage(Cfg.Wall, "walls")));
+            ui.Link("sky", Cfg.Sky.Value, () => Child(new SkyPage()));
             ui.HexColor("jump pads", Dressing.PadTint, delegate(Color c)
             {
                 Dressing.PadTint = c;
@@ -159,10 +159,7 @@ namespace Strafth
             // the players you shoot at
             ui.Header("players");
             // the aim trainer's bots only: real players in multiplayer keep their own outfit and hat
-            ui.Row("bot outfit and hat", Trainer.Pretty(Cfg.BotSuit.Value) + "  ·  " + Trainer.Pretty(Cfg.BotHat.Value), delegate
-            {
-                ui.Show(Child(new BotsPage()));
-            });
+            ui.Link("bot outfit and hat", Trainer.Pretty(Cfg.BotSuit.Value) + "  ·  " + Trainer.Pretty(Cfg.BotHat.Value), () => Child(new BotsPage()));
             ui.Toggle("outlines", "red outline on players you shoot", Cfg.Outlines.Value, delegate(bool v)
             {
                 Cfg.Outlines.Value = v;
@@ -202,10 +199,7 @@ namespace Strafth
                 Retune();
             });
             ui.Header("menu and hud");
-            ui.Row("colors", Theme.IsDefault ? "default" : "custom", delegate
-            {
-                ui.Show(Child(new MenuColorPage()));
-            });
+            ui.Link("colors", Theme.IsDefault ? "default" : "custom", () => Child(new MenuColorPage()));
         }
 
         internal static void Retune()
@@ -324,16 +318,16 @@ namespace Strafth
                 ui.Rebuild();
             });
             ui.Header("volume");
-            ui.Slider("hit volume", 0f, 1f, Cfg.Volume.Value, PageUI.Pct, delegate(float x)
+            ui.Slider("hit sounds", 0f, 1f, Cfg.Volume.Value, PageUI.Pct, delegate(float x)
             {
                 Cfg.Volume.Value = x;
             });
-            ui.Slider("gun volume", 0f, 1f, Cfg.GunVolume.Value, PageUI.Pct, delegate(float x)
+            ui.Slider("guns", 0f, 1f, Cfg.GunVolume.Value, PageUI.Pct, delegate(float x)
             {
                 Cfg.GunVolume.Value = x;
                 VisualsPage.Retune();
             });
-            ui.Slider("announcer volume", 0f, 1f, Cfg.AnnouncerVolume.Value, PageUI.Pct, delegate(float x)
+            ui.Slider("announcer", 0f, 1f, Cfg.AnnouncerVolume.Value, PageUI.Pct, delegate(float x)
             {
                 Cfg.AnnouncerVolume.Value = x;
                 Announcer.Preview();

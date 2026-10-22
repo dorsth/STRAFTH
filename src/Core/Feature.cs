@@ -8,6 +8,11 @@ namespace Strafth
 {
     // A part of the mod with its own menu tabs and settings. To add one: make a class like this,
     // register it in Plugin.Awake and give it tabs. The menu window, nav and settings page are shared.
+    //
+    // Adding a page: make a MenuPage, build it with PageUI's rows (Row, Toggle, Pick, Slider, Key, ColorPicker...)
+    // and open it from another page with ui.Link. Linked pages are found by the search on their own; a page the
+    // search shouldn't read (a long list it covers another way) overrides InSearch. A settings section is a
+    // SettingsLink from the feature's Settings().
     internal abstract class Feature
     {
         public abstract string Name { get; }
@@ -72,6 +77,10 @@ namespace Strafth
         public MenuPage Parent;
         public abstract string[] Path { get; }
         public abstract void Build(PageUI ui);
+
+        // Whether the search reads this page and the pages it links to (PageUI.Link). Pages the search lists in its
+        // own way (scenarios, modes) or that only lead to those say no.
+        public virtual bool InSearch { get { return true; } }
 
         protected T Child<T>(T page) where T : MenuPage
         {

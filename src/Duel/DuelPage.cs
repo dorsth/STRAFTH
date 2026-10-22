@@ -17,6 +17,7 @@ namespace Strafth.Duels
         private readonly ModeDef mode;
         public DuelPage(ModeDef mode) { this.mode = mode; }
         public override string[] Path { get { return new[] { "play", "multiplayer", mode.Name }; } }
+        public override bool InSearch { get { return false; } }
 
         private const float RowH = 36f,RowStep = 40f;
 

@@ -24,6 +24,8 @@ namespace Strafth.AimTrainer
     internal sealed class SinglePlayerPage : MenuPage
     {
         public override string[] Path { get { return new[] { "play", "single-player" }; } }
+        // the search lists the scenarios itself
+        public override bool InSearch { get { return false; } }
 
         public override void Build(PageUI ui)
         {
@@ -32,11 +34,8 @@ namespace Strafth.AimTrainer
             {
                 var list = Scenarios.InGroup(g);
                 string group = g;
-                ui.Row(g, list.Count == 1 ? "1 scenario" : list.Count + " scenarios", () =>
-                {
-                    if (list.Count == 1) ui.Show(Child(new ScenarioPage(list[0].Id)));
-                    else ui.Show(Child(new GroupPage(group)));
-                });
+                ui.Link(g, list.Count == 1 ? "1 scenario" : list.Count + " scenarios",
+                    () => list.Count == 1 ? Child(new ScenarioPage(list[0].Id)) : (MenuPage)Child(new GroupPage(group)));
             }
         }
     }
@@ -46,6 +45,7 @@ namespace Strafth.AimTrainer
         private readonly string group;
         public GroupPage(string group) { this.group = group; }
         public override string[] Path { get { return new[] { "play", "single-player", group }; } }
+        public override bool InSearch { get { return false; } }
 
         public override void Build(PageUI ui)
         {
@@ -55,16 +55,15 @@ namespace Strafth.AimTrainer
             var list = ui.List();
             ui.FillList(list, () =>
             {
-                foreach (var d in scenarios) ScenarioRow(ui, d, id => ui.Show(Child(new ScenarioPage(id))));
+                foreach (var d in scenarios) ScenarioRow(ui, d, () => Child(new ScenarioPage(d.Id)));
             });
         }
 
         // a scenario's row: its name and your best, opening its page
-        public static void ScenarioRow(PageUI ui, ScenarioDef d, System.Action<ScenarioId> open)
+        public static void ScenarioRow(PageUI ui, ScenarioDef d, System.Func<MenuPage> open)
         {
             var rec = Records.Get(d.Id);
-            var id = d.Id;
-            ui.Row(d.Title, rec.High >= 0f ? "best " + ArenaFeature.Fmt(rec.High) : "not played yet", () => open(id), d.Id == Cfg.Scenario.Value);
+            ui.Link(d.Title, rec.High >= 0f ? "best " + ArenaFeature.Fmt(rec.High) : "not played yet", open, d.Id == Cfg.Scenario.Value);
         }
     }
 
@@ -73,6 +72,7 @@ namespace Strafth.AimTrainer
     {
         private readonly ScenarioId id;
         public ScenarioPage(ScenarioId id) { this.id = id; }
+        public override bool InSearch { get { return false; } }
 
         public override string[] Path
         {
@@ -97,13 +97,10 @@ namespace Strafth.AimTrainer
                     Trainer.I.RequestStart(d.Id);
                 }
             }, filled: true).transform, 620f, y + 4f, 190f, 54f);
-            // the scenario's board on strafth.com, in the browser
-            if (Cfg.ShareScores.Value)
-            {
-                var board = UI.Btn(ui.Root, "leaderboard", 18f, () => Application.OpenURL(Leaderboard.BoardUrl(d.Id)));
-                UI.At((RectTransform)board.transform, 620f, y + 64f, 190f, 40f);
-                UI.Center(board);
-            }
+            // the scenario's board on strafth.com, in the browser (to look at it, sharing doesn't have to be on)
+            var board = UI.Btn(ui.Root, "leaderboard", 18f, () => Application.OpenURL(Leaderboard.BoardUrl(d.Id)));
+            UI.At((RectTransform)board.transform, 620f, y + 64f, 190f, 40f);
+            UI.Center(board);
             ui.Tags(Scenarios.Scoring(d), 0f, y + 56f);
             y += 118f;
             Record record = Records.Get(d.Id);

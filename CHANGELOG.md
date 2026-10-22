@@ -1,25 +1,27 @@
 # STRAFTH changelog
 
 ## 1.9.8
-- Every color picker in the menu (floor, walls, menu text and background) has a hex field. Click it and the code is selected: type or paste (ctrl+v, "#ff8800" works too) a new one, ctrl+c copies it. It follows the picker as you drag. Scrolling with the mouse wheel moves a short, even step per notch and glides there quickly, instead of jumping a row at a time.
-- See-through panels (the menu over a match, the scoreboards, the hud) look as see-through with a light background color as with a dark one.
-- Menu and hud colors, under visuals: pick the text color and the background color, each any color (a color picker with a hex field), and reset back to the default mint on dark. The menu changes right away, the hud in a run or match from the next one.
-- Clearer menu. Visuals is split into arena (floor, walls, sky, jump pads), players (the aim trainer bots' outfit and hat, outlines, blood sparks), your gun (viewmodel, bullet trails, hitmarker) and menu and hud (colors). Audio into sounds and volume. Settings follows the play tab: general, single-player and multiplayer (smash and gun game together).
-- A menu page taller than the window scrolls (mouse wheel or the bar on the right), so nothing falls off the bottom anymore, like the last players on instagib and gun game with a full lobby.
-- Lighting on every STRAFTH map (aim trainer rooms and multiplayer maps): one sun and an even fill light, the same everywhere. The game map's own suns are off while you're on it, and its light probes and reflections no longer reach the arena, so surfaces facing the same way get the same shade (some parts used to be much darker than others for no clear reason, easiest to see with a solid color). The game's lighting comes back when you leave.
-- The two m2000 scenarios (far strafes, close quickscopes) are under clicking now, the sniper group is gone. Their scores carry on.
-- Gun game: the gun set picker shows just the set's name (classic, sharpshooter, spray and pray, heavy, comp).
-- Multiplayer: the players list on a mode's page shows each player's Steam picture next to their name.
-- Aim trainer: three pauses a run. Each pause tells you how many are left; after the third, opening a menu mid run doesn't stop it anymore, the clock and the players go on. fg reflex flicks pauses like every other scenario now (it used to wait for the player up to be gone).
-- revolver leap flicks has a sign on its wall: WARNING! JUMPER, with an arrow each way, in black marker on an off white board like a kid drew it.
-- Aim trainer: a new player shows up already holding its gun, instead of standing for a moment and then raising it (easiest to see on fg reflex flicks).
-- New clicking scenario, revolver leap flicks (dual revolvers, one hit kills): one player at a time waits behind a wall straight ahead, then leaps out to the left or right like ar leaptrack's players and keeps leaping. It's gone 2.4 s after it leaps out.
-- New clicking scenario, revolver ascended (dual revolvers): kusma ascended's steps with three players, each strafing left and right on its own step. They never jump, crouch or change steps, and never three on one step.
-- Yangtse close strafes: the players no longer crouch while strafing. Slide jumps stay, and a slide now picks its way once, to a side with room for the whole slide and jump, and keeps it instead of turning back and forth mid slide. One that still runs out of room just ends.
-- fg reflex flicks plays fairer, less random. Each player shows up 30 to 100 degrees from where you aim (was anywhere from 25 degrees to nearly behind you), 10 to 18 m away (was 8 to 22), stands still for 0.3 s, then strafes one way at a steady speed, turning only at the edge. No more stops, crouches or turns as you land your flick. The next one always comes 0.3 s after a kill. Scores will run higher than before, so it starts a new leaderboard.
-- The menu shows the version you have again (it said 1.9.6).
-- Search at the top of the menu: click it and type to find any scenario (by name, gun or group), multiplayer mode or setting ("revolver", "fg flick", "smash", "countdown", "hit volume"). Click a result to go to its page. Lists too long for the menu, like clicking now, scroll with the mouse wheel or the bar on the right.
-- Netcode: when nothing comes in from a player, it no longer says they need STRAFTH 1.7.3 (they have it, their messages just aren't arriving). It says the game's own movement is used for them.
+- New clicking scenario, revolver leap flicks (dual revolvers, one hit kills). A player waits behind a wall straight ahead, leaps out to one side like in ar leaptrack and is gone 2.4 s later. The wall has a WARNING! JUMPER sign.
+- New clicking scenario, revolver ascended (dual revolvers). kusma ascended's steps with three players, each strafing on its own step. They never jump, crouch or change steps.
+- fg reflex flicks is fairer. Players show up 30 to 100 degrees from your aim, 10 to 18 m away, stand still for 0.3 s, then strafe one way at a steady speed. The next one comes 0.3 s after a kill. Scores run higher, so it starts a new leaderboard.
+- Yangtse close strafes: players don't crouch anymore, and a slide picks a side with room and keeps it.
+- A new player shows up already holding its gun.
+- Three pauses a run. After the third, opening a menu doesn't stop the run. fg reflex flicks pauses like the others now.
+- The m2000 scenarios are under clicking. Their scores carry on.
+- Search at the top of the menu finds any scenario, mode or setting. Click a result to open its page.
+- "last played" at the top of play opens your last scenario.
+- Long pages and lists scroll with the mouse wheel or the bar on the right.
+- Visuals is split into arena, players, your gun and menu and hud. Audio into sounds and volume. Settings into general, single-player and multiplayer.
+- Menu and hud colors: pick any text and background color, or reset to the default.
+- Every color picker has a hex field. Click it, then type or paste a code. ctrl+c copies it.
+- See-through panels look the same with a light background color as with a dark one.
+- The leaderboard button on a scenario page shows with score sharing off too.
+- Multiplayer: the players list shows each player's Steam picture. The gun game set picker shows just the set's name.
+- Lighting on every STRAFTH map is one sun and an even fill. Surfaces facing the same way get the same shade.
+- The menu shows your real version again (it said 1.9.6).
+- Netcode: when nothing comes in from a player, the message says the game's own movement is used for them (it said they need STRAFTH 1.7.3).
+- Closing the game no longer starts a background helper or writes STRAFTH-quit.log.
+- Fewer lines in the log and a little less garbage in multiplayer.
 
 ## 1.9.7
 - Aim trainer: a run's log for strafth.com also has when in each frame your view turned without the mouse (before the game's scripts run, before or after the game's mouse look, or at the very end just before the frame is drawn), and for any code in the game from outside BepInEx, what's in it and which parts of it are running. Nothing else from your computer.
