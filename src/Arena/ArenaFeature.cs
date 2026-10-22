@@ -11,7 +11,7 @@ using UnityEngine;
 
 namespace Strafth
 {
-    // The arena part of STRAFTH: single-player (the aim trainer) and multiplayer (duels), plus the visuals and
+    // The arena part of STRAFTH: the aim trainer and multiplayer (duels), plus the visuals and
     // audio tabs they share.
     internal sealed class ArenaFeature : Feature
     {
@@ -66,7 +66,7 @@ namespace Strafth
         // Settings that belong to a mode live on that mode's page; here is only what the trainer has.
         public override IEnumerable<SettingsLink> Settings()
         {
-            yield return new SettingsLink("single-player", "stats hud, countdown, restart key", () => new TrainerSettingsPage());
+            yield return new SettingsLink("aim trainer", "stats hud, countdown, restart key", () => new TrainerSettingsPage());
             yield return new SettingsLink("multiplayer", "smash and gun game keys, smash hud", () => new SmashKeysPage());
         }
 
@@ -106,7 +106,7 @@ namespace Strafth
         public override void Build(PageUI ui)
         {
             ui.Crumb();
-            ui.Link("single-player", Scenarios.All.Length + " scenarios", () => Child(new SinglePlayerPage()));
+            ui.Link("aim trainer", Scenarios.All.Length + " scenarios", () => Child(new SinglePlayerPage()));
             ui.Link("multiplayer", DuelSession.Active ? "playing " + DuelSession.I.Mode.Name : ModeDef.All.Length + " modes", () => Child(new MultiplayerPage()));
         }
     }
@@ -335,12 +335,12 @@ namespace Strafth
 
     internal sealed class TrainerSettingsPage : MenuPage
     {
-        public override string[] Path { get { return new[] { "settings", "single-player" }; } }
+        public override string[] Path { get { return new[] { "settings", "aim trainer" }; } }
 
         public override void Build(PageUI ui)
         {
             ui.Crumb();
-            ui.Header("aim trainer");
+            ui.Header("runs");
             ui.Toggle("stats hud", "time, score and accuracy while you play", Cfg.StatsHud.Value, v => Cfg.StatsHud.Value = v);
             int secs = Cfg.CountdownSeconds;
             ui.Pick("countdown", secs switch { 1 => "1 second", 0 => "off", _ => secs + " seconds" }, st =>

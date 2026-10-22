@@ -5,7 +5,7 @@ using UnityEngine.UI;
 
 namespace Strafth.AimTrainer
 {
-    // play / single-player: the scenarios by group, each with its page, best score and last runs.
+    // play / aim trainer: the scenarios by group, each with its page, best score and last runs.
     internal static class TrainerPages
     {
         public static void SetStatText(TextMeshProUGUI t, string v) { t.text = v; }
@@ -23,7 +23,7 @@ namespace Strafth.AimTrainer
 
     internal sealed class SinglePlayerPage : MenuPage
     {
-        public override string[] Path { get { return new[] { "play", "single-player" }; } }
+        public override string[] Path { get { return new[] { "play", "aim trainer" }; } }
         // the search lists the scenarios itself
         public override bool InSearch { get { return false; } }
 
@@ -44,7 +44,7 @@ namespace Strafth.AimTrainer
     {
         private readonly string group;
         public GroupPage(string group) { this.group = group; }
-        public override string[] Path { get { return new[] { "play", "single-player", group }; } }
+        public override string[] Path { get { return new[] { "play", "aim trainer", group }; } }
         public override bool InSearch { get { return false; } }
 
         public override void Build(PageUI ui)
@@ -79,7 +79,7 @@ namespace Strafth.AimTrainer
             get
             {
                 var d = Scenarios.Get(id);
-                return Scenarios.InGroup(d.Group).Count > 1 ? new[] { "play", "single-player", d.Group } : new[] { "play", "single-player" };
+                return Scenarios.InGroup(d.Group).Count > 1 ? new[] { "play", "aim trainer", d.Group } : new[] { "play", "aim trainer" };
             }
         }
 

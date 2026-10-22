@@ -228,6 +228,39 @@ namespace Strafth
         private static ScreenGlass screenGlass;
         private static Material over, alphaOnly;
 
+        // TEMP (test build only): pictures of each step, once per scene, to see why the home screen blurs less
+        private static string snapped;
+        private static int snapFrame;
+        private static void TempSnap(RenderTexture grab, RenderTexture menu)
+        {
+            string scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+            if (snapped == scene) return;
+            if (snapFrame == 0) { snapFrame = Time.frameCount + 30; return; }
+            if (Time.frameCount < snapFrame) return;
+            snapped = scene;
+            snapFrame = 0;
+            try
+            {
+                string dir = BepInEx.Paths.BepInExRootPath;
+                TempSave(ScreenResult, System.IO.Path.Combine(dir, "STRAFTH-blur-test-" + scene + "-blurred.png"), false);
+                TempSave(menu, System.IO.Path.Combine(dir, "STRAFTH-blur-test-" + scene + "-menu.png"), true);
+                Plugin.Log.LogInfo("TEMP blur snap " + scene + ": ztest " + Shader.GetGlobalFloat("unity_GUIZTestMode") + ", invert " + GL.invertCulling + ", srgb " + GL.sRGBWrite + ", color space " + QualitySettings.activeColorSpace);
+            }
+            catch (System.Exception e) { Plugin.Log.LogWarning("TEMP blur snap failed: " + e); }
+        }
+
+        private static void TempSave(RenderTexture rt, string path, bool alpha)
+        {
+            var prev = RenderTexture.active;
+            RenderTexture.active = rt;
+            var t = new Texture2D(rt.width, rt.height, alpha ? TextureFormat.RGBA32 : TextureFormat.RGB24, false);
+            t.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0);
+            t.Apply();
+            RenderTexture.active = prev;
+            System.IO.File.WriteAllBytes(path, t.EncodeToPNG());
+            Object.Destroy(t);
+        }
+
         // lays the menu's picture over the screen by its see-through-ness
         private static Material Over()
         {
@@ -326,6 +359,7 @@ namespace Strafth
                         if (Cam.targetTexture != menu) Cam.targetTexture = menu;
                         Cam.Render();
                         Graphics.Blit(menu, (RenderTexture)null, Over());
+                        TempSnap(grab, menu);
                     }
                     catch (System.Exception e) { Plugin.Log.LogWarning("Menu blur: " + e.Message); }
                 }

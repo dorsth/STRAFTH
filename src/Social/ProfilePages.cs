@@ -87,7 +87,7 @@ namespace Strafth.Social
             }
             Scores(ui, p);
             if (p != null && p.State == Profiles.State.Ready)
-                ui.Row("strafth.com", Me ? "your page" : "their page", () => Application.OpenURL(Leaderboard.PlayerUrl(id)));
+                ui.Row("strafth.com", "open in browser", () => Application.OpenURL(Leaderboard.PlayerUrl(id)));
         }
 
         private string RankLine(Profiles.Player p, bool share)

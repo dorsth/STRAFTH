@@ -15,6 +15,8 @@
 - Invite and join buttons light up when you hover them, and the row stays lit.
 - Search finds friends and find a player, and opens a page directly when you search its name. Reset buttons and single skies aren't in the results anymore.
 - The strafth.com row moved from settings to profile. The menu and hud colors page is called that now.
+- single-player is called aim trainer now, under play and settings.
+- Your profile is fetched in the background, so it opens with your scores right away.
 
 ## 1.9.8
 - New clicking scenario, revolver leap flicks (dual revolvers, one hit kills). A player waits behind a wall straight ahead, leaps out to one side like in ar leaptrack and is gone 2.4 s later. The wall has a CAUTION! JUMPER sign.

@@ -16,6 +16,9 @@ namespace Strafth.Social
             host.AddComponent<SocialRunner>();
         }
 
+        // your profile asked for when the menu opens, so it's in when you click your name
+        public override void OnMenuOpened() { SocialRunner.Prefetch(); }
+
         public override IEnumerable<MenuTab> Tabs()
         {
             yield return new MenuTab("profile", () => new ProfilePage(Net.Me), 20) { InNav = false };
@@ -31,6 +34,24 @@ namespace Strafth.Social
         {
             Friends.Tick();
             Profiles.Tick();
+            // once, as soon as Steam is up: your profile is ready before you ever open it
+            if (!prefetched && Time.unscaledTime > nextTry)
+            {
+                nextTry = Time.unscaledTime + 2f;
+                prefetched = Prefetch();
+            }
+        }
+
+        private static bool prefetched;
+        private static float nextTry;
+
+        public static bool Prefetch()
+        {
+            ulong me = Net.Me;
+            if (me == 0 || !Cfg.ShareScores.Value) return me != 0;
+            Profiles.Get(me);
+            Profiles.Bench(me);
+            return true;
         }
     }
 }
