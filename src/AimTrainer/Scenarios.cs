@@ -215,17 +215,10 @@ namespace Strafth.AimTrainer
                 Front = 26f,
                 ZoneMin = new Vector2(-23f, 1f),
                 ZoneMax = new Vector2(23f, 23f),
-                MinDist = 8f,
-                MaxDist = 22f,
-                Move = new Dodge
-                {
-                    Speed = 4f,
-                    TapMin = 0.25f,
-                    TapMax = 0.6f,
-                    Long = 0.2f,
-                    Pause = 0.35f,
-                    Crouch = 0.05f
-                }
+                MinDist = 10f,
+                MaxDist = 18f,
+                // still for a moment, then one steady strafe at this speed (Trainer.FlickMove)
+                Move = new Dodge { Speed = 5f }
             },
             new ScenarioDef
             {

@@ -215,6 +215,8 @@ namespace Strafth.AimTrainer
                     {
                         bot.Frozen = false;
                         bot.Expire = t + 2.2f;
+                        // the way it will strafe once it sets off
+                        bot.Sign = UnityEngine.Random.value < 0.5f ? -1 : 1;
                     }
                     nextSpawnAt = t + 0.3f;
                 }
@@ -238,7 +240,7 @@ namespace Strafth.AimTrainer
                 stats.Kills++;
                 if (cur.Id == ScenarioId.FgFlick)
                 {
-                    nextSpawnAt = t + UnityEngine.Random.Range(0.2f, 0.4f);
+                    nextSpawnAt = t + 0.3f;
                 }
                 else
                 {
@@ -289,12 +291,15 @@ namespace Strafth.AimTrainer
                 Vector3 spot;
                 if (d.Id == ScenarioId.FgFlick)
                 {
-                    float angle = UnityEngine.Random.Range(-85f, 85f);
-                    if (Mathf.Abs(Mathf.DeltaAngle(angle, yaw)) < 25f)
+                    // a flick of 30 to 100 degrees from where you aim, either side, at a distance in its range; a spot
+                    // outside the arena is tried again rather than pushed in (that would change the flick)
+                    float angle = yaw + (UnityEngine.Random.value < 0.5f ? -1f : 1f) * UnityEngine.Random.Range(30f, 100f);
+                    Vector3 want = me + Quaternion.Euler(0f, angle, 0f) * Vector3.forward * UnityEngine.Random.Range(d.MinDist, d.MaxDist);
+                    spot = Clamp(want, d.ZoneMin, d.ZoneMax);
+                    if (i < 20 && new Vector2(spot.x - want.x, spot.z - want.z).sqrMagnitude > 0.25f)
                     {
                         continue;
                     }
-                    spot = Clamp(me + Quaternion.Euler(0f, angle, 0f) * Vector3.forward * UnityEngine.Random.Range(d.MinDist, d.MaxDist), d.ZoneMin, d.ZoneMax);
                 }
                 else if (d.Id == ScenarioId.KusmaSwitch)
                 {

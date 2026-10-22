@@ -374,6 +374,9 @@ namespace Strafth.AimTrainer
             case ScenarioId.EvolvedTracking:
                 Evolved(b, t);
                 break;
+            case ScenarioId.FgFlick:
+                FlickMove(b, t, pp);
+                break;
             case ScenarioId.LeapTracking:
             case ScenarioId.FrogKilla:
                 Leap(b, t, pp);
@@ -387,6 +390,39 @@ namespace Strafth.AimTrainer
                 DodgeMove(b, t, pp, cur.Move);
                 break;
             }
+        }
+
+        // fg reflex flicks: how long a new player stands still (you react to it there), then one steady strafe
+        private const float FlickStill = 0.3f;
+
+        // fg reflex flicks: still for a moment after it shows up, then one steady strafe to one side at the same
+        // speed, turning back only at the edge of its zone. No stops, jumps, slides or crouches: you lose to your
+        // flick, not to it ducking or turning as you land on it.
+        private void FlickMove(Bot b, float t, Vector3 pp)
+        {
+            b.Sliding = false;
+            b.Crouch = false;
+            b.FaceMove = false;
+            if (t - b.Born < FlickStill)
+            {
+                b.Wish = Vector3.zero;
+                b.WishSpeed = 0f;
+                b.Heading = Vector3.zero;
+                return;
+            }
+            Vector3 to = pp - b.T.position;
+            to.y = 0f;
+            Vector3 dir = to.sqrMagnitude > 0.0001f ? to.normalized : Vector3.forward;
+            Vector3 side = Vector3.Cross(Vector3.up, dir) * b.Sign;
+            if (b.Grounded && t - b.LastFlip > 0.5f && Outside(b, b.T.position + side * 2f, 0.3f))
+            {
+                b.Sign = -b.Sign;
+                b.LastFlip = t;
+                side = -side;
+            }
+            b.Wish = side;
+            b.Heading = side;
+            b.WishSpeed = cur.Move != null ? cur.Move.Speed : 5f;
         }
 
         private bool Outside(Bot b, Vector3 world, float margin)
