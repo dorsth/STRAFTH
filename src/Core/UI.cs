@@ -212,7 +212,11 @@ namespace Strafth
         // are always up (edge false) don't.
         public static Image Glass(Transform parent, float alpha = GlassAlpha, Color? color = null, bool edge = true)
         {
-            var bg = Panel(parent, A(color ?? (alpha < 1f ? GlassTint : Bg), alpha), Round);
+            // a light tint over the game hides it like fog at the same opacity a dark one lets it through: the
+            // lighter the background, the less of it is laid over, so every color looks as see-through
+            Color tint = color ?? (alpha < 1f ? GlassTint : Bg);
+            if (alpha < 1f) alpha *= Mathf.Lerp(1f, 0.45f, Mathf.Clamp01(tint.grayscale * 1.6f));
+            var bg = Panel(parent, A(tint, alpha), Round);
             if (edge)
             {
                 var ring = Panel(bg.transform, Tint(0.2f), RoundRing);

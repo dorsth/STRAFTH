@@ -39,10 +39,24 @@ namespace Strafth
             Show();
         }
 
+        // the whole code is selected while it's untouched since the click: typing or pasting replaces it
+        private bool allSelected;
+
         public void OnPointerClick(PointerEventData e)
         {
             editing = true;
+            allSelected = true;
             Show();
+        }
+
+        private static bool Ctrl { get { return Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl); } }
+
+        // the hex digits of what's pasted, "#FF8800" or "ff8800" alike
+        private static string Digits(string s)
+        {
+            var sb = new System.Text.StringBuilder(6);
+            foreach (char c in s ?? "") if (Uri.IsHexDigit(c) && sb.Length < 6) sb.Append(char.ToLowerInvariant(c));
+            return sb.ToString();
         }
 
         private void Update()
@@ -56,25 +70,40 @@ namespace Strafth
                 Finish();
                 return;
             }
-            string inputString = Input.inputString;
+            if (Ctrl && Input.GetKeyDown(KeyCode.C)) GUIUtility.systemCopyBuffer = "#" + value;
+            if (Ctrl && Input.GetKeyDown(KeyCode.A)) allSelected = true;
+            if (Ctrl && Input.GetKeyDown(KeyCode.V))
+            {
+                string pasted = Digits(GUIUtility.systemCopyBuffer);
+                if (pasted.Length > 0)
+                {
+                    value = allSelected ? pasted : Digits(value + pasted);
+                    allSelected = false;
+                }
+            }
+            string inputString = Ctrl ? "" : Input.inputString;
             foreach (char c in inputString)
             {
                 switch (c)
                 {
                 case '\b':
-                    if (value.Length > 0)
+                    if (allSelected) value = "";
+                    else if (value.Length > 0)
                     {
                         value = value.Substring(0, value.Length - 1);
                     }
+                    allSelected = false;
                     break;
                 case '\n':
                 case '\r':
                     Finish();
                     return;
                 default:
-                    if (Uri.IsHexDigit(c) && value.Length < 6)
+                    if (Uri.IsHexDigit(c))
                     {
-                        value += char.ToLowerInvariant(c);
+                        if (allSelected) value = "";
+                        allSelected = false;
+                        if (value.Length < 6) value += char.ToLowerInvariant(c);
                     }
                     break;
                 }
@@ -95,6 +124,7 @@ namespace Strafth
         private void Finish()
         {
             editing = false;
+            allSelected = false;
             if (value.Length != 6)
             {
                 value = good;
@@ -115,7 +145,10 @@ namespace Strafth
             back.color = (editing ? UI.Tint(0.24f) : UI.Tint(0.14f));
             // the cursor is always there, only its color blinks, so the text never shifts
             bool on = editing && Mathf.Repeat(Time.unscaledTime, 1f) < 0.5f;
-            string shown = "#" + value + (on ? "|" : "<alpha=#00>|</alpha>");
+            // selected: highlighted like selected text, no cursor
+            string shown = editing && allSelected && value.Length > 0
+                ? "#<mark=#" + ColorUtility.ToHtmlStringRGB(UI.Txt) + "55>" + value + "</mark>"
+                : "#" + value + (on ? "|" : "<alpha=#00>|</alpha>");
             if (this.text.text != shown)
             {
                 this.text.text = shown;

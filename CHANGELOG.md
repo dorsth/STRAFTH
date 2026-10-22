@@ -1,7 +1,8 @@
 # STRAFTH changelog
 
 ## 1.9.8
-- Every color picker in the menu (floor, walls, menu text and background) has a hex field: click it and type a 6 digit color, or watch it follow the picker. Scrolling with the mouse wheel moves in small, exact steps right as you turn it, instead of jumping a row at a time.
+- Every color picker in the menu (floor, walls, menu text and background) has a hex field. Click it and the code is selected: type or paste (ctrl+v, "#ff8800" works too) a new one, ctrl+c copies it. It follows the picker as you drag. Scrolling with the mouse wheel moves a short, even step per notch and glides there quickly, instead of jumping a row at a time.
+- See-through panels (the menu over a match, the scoreboards, the hud) look as see-through with a light background color as with a dark one.
 - Menu and hud colors, under visuals: pick the text color and the background color, each any color (a color picker with a hex field), and reset back to the default mint on dark. The menu changes right away, the hud in a run or match from the next one.
 - Clearer menu. Visuals is split into arena (floor, walls, sky, jump pads), players (the aim trainer bots' outfit and hat, outlines, blood sparks), your gun (viewmodel, bullet trails, hitmarker) and menu and hud (colors). Audio into sounds and volume. Settings follows the play tab: general, single-player and multiplayer (smash and gun game together).
 - A menu page taller than the window scrolls (mouse wheel or the bar on the right), so nothing falls off the bottom anymore, like the last players on instagib and gun game with a full lobby.

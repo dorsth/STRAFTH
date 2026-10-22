@@ -5,15 +5,17 @@ using UnityEngine.UI;
 
 namespace Strafth
 {
-    // Mouse wheel scrolling for a menu list or page: the list moves right away by exactly how far the wheel turned
-    // (a small step per notch, finer with a precise wheel or a touchpad), no animation in between. The bar still
-    // drags as before.
+    // Mouse wheel scrolling for a menu list or page: a small, even step per notch whatever Windows' "lines per
+    // notch" is set to, glided over a few frames so it moves continuously without lagging behind the wheel.
+    // Touchpads and free spinning wheels send smaller amounts and move by just that much. The bar still drags.
     internal sealed class SmoothWheel : MonoBehaviour, IScrollHandler, IEventSystemHandler
     {
-        // how far one notch of the wheel moves the list
-        private const float PerNotch = 40f;
+        // how far one notch moves the list, and how quickly it gets there (about 60 ms)
+        private const float PerNotch = 36f, Rate = 30f;
 
         private ScrollRect scroll;
+        private float target;
+        private bool gliding;
 
         public void Init(ScrollRect sr)
         {
@@ -22,12 +24,30 @@ namespace Strafth
             sr.scrollSensitivity = 0f;
         }
 
+        private float Most()
+        {
+            if (scroll == null || scroll.content == null || scroll.viewport == null) return 0f;
+            return Mathf.Max(0f, scroll.content.rect.height - scroll.viewport.rect.height);
+        }
+
         public void OnScroll(PointerEventData e)
         {
-            if (scroll == null || scroll.content == null || scroll.viewport == null) return;
-            float most = Mathf.Max(0f, scroll.content.rect.height - scroll.viewport.rect.height);
+            if (scroll == null || scroll.content == null) return;
+            float d = e.scrollDelta.y;
+            // a notch reads as 1, 3 or 120 depending on the system: each notch is one step
+            if (Mathf.Abs(d) >= 1f) d = Mathf.Sign(d);
+            if (!gliding) target = scroll.content.anchoredPosition.y;
+            target = Mathf.Clamp(target - d * PerNotch, 0f, Most());
+            gliding = true;
+        }
+
+        private void Update()
+        {
+            if (!gliding || scroll == null || scroll.content == null) return;
             var pos = scroll.content.anchoredPosition;
-            pos.y = Mathf.Clamp(pos.y - e.scrollDelta.y * PerNotch, 0f, most);
+            float next = Mathf.Lerp(pos.y, target, 1f - Mathf.Exp(-Rate * Time.unscaledDeltaTime));
+            if (Mathf.Abs(next - target) < 0.5f) { next = target; gliding = false; }
+            pos.y = next;
             scroll.content.anchoredPosition = pos;
         }
     }
