@@ -50,7 +50,9 @@ namespace Strafth.AimTrainer
         public override void Build(PageUI ui)
         {
             ui.Crumb();
-            foreach (var d in Scenarios.InGroup(group))
+            var list = Scenarios.InGroup(group);
+            ui.Fit(list.Count);
+            foreach (var d in list)
             {
                 var rec = Records.Get(d.Id);
                 var id = d.Id;

@@ -323,7 +323,7 @@ namespace Strafth.AimTrainer
                 // one player at a time hides behind a wall straight ahead, then leaps out to the left or right like
                 // ar leaptrack's players and keeps leaping: flick to it and kill it, one hit kills
                 Id = ScenarioId.RevolverLeap,
-                Title = "revolver leap peeks",
+                Title = "revolver leap flicks",
                 Group = "clicking",
                 Kind = ScoreKind.Kills,
                 Gun = GunKind.Revolver,
@@ -334,9 +334,11 @@ namespace Strafth.AimTrainer
                 Front = 24f,
                 ZoneMin = new Vector2(-19f, 13f),
                 ZoneMax = new Vector2(19f, 21f),
-                MinDist = 10f,
-                MaxDist = 22f,
+                MinDist = 7f,
+                MaxDist = 17f,
                 Count = 1,
+                // a bit in front of the middle: 6 m from the wall
+                Start = new Vector3(0f, 0f, 5f),
                 Move = new Dodge()
             },
             new ScenarioDef
@@ -348,6 +350,7 @@ namespace Strafth.AimTrainer
                 Group = "clicking",
                 Kind = ScoreKind.Kills,
                 Gun = GunKind.Revolver,
+                Dual = true,
                 HalfW = 16f,
                 Back = 6f,
                 Front = 28f,

@@ -14,6 +14,10 @@ namespace Strafth
         public readonly Vector3 Origin;
         public Material Floor,Wall;
         private readonly List<MeshRenderer> renderers = new List<MeshRenderer>();
+        // boxes drawn darker than the wall look (a cover wall that shouldn't glare), and that darker copy of it
+        private readonly HashSet<MeshRenderer> shaded = new HashSet<MeshRenderer>();
+        private const float Shade = 0.6f;
+        private Material shadedWall;
         private readonly List<Mesh> meshes = new List<Mesh>();
         private readonly int layer;
         private readonly string tag;
@@ -113,6 +117,14 @@ namespace Strafth
         {
             Vector3 size = max - min, center = (min + max) * 0.5f;
             Piece(center, Quaternion.identity, size, center);
+        }
+
+        // A box like Box, its sides a little darker than the wall look.
+        public void DarkBox(Vector3 min, Vector3 max)
+        {
+            Vector3 size = max - min, center = (min + max) * 0.5f;
+            var mr = Piece(center, Quaternion.identity, size, center).GetComponent<MeshRenderer>();
+            if (mr != null) shaded.Add(mr);
         }
 
         // A sloped slab from one point to another (both on its top surface), for walking up a level.
@@ -263,7 +275,15 @@ namespace Strafth
             Floor = floor;
             Wall = wall;
             var arr = new[] { floor, wall };
-            foreach (var r in renderers) if (r != null) r.sharedMaterials = arr;
+            if (shadedWall != null) { UnityEngine.Object.Destroy(shadedWall); shadedWall = null; }
+            Material[] dark = null;
+            if (shaded.Count > 0 && wall != null)
+            {
+                shadedWall = new Material(wall) { name = wall.name + " (shaded)" };
+                if (shadedWall.HasProperty("_Color")) shadedWall.color = shadedWall.color * new Color(Shade, Shade, Shade, 1f);
+                dark = new[] { floor, shadedWall };
+            }
+            foreach (var r in renderers) if (r != null) r.sharedMaterials = dark != null && shaded.Contains(r) ? dark : arr;
         }
 
         // The floor and wall looks from the visuals tab.
@@ -296,6 +316,8 @@ namespace Strafth
             Indoors.Set(this, roofed: false);
             Movers.Clear();
             renderers.Clear();
+            shaded.Clear();
+            if (shadedWall != null) { UnityEngine.Object.Destroy(shadedWall); shadedWall = null; }
             foreach (Mesh mesh in meshes)
             {
                 if (mesh != null)

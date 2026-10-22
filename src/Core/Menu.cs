@@ -310,7 +310,7 @@ namespace Strafth
                 }
             }
             RectTransform rectTransform3 = UI.Node("content", rectTransform2);
-            UI.At(rectTransform3, 240f, 88f, 810f, 572f);
+            UI.At(rectTransform3, 240f, 88f, 810f, PageUI.ContentH);
             PageUI ui = new PageUI(this, rectTransform3, page);
             try
             {
@@ -462,15 +462,29 @@ namespace Strafth
 
         // Every row is the same height and spacing, labels start at 16 and values end 16 from the right edge.
         public const float RowH = 46f,Step = 52f,Pad = 16f;
+        // the rows' height and spacing on this page: a long list (the clicking scenarios) packs them a little
+        // closer so they all fit (Fit)
+        public float RowHeight = RowH, RowStep = Step;
+        public const float ContentH = 572f;
+
+        // rows a little closer together when this many wouldn't fit below where the page is now
+        public void Fit(int rows)
+        {
+            if (rows <= 0) return;
+            float step = (ContentH - Y) / rows;
+            if (step >= Step) return;
+            RowStep = Mathf.Max(38f, step);
+            RowHeight = RowStep - 6f;
+        }
         private const float ControlX = 250f,RightEdge = 794f;
 
         // A full width clickable row with an optional value on the right, and an optional tip on hover.
         public void Row(string left, string right, UnityAction onClick, bool selected = false, string tip = null, Color? rightColor = null)
         {
-            if (selected) UI.At(UI.Accent(Root).rectTransform, 0f, Y, CW, RowH);
+            if (selected) UI.At(UI.Accent(Root).rectTransform, 0f, Y, CW, RowHeight);
             else Bar();
             var b = UI.Btn(Root, left, 22f, onClick);
-            UI.At((RectTransform)b.transform, 0f, Y, CW, RowH);
+            UI.At((RectTransform)b.transform, 0f, Y, CW, RowHeight);
             if (right != null)
             {
                 var r = UI.Label(b.transform, right, 18f, rightColor ?? UI.Dim, TextAlignmentOptions.MidlineRight);
@@ -479,7 +493,7 @@ namespace Strafth
                 r.margin = new Vector4(0f, 0f, Pad, 0f);
             }
             // no tips on the rows: the labels say enough, only the leave and end buttons explain themselves
-            Y += Step;
+            Y += RowStep;
         }
 
         // A row that flips a setting when clicked.
@@ -507,7 +521,7 @@ namespace Strafth
         private void Bar()
         {
             var b = UI.Panel(Root, UI.MenuRow, UI.RoundSmall);
-            UI.At(b.rectTransform, 0f, Y, CW, RowH);
+            UI.At(b.rectTransform, 0f, Y, CW, RowHeight);
         }
 
         private void Label(string label, bool bar = true)

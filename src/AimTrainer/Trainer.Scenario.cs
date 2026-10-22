@@ -39,8 +39,8 @@ namespace Strafth.AimTrainer
             }
             if (d.Id == ScenarioId.RevolverLeap)
             {
-                // the wall the player hides behind, straight ahead
-                arena.Box(new Vector3(-LeapWallHalf, 0f, 11f), new Vector3(LeapWallHalf, 3f, 12.5f));
+                // the wall the player hides behind, straight ahead, a little darker than the room
+                arena.DarkBox(new Vector3(-LeapWallHalf, 0f, 11f), new Vector3(LeapWallHalf, 3f, 12.5f));
             }
             if (d.Ramp)
             {
@@ -471,7 +471,7 @@ namespace Strafth.AimTrainer
             b.Sign = Random.value < 0.5f ? -1 : 1;
             b.Tier = b.TargetTier = tier;
             // leap peeks: waits behind its wall a moment before it leaps out
-            if (d.Id == ScenarioId.RevolverLeap) b.NextAct = Clock + Random.Range(0.3f, 1.1f);
+            if (d.Id == ScenarioId.RevolverLeap) b.NextAct = Clock + Random.Range(0.15f, 0.6f);
             // bounce house: two of them leap, the others strafe on the ground
             if (d.Id == ScenarioId.BounceHouse)
             {

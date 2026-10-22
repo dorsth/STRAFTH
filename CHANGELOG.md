@@ -1,11 +1,12 @@
 # STRAFTH changelog
 
 ## 1.9.8
-- New clicking scenario, revolver leap peeks (dual revolvers, one hit kills): one player at a time waits behind a wall straight ahead, then leaps out to the left or right like ar leaptrack's players and keeps leaping. It's gone 2.4 s after it leaps out.
-- New clicking scenario, revolver ascended: kusma ascended's steps with three players, each strafing left and right on its own step. They never jump, crouch or change steps, and never three on one step.
+- New clicking scenario, revolver leap flicks (dual revolvers, one hit kills): one player at a time waits behind a wall straight ahead, then leaps out to the left or right like ar leaptrack's players and keeps leaping. It's gone 2.4 s after it leaps out.
+- New clicking scenario, revolver ascended (dual revolvers): kusma ascended's steps with three players, each strafing left and right on its own step. They never jump, crouch or change steps, and never three on one step.
 - Yangtse close strafes: the players no longer crouch while strafing. Slide jumps stay, and a slide now picks its way once, to a side with room for the whole slide and jump, and keeps it instead of turning back and forth mid slide. One that still runs out of room just ends.
 - fg reflex flicks plays fairer, less random. Each player shows up 30 to 100 degrees from where you aim (was anywhere from 25 degrees to nearly behind you), 10 to 18 m away (was 8 to 22), stands still for 0.3 s, then strafes one way at a steady speed, turning only at the edge. No more stops, crouches or turns as you land your flick. The next one always comes 0.3 s after a kill. Scores will run higher than before, so it starts a new leaderboard.
 - The menu shows the version you have again (it said 1.9.6).
+- A scenario list too long for the menu (clicking) puts its rows a little closer together so they all fit.
 - Netcode: when nothing comes in from a player, it no longer says they need STRAFTH 1.7.3 (they have it, their messages just aren't arriving). It says the game's own movement is used for them.
 
 ## 1.9.7
