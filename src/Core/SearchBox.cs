@@ -19,6 +19,8 @@ namespace Strafth
         private string value, hint;
         private Action<string> changed;
         private bool editing;
+        // made this frame by a page change while typing: this frame's letters were already typed into the old box
+        private int madeFrame;
 
         public void Init(Image b, TextMeshProUGUI t, string start, string placeholder, Action<string> onChange, bool focus)
         {
@@ -27,6 +29,7 @@ namespace Strafth
             value = start ?? "";
             hint = placeholder;
             changed = onChange;
+            madeFrame = Time.frameCount;
             if (focus) Begin();
             Show();
         }
@@ -42,7 +45,7 @@ namespace Strafth
 
         private void Update()
         {
-            if (!editing) return;
+            if (!editing || Time.frameCount == madeFrame) return;
             if (Input.GetMouseButtonDown(0) && !RectTransformUtility.RectangleContainsScreenPoint(back.rectTransform, Input.mousePosition, null))
             {
                 Finish();

@@ -6,7 +6,7 @@
 - Yangtse close strafes: the players no longer crouch while strafing. Slide jumps stay, and a slide now picks its way once, to a side with room for the whole slide and jump, and keeps it instead of turning back and forth mid slide. One that still runs out of room just ends.
 - fg reflex flicks plays fairer, less random. Each player shows up 30 to 100 degrees from where you aim (was anywhere from 25 degrees to nearly behind you), 10 to 18 m away (was 8 to 22), stands still for 0.3 s, then strafes one way at a steady speed, turning only at the edge. No more stops, crouches or turns as you land your flick. The next one always comes 0.3 s after a kill. Scores will run higher than before, so it starts a new leaderboard.
 - The menu shows the version you have again (it said 1.9.6).
-- Single-player has a search field: click it and type a name, a gun or a group ("revolver", "fg flick", "tracking") to see every scenario that matches. Lists too long for the menu, like clicking now, scroll with the mouse wheel or the bar on the right.
+- Search at the top of the menu: click it and type to find any scenario (by name, gun or group), multiplayer mode or setting ("revolver", "fg flick", "smash", "countdown", "hit volume"). Click a result to go to its page. Lists too long for the menu, like clicking now, scroll with the mouse wheel or the bar on the right.
 - Netcode: when nothing comes in from a player, it no longer says they need STRAFTH 1.7.3 (they have it, their messages just aren't arriving). It says the game's own movement is used for them.
 
 ## 1.9.7

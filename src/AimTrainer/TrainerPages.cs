@@ -25,47 +25,19 @@ namespace Strafth.AimTrainer
     {
         public override string[] Path { get { return new[] { "play", "single-player" }; } }
 
-        // what's typed in the search, kept while you open a scenario and come back
-        private string query = "";
-
         public override void Build(PageUI ui)
         {
             ui.Crumb();
-            PageUI.ScrollList list = null;
-            ui.Search("search scenarios: a name, a gun or a group", query, q =>
+            foreach (var g in Scenarios.Groups)
             {
-                query = q;
-                if (list != null) ui.FillList(list, () => Rows(ui));
-            });
-            list = ui.List();
-            ui.FillList(list, () => Rows(ui));
-        }
-
-        // the groups, or with something typed, every scenario that matches it
-        private void Rows(PageUI ui)
-        {
-            if (query.Trim().Length == 0)
-            {
-                foreach (var g in Scenarios.Groups)
+                var list = Scenarios.InGroup(g);
+                string group = g;
+                ui.Row(g, list.Count == 1 ? "1 scenario" : list.Count + " scenarios", () =>
                 {
-                    var list = Scenarios.InGroup(g);
-                    string group = g;
-                    ui.Row(g, list.Count == 1 ? "1 scenario" : list.Count + " scenarios", () =>
-                    {
-                        if (list.Count == 1) ui.Show(Child(new ScenarioPage(list[0].Id)));
-                        else ui.Show(Child(new GroupPage(group)));
-                    });
-                }
-                return;
+                    if (list.Count == 1) ui.Show(Child(new ScenarioPage(list[0].Id)));
+                    else ui.Show(Child(new GroupPage(group)));
+                });
             }
-            var found = Scenarios.Find(query);
-            if (found.Count == 0)
-            {
-                ui.Text("no scenario matches that", 18f, UI.Dim, PageUI.Pad, ui.Y + 8f, PageUI.CW, 30f);
-                ui.Y += PageUI.Step;
-                return;
-            }
-            foreach (var d in found) GroupPage.ScenarioRow(ui, d, id => ui.Show(Child(new ScenarioPage(id))));
         }
     }
 

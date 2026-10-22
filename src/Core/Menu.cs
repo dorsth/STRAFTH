@@ -155,6 +155,7 @@ namespace Strafth
             if (Ban.Stop()) return;
             bool wasOpen = open;
             open = true;
+            if (!wasOpen) { index = null; query = ""; }
             page = target ?? RootOf(Tabs[0]);
             if (page.Tab == null) page.Tab = Tabs[0];
             if (!wasOpen)
@@ -177,8 +178,146 @@ namespace Strafth
         public void Show(MenuPage target)
         {
             if (target == null) return;
+            // leaving the search for a page clears it
+            if (!(target is SearchPage)) query = "";
             page = target;
             Rebuild();
+        }
+
+        // ---- search
+
+        private string query = "";
+        private bool keepTyping;
+        private List<SearchHit> index;
+
+        public string Query { get { return query; } }
+
+        private void OnSearch(string q)
+        {
+            query = q;
+            if (page is SearchPage sp) { sp.Refill(); return; }
+            if (q.Trim().Length == 0) return;
+            keepTyping = true;
+            page = new SearchPage { Tab = page != null ? page.Tab : null, Parent = page };
+            Rebuild();
+        }
+
+        public sealed class SearchHit
+        {
+            public string Label, Where, Hay;
+            public Func<MenuPage> Open;
+        }
+
+        // Every scenario, mode and setting the menu has, with where it is: read once per open of the menu. Scenarios
+        // and modes come from their lists; the setting pages are built out of sight once to read their rows.
+        public List<SearchHit> SearchIndex()
+        {
+            if (index != null) return index;
+            index = new List<SearchHit>();
+            var seen = new HashSet<string>();
+            void Add(string label, string where, string extra, Func<MenuPage> open)
+            {
+                string tip = null;
+                int nl = label.IndexOf('\n');
+                if (nl >= 0) { tip = label.Substring(nl + 1); label = label.Substring(0, nl); }
+                if (string.IsNullOrEmpty(label) || !seen.Add(label + "|" + where)) return;
+                index.Add(new SearchHit
+                {
+                    Label = label, Where = where, Open = open,
+                    Hay = (label + " " + where + " " + tip + " " + extra).ToLowerInvariant(),
+                });
+            }
+            MenuTab Tab(string label) { foreach (var t in Tabs) if (t.Label == label) return t; return null; }
+            MenuPage Under(MenuPage parent, MenuPage child) { child.Parent = parent; child.Tab = parent.Tab; return child; }
+
+            // the tabs themselves
+            foreach (var t in Tabs) { var tab = t; Add(tab.Label, "", "", () => RootOf(tab)); }
+            // scenarios
+            foreach (var d in Scenarios.All)
+            {
+                var id = d.Id;
+                Add(d.Title, "single-player  ·  " + d.Group, Scenarios.WeaponName(d.Gun) + (d.Dual ? " dual double" : "") + " aim trainer scenario", () => TrainerPages.ScenarioPageFor(id));
+            }
+            // multiplayer modes
+            var play = Tab("play");
+            if (play != null)
+                foreach (var m in Duels.ModeDef.All)
+                {
+                    var def = m;
+                    Add(def.Name, "multiplayer", string.Join(" ", def.Tags ?? new string[0]) + " mode",
+                        () => Under(Under(RootOf(play), new MultiplayerPage()), new Duels.DuelPage(def)));
+                }
+            // pages of settings, each read for its rows
+            var pages = new List<Func<MenuPage>>();
+            var visuals = Tab("visuals");
+            if (visuals != null)
+            {
+                pages.Add(() => Under(RootOf(visuals), new SurfacePage(Cfg.Floor, "floor")));
+                pages.Add(() => Under(RootOf(visuals), new SurfacePage(Cfg.Wall, "walls")));
+                pages.Add(() => Under(RootOf(visuals), new BotsPage()));
+                pages.Add(() => Under(RootOf(visuals), new SkyPage()));
+                pages.Add(() => RootOf(visuals));
+            }
+            var audio = Tab("audio");
+            if (audio != null) pages.Add(() => RootOf(audio));
+            var settings = Tab("settings");
+            if (settings != null)
+            {
+                pages.Add(() => Under(RootOf(settings), new GeneralSettingsPage()));
+                foreach (var f in Features.All)
+                {
+                    IEnumerable<SettingsLink> links;
+                    try { links = f.Settings(); } catch { continue; }
+                    foreach (var l in links) { var link = l; pages.Add(() => Under(RootOf(settings), link.Page())); }
+                }
+                pages.Add(() => RootOf(settings));
+            }
+            var holder = new GameObject("ST_SearchRead");
+            holder.SetActive(false);
+            try
+            {
+                var root = holder.AddComponent<RectTransform>();
+                foreach (var make in pages)
+                {
+                    try
+                    {
+                        var p = make();
+                        string[] path = p.Path;
+                        string where = string.Join(" / ", path);
+                        // the page itself, under where it is
+                        Add(path[path.Length - 1], string.Join(" / ", path, 0, path.Length - 1), "", make);
+                        var ui = new PageUI(this, root, p) { Recorded = new List<string>() };
+                        p.Build(ui);
+                        foreach (string r in ui.Recorded) Add(r, where, "setting", make);
+                    }
+                    catch (Exception e) { Plugin.Log.LogWarning("Search couldn't read a page: " + e.Message); }
+                }
+            }
+            finally { Destroy(holder); }
+            return index;
+        }
+
+        // the hits for what's typed, best first: names that start with it, then names that have it, then the rest
+        public List<SearchHit> Find(string q)
+        {
+            var hits = new List<SearchHit>();
+            string[] words = (q ?? "").ToLowerInvariant().Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            if (words.Length == 0) return hits;
+            string whole = string.Join(" ", words);
+            var scored = new List<KeyValuePair<int, SearchHit>>();
+            int n = 0;
+            foreach (var h in SearchIndex())
+            {
+                bool all = true;
+                foreach (string w in words) if (!h.Hay.Contains(w)) { all = false; break; }
+                if (!all) continue;
+                string label = h.Label.ToLowerInvariant();
+                int rank = label.StartsWith(whole, StringComparison.Ordinal) ? 0 : label.Contains(whole) ? 1 : 2;
+                scored.Add(new KeyValuePair<int, SearchHit>(rank * 10000 + n++, h));
+            }
+            scored.Sort((a, b) => a.Key.CompareTo(b.Key));
+            foreach (var kv in scored) hits.Add(kv.Value);
+            return hits;
         }
 
         public void Rebuild() { if (open) Build(); }
@@ -226,6 +365,9 @@ namespace Strafth
 
         private void Build()
         {
+            // still typing in the search after the page changes under it (the menu is built anew)
+            bool typing = SearchBox.Editing || keepTyping;
+            keepTyping = false;
             Teardown();
             canvas = UI.MakeCanvas("ST_Menu", 32000);
             if (avatar == null && Time.unscaledTime > avatarRetry)
@@ -257,7 +399,18 @@ namespace Strafth
             TextMeshProUGUI textMeshProUGUI = UI.Label(rectTransform2, string.IsNullOrEmpty(steamName) ? "player" : steamName, 24f, UI.Txt);
             textMeshProUGUI.enableWordWrapping = false;
             textMeshProUGUI.overflowMode = TextOverflowModes.Overflow;
-            UI.At(textMeshProUGUI.rectTransform, 76f, 28f, 600f, 40f);
+            UI.At(textMeshProUGUI.rectTransform, 76f, 28f, 540f, 40f);
+            // search everything in the menu: scenarios, modes, settings
+            Image searchBack = UI.Panel(rectTransform2, UI.Tint(0.14f), UI.RoundSmall);
+            searchBack.raycastTarget = true;
+            UI.At(searchBack.rectTransform, 640f, 16f, 360f, 40f);
+            TextMeshProUGUI searchText = UI.Label(searchBack.transform, "", 18f, UI.Txt, TextAlignmentOptions.Left);
+            searchText.enableWordWrapping = false;
+            searchText.overflowMode = TextOverflowModes.Ellipsis;
+            UI.Fill(searchText.rectTransform);
+            searchText.margin = new Vector4(14f, 0f, 14f, 0f);
+            searchBack.gameObject.AddComponent<MenuSound>();
+            searchBack.gameObject.AddComponent<SearchBox>().Init(searchBack, searchText, query, "search", OnSearch, typing);
             Button button = UI.Btn(rectTransform2, "x", 20f, delegate
             {
                 Close(byUser: true);
@@ -406,6 +559,8 @@ namespace Strafth
     {
         public const float CW = 810f;
         public RectTransform Root { get; private set; }
+        // while the search reads a page (Shell.SearchIndex): every row's label and tip, nothing is shown or clicked
+        public List<string> Recorded;
         public readonly MenuPage Page;
         public float Y;
         private readonly Shell shell;
@@ -531,25 +686,12 @@ namespace Strafth
             }
         }
 
-        // A full width search field. onChange gets every change as you type.
-        public void Search(string placeholder, string value, Action<string> onChange, bool focus = false)
-        {
-            Image box = UI.Panel(Root, UI.Tint(0.14f), UI.RoundSmall);
-            box.raycastTarget = true;
-            UI.At(box.rectTransform, 0f, Y, CW, RowH);
-            TextMeshProUGUI t = UI.Label(box.transform, "", 20f, UI.Txt, TextAlignmentOptions.Left);
-            t.enableWordWrapping = false;
-            UI.Fill(t.rectTransform);
-            t.margin = new Vector4(Pad, 0f, Pad, 0f);
-            box.gameObject.AddComponent<MenuSound>();
-            box.gameObject.AddComponent<SearchBox>().Init(box, t, value, placeholder, onChange, focus);
-            Y += Step;
-        }
         private const float ControlX = 250f,RightEdge = 794f;
 
         // A full width clickable row with an optional value on the right, and an optional tip on hover.
         public void Row(string left, string right, UnityAction onClick, bool selected = false, string tip = null, Color? rightColor = null)
         {
+            if (Recorded != null) Recorded.Add(left + (tip != null ? "\n" + tip : ""));
             if (selected) UI.At(UI.Accent(Root).rectTransform, 0f, Y, CW, RowHeight);
             else Bar();
             var b = UI.Btn(Root, left, 22f, onClick);
@@ -595,6 +737,7 @@ namespace Strafth
 
         private void Label(string label, bool bar = true)
         {
+            if (Recorded != null) Recorded.Add(label);
             if (bar) Bar();
             var t = Text(label, 22f, UI.Txt, Pad, Y, ControlX - Pad, RowH);
             t.enableWordWrapping = false;
@@ -772,6 +915,52 @@ namespace Strafth
             ui.Header("leaderboard");
             ui.Toggle("share my scores", "post finished runs to strafth.com", Cfg.ShareScores.Value, v => Cfg.ShareScores.Value = v);
             ui.Row("open strafth.com", null, () => Application.OpenURL(AimTrainer.Leaderboard.ProfileUrl()), false, "your scores in your browser");
+        }
+    }
+
+    // search: what's typed in the box at the top, matched against every scenario, mode and setting
+    internal sealed class SearchPage : MenuPage
+    {
+        public override string[] Path { get { return new[] { "search" }; } }
+
+        private PageUI ui;
+        private PageUI.ScrollList list;
+
+        public override void Build(PageUI ui)
+        {
+            this.ui = ui;
+            ui.Crumb();
+            list = ui.List();
+            Refill();
+        }
+
+        public void Refill()
+        {
+            if (ui == null || list == null || list.Content == null || Shell.I == null) return;
+            ui.FillList(list, () =>
+            {
+                string q = Shell.I.Query.Trim();
+                if (q.Length == 0)
+                {
+                    ui.Text("type a scenario, a mode or a setting", 18f, UI.Dim, PageUI.Pad, ui.Y + 8f, PageUI.CW, 30f);
+                    ui.Y += PageUI.Step;
+                    return;
+                }
+                var hits = Shell.I.Find(q);
+                if (hits.Count == 0)
+                {
+                    ui.Text("nothing matches that", 18f, UI.Dim, PageUI.Pad, ui.Y + 8f, PageUI.CW, 30f);
+                    ui.Y += PageUI.Step;
+                    return;
+                }
+                int shown = 0;
+                foreach (var h in hits)
+                {
+                    if (++shown > 40) break;
+                    var hit = h;
+                    ui.Row(hit.Label, hit.Where, () => ui.Show(hit.Open()));
+                }
+            });
         }
     }
 }
