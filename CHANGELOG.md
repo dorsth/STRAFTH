@@ -1,7 +1,7 @@
 # STRAFTH changelog
 
 ## 1.9.8
-- New clicking scenario, revolver leap flicks (dual revolvers, one hit kills). A player waits behind a wall straight ahead, leaps out to one side like in ar leaptrack and is gone 2.4 s later. The wall has a WARNING! JUMPER sign.
+- New clicking scenario, revolver leap flicks (dual revolvers, one hit kills). A player waits behind a wall straight ahead, leaps out to one side like in ar leaptrack and is gone 2.4 s later. The wall has a CAUTION! JUMPER sign.
 - New clicking scenario, revolver ascended (dual revolvers). kusma ascended's steps with three players, each strafing on its own step. They never jump, crouch or change steps.
 - fg reflex flicks is fairer. Players show up 30 to 100 degrees from your aim, 10 to 18 m away, stand still for 0.3 s, then strafe one way at a steady speed. The next one comes 0.3 s after a kill. Scores run higher, so it starts a new leaderboard.
 - Yangtse close strafes: players don't crouch anymore, and a slide picks a side with room and keeps it.

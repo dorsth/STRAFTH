@@ -32,7 +32,7 @@ def word(text,f,cx,cy,spread):
         oy=cy+random.uniform(-9,9)+math.sin(i*1.3)*5
         ink.paste(255,(int(x-size*0.5),int(oy-size*0.95)),layer)
         x+=widths[i]*s+spread
-word("WARNING!",font,W/2,175,8)
+word("CAUTION!",font,W/2,175,8)
 word("JUMPER",fontb,W/2,350,12)
 # arrows: wobbly marker strokes either side of JUMPER
 d=ImageDraw.Draw(ink)
