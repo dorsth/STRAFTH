@@ -14,8 +14,9 @@ namespace Strafth
         public static bool Editing { get { return current != null && current.editing; } }
         private static SearchBox current;
 
-        // darker than the window (a field you type in, not a button), with a thin edge that lights up while typing
-        public static Color Fill { get { return UI.A(UI.Bg, 0.55f); } }
+        // darker than the window (a field you type in, not a button), with a thin edge that lights up while typing.
+        // A shade of the background toward black, so it stays darker with a light background too.
+        public static Color Fill { get { return UI.A(Color.Lerp(UI.Bg, Color.black, 0.6f), 0.5f); } }
         public static Color EdgeIdle { get { return UI.Tint(0.16f); } }
         public static Color EdgeTyping { get { return UI.Tint(0.45f); } }
 

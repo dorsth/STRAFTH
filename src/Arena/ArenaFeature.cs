@@ -229,9 +229,7 @@ namespace Strafth
                 Theme.Apply();
                 Shell.I.RebuildWhenReleased();
             });
-            ui.Button("reset", PageUI.Pad, 140f, () => { Theme.Reset(); ui.Rebuild(); });
-            ui.Text("the menu changes right away, the hud in a run or match from the next one", 16f, UI.Dim, PageUI.Pad, ui.Y, PageUI.CW, 26f);
-            ui.Y += 34f;
+            ui.Row("reset", "default colors", () => { Theme.Reset(); ui.Rebuild(); });
         }
     }
 
@@ -252,7 +250,7 @@ namespace Strafth
             ui.Slider("scale", 1f, 16f, sf.Scale.Value, x => x.ToString("0.#", CultureInfo.InvariantCulture) + "m", x => { sf.Scale.Value = x; Arena.LookChanged(); });
             ui.Slider("brightness", 0.3f, 1.6f, sf.Brightness.Value, PageUI.Pct, x => { sf.Brightness.Value = x; Arena.LookChanged(); });
             ui.Slider("saturation", 0f, 2f, sf.Saturation.Value, PageUI.Pct, x => { sf.Saturation.Value = x; Arena.LookChanged(); });
-            ui.Button("reset", PageUI.Pad, 140f, () => { sf.Reset(); Arena.LookChanged(); ui.Rebuild(); });
+            ui.Row("reset", "default look", () => { sf.Reset(); Arena.LookChanged(); ui.Rebuild(); });
         }
     }
 

@@ -13,8 +13,10 @@
 - Long pages and lists scroll with the mouse wheel anywhere over them, or the bar on the right.
 - Visuals is split into arena, players, your gun and menu and hud. Audio into sounds and volume. Settings into general, single-player and multiplayer.
 - Menu and hud colors: pick any text and background color, or reset to the default.
-- Every color picker has a hex field. Click it, then type or paste a code. ctrl+c copies it.
+- Every color picker has a hex field. It works like any text field: click to place the cursor, drag or double-click to select, ctrl+a, ctrl+c, ctrl+v.
+- A color picker keeps its hue when you go to black or gray, so you can still change the hue there.
 - See-through panels look the same with a light background color as with a dark one.
+- The search field stays darker than the menu with a light background color too.
 - The leaderboard button on a scenario page shows with score sharing off too.
 - Multiplayer: the players list shows each player's Steam picture. The gun game set picker shows just the set's name.
 - Lighting on every STRAFTH map is one sun and an even fill. Surfaces facing the same way get the same shade.

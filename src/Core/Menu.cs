@@ -825,21 +825,33 @@ namespace Strafth
             }
         }
 
-        // A hue strip and a saturation/value square, like any color picker.
+        // The last hue, saturation and value each picker was left at, by page and label. Black has no hue and grays
+        // have no saturation, so reading them back from the color alone would jump the picker to red.
+        private static readonly Dictionary<string, Vector3> pickerHsv = new Dictionary<string, Vector3>();
+
+        // A saturation/value square and a hue strip, like any color picker, with the color and its hex code beside.
+        // Everything lines up with the square: 160 high.
         public void ColorPicker(string label, Color start, Action<Color> set)
         {
             Label(label, false);
+            const float S = 160f;
             float x = ControlX, y = Y + 3f;
             float h, sat, value;
             Color.RGBToHSV(start, out h, out sat, out value);
+            string key = string.Join("/", Page.Path) + "/" + label;
+            Vector3 kept;
+            if (pickerHsv.TryGetValue(key, out kept) && Same(Color.HSVToRGB(kept.x, kept.y, kept.z), start))
+            {
+                h = kept.x; sat = kept.y; value = kept.z;
+            }
 
             var square = UI.Node("sv", Root).gameObject.AddComponent<RawImage>();
-            UI.At(square.rectTransform, x, y, 160f, 160f);
+            UI.At(square.rectTransform, x, y, S, S);
             var svTex = Own(new Texture2D(48, 48, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear });
             square.texture = svTex;
 
             var strip = UI.Node("hue", Root).gameObject.AddComponent<RawImage>();
-            UI.At(strip.rectTransform, x + 172f, y, 22f, 160f);
+            UI.At(strip.rectTransform, x + S + 12f, y, 22f, S);
             var hueTex = Own(new Texture2D(1, 64, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear });
             for (int i = 0; i < 64; i++) hueTex.SetPixel(0, i, Color.HSVToRGB(i / 63f, 1f, 1f));
             hueTex.Apply();
@@ -853,22 +865,12 @@ namespace Strafth
             bar.rectTransform.anchorMax = new Vector2(1f, 0f);
             bar.rectTransform.sizeDelta = new Vector2(6f, 3f);
 
+            // the color on top, its hex code below, the pair as tall as the square
+            float cx = x + S + 12f + 22f + 16f, cw = 140f, hexH = 40f;
             var swatch = UI.Panel(Root, start, UI.RoundSmall);
-            UI.At(swatch.rectTransform, x + 210f, y, 60f, 60f);
-            // the color as hex: type one in (6 digits) or watch it follow the picker
-            Image hexBack = UI.Panel(Root, UI.Tint(0.14f), UI.RoundSmall);
-            hexBack.raycastTarget = true;
-            UI.At(hexBack.rectTransform, x + 210f, y + 70f, 140f, 36f);
-            TextMeshProUGUI hexText = UI.Label(hexBack.transform, "", 17f, UI.Txt, TextAlignmentOptions.Left);
-            hexText.enableWordWrapping = false;
-            UI.Fill(hexText.rectTransform);
-            hexText.margin = new Vector4(12f, 0f, 8f, 0f);
-            hexBack.gameObject.AddComponent<MenuSound>();
-            var hexBox = hexBack.gameObject.AddComponent<HexBox>();
-            var white = UI.Btn(Root, "white", 16f, null);
-            UI.At((RectTransform)white.transform, x + 210f, y + 120f, 100f, 36f);
-            UI.Center(white);
+            UI.At(swatch.rectTransform, cx, y, cw, S - hexH - 10f);
 
+            Action<string> showHex = null;
             Action redraw = () =>
             {
                 for (int yy = 0; yy < 48; yy++)
@@ -878,34 +880,46 @@ namespace Strafth
             };
             Action place = () =>
             {
-                dot.rectTransform.anchoredPosition = new Vector2(sat * 160f, value * 160f);
+                dot.rectTransform.anchoredPosition = new Vector2(sat * S, value * S);
                 dot.color = value > 0.5f ? UI.Bg : Color.white;
-                bar.rectTransform.anchoredPosition = new Vector2(0f, h * 160f);
+                bar.rectTransform.anchoredPosition = new Vector2(0f, h * S);
+            };
+            Action<Color> send = c =>
+            {
+                pickerHsv[key] = new Vector3(h, sat, value);
+                swatch.color = c;
+                set(c);
             };
             Action apply = () =>
             {
                 var c = Color.HSVToRGB(h, sat, value);
                 place();
-                swatch.color = c;
-                hexBox.Set(ColorUtility.ToHtmlStringRGB(c).ToLowerInvariant());
-                set(c);
+                showHex(ColorUtility.ToHtmlStringRGB(c).ToLowerInvariant());
+                send(c);
             };
-            hexBox.Init(hexBack, hexText, ColorUtility.ToHtmlStringRGB(start).ToLowerInvariant(), typed =>
+            showHex = HexBox.Make(Root, cx, y + S - hexH, cw, hexH, 18f, start, c =>
             {
-                if (!ColorUtility.TryParseHtmlString("#" + typed, out var c)) return;
-                Color.RGBToHSV(c, out h, out sat, out value);
+                float nh, ns, nv;
+                Color.RGBToHSV(c, out nh, out ns, out nv);
+                // a typed black or gray keeps the hue (and for black the saturation) you had
+                if (nv > 0f && ns > 0f) h = nh;
+                if (nv > 0f) sat = ns;
+                value = nv;
                 redraw();
                 place();
-                swatch.color = c;
-                set(c);
+                send(c);
             });
             redraw();
             place();
 
             square.gameObject.AddComponent<DragArea>().OnPick = v => { sat = v.x; value = v.y; apply(); };
             strip.gameObject.AddComponent<DragArea>().OnPick = v => { h = v.y; redraw(); apply(); };
-            white.onClick.AddListener(() => { sat = 0f; value = 1f; apply(); });
-            Y += 160f + 3f + Step - RowH;
+            Y += S + 3f + Step - RowH;
+        }
+
+        private static bool Same(Color a, Color b)
+        {
+            return Mathf.Abs(a.r - b.r) < 0.003f && Mathf.Abs(a.g - b.g) < 0.003f && Mathf.Abs(a.b - b.b) < 0.003f;
         }
 
         public Button Button(string text, float x, float w, UnityAction onClick, bool filled = false)
@@ -918,29 +932,18 @@ namespace Strafth
         }
 
 
+        // label  [#hex code]  [color]
         public void HexColor(string label, Color start, Action<Color> set)
         {
             Label(label);
             Image swatch = UI.Panel(Root, start, UI.RoundSmall);
-            UI.At(swatch.rectTransform, 754f, Y + 3f, 40f, 40f);
-            Image box = UI.Panel(Root, UI.Tint(0.14f), UI.RoundSmall);
-            box.raycastTarget = true;
-            UI.At(box.rectTransform, 592f, Y + 3f, 150f, 40f);
-            // middle by the font's line height, not the letters': the blinking cursor doesn't move the text
-            TextMeshProUGUI labelText = UI.Label(box.transform, "", 18f, UI.Txt, TextAlignmentOptions.Left);
-            labelText.enableWordWrapping = false;
-            UI.Fill(labelText.rectTransform);
-            labelText.margin = new Vector4(12f, 0f, 8f, 0f);
-            box.gameObject.AddComponent<MenuSound>();
-            box.gameObject.AddComponent<HexBox>().Init(box, labelText, ColorUtility.ToHtmlStringRGB(start).ToLowerInvariant(), delegate(string h)
+            UI.At(swatch.rectTransform, RightEdge - 40f, Y + 3f, 40f, 40f);
+            HexBox.Make(Root, RightEdge - 40f - 10f - 150f, Y + 3f, 150f, 40f, 18f, start, c =>
             {
-                if (ColorUtility.TryParseHtmlString("#" + h, out var parsed))
-                {
-                    swatch.color = parsed;
-                    set(parsed);
-                }
+                swatch.color = c;
+                set(c);
             });
-            Y += 52f;
+            Y += Step;
         }
     }
 

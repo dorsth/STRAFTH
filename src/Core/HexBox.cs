@@ -7,152 +7,94 @@ using UnityEngine.UI;
 
 namespace Strafth
 {
-    // The hex color field in the menu: click it, type a color code, enter or click away to apply it.
-    internal sealed class HexBox : MonoBehaviour, IPointerClickHandler, IEventSystemHandler
+    // A 6 digit hex color field: a normal text field (click to place the cursor, drag or shift+arrows to select,
+    // double-click, ctrl+a/c/v/x), that only takes hex digits. A full code applies right away; leaving it with fewer
+    // than 6 digits puts the last good one back.
+    internal sealed class HexBox : TMP_InputField
     {
+        private string good;
         private Image back;
 
-        private TextMeshProUGUI text;
-
-        private string value;
-
-        private string good;
-
-        private Action<string> changed;
-
-        private bool editing;
-
-        public void Init(Image b, TextMeshProUGUI t, string start, Action<string> onChange)
+        // the wheel over the field scrolls the page, like anywhere else on it
+        public override void OnScroll(PointerEventData e)
         {
-            back = b;
-            text = t;
-            value = (good = start);
-            changed = onChange;
-            Show();
+            if (transform.parent != null) ExecuteEvents.ExecuteHierarchy(transform.parent.gameObject, e, ExecuteEvents.scrollHandler);
         }
 
-        // shown from outside (a color picker dragged): not while you're typing in it
-        public void Set(string hex)
+        // Builds the field at x, y on parent. The returned action shows a code from outside (the picker dragged),
+        // but not while you're typing in it.
+        public static Action<string> Make(Transform parent, float x, float y, float w, float h, float size, Color start, Action<Color> set)
         {
-            if (editing || hex == null) return;
-            value = good = hex;
-            Show();
-        }
+            var bg = UI.Panel(parent, UI.Tint(0.14f), UI.RoundSmall);
+            bg.raycastTarget = true;
+            UI.At(bg.rectTransform, x, y, w, h);
 
-        // the whole code is selected while it's untouched since the click: typing or pasting replaces it
-        private bool allSelected;
+            // "#" sits in front and isn't part of the text, so selecting and copying get just the digits
+            var hash = UI.Label(bg.transform, "#", size, UI.Txt, TextAlignmentOptions.Left);
+            hash.enableWordWrapping = false;
+            hash.raycastTarget = false;
+            UI.Fill(hash.rectTransform);
+            hash.margin = new Vector4(12f, 0f, 0f, 0f);
+            float left = 12f + hash.GetPreferredValues("#").x + 1f;
 
-        public void OnPointerClick(PointerEventData e)
-        {
-            editing = true;
-            allSelected = true;
-            Show();
-        }
+            var area = UI.Node("area", bg.transform);
+            area.anchorMin = Vector2.zero;
+            area.anchorMax = Vector2.one;
+            area.offsetMin = new Vector2(left, 0f);
+            area.offsetMax = new Vector2(-8f, 0f);
+            area.gameObject.AddComponent<RectMask2D>();
+            // middle by the font's line height, not the letters': the text doesn't move as you type
+            var text = UI.Label(area, "", size, UI.Txt, TextAlignmentOptions.Left);
+            text.enableWordWrapping = false;
+            text.richText = false;
+            UI.Fill(text.rectTransform);
+            text.margin = Vector4.zero;
 
-        private static bool Ctrl { get { return Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl); } }
+            // set up while inactive, so the field starts with its parts in place
+            var go = bg.gameObject;
+            go.SetActive(false);
+            var f = go.AddComponent<HexBox>();
+            f.back = bg;
+            f.textViewport = area;
+            f.textComponent = text;
+            f.targetGraphic = bg;
+            f.transition = Selectable.Transition.None;
+            f.navigation = new Navigation { mode = Navigation.Mode.None };
+            f.lineType = LineType.SingleLine;
+            f.contentType = ContentType.Custom;
+            f.characterValidation = CharacterValidation.None;
+            f.characterLimit = 6;
+            f.richText = false;
+            f.restoreOriginalTextOnEscape = true;
+            f.onValidateInput = (s, i, c) => Uri.IsHexDigit(c) ? char.ToLowerInvariant(c) : '\0';
+            f.customCaretColor = true;
+            f.caretColor = UI.Txt;
+            f.caretWidth = 2;
+            f.caretBlinkRate = 1.6f;
+            f.selectionColor = UI.A(UI.Txt, 0.35f);
+            f.good = ColorUtility.ToHtmlStringRGB(start).ToLowerInvariant();
+            f.SetTextWithoutNotify(f.good);
+            f.onValueChanged.AddListener(v =>
+            {
+                if (v.Length != 6 || v == f.good || !ColorUtility.TryParseHtmlString("#" + v, out var c)) return;
+                f.good = v;
+                set(c);
+            });
+            f.onSelect.AddListener(v => f.back.color = UI.Tint(0.24f));
+            f.onDeselect.AddListener(v =>
+            {
+                f.back.color = UI.Tint(0.14f);
+                if (f.text.Length != 6) f.SetTextWithoutNotify(f.good);
+            });
+            go.AddComponent<MenuSound>();
+            go.SetActive(true);
 
-        // the hex digits of what's pasted, "#FF8800" or "ff8800" alike
-        private static string Digits(string s)
-        {
-            var sb = new System.Text.StringBuilder(6);
-            foreach (char c in s ?? "") if (Uri.IsHexDigit(c) && sb.Length < 6) sb.Append(char.ToLowerInvariant(c));
-            return sb.ToString();
-        }
-
-        private void Update()
-        {
-            if (!editing)
+            return hex =>
             {
-                return;
-            }
-            if (Input.GetMouseButtonDown(0) && !RectTransformUtility.RectangleContainsScreenPoint(back.rectTransform, Input.mousePosition, null))
-            {
-                Finish();
-                return;
-            }
-            if (Ctrl && Input.GetKeyDown(KeyCode.C)) GUIUtility.systemCopyBuffer = "#" + value;
-            if (Ctrl && Input.GetKeyDown(KeyCode.A)) allSelected = true;
-            if (Ctrl && Input.GetKeyDown(KeyCode.V))
-            {
-                string pasted = Digits(GUIUtility.systemCopyBuffer);
-                if (pasted.Length > 0)
-                {
-                    value = allSelected ? pasted : Digits(value + pasted);
-                    allSelected = false;
-                }
-            }
-            string inputString = Ctrl ? "" : Input.inputString;
-            foreach (char c in inputString)
-            {
-                switch (c)
-                {
-                case '\b':
-                    if (allSelected) value = "";
-                    else if (value.Length > 0)
-                    {
-                        value = value.Substring(0, value.Length - 1);
-                    }
-                    allSelected = false;
-                    break;
-                case '\n':
-                case '\r':
-                    Finish();
-                    return;
-                default:
-                    if (Uri.IsHexDigit(c))
-                    {
-                        if (allSelected) value = "";
-                        allSelected = false;
-                        if (value.Length < 6) value += char.ToLowerInvariant(c);
-                    }
-                    break;
-                }
-            }
-            if (Input.GetKeyDown(KeyCode.Escape))
-            {
-                Finish();
-                return;
-            }
-            if (value.Length == 6 && value != good)
-            {
-                good = value;
-                changed(good);
-            }
-            Show();
-        }
-
-        private void Finish()
-        {
-            editing = false;
-            allSelected = false;
-            if (value.Length != 6)
-            {
-                value = good;
-            }
-            Show();
-        }
-
-        private void OnDisable()
-        {
-            if (editing)
-            {
-                Finish();
-            }
-        }
-
-        private void Show()
-        {
-            back.color = (editing ? UI.Tint(0.24f) : UI.Tint(0.14f));
-            // the cursor is always there, only its color blinks, so the text never shifts
-            bool on = editing && Mathf.Repeat(Time.unscaledTime, 1f) < 0.5f;
-            // selected: highlighted like selected text, no cursor
-            string shown = editing && allSelected && value.Length > 0
-                ? "#<mark=#" + ColorUtility.ToHtmlStringRGB(UI.Txt) + "55>" + value + "</mark>"
-                : "#" + value + (on ? "|" : "<alpha=#00>|</alpha>");
-            if (this.text.text != shown)
-            {
-                this.text.text = shown;
-            }
+                if (f == null || f.isFocused || hex == null) return;
+                f.good = hex;
+                f.SetTextWithoutNotify(hex);
+            };
         }
     }
 }
