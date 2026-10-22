@@ -20,7 +20,7 @@ namespace Strafth.Social
 
         // what strafth.com sends, filled in by JsonUtility (so the compiler never sees them set)
 #pragma warning disable CS0649
-        [Serializable] public sealed class Best { public string scenario; public float score; public int rank; public int total; }
+        [Serializable] public sealed class Best { public string scenario; public float score; public int rank; public int total; public int plays; }
         [Serializable] private sealed class PlayerJson { public string name; public bool banned; public Best[] best; }
         [Serializable] public sealed class BenchRow { public string steam; public int place; public float level; }
         [Serializable] private sealed class BenchJson { public int min; public BenchRow[] rows; }

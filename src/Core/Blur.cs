@@ -259,6 +259,29 @@ namespace Strafth
             MenuCamera();
             screenGlass.Menu = c;
             screenGlass.enabled = c != null;
+            // started here, not when it's switched on: the first time it's switched on there's no menu yet
+            if (c != null) screenGlass.Run();
+            if (c != null) Dump();
+        }
+
+        // TEMP (1.9.9 test builds only): what draws on the screen, once per scene, to find what the blur misses
+        private static string dumped;
+        private static void Dump()
+        {
+            string scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+            if (dumped == scene) return;
+            dumped = scene;
+            var sb = new System.Text.StringBuilder("TEMP blur check in " + scene + "\n");
+            foreach (var cam in Camera.allCameras)
+                sb.Append("  camera ").Append(cam.name).Append(" depth ").Append(cam.depth).Append(" mask ").Append(cam.cullingMask).Append(" clear ").Append(cam.clearFlags).Append(" rt ").Append(cam.targetTexture != null ? cam.targetTexture.name : "-").Append('\n');
+            foreach (var cv in Object.FindObjectsOfType<Canvas>())
+            {
+                if (!cv.isRootCanvas || !cv.isActiveAndEnabled) continue;
+                sb.Append("  canvas ").Append(cv.name).Append(" mode ").Append(cv.renderMode).Append(" order ").Append(cv.sortingOrder)
+                  .Append(" layer ").Append(cv.gameObject.layer).Append(" cam ").Append(cv.worldCamera != null ? cv.worldCamera.name + (cv.worldCamera.enabled ? "" : " (off)") : "-")
+                  .Append(" display ").Append(cv.targetDisplay).Append('\n');
+            }
+            Plugin.Log.LogInfo(sb.ToString());
         }
 
         private sealed class ScreenGlass : MonoBehaviour
@@ -269,11 +292,12 @@ namespace Strafth
             private readonly WaitForEndOfFrame endOfFrame = new WaitForEndOfFrame();
             private bool running;
 
-            private void OnEnable() { if (!running) StartCoroutine(Loop()); }
+            public void Run() { if (!running) StartCoroutine(Loop()); }
 
             private System.Collections.IEnumerator Loop()
             {
                 running = true;
+                yield return null;
                 while (enabled && Menu != null)
                 {
                     yield return endOfFrame;

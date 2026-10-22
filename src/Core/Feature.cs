@@ -51,6 +51,8 @@ namespace Strafth
         public Func<MenuPage> Root;
         // where it goes in the nav, lowest first: play 10, profile 20, visuals 30, audio 40, settings 100
         public int Order;
+        // in the list on the left; the profile isn't, your picture and name at the top open it
+        public bool InNav = true;
         public MenuTab(string label, Func<MenuPage> root, int order = 50) { Label = label; Root = root; Order = order; }
     }
 

@@ -14,16 +14,15 @@ namespace Strafth
         public static bool Editing { get { return current != null && current.editing; } }
         private static SearchBox current;
 
-        // The style of every text field in the menu (this one, the hex codes, find a player). A field sits a shade
-        // darker than the window, with a thin edge that lights up while typing. Over a dark background it's a lot
-        // darker and half see-through, over a light one only a little darker and nearly solid: either way it reads
-        // as a field, not a hole or a gray block.
+        // The style of every text field in the menu (this one, the hex codes, find a player): a shade darker than
+        // the window with a thin edge that lights up while typing, so it reads as a field on any color.
         public static Color Fill
         {
             get
             {
-                float t = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.15f, 0.6f, UI.Bg.grayscale));
-                return UI.A(Color.Lerp(UI.Bg, Color.black, Mathf.Lerp(0.6f, 0.08f, t)), Mathf.Lerp(0.5f, 0.92f, t));
+                // a see-through shade, never a solid block: darker over a dark window, lighter over a light one
+                float t = Mathf.InverseLerp(0.1f, 0.6f, UI.Bg.grayscale);
+                return new Color(0f, 0f, 0f, Mathf.Lerp(0.38f, 0.14f, t));
             }
         }
         public static Color EdgeIdle { get { return UI.Tint(0.2f); } }

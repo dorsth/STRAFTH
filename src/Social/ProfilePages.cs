@@ -76,13 +76,14 @@ namespace Strafth.Social
             // your own scores from strafth.com only while you share them, otherwise the ones on this pc
             var p = Me && !share ? null : Profiles.Get(id);
             ui.Head(Friends.Face(id, true), DisplayName(), RankLine(p, share), Buttons());
+            ui.Tiles(Tiles(p));
 
             if (Me)
             {
                 if (!share)
                     ui.Toggle("share my scores", "post finished runs to strafth.com", false, v => Cfg.ShareScores.Value = v);
                 ui.Link("friends", Summary(Friends.Online()), () => Child(new FriendsPage()));
-                ui.Link("find a player", "by name or steam link", () => Child(new FindPage()));
+                ui.Link("find a player", null, () => Child(new FindPage()));
             }
             Scores(ui, p);
             if (p != null && p.State == Profiles.State.Ready)
@@ -122,16 +123,48 @@ namespace Strafth.Social
             return list;
         }
 
+        // a few numbers at a glance: from strafth.com, or what this pc knows while it can't say
+        private List<KeyValuePair<string, string>> Tiles(Profiles.Player p)
+        {
+            const string none = "-";
+            int played = 0, best = 0, top10 = 0, runs = 0;
+            bool site = p != null && p.State == Profiles.State.Ready;
+            if (site)
+            {
+                foreach (var d in Scenarios.All)
+                {
+                    if (!p.Best.TryGetValue(d.Id.ToString(), out var b)) continue;
+                    played++;
+                    runs += b.plays;
+                    if (b.rank > 0 && (best == 0 || b.rank < best)) best = b.rank;
+                    if (b.rank > 0 && b.rank <= 10) top10++;
+                }
+            }
+            else if (Me)
+            {
+                foreach (var d in Scenarios.All)
+                {
+                    var rec = Records.Get(d.Id);
+                    if (rec.High < 0f) continue;
+                    played++;
+                    runs += rec.Scores.Count;
+                }
+            }
+            bool known = site || Me;
+            return new List<KeyValuePair<string, string>>
+            {
+                new KeyValuePair<string, string>("scenarios", known ? played + " of " + Scenarios.All.Length : none),
+                new KeyValuePair<string, string>("best place", best > 0 ? "#" + best : none),
+                new KeyValuePair<string, string>("top 10s", site ? top10.ToString(CultureInfo.InvariantCulture) : none),
+                new KeyValuePair<string, string>("runs", site && runs > 0 ? runs.ToString(CultureInfo.InvariantCulture) : none),
+            };
+        }
+
         // best scores by group: from strafth.com with the place on each board, or your own from this pc
         private void Scores(PageUI ui, Profiles.Player p)
         {
             bool local = p == null || (Me && p.State != Profiles.State.Ready);
-            if (!local && p.State != Profiles.State.Ready)
-            {
-                ui.Note(p.State == Profiles.State.Loading ? "loading scores" : p.State == Profiles.State.None ? "no scores on strafth.com" : "couldn't reach strafth.com");
-                return;
-            }
-            int shown = 0;
+            if (!local && p.State != Profiles.State.Ready) return;
             var groups = new List<string>(Scenarios.Groups);
             foreach (var d in Scenarios.All) if (!groups.Contains(d.Group)) groups.Add(d.Group);
             foreach (string g in groups)
@@ -155,10 +188,8 @@ namespace Strafth.Social
                     if (!header) { ui.Header(g); header = true; }
                     var sid = d.Id;
                     ui.Row(d.Title, right, () => ui.Show(TrainerPages.ScenarioPageFor(sid)));
-                    shown++;
                 }
             }
-            if (shown == 0) ui.Note(Me ? "play a scenario under play and your best scores show up here" : "no scores yet");
         }
     }
 

@@ -33,6 +33,7 @@ namespace Strafth
         }
 
         private Image edge;
+        private TextMeshProUGUI hint;
         private string key;
         private int pendingCaret = -1, caretFrames;
         private string pendingText;
@@ -136,6 +137,7 @@ namespace Strafth
             go.SetActive(false);
             var f = go.AddComponent<TextBox>();
             f.edge = edge;
+            f.hint = hint;
             f.key = o.Key;
             f.textViewport = area;
             f.textComponent = text;
@@ -158,10 +160,12 @@ namespace Strafth
             f.selectionColor = UI.A(UI.Txt, 0.35f);
             f.SetTextWithoutNotify(o.Text ?? "");
             if (o.Changed != null) f.onValueChanged.AddListener(v => o.Changed(v));
-            f.onSelect.AddListener(v => f.edge.color = SearchBox.EdgeTyping);
+            // the hint goes once you click in (only its color: the field switches it on and off by itself)
+            f.onSelect.AddListener(v => { f.edge.color = SearchBox.EdgeTyping; if (f.hint != null) f.hint.alpha = 0f; });
             f.onDeselect.AddListener(v =>
             {
                 f.edge.color = SearchBox.EdgeIdle;
+                if (f.hint != null) f.hint.alpha = 1f;
                 if (o.Left != null) o.Left(f.text);
             });
             go.AddComponent<MenuSound>();

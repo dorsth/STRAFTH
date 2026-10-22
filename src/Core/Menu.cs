@@ -458,6 +458,7 @@ namespace Strafth
             drag.Clamp = ClampSpot;
             drag.Moved = SaveSpot;
             // your picture and name open your profile
+            Image meLit = page.Tab != null && !page.Tab.InNav ? UI.Accent(rectTransform2) : null;
             var meButton = UI.Btn(rectTransform2, null, 20f, OpenProfile);
             if (avatar != null)
             {
@@ -470,14 +471,15 @@ namespace Strafth
             {
                 UI.At(UI.Panel(rectTransform2, UI.Tint(0.2f), UI.RoundSmall).rectTransform, 20f, 14f, 44f, 44f);
             }
-            // the line over your name says what clicking there does
-            UI.At(UI.Label(rectTransform2, "strafth " + Plugin.Version + "  ·  view profile", 14f, UI.Dim).rectTransform, 76f, 12f, 400f, 20f);
+            UI.At(UI.Label(rectTransform2, "strafth " + Plugin.Version, 14f, UI.Dim).rectTransform, 76f, 12f, 400f, 20f);
             TextMeshProUGUI textMeshProUGUI = UI.Label(rectTransform2, string.IsNullOrEmpty(steamName) ? "player" : steamName, 24f, UI.Txt);
             textMeshProUGUI.enableWordWrapping = false;
             textMeshProUGUI.overflowMode = TextOverflowModes.Overflow;
             UI.At(textMeshProUGUI.rectTransform, 76f, 28f, 540f, 40f);
             float nameW = Mathf.Min(540f, textMeshProUGUI.GetPreferredValues(textMeshProUGUI.text).x);
-            UI.At((RectTransform)meButton.transform, 12f, 8f, Mathf.Max(140f, 76f + nameW + 14f - 12f), 56f);
+            float meW = Mathf.Max(140f, 76f + nameW + 14f - 12f);
+            UI.At((RectTransform)meButton.transform, 12f, 8f, meW, 56f);
+            if (meLit != null) UI.At(meLit.rectTransform, 12f, 8f, meW, 56f);
             // search everything in the menu: scenarios, modes, settings. A field, not a button: darker than the
             // window with a thin edge, and a magnifier in front
             Image searchBack = UI.Panel(rectTransform2, SearchBox.Fill, UI.RoundSmall);
@@ -508,6 +510,7 @@ namespace Strafth
             foreach (MenuTab tab in Tabs)
             {
                 MenuTab t = tab;
+                if (!t.InNav) continue;
                 if (t == page.Tab)
                 {
                     UI.At(UI.Accent(rectTransform2).rectTransform, 14f, num, 182f, 44f);
@@ -1144,6 +1147,23 @@ namespace Strafth
             var l = Text(line ?? "", 17f, UI.Dim, 86f, Y + 44f, bx - 86f - 12f, 24f);
             l.enableWordWrapping = false;
             l.overflowMode = TextOverflowModes.Ellipsis;
+            Y += H + (Step - RowH);
+        }
+
+        // A row of small tiles, each a caption over a value ("best place", "#1"), as wide as the page together.
+        public void Tiles(IList<KeyValuePair<string, string>> tiles)
+        {
+            const float H = 72f, gap = 6f;
+            int n = tiles.Count;
+            if (n == 0) return;
+            float w = (CW - gap * (n - 1)) / n;
+            for (int i = 0; i < n; i++)
+            {
+                float x = i * (w + gap);
+                UI.At(UI.Panel(Root, UI.MenuRow, UI.RoundSmall).rectTransform, x, Y, w, H);
+                var v = UI.Stat(Root, tiles[i].Key, x + Pad, Y + 10f, w - Pad * 2f, 24f);
+                v.text = tiles[i].Value;
+            }
             Y += H + (Step - RowH);
         }
 

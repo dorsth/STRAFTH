@@ -18,7 +18,7 @@ namespace Strafth.Social
 
         public override IEnumerable<MenuTab> Tabs()
         {
-            yield return new MenuTab("profile", () => new ProfilePage(Net.Me), 20);
+            yield return new MenuTab("profile", () => new ProfilePage(Net.Me), 20) { InNav = false };
         }
     }
 
