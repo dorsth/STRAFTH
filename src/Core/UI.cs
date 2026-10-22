@@ -195,6 +195,24 @@ namespace Strafth
             GlassTint = mint ? MintGlass : new Color(back.r * 0.6f, back.g * 0.6f, back.b * 0.6f, 1f);
         }
         public static Color Mix(float k) { return Color.Lerp(Bg, Txt, k); }
+
+        // the same hue, dark enough to fill a screen (a light color is darkened, a dark one stays)
+        public static Color Deep(Color c)
+        {
+            float lum = c.grayscale;
+            const float most = 0.07f;
+            if (lum <= most) return A(c, 1f);
+            return A(Color.Lerp(Color.black, c, most / lum), 1f);
+        }
+
+        // the same hue, light enough to read on a deep background (a dark color is lightened, a light one stays)
+        public static Color LightOf(Color c)
+        {
+            float lum = c.grayscale;
+            const float least = 0.6f;
+            if (lum >= least) return A(c, 1f);
+            return A(Color.Lerp(c, Color.white, (least - lum) / Mathf.Max(0.001f, 1f - lum)), 1f);
+        }
         public static Color A(Color c, float a) { c.a = a; return c; }
         // Mix(k) for a fill drawn over the menu's see-through background: the same color over the dark, but the
         // game shows through it like through the background (mint at k strength)

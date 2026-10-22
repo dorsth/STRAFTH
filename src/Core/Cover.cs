@@ -57,17 +57,20 @@ namespace Strafth
             canvas.gameObject.AddComponent<Runner>();
             var root = (RectTransform)canvas.transform;
 
-            var bg = UI.Panel(root, UI.Bg, null);
+            // a whole screen of a light background color is blinding: the loading screen is always a deep shade of
+            // it, with the text made light enough to read on that
+            Color back = UI.Deep(UI.Bg), text = UI.LightOf(UI.Txt);
+            var bg = UI.Panel(root, back, null);
             bg.raycastTarget = false;
             UI.Fill(bg.rectTransform);
 
-            var title = UI.Label(root, "STRAFTH", 72f, UI.Txt, TextAlignmentOptions.Center);
+            var title = UI.Label(root, "STRAFTH", 72f, text, TextAlignmentOptions.Center);
             var trt = title.rectTransform;
             trt.anchorMin = trt.anchorMax = new Vector2(0.5f, 0.5f);
             trt.sizeDelta = new Vector2(900f, 100f);
             trt.anchoredPosition = new Vector2(0f, 20f);
 
-            var sub = UI.Label(root, "loading", 20f, UI.Mix(0.5f), TextAlignmentOptions.Center);
+            var sub = UI.Label(root, "loading", 20f, Color.Lerp(back, text, 0.5f), TextAlignmentOptions.Center);
             UI.Secondary(sub);
             var srt = sub.rectTransform;
             srt.anchorMin = srt.anchorMax = new Vector2(0.5f, 0.5f);
