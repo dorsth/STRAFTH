@@ -112,7 +112,7 @@ namespace Strafth.Duels
                 {
                     setNames.Add(gunSet.Name);
                 }
-                ui.Pick("guns", set.Name + "  ·  " + set.Guns.GetLength(0) + ", " + set.Desc, delegate(int step)
+                ui.Pick("guns", set.Name, delegate(int step)
                 {
                     Cfg.GunGameGuns.Value = ArenaFeature.Step(setNames, set.Name, step);
                     ui.Rebuild();

@@ -1,6 +1,7 @@
 # STRAFTH changelog
 
 ## 1.9.8
+- Gun game: the gun set picker shows just the set's name (classic, sharpshooter, spray and pray, heavy, comp).
 - Multiplayer: the players list on a mode's page shows each player's Steam picture next to their name.
 - Aim trainer: three pauses a run. Each pause tells you how many are left; after the third, opening a menu mid run doesn't stop it anymore, the clock and the players go on. fg reflex flicks pauses like every other scenario now (it used to wait for the player up to be gone).
 - New clicking scenario, revolver leap flicks (dual revolvers, one hit kills): one player at a time waits behind a wall straight ahead, then leaps out to the left or right like ar leaptrack's players and keeps leaping. It's gone 2.4 s after it leaps out.
