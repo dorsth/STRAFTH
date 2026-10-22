@@ -192,11 +192,11 @@ namespace Strafth
 
         // The picture, halved to a quarter and blurred, into dst. flip: the picture is upside down (a copy of the
         // screen on DirectX).
-        private static void Process(Texture src, ref RenderTexture dst, bool flip, int down = 4)
+        private static void Process(Texture src, ref RenderTexture dst, bool flip, int rounds = 2)
         {
-            // a quarter of the screen for the hud panels: a light blur, the game still reads through it. The menu
-            // takes an eighth: frosted, so text behind it can't be read, and even cheaper
-            int w = Mathf.Max(8, src.width / down), h = Mathf.Max(8, src.height / down);
+            // a quarter of the screen, blurred across and down `rounds` times: 2 for the hud panels (light, the game
+            // still reads through), 4 for the menu (frosted, smooth even over the home screen's sharp edges and text)
+            int w = Mathf.Max(8, src.width / 4), h = Mathf.Max(8, src.height / 4);
             if (dst == null || dst.width != w || dst.height != h)
             {
                 if (dst != null) { dst.Release(); Object.Destroy(dst); }
@@ -210,22 +210,13 @@ namespace Strafth
             t.wrapMode = TextureWrapMode.Clamp;
             if (flip) Graphics.Blit(src, a, new Vector2(1f, -1f), new Vector2(0f, 1f));
             else Graphics.Blit(src, a);
-            if (down > 4)
-            {
-                // one more halving on the way down, so every step averages its pixels and nothing flickers
-                var q = RenderTexture.GetTemporary(Mathf.Max(8, src.width / 4), Mathf.Max(8, src.height / 4), 0, RenderTextureFormat.ARGB32);
-                q.filterMode = FilterMode.Bilinear;
-                Graphics.Blit(a, q);
-                Graphics.Blit(q, dst);
-                RenderTexture.ReleaseTemporary(q);
-            }
-            else Graphics.Blit(a, dst);
+            Graphics.Blit(a, dst);
             src.filterMode = oldFilter;
-            // across, down, and once more: soft enough to stretch over the panel without any blocks
-            Pass(dst, t, true);
-            Pass(t, dst, false);
-            Pass(dst, t, true);
-            Pass(t, dst, false);
+                        for (int i = 0; i < rounds; i++)
+            {
+                Pass(dst, t, true);
+                Pass(t, dst, false);
+            }
             RenderTexture.ReleaseTemporary(a);
             RenderTexture.ReleaseTemporary(t);
         }
@@ -323,7 +314,7 @@ namespace Strafth
                             DontDestroyOnLoad(grab);
                         }
                         ScreenCapture.CaptureScreenshotIntoRenderTexture(grab);
-                        Process(grab, ref ScreenResult, SystemInfo.graphicsUVStartsAtTop, 8);
+                        Process(grab, ref ScreenResult, SystemInfo.graphicsUVStartsAtTop, 4);
                         // the menu into its own picture (a camera drawing to the screen would have the game draw its
                         // flat interface again on top of it), then that laid over the finished frame
                         if (menu == null || menu.width != w || menu.height != h)
