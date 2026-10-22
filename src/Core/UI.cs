@@ -22,26 +22,38 @@ namespace Strafth
 
     // The menu window's top bar: drag it to move the window (never past the edge of the screen), double-click it to
     // put the window back in the middle.
-    internal sealed class WindowDrag : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler, IPointerClickHandler
+    internal sealed class WindowDrag : MonoBehaviour, IPointerDownHandler, IBeginDragHandler, IDragHandler, IEndDragHandler, IPointerClickHandler
     {
         public RectTransform Window;
         public Func<Vector2, Vector2> Clamp;
-        public Action<Vector2> Moved;
+        // while it moves (kept, so the menu built again mid drag stays put) and once it's let go (saved)
+        public Action<Vector2> Moving, Moved;
+        // dragged since the last press: letting go of a drag is never half of a double-click
+        private static bool dragged;
+        private static float lastDrag = -10f;
 
-        public void OnBeginDrag(PointerEventData e) { }
+        public void OnPointerDown(PointerEventData e) { dragged = false; }
+
+        public void OnBeginDrag(PointerEventData e) { dragged = true; }
 
         public void OnDrag(PointerEventData e)
         {
             var c = Window.GetComponentInParent<Canvas>();
             float scale = c != null && c.rootCanvas.scaleFactor > 0f ? c.rootCanvas.scaleFactor : 1f;
             Window.anchoredPosition = Clamp(Window.anchoredPosition + e.delta / scale);
+            Moving(Window.anchoredPosition);
         }
 
-        public void OnEndDrag(PointerEventData e) { Moved(Window.anchoredPosition); }
+        public void OnEndDrag(PointerEventData e)
+        {
+            lastDrag = Time.unscaledTime;
+            Moved(Window.anchoredPosition);
+        }
 
         public void OnPointerClick(PointerEventData e)
         {
-            if (e.clickCount < 2) return;
+            // two clicks without moving it, not right after a drag
+            if (e.clickCount < 2 || dragged || Time.unscaledTime - lastDrag < 0.5f) return;
             Window.anchoredPosition = Vector2.zero;
             Moved(Vector2.zero);
         }

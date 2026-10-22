@@ -196,7 +196,7 @@ namespace Strafth
                 }
             }
             // escape closes the menu, unless it's stopping a text field
-            else if (open && KeyDown(KeyCode.Escape) && !Game.Typing && Time.frameCount - TextBox.LastTypingFrame > 1 && Time.frameCount - SearchBox.LastEditFrame > 1)
+            else if (open && KeyDown(KeyCode.Escape) && !Game.Typing && Time.frameCount - TextBox.LastTypingFrame > 1)
             {
                 escapeFrame = Time.frameCount;
                 escapeHeld = true;
@@ -285,7 +285,6 @@ namespace Strafth
         // ---- search
 
         private string query = "";
-        private bool keepTyping;
         private List<SearchHit> index;
 
         public string Query { get { return query; } }
@@ -295,7 +294,6 @@ namespace Strafth
             query = q;
             if (page is SearchPage sp) { sp.Refill(); return; }
             if (q.Trim().Length == 0) return;
-            keepTyping = true;
             page = new SearchPage { Tab = page != null ? page.Tab : null, Parent = page };
             Rebuild();
         }
@@ -440,14 +438,12 @@ namespace Strafth
             string n;
             var t = UI.Avatar(out n);
             if (!string.IsNullOrEmpty(n)) steamName = n;
-            if (t != null) { avatar = t; Rebuild(); }
+            // built again once the mouse is up, never under a drag
+            if (t != null) { avatar = t; RebuildWhenReleased(); }
         }
 
         private void Build()
         {
-            // still typing in the search after the page changes under it (the menu is built anew)
-            bool typing = SearchBox.Editing || keepTyping;
-            keepTyping = false;
             Teardown();
             // drawn by its own camera at the end of each frame, over a live blur of everything under it
             canvas = UI.MakeCanvas("ST_Menu", 32000, Blur.MenuCamera());
@@ -475,6 +471,7 @@ namespace Strafth
             var drag = dragBar.gameObject.AddComponent<WindowDrag>();
             drag.Window = rectTransform2;
             drag.Clamp = ClampSpot;
+            drag.Moving = p => spot = p;
             drag.Moved = SaveSpot;
             // your picture and name open your profile
             Image meLit = page.Tab != null && !page.Tab.InNav ? UI.Accent(rectTransform2) : null;
@@ -499,24 +496,16 @@ namespace Strafth
             float meW = Mathf.Max(140f, 76f + nameW + 14f - 12f);
             UI.At((RectTransform)meButton.transform, 12f, 8f, meW, 56f);
             if (meLit != null) UI.At(meLit.rectTransform, 12f, 8f, meW, 56f);
-            // search everything in the menu: scenarios, modes, settings. A field, not a button: darker than the
-            // window with a thin edge, and a magnifier in front
-            Image searchBack = UI.Panel(rectTransform2, SearchBox.Fill, UI.RoundSmall);
-            searchBack.raycastTarget = true;
-            UI.At(searchBack.rectTransform, 660f, 17f, 340f, 38f);
-            Image searchEdge = UI.Edge(searchBack, SearchBox.EdgeIdle);
-            RawImage glass = UI.Node("icon", searchBack.transform).gameObject.AddComponent<RawImage>();
-            glass.texture = SearchBox.Icon();
-            glass.color = UI.Mix(0.5f);
-            glass.raycastTarget = false;
-            UI.At(glass.rectTransform, 12f, 10f, 18f, 18f);
-            TextMeshProUGUI searchText = UI.Label(searchBack.transform, "", 18f, UI.Txt, TextAlignmentOptions.Left);
-            searchText.enableWordWrapping = false;
-            searchText.overflowMode = TextOverflowModes.Ellipsis;
-            UI.Fill(searchText.rectTransform);
-            searchText.margin = new Vector4(40f, 0f, 14f, 0f);
-            searchBack.gameObject.AddComponent<MenuSound>();
-            searchBack.gameObject.AddComponent<SearchBox>().Init(searchBack, searchEdge, searchText, query, "search", OnSearch, typing);
+            // search everything in the menu: scenarios, modes, settings. The same text field as every other one
+            TextBox.Make(rectTransform2, 660f, 17f, 340f, 38f, new TextBox.Options
+            {
+                Text = query,
+                Icon = true,
+                Placeholder = "search",
+                Limit = 30,
+                Key = "menu search",
+                Changed = OnSearch,
+            });
             Button button = UI.Btn(rectTransform2, "x", 20f, delegate
             {
                 Close(byUser: true);

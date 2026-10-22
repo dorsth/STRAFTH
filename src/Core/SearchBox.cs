@@ -1,34 +1,22 @@
 // STRAFTH - a STRAFTAT mod (BepInEx 5). Dorsth was here.
-using System;
-using TMPro;
 using UnityEngine;
-using UnityEngine.EventSystems;
-using UnityEngine.UI;
 
 namespace Strafth
 {
-    // A search field in the menu: click it and type, every letter filters right away. Enter, escape or a click
-    // elsewhere stops typing (the text stays). While typing, keys are letters, not the menu key or the game's binds.
-    internal sealed class SearchBox : MonoBehaviour, IPointerClickHandler, IEventSystemHandler
+    // How every text field in the menu looks (TextBox: the search at the top, find a player, the hex codes): a
+    // shade darker than the window with a thin edge that lights up while typing, and a magnifier for searches.
+    internal static class FieldStyle
     {
-        public static bool Editing { get { return current != null && current.editing; } }
-        private static SearchBox current;
-
-        // The style of every text field in the menu (this one, the hex codes, find a player): a shade darker than
-        // the window with a thin edge that lights up while typing, so it reads as a field on any color.
+        // a see-through shade, never a solid block: darker over a dark window, lighter over a light one
         public static Color Fill
         {
             get
             {
-                // a see-through shade, never a solid block: darker over a dark window, lighter over a light one
                 float t = Mathf.InverseLerp(0.1f, 0.6f, UI.Bg.grayscale);
                 return new Color(0f, 0f, 0f, Mathf.Lerp(0.38f, 0.14f, t));
             }
         }
         public static Color EdgeIdle { get { return UI.Tint(0.2f); } }
-
-        // the last frame this box was being typed in (escape there stops typing, it doesn't close the menu)
-        public static int LastEditFrame { get; private set; } = -10;
         public static Color EdgeTyping { get { return UI.Tint(0.45f); } }
 
         private static Texture2D icon;
@@ -56,83 +44,6 @@ namespace Strafth
             icon.SetPixels32(px);
             icon.Apply(false, true);
             return icon;
-        }
-
-        private Image back, edge;
-        private TextMeshProUGUI text;
-        private string value, hint;
-        private Action<string> changed;
-        private bool editing;
-        // made this frame by a page change while typing: this frame's letters were already typed into the old box
-        private int madeFrame;
-
-        public void Init(Image b, Image e, TextMeshProUGUI t, string start, string placeholder, Action<string> onChange, bool focus)
-        {
-            back = b;
-            edge = e;
-            text = t;
-            value = start ?? "";
-            hint = placeholder;
-            changed = onChange;
-            madeFrame = Time.frameCount;
-            if (focus) Begin();
-            Show();
-        }
-
-        public void OnPointerClick(PointerEventData e) { Begin(); }
-
-        private void Begin()
-        {
-            editing = true;
-            current = this;
-            Show();
-        }
-
-        private void Update()
-        {
-            if (!editing || Time.frameCount == madeFrame) return;
-            LastEditFrame = Time.frameCount;
-            if (Input.GetMouseButtonDown(0) && !RectTransformUtility.RectangleContainsScreenPoint(back.rectTransform, Input.mousePosition, UI.CamOf(back)))
-            {
-                Finish();
-                return;
-            }
-            string before = value;
-            foreach (char c in Input.inputString)
-            {
-                if (c == '\b') { if (value.Length > 0) value = value.Substring(0, value.Length - 1); }
-                else if (c == '\n' || c == '\r') { Finish(); break; }
-                else if (!char.IsControl(c) && value.Length < 30) value += char.ToLowerInvariant(c);
-            }
-            if (editing && Input.GetKeyDown(KeyCode.Escape)) Finish();
-            if (value != before) changed(value);
-            Show();
-        }
-
-        private void Finish()
-        {
-            editing = false;
-            if (current == this) current = null;
-            Show();
-        }
-
-        private void OnDisable()
-        {
-            editing = false;
-            if (current == this) current = null;
-        }
-
-        private void Show()
-        {
-            back.color = Fill;
-            if (edge != null) edge.color = editing ? EdgeTyping : EdgeIdle;
-            // the cursor is always there, only its color blinks, so the text never shifts
-            bool on = editing && Mathf.Repeat(Time.unscaledTime, 1f) < 0.5f;
-            string cursor = on ? "|" : "<alpha=#00>|</alpha>";
-            string shown = value.Length == 0 && !editing
-                ? "<color=#" + ColorUtility.ToHtmlStringRGB(UI.Mix(0.45f)) + ">" + hint + "</color>"
-                : "<noparse>" + value + "</noparse>" + cursor;
-            if (text.text != shown) text.text = shown;
         }
     }
 }

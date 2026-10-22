@@ -7,7 +7,7 @@ using UnityEngine.UI;
 
 namespace Strafth
 {
-    // A text field in the menu, in the search box's style: darker than the window, a thin edge that lights up while
+    // A text field in the menu (every one: the search at the top, find a player, the hex codes), in FieldStyle: darker than the window, a thin edge that lights up while
     // typing. It's a normal text field (click to place the cursor, drag, double-click or shift+arrows to select,
     // ctrl+a/c/v/x). A field made with a key keeps its focus and cursor when the page is built again under it.
     internal sealed class TextBox : TMP_InputField
@@ -80,17 +80,17 @@ namespace Strafth
 
         public static TextBox Make(Transform parent, float x, float y, float w, float h, Options o)
         {
-            var bg = UI.Panel(parent, SearchBox.Fill, UI.RoundSmall);
+            var bg = UI.Panel(parent, FieldStyle.Fill, UI.RoundSmall);
             bg.raycastTarget = true;
             UI.At(bg.rectTransform, x, y, w, h);
-            var edge = UI.Edge(bg, SearchBox.EdgeIdle);
+            var edge = UI.Edge(bg, FieldStyle.EdgeIdle);
             edge.raycastTarget = false;
 
             float left = 12f;
             if (o.Icon)
             {
                 var glass = UI.Node("icon", bg.transform).gameObject.AddComponent<RawImage>();
-                glass.texture = SearchBox.Icon();
+                glass.texture = FieldStyle.Icon();
                 glass.color = UI.Mix(0.5f);
                 glass.raycastTarget = false;
                 UI.At(glass.rectTransform, 12f, (h - 18f) / 2f, 18f, 18f);
@@ -156,15 +156,16 @@ namespace Strafth
             f.customCaretColor = true;
             f.caretColor = UI.Txt;
             f.caretWidth = 2;
-            f.caretBlinkRate = 1.6f;
+            // the usual Windows pace: on and off about every half second
+            f.caretBlinkRate = 0.94f;
             f.selectionColor = UI.A(UI.Txt, 0.35f);
             f.SetTextWithoutNotify(o.Text ?? "");
             if (o.Changed != null) f.onValueChanged.AddListener(v => o.Changed(v));
             // the hint goes once you click in (only its color: the field switches it on and off by itself)
-            f.onSelect.AddListener(v => { f.edge.color = SearchBox.EdgeTyping; if (f.hint != null) f.hint.alpha = 0f; });
+            f.onSelect.AddListener(v => { f.edge.color = FieldStyle.EdgeTyping; if (f.hint != null) f.hint.alpha = 0f; });
             f.onDeselect.AddListener(v =>
             {
-                f.edge.color = SearchBox.EdgeIdle;
+                f.edge.color = FieldStyle.EdgeIdle;
                 if (f.hint != null) f.hint.alpha = 1f;
                 if (o.Left != null) o.Left(f.text);
             });
