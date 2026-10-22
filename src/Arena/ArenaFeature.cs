@@ -163,7 +163,8 @@ namespace Strafth
             });
             // the players you shoot at
             ui.Header("players");
-            ui.Row("outfit and hat", Trainer.Pretty(Cfg.BotSuit.Value) + "  ·  " + Trainer.Pretty(Cfg.BotHat.Value), delegate
+            // the aim trainer's bots only: real players in multiplayer keep their own outfit and hat
+            ui.Row("bot outfit and hat", Trainer.Pretty(Cfg.BotSuit.Value) + "  ·  " + Trainer.Pretty(Cfg.BotHat.Value), delegate
             {
                 ui.Show(Child(new BotsPage()));
             });
@@ -269,7 +270,7 @@ namespace Strafth
 
     internal sealed class BotsPage : MenuPage
     {
-        public override string[] Path { get { return new[] { "visuals", "outfit and hat" }; } }
+        public override string[] Path { get { return new[] { "visuals", "bot outfit and hat" }; } }
 
         public override void Build(PageUI ui)
         {
