@@ -400,17 +400,24 @@ namespace Strafth
             textMeshProUGUI.enableWordWrapping = false;
             textMeshProUGUI.overflowMode = TextOverflowModes.Overflow;
             UI.At(textMeshProUGUI.rectTransform, 76f, 28f, 540f, 40f);
-            // search everything in the menu: scenarios, modes, settings
-            Image searchBack = UI.Panel(rectTransform2, UI.Tint(0.14f), UI.RoundSmall);
+            // search everything in the menu: scenarios, modes, settings. A field, not a button: darker than the
+            // window with a thin edge, and a magnifier in front
+            Image searchBack = UI.Panel(rectTransform2, SearchBox.Fill, UI.RoundSmall);
             searchBack.raycastTarget = true;
-            UI.At(searchBack.rectTransform, 640f, 16f, 360f, 40f);
+            UI.At(searchBack.rectTransform, 660f, 17f, 340f, 38f);
+            Image searchEdge = UI.Edge(searchBack, SearchBox.EdgeIdle);
+            RawImage glass = UI.Node("icon", searchBack.transform).gameObject.AddComponent<RawImage>();
+            glass.texture = SearchBox.Icon();
+            glass.color = UI.Mix(0.5f);
+            glass.raycastTarget = false;
+            UI.At(glass.rectTransform, 12f, 10f, 18f, 18f);
             TextMeshProUGUI searchText = UI.Label(searchBack.transform, "", 18f, UI.Txt, TextAlignmentOptions.Left);
             searchText.enableWordWrapping = false;
             searchText.overflowMode = TextOverflowModes.Ellipsis;
             UI.Fill(searchText.rectTransform);
-            searchText.margin = new Vector4(14f, 0f, 14f, 0f);
+            searchText.margin = new Vector4(40f, 0f, 14f, 0f);
             searchBack.gameObject.AddComponent<MenuSound>();
-            searchBack.gameObject.AddComponent<SearchBox>().Init(searchBack, searchText, query, "search", OnSearch, typing);
+            searchBack.gameObject.AddComponent<SearchBox>().Init(searchBack, searchEdge, searchText, query, "search", OnSearch, typing);
             Button button = UI.Btn(rectTransform2, "x", 20f, delegate
             {
                 Close(byUser: true);
