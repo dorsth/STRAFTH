@@ -10,7 +10,7 @@
 - Drag the menu's top bar to move it. It stays on screen and remembers where you put it. Double-click the bar to center it.
 - Escape closes the menu (it stops typing first when you're in a text field). It no longer opens the game's pause menu underneath.
 - The loading screen stays dark with a light background color (a deep shade of it), so it no longer flashes white.
-- Tags (like "up to 8 players") are tinted from the text color like the rows, so they match on any background color.
+- Tags, scoreboard rows, the match clock and the end of match stats are tinted from the text color, like the menu, so everything matches on any background color.
 - Text fields are a see-through shade on any background color, and their hint goes away when you click in.
 - Invite and join buttons light up when you hover them, and the row stays lit.
 - Search finds friends and find a player, and opens a page directly when you search its name. Reset buttons and single skies aren't in the results anymore.

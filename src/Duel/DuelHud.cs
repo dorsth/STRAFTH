@@ -256,7 +256,8 @@ namespace Strafth.Duels
             UI.At(title.rectTransform, 28f, 44f, 440f, 42f);
             playersPill = UI.Pill(rows, "");
             limitPill = UI.Pill(rows, "");
-            var cb = UI.Panel(rows, UI.RowBack, UI.RoundSmall);
+            // a box like the tags next to it
+            var cb = UI.Panel(rows, UI.Tint(0.1f), UI.RoundSmall);
             UI.Edge(cb, UI.Tint(0.28f));
             clockBox = cb.rectTransform;
             clock = UI.Label(clockBox, "", 26f, UI.Txt, TextAlignmentOptions.Center, UI.HudFont);
@@ -1190,7 +1191,7 @@ namespace Strafth.Duels
             statsSub = UI.Label(statsWin, "", 18f, UI.Dim, TextAlignmentOptions.MidlineRight);
             for (int i = 0; i <= 4; i++)
             {
-                bands[i] = UI.Panel(statsWin, (i == 0) ? UI.Mix(0.2f) : UI.A(UI.Mix(0.1f), 0.4f), UI.RoundSmall);
+                bands[i] = UI.Panel(statsWin, (i == 0) ? UI.Tint(0.12f) : UI.Tint(0.04f), UI.RoundSmall);
             }
             totalLine = UI.Panel(statsWin, UI.A(UI.Txt, 0.5f));
             totalLabel = UI.Label(statsWin, "<b>TOTAL</b>", 18f, UI.Txt, TextAlignmentOptions.Center);
@@ -1204,7 +1205,7 @@ namespace Strafth.Duels
             {
                 StatBlock statBlock = new StatBlock();
                 statBlock.Root = UI.Node("player", statsWin);
-                statBlock.Frame = UI.Panel(statBlock.Root, UI.Mix(0.2f), UI.RoundSmall);
+                statBlock.Frame = UI.Panel(statBlock.Root, UI.Tint(0.2f), UI.RoundSmall);
                 statBlock.Avatar = UI.Node("avatar", statBlock.Root).gameObject.AddComponent<RawImage>();
                 statBlock.Avatar.raycastTarget = false;
                 statBlock.Name = UI.Label(statBlock.Root, "", 20f, UI.Txt);

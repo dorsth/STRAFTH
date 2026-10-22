@@ -229,10 +229,13 @@ namespace Strafth
         public const float HudGlassAlpha = 0.4f,HudBlur = 0.5f;
         // small text (captions, column names, values on the right): bright enough to read over a busy game
         public static Color Dim { get { return Mix(0.66f); } }
-        // each row is its own darker bar inside the glass, so its text stays readable whatever is behind
-        public static Color RowBack { get { return A(Bg, 0.5f); } }
-        // the same on the solid menu: a touch lighter than the window instead
+        // The color system: the glass (menu window, scoreboards, hud boxes) is the background color; everything on
+        // it is the text color: text as is, dimmer text mixed toward the background (Mix, Dim), and every fill on
+        // the glass (rows, tags, boxes, buttons) the text color see-through (Tint). So any pair of colors looks the
+        // same way everywhere, light or dark.
+        // a row: a light wash of the text color over the glass
         public static Color MenuRow { get { return Tint(0.06f); } }
+        public static Color RowBack { get { return MenuRow; } }
         // text this size or smaller is spaced out a little; headers aren't
         public const float SmallText = 18f,SmallSpacing = 5f;
 
