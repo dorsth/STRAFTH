@@ -212,14 +212,18 @@ namespace Strafth
             else Graphics.Blit(src, a);
             if (rounds > 2)
             {
-                // the menu: halved once more and brought back up first, so thin bright lines (text, edges) are
-                // spread out before the Gaussian and can't leave streaks
-                var e = RenderTexture.GetTemporary(Mathf.Max(8, w / 2), Mathf.Max(8, h / 2), 0, RenderTextureFormat.ARGB32);
-                e.filterMode = FilterMode.Bilinear;
+                // the menu: down to a sixteenth and back up a step at a time first, so fine bright detail (text,
+                // grilles, thin edges, all over the home screen) is spread out before the Gaussian rounds
+                var e8 = RenderTexture.GetTemporary(Mathf.Max(8, w / 2), Mathf.Max(8, h / 2), 0, RenderTextureFormat.ARGB32);
+                var e16 = RenderTexture.GetTemporary(Mathf.Max(8, w / 4), Mathf.Max(8, h / 4), 0, RenderTextureFormat.ARGB32);
+                e8.filterMode = e16.filterMode = FilterMode.Bilinear;
                 Graphics.Blit(a, dst);
-                Graphics.Blit(dst, e);
-                Graphics.Blit(e, dst);
-                RenderTexture.ReleaseTemporary(e);
+                Graphics.Blit(dst, e8);
+                Graphics.Blit(e8, e16);
+                Graphics.Blit(e16, e8);
+                Graphics.Blit(e8, dst);
+                RenderTexture.ReleaseTemporary(e8);
+                RenderTexture.ReleaseTemporary(e16);
             }
             else Graphics.Blit(a, dst);
             src.filterMode = oldFilter;
@@ -329,7 +333,7 @@ namespace Strafth
                             DontDestroyOnLoad(grab);
                         }
                         ScreenCapture.CaptureScreenshotIntoRenderTexture(grab);
-                        Process(grab, ref ScreenResult, SystemInfo.graphicsUVStartsAtTop, 4);
+                        Process(grab, ref ScreenResult, SystemInfo.graphicsUVStartsAtTop, 5);
                         // the menu into its own picture (a camera drawing to the screen would have the game draw its
                         // flat interface again on top of it), then that laid over the finished frame
                         if (menu == null || menu.width != w || menu.height != h)
