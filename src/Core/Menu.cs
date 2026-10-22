@@ -55,6 +55,8 @@ namespace Strafth
             // a color being dragged on a picker: the menu is built again with it once the mouse lets go
             if (rebuildOnRelease && !Input.GetMouseButton(0)) { rebuildOnRelease = false; Rebuild(); }
             if (open) CheckLive();
+            // the escape that closed the menu is over once the key is up
+            if (escapeHeld) _ = SwallowEscape;
             HandleKeys();
         }
 
@@ -62,9 +64,24 @@ namespace Strafth
 
         // ---- the window: where it is, moved by its top bar, kept on screen
 
-        // when escape closed the menu: that press doesn't also reach the game's pause menu, which hears it through
-        // the newer input system a frame or more later (a few milliseconds at high frame rates)
-        public static float ClosedByEscape { get; private set; } = -10f;
+        // The escape press that closed the menu doesn't also reach the game's own menus (the pause script hears it
+        // through the newer input system, sometimes a frame later). Only that press: once the key is up again, the
+        // next escape opens the game's menu right away.
+        private static int escapeFrame = -10;
+        private static bool escapeHeld;
+
+        public static bool SwallowEscape
+        {
+            get
+            {
+                if (!escapeHeld) return false;
+                if (Time.frameCount - escapeFrame <= 1) return true;
+                bool down;
+                try { down = UnityInput.Current.GetKey(KeyCode.Escape); } catch { down = Input.GetKey(KeyCode.Escape); }
+                if (!down) escapeHeld = false;
+                return down;
+            }
+        }
 
         private static Vector2? spot;
 
@@ -181,7 +198,8 @@ namespace Strafth
             // escape closes the menu, unless it's stopping a text field
             else if (open && KeyDown(KeyCode.Escape) && !Game.Typing && Time.frameCount - TextBox.LastTypingFrame > 1 && Time.frameCount - SearchBox.LastEditFrame > 1)
             {
-                ClosedByEscape = Time.unscaledTime;
+                escapeFrame = Time.frameCount;
+                escapeHeld = true;
                 Close(byUser: true);
             }
             else if (KeyDown(CoreConfig.MenuKey.Value) && !Game.Typing)

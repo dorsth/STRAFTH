@@ -172,7 +172,7 @@ namespace Strafth
         // its menu panel (on the home screen) under it.
         private static bool PauseMenuPrefix()
         {
-            return !Shell.IsOpen && Time.unscaledTime - Shell.ClosedByEscape > 0.25f;
+            return !Shell.IsOpen && !Shell.SwallowEscape;
         }
 
         private static bool PauseUpdatePrefix(PauseManager __instance)
