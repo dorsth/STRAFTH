@@ -267,6 +267,8 @@ namespace Strafth.AimTrainer
                 var v = UI.Stat(c, tiles[i].Key, tx + 12f, ty + 6f, tw - 20f, 17f, TextAlignmentOptions.TopLeft);
                 v.overflowMode = TextOverflowModes.Ellipsis;
                 SetStatText(v, tiles[i].Value);
+                // a long value gets smaller instead of cut off
+                v.enableAutoSizing = true; v.fontSizeMax = v.fontSize; v.fontSizeMin = v.fontSize * 0.6f;
             }
             var steam = r.Steam;
             var prof = UI.Btn(c, "open profile", 16f, () => { opened = 0UL; ui.Show(Child(new Social.ProfilePage(steam))); });
