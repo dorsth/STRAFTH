@@ -1199,8 +1199,12 @@ namespace Strafth
                 r.raycastTarget = false;
                 float rw = r.GetPreferredValues(rank).x + 22f;
                 UI.Fill(r.rectTransform);
-                // the slanted face sits a little high in the middle of a box: nudged down to look centered
-                r.margin = new Vector4(0f, 3f, 0f, 0f);
+                // centered on the middle of the small letters (the ranks are lowercase), not the font's whole line, so
+                // a word with a p or a g doesn't sit lower than one without
+                r.alignment = TextAlignmentOptions.Top;
+                var fi = r.font.faceInfo;
+                float scale = r.fontSize / Mathf.Max(1f, fi.pointSize);
+                r.margin = new Vector4(0f, 13f - (fi.ascentLine - fi.meanLine * 0.5f) * scale, 0f, 0f);
                 UI.At(box.rectTransform, lx, Y + 43f, rw, 26f);
                 lx += rw + 10f;
             }
