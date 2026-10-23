@@ -10,6 +10,7 @@
 - Drag the menu's top bar to move it. It stays on screen and remembers where you put it. Double-click the bar to center it.
 - The search at the top is the same text field as every other one now: same cursor, blink, selection and look.
 - Escape closes the menu (it stops typing first when you're in a text field). It no longer opens the game's pause menu underneath.
+- The loading screen moves: STRAFTH in a wave, a light sweeping under it and loading dots.
 - The loading screen stays dark with a light background color (a deep shade of it), so it no longer flashes white.
 - Tags, scoreboard rows, the match clock and the end of match stats are tinted from the text color, like the menu, so everything matches on any background color.
 - Text fields are a see-through shade on any background color, and their hint goes away when you click in.
