@@ -88,12 +88,16 @@ namespace Strafth
 
         public override MenuPage OpenOn()
         {
+            // what you're doing: the scenario you're running, or the mode you're playing
             Trainer i = Trainer.I;
-            if (!(i != null) || !i.Current.HasValue)
+            if (i != null && i.Current.HasValue) return TrainerPages.ScenarioPageFor(i.Current.Value);
+            if (DuelSession.Active && DuelSession.I != null)
             {
-                return null;
+                var play = new PlayPage { Tab = PlayTab };
+                var multi = new MultiplayerPage { Tab = PlayTab, Parent = play };
+                return new Duels.DuelPage(DuelSession.I.Mode) { Tab = PlayTab, Parent = multi };
             }
-            return TrainerPages.ScenarioPageFor(i.Current.Value);
+            return null;
         }
     }
 

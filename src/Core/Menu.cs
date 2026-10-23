@@ -113,6 +113,19 @@ namespace Strafth
             return new Vector2(Mathf.Clamp(p.x, -hw, hw), Mathf.Clamp(p.y, -hh, hh));
         }
 
+        // Where the menu opens when nothing is going on: your profile the first time each launch, then the page you
+        // left it on.
+        private MenuPage lastPage;
+
+        private MenuPage Resume()
+        {
+            var p = lastPage;
+            while (p is SearchPage) p = p.Parent;
+            if (p != null) return p;
+            foreach (var t in Tabs) if (t.Label == "profile") return RootOf(t);
+            return null;
+        }
+
         private void OpenProfile()
         {
             foreach (var t in Tabs) if (t.Label == "profile") { Show(RootOf(t)); return; }
@@ -210,7 +223,7 @@ namespace Strafth
                 }
                 else
                 {
-                    Open(StartPage());
+                    Open(StartPage() ?? Resume());
                 }
             }
         }
@@ -403,6 +416,7 @@ namespace Strafth
         {
             if (!open) return;
             open = false;
+            lastPage = page;
             Rebinding = null;
             Teardown();
             Blur.DrawMenu(null);
