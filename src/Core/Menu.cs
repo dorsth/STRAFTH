@@ -868,6 +868,24 @@ namespace Strafth
             Y += RowStep;
         }
 
+        // A row with two values on the right in fixed columns, so they line up from row to row: a score, and its place
+        // a little fainter at the far right.
+        public const float PlaceW = 110f,ValueW = 100f;
+
+        public void Row2(string left, string value, string place, UnityAction onClick, bool selected = false)
+        {
+            // no place (your own scores from this pc): one value against the edge like any row
+            if (string.IsNullOrEmpty(place)) { Row(left, value, onClick, selected); return; }
+            float y = Y;
+            Row(left, null, onClick, selected);
+            var p = Text(place ?? "", 18f, UI.Mix(0.5f), CW - Pad - PlaceW, y, PlaceW, RowHeight, TextAlignmentOptions.Right);
+            p.enableWordWrapping = false;
+            p.raycastTarget = false;
+            var v = Text(value ?? "", 18f, UI.Dim, CW - Pad - PlaceW - 16f - ValueW, y, ValueW, RowHeight, TextAlignmentOptions.Right);
+            v.enableWordWrapping = false;
+            v.raycastTarget = false;
+        }
+
         // A row that opens another page. Use it for every row that leads somewhere: the search follows these to
         // find every page, so a new page is searchable as soon as a page links to it.
         public void Link(string left, string right, Func<MenuPage> open, bool selected = false)
@@ -1181,7 +1199,8 @@ namespace Strafth
                 r.raycastTarget = false;
                 float rw = r.GetPreferredValues(rank).x + 22f;
                 UI.Fill(r.rectTransform);
-                r.margin = Vector4.zero;
+                // the slanted face sits a little high in the middle of a box: nudged down to look centered
+                r.margin = new Vector4(0f, 3f, 0f, 0f);
                 UI.At(box.rectTransform, lx, Y + 43f, rw, 26f);
                 lx += rw + 10f;
             }
@@ -1202,7 +1221,9 @@ namespace Strafth
             {
                 float x = i * (w + gap);
                 UI.At(UI.Panel(Root, UI.MenuRow, UI.RoundSmall).rectTransform, x, Y, w, H);
-                var v = UI.Stat(Root, tiles[i].Key, x + Pad, Y + 10f, w - Pad * 2f, 24f);
+                // lined up by the font's own lines (not each word's letters), so every caption and value sits at the
+                // same height
+                var v = UI.Stat(Root, tiles[i].Key, x + Pad, Y + 12f, w - Pad * 2f, 24f, TextAlignmentOptions.TopLeft);
                 v.text = tiles[i].Value;
             }
             Y += H + (Step - RowH);

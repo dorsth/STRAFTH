@@ -193,22 +193,23 @@ namespace Strafth.Social
                 foreach (var d in Scenarios.All)
                 {
                     if (d.Group != g) continue;
-                    string right;
+                    // the score and its place in two columns (lined up row to row); a score of 0 isn't a result
+                    string value, place = null;
                     if (local)
                     {
                         var rec = Records.Get(d.Id);
-                        if (rec.High < 0f) continue;
-                        right = "best " + ArenaFeature.Fmt(rec.High);
+                        if (rec.High <= 0f) continue;
+                        value = "best " + ArenaFeature.Fmt(rec.High);
                     }
                     else
                     {
-                        if (!p.Best.TryGetValue(d.Id.ToString(), out var b)) continue;
-                        // the score, then a wide gap and the place a little fainter: two values, no separator
-                        right = ArenaFeature.Fmt(b.score) + "<space=1.4em><alpha=#80>#" + b.rank.ToString(CultureInfo.InvariantCulture) + " of " + b.total.ToString(CultureInfo.InvariantCulture);
+                        if (!p.Best.TryGetValue(d.Id.ToString(), out var b) || b.score <= 0f) continue;
+                        value = ArenaFeature.Fmt(b.score);
+                        place = "#" + b.rank.ToString(CultureInfo.InvariantCulture) + " of " + b.total.ToString(CultureInfo.InvariantCulture);
                     }
                     if (!header) { ui.Header(g); header = true; }
                     var sid = d.Id;
-                    ui.Row(d.Title, right, () => ui.Show(TrainerPages.ScenarioPageFor(sid)));
+                    ui.Row2(d.Title, value, place, () => ui.Show(TrainerPages.ScenarioPageFor(sid)));
                 }
             }
         }
