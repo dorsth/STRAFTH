@@ -432,7 +432,10 @@ namespace Strafth
 
         internal static void FrameCap()
         {
-            if (!InArena) { arenaSince = -1f; return; }
+            // in an arena, or anywhere you have a player in a map (a STRAFTH mode on a real map, started from the
+            // home screen): the home screen's cap has no business there
+            bool inMap = InArena || (Application.targetFrameRate == 90 && Game.LocalPlayer != null);
+            if (!inMap) { arenaSince = -1f; return; }
             // once a game, 5 s into the arena: what decides the frame rate, to find a cap that isn't this one
             if (arenaSince < 0f) { arenaSince = Time.unscaledTime; arenaFrames = 0; }
             arenaFrames++;
