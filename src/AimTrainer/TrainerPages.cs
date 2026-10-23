@@ -5,7 +5,7 @@ using UnityEngine.UI;
 
 namespace Strafth.AimTrainer
 {
-    // play / aim trainer: the scenarios by group, each with its page, best score and last runs.
+    // play / aim trainer: the scenarios, each with its page, best score and last runs.
     internal static class TrainerPages
     {
         public static void SetStatText(TextMeshProUGUI t, string v) { t.text = v; }
@@ -16,54 +16,58 @@ namespace Strafth.AimTrainer
             var tab = ArenaFeature.PlayTab;
             MenuPage parent = new PlayPage { Tab = tab };
             parent = new SinglePlayerPage { Tab = tab, Parent = parent };
-            if (Scenarios.InGroup(d.Group).Count > 1) parent = new GroupPage(d.Group) { Tab = tab, Parent = parent };
             return new ScenarioPage(id) { Tab = tab, Parent = parent };
         }
     }
 
+    // play / aim trainer: every scenario in one list, each tagged with its kind, and buttons at the top to show only
+    // clicking, tracking or switching.
     internal sealed class SinglePlayerPage : MenuPage
     {
         public override string[] Path { get { return new[] { "play", "aim trainer" }; } }
         // the search lists the scenarios itself
         public override bool InSearch { get { return false; } }
 
+        // the filter picked, kept while the game runs (null shows them all)
+        private static string filter;
+
         public override void Build(PageUI ui)
         {
             ui.Crumb();
-            foreach (var g in Scenarios.Groups)
+            if (ui.Reading) return;
+            // the filters, one row of equal buttons: the picked one filled in
+            var names = new string[Scenarios.Groups.Length + 1];
+            names[0] = null;
+            for (int i = 0; i < Scenarios.Groups.Length; i++) names[i + 1] = Scenarios.Groups[i];
+            const float gap = 8f;
+            float w = (PageUI.CW - gap * (names.Length - 1)) / names.Length, x = 0f;
+            foreach (string n in names)
             {
-                var list = Scenarios.InGroup(g);
-                string group = g;
-                ui.Link(g, list.Count == 1 ? "1 scenario" : list.Count + " scenarios",
-                    () => list.Count == 1 ? Child(new ScenarioPage(list[0].Id)) : (MenuPage)Child(new GroupPage(group)));
+                string pick = n;
+                int count = n == null ? Scenarios.All.Length : Scenarios.InGroup(n).Count;
+                var b = UI.Btn(ui.Root, (n ?? "all") + "  " + count, 20f, () => { filter = pick; ui.Rebuild(); }, filled: filter == n);
+                UI.At((RectTransform)b.transform, x, ui.Y, w, PageUI.RowH);
+                UI.Center(b);
+                x += w + gap;
             }
-        }
-    }
-
-    internal sealed class GroupPage : MenuPage
-    {
-        private readonly string group;
-        public GroupPage(string group) { this.group = group; }
-        public override string[] Path { get { return new[] { "play", "aim trainer", group }; } }
-        public override bool InSearch { get { return false; } }
-
-        public override void Build(PageUI ui)
-        {
-            ui.Crumb();
-            var scenarios = Scenarios.InGroup(group);
-            // scrolls when there are more than fit
+            ui.Y += PageUI.Step + 4f;
             var list = ui.List();
             ui.FillList(list, () =>
             {
-                foreach (var d in scenarios) ScenarioRow(ui, d, () => Child(new ScenarioPage(d.Id)));
+                foreach (var d in Scenarios.All)
+                {
+                    if (filter != null && d.Group != filter) continue;
+                    var id = d.Id;
+                    ScenarioRow(ui, d, () => Child(new ScenarioPage(id)), filter == null);
+                }
             });
         }
 
-        // a scenario's row: its name and your best, opening its page
-        public static void ScenarioRow(PageUI ui, ScenarioDef d, System.Func<MenuPage> open)
+        // a scenario's row: its name (and its kind, when they're all shown) and your best, opening its page
+        public static void ScenarioRow(PageUI ui, ScenarioDef d, System.Func<MenuPage> open, bool tag)
         {
             var rec = Records.Get(d.Id);
-            ui.Link(d.Title, rec.High >= 0f ? "best " + ArenaFeature.Fmt(rec.High) : "not played yet", open, d.Id == Cfg.Scenario.Value);
+            ui.Link(d.Title, rec.High >= 0f ? "best " + ArenaFeature.Fmt(rec.High) : "not played yet", open, d.Id == Cfg.Scenario.Value, tag ? d.Group : null);
         }
     }
 
@@ -78,8 +82,7 @@ namespace Strafth.AimTrainer
         {
             get
             {
-                var d = Scenarios.Get(id);
-                return Scenarios.InGroup(d.Group).Count > 1 ? new[] { "play", "aim trainer", d.Group } : new[] { "play", "aim trainer" };
+                return new[] { "play", "aim trainer" };
             }
         }
 

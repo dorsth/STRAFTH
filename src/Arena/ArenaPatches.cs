@@ -424,6 +424,7 @@ namespace Strafth
 
         private static bool GiveDamagePrefix(Weapon __instance, PlayerHealth __1, string __2)
         {
+            if (Trainer.I != null && !Trainer.I.Hurts(__1)) return false;
             if (!(DuelSession.I == null))
             {
                 return !DuelSession.I.SmashShooterHit(__instance, __1, __2);

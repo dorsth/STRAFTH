@@ -89,5 +89,7 @@ namespace Strafth.AimTrainer
         public bool SlideJump;
         // bounce house: one of the two that leap
         public bool Leaper;
+        // yangtse float track: gravity and steering in the air against a player's (1 is normal)
+        public float Gravity = 1f,AirControl = 1f;
     }
 }

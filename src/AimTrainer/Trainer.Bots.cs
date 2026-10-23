@@ -407,6 +407,15 @@ namespace Strafth.AimTrainer
             case ScenarioId.RevolverAscended:
                 StepStrafe(b, t);
                 break;
+            case ScenarioId.KusmaBounce:
+                Bounce(b, t, pp);
+                break;
+            case ScenarioId.YangtseFloat:
+                Float(b, t, pp);
+                break;
+            case ScenarioId.AirFlick:
+                Launch(b, t, pp);
+                break;
             case ScenarioId.LeapTracking:
             case ScenarioId.FrogKilla:
                 Leap(b, t, pp);
@@ -895,6 +904,104 @@ namespace Strafth.AimTrainer
             }
         }
 
+        // The side and the way to or from you a hopping bot goes: mostly to the side, a little in or out to stay in range.
+        private Vector3 HopDir(Bot b, Vector3 pp)
+        {
+            Vector3 to = pp - b.T.position;
+            to.y = 0f;
+            float d = to.magnitude;
+            Vector3 dir = d > 0.01f ? to / d : Vector3.forward;
+            Vector3 right = Vector3.Cross(Vector3.up, dir);
+            float fwd = 0f;
+            if (d > cur.MaxDist) fwd = 0.45f;
+            else if (d < cur.MinDist) fwd = -0.45f;
+            if (Room(b, right * b.Sign) < 3f) b.Sign = -b.Sign;
+            return (right * b.Sign + dir * fwd).normalized;
+        }
+
+        // kusma bounce track: hops nonstop like a player bunny hopping, jumping again the moment it lands and
+        // keeping its speed through the air. Turns around on landing now and then.
+        private void Bounce(Bot b, float t, Vector3 pp)
+        {
+            b.Crouch = false;
+            b.Sliding = false;
+            b.FaceMove = false;
+            if (b.Grounded)
+            {
+                if (t >= b.SegEnd)
+                {
+                    if (Random.value < 0.55f) b.Sign = -b.Sign;
+                    Dodge m = cur.Move;
+                    b.SegEnd = t + Random.Range(m.TapMin, m.TapMax);
+                }
+                b.Wish = HopDir(b, pp);
+                b.WishSpeed = Bot.GroundSpeed;
+                if (t - b.AirSince > Random.Range(0.02f, 0.08f))
+                {
+                    Jump(b, Random.Range(7.5f, 9.5f));
+                    // a hop carries a little more than ground speed, like a strafe jump
+                    b.Impact = b.Wish * Random.Range(1.5f, 3f);
+                }
+            }
+            else
+            {
+                b.Wish = HopDir(b, pp);
+                b.WishSpeed = Bot.GroundSpeed;
+            }
+        }
+
+        // yangtse float track: long, slow jumps (a third of the gravity on the way down and up), steering through the
+        // air and turning around mid air, a short moment on the ground between them.
+        private void Float(Bot b, float t, Vector3 pp)
+        {
+            b.Crouch = false;
+            b.Sliding = false;
+            b.FaceMove = false;
+            Dodge m = cur.Move;
+            if (t >= b.SegEnd)
+            {
+                if (Random.value < 0.6f) b.Sign = -b.Sign;
+                b.SegEnd = t + Random.Range(m.TapMin, m.TapMax);
+            }
+            b.Wish = HopDir(b, pp);
+            b.WishSpeed = Bot.GroundSpeed;
+            if (!b.Grounded) return;
+            // just landed: a short moment on the ground, then up again
+            if (b.LeapPhase == 1) { b.LeapPhase = 0; b.NextAct = t + Random.Range(0.12f, 0.45f); }
+            if (t < b.NextAct) return;
+            Jump(b, Random.Range(6.5f, 8.5f));
+            b.LeapPhase = 1;
+        }
+
+        // m2000 air flick: strafes a moment on the ground, then launches up high and drifts to a side. Only kills in
+        // the air count (OnShot), so the shot is always a flick onto a player in the air.
+        private void Launch(Bot b, float t, Vector3 pp)
+        {
+            b.Crouch = false;
+            b.Sliding = false;
+            b.FaceMove = false;
+            Dodge m = cur.Move;
+            if (!b.Grounded)
+            {
+                b.Wish = Vector3.zero;
+                b.WishSpeed = 0f;
+                return;
+            }
+            if (t >= b.SegEnd)
+            {
+                if (Random.value < 0.6f) b.Sign = -b.Sign;
+                b.SegEnd = t + Random.Range(m.TapMin, m.TapMax);
+            }
+            b.Wish = HopDir(b, pp);
+            b.WishSpeed = Bot.GroundSpeed;
+            // just landed: strafes a moment before the next launch
+            if (b.LeapPhase == 1) { b.LeapPhase = 0; b.NextAct = t + Random.Range(0.5f, 1.4f); }
+            if (t < b.NextAct) return;
+            Jump(b, Random.Range(14f, 17.5f));
+            b.Impact = HopDir(b, pp) * Random.Range(3f, 7f);
+            b.LeapPhase = 1;
+        }
+
         // How far a bot can go in a direction before leaving its zone.
         private float Room(Bot b, Vector3 dir)
         {
@@ -918,7 +1025,7 @@ namespace Strafth.AimTrainer
             Vector3 wish = b.Wish;
             wish.y = 0f;
             Vector3 target = ((wish.sqrMagnitude > 0.0001f) ? (wish.normalized * b.WishSpeed) : Vector3.zero);
-            float accel = ((b.Grounded || b.Climb) ? Bot.Accel : Bot.AirAccel);
+            float accel = ((b.Grounded || b.Climb) ? Bot.Accel : Bot.AirAccel * b.AirControl);
             b.Vel = Vector3.Lerp(b.Vel, target, 1f - Mathf.Exp((0f - accel) * dt));
             b.Vel.y = 0f;
             if (b.Grounded && !b.Sliding)
@@ -933,7 +1040,7 @@ namespace Strafth.AimTrainer
             {
                 b.VY = -6f;
             }
-            b.VY -= ((b.VY > 0f) ? 20f : 30f) * dt;
+            b.VY -= ((b.VY > 0f) ? 20f : 30f) * b.Gravity * dt;
             Vector3 move = b.Vel + new Vector3(b.Impact.x, 0f, b.Impact.z);
             if (b.Grounded && !b.Sliding && move.magnitude > 8.5f)
             {

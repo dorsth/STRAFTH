@@ -30,7 +30,11 @@ namespace Strafth.AimTrainer
         TwoTargets,
         BounceHouse,
         RevolverLeap,
-        RevolverAscended
+        RevolverAscended,
+        KusmaBounce,
+        YangtseFloat,
+        AirFlick,
+        YangtseDuo
 }
     // Duel is retired, kept so old scores still read
     internal enum ScoreKind { 	Kills,
@@ -118,7 +122,7 @@ namespace Strafth.AimTrainer
         // Speeds are capped at real ground strafing speed (Bot.GroundSpeed), so the movement tuning here is about
         // how often they change direction, jump and slide. Taps got longer and jumps rarer across the board, the
         // clicking, peek and tracking ones the most: they were too hard.
-        public static readonly ScenarioDef[] All = new ScenarioDef[25]
+        public static readonly ScenarioDef[] All = new ScenarioDef[29]
         {
             new ScenarioDef
             {
@@ -593,6 +597,43 @@ namespace Strafth.AimTrainer
             },
             new ScenarioDef
             {
+                Id = ScenarioId.KusmaBounce,
+                Title = "kusma bounce track",
+                Group = "tracking",
+                Kind = ScoreKind.Track,
+                Gun = GunKind.Kusma,
+                HeadMult = 2f,
+                HalfW = 22f,
+                Back = 6f,
+                Front = 26f,
+                WallH = 13f,
+                ZoneMin = new Vector2(-19f, 8f),
+                ZoneMax = new Vector2(19f, 23f),
+                MinDist = 9f,
+                MaxDist = 20f,
+                Move = new Dodge { TapMin = 0.3f, TapMax = 0.9f }
+            },
+            new ScenarioDef
+            {
+                Id = ScenarioId.YangtseFloat,
+                Title = "yangtse float track",
+                Group = "tracking",
+                Kind = ScoreKind.Track,
+                Gun = GunKind.Yangtse,
+                Dual = true,
+                HeadMult = 2f,
+                HalfW = 20f,
+                Back = 6f,
+                Front = 22f,
+                WallH = 14f,
+                ZoneMin = new Vector2(-17f, 6f),
+                ZoneMax = new Vector2(17f, 19f),
+                MinDist = 7f,
+                MaxDist = 16f,
+                Move = new Dodge { TapMin = 0.35f, TapMax = 1f }
+            },
+            new ScenarioDef
+            {
                 Id = ScenarioId.Switching,
                 Title = "dual smg speed switching",
                 Group = "switching",
@@ -768,6 +809,36 @@ namespace Strafth.AimTrainer
             },
             new ScenarioDef
             {
+                Id = ScenarioId.YangtseDuo,
+                Title = "yangtse duo ts",
+                Group = "switching",
+                Kind = ScoreKind.Clear,
+                Gun = GunKind.Yangtse,
+                Dual = true,
+                HalfW = 20f,
+                Back = 6f,
+                Front = 20f,
+                ZoneMin = new Vector2(-17f, 4f),
+                ZoneMax = new Vector2(17f, 17f),
+                MinDist = 5f,
+                MaxDist = 15f,
+                Count = 2,
+                Spread = 9f,
+                Move = new Dodge
+                {
+                    TapMin = 0.16f,
+                    TapMax = 0.55f,
+                    Long = 0.15f,
+                    Pause = 0.05f,
+                    Circle = 0.15f,
+                    Slide = 0.08f,
+                    Jump = 0.12f,
+                    Crouch = 0.05f,
+                    Smooth = true
+                }
+            },
+            new ScenarioDef
+            {
                 Id = ScenarioId.SniperMoving,
                 Title = "m2000 far strafes",
                 Group = "clicking",
@@ -822,6 +893,24 @@ namespace Strafth.AimTrainer
                     Crouch = 0.08f,
                     Walk = 0.15f
                 }
+            },
+            new ScenarioDef
+            {
+                Id = ScenarioId.AirFlick,
+                Title = "m2000 air flick",
+                Group = "clicking",
+                Kind = ScoreKind.Kills,
+                Gun = GunKind.Sniper,
+                HalfW = 26f,
+                Back = 6f,
+                Front = 44f,
+                WallH = 18f,
+                ZoneMin = new Vector2(-22f, 14f),
+                ZoneMax = new Vector2(22f, 40f),
+                MinDist = 14f,
+                MaxDist = 38f,
+                Count = 2,
+                Move = new Dodge { TapMin = 0.25f, TapMax = 0.7f }
             }
         };
 

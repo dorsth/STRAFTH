@@ -113,6 +113,14 @@ namespace Strafth.AimTrainer
         private int pelletFrame = -1;
         private bool pelletHit;
 
+        // m2000 air flick: the game's own damage only lands on a player in the air too
+        public bool Hurts(PlayerHealth h)
+        {
+            if (cur == null || cur.Id != ScenarioId.AirFlick || h == null) return true;
+            foreach (var b in bots) if (b.Health == h) return !b.Grounded;
+            return true;
+        }
+
         public void OnShot(Weapon w, Vector3 origin, Vector3 dir)
         {
             if (!IsTrainerWeapon(w))
@@ -125,6 +133,8 @@ namespace Strafth.AimTrainer
             Bot bot;
             bool head;
             bool onBot = RayBot(origin, dir, out bot, out head);
+            // m2000 air flick: a player on the ground can't be hit, only in the air
+            if (onBot && cur != null && cur.Id == ScenarioId.AirFlick && bot.Grounded) onBot = false;
             bool samePellets = w is Shotgun && w == pelletGun && pelletFrame == Time.frameCount;
             if (!samePellets)
             {
@@ -481,6 +491,9 @@ namespace Strafth.AimTrainer
                 foreach (var o in bots) if (o != b && !o.Dead && o.Leaper) leapers++;
                 b.Leaper = leapers < 2;
             }
+            b.Gravity = d.Id == ScenarioId.YangtseFloat ? 0.35f : 1f;
+            b.AirControl = d.Id == ScenarioId.YangtseFloat ? 4f : 1f;
+            if (d.Id == ScenarioId.AirFlick || d.Id == ScenarioId.YangtseFloat) { b.LeapPhase = 0; b.NextAct = Clock + Random.Range(0.3f, 1f); }
             b.Frozen = state != RunState.Running;
             b.Born = Clock;
             if (state == RunState.Running)
