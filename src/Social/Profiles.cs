@@ -25,6 +25,9 @@ namespace Strafth.Social
         [Serializable] public sealed class BenchRow { public string steam; public int place; public float level; }
         [Serializable] private sealed class BenchJson { public int min; public BenchRow[] rows; }
         [Serializable] public sealed class Hit { public string steam; public string name; }
+        [Serializable] private sealed class BenchDef { public string category; public float[] ranks; }
+        [Serializable] private sealed class ScenRow { public string id; public BenchDef bench; }
+        [Serializable] private sealed class ScenJson { public string[] bench; public ScenRow[] scenarios; }
         [Serializable] private sealed class SearchJson { public Hit[] players; }
 #pragma warning restore CS0649
 
@@ -138,6 +141,88 @@ namespace Strafth.Social
                 catch { }
             }
             Version++;
+        }
+
+        // ---- a rank from anyone's scores, like the player page on the site: also before they've played enough of
+        // the benchmark (BenchMin of them) to get a place on its board
+
+        private static List<KeyValuePair<string, float[]>>[] benchSets;
+        private static bool defsLoading;
+        private static float defsAt = -999f;
+
+        private static IEnumerator LoadDefs()
+        {
+            defsLoading = true;
+            string body = null;
+            using (var req = UnityWebRequest.Get(AimTrainer.Leaderboard.Site + "/api/scenarios"))
+            {
+                req.timeout = 10;
+                yield return req.SendWebRequest();
+                if (req.result == UnityWebRequest.Result.Success) body = req.downloadHandler.text;
+            }
+            defsLoading = false;
+            defsAt = Time.unscaledTime;
+            if (body != null)
+            {
+                try
+                {
+                    var j = JsonUtility.FromJson<ScenJson>(body);
+                    if (j.bench != null && j.scenarios != null)
+                    {
+                        var sets = new List<KeyValuePair<string, float[]>>[j.bench.Length];
+                        for (int c = 0; c < j.bench.Length; c++)
+                        {
+                            sets[c] = new List<KeyValuePair<string, float[]>>();
+                            foreach (var s in j.scenarios)
+                                if (s != null && s.bench != null && s.bench.category == j.bench[c] && s.bench.ranks != null && s.bench.ranks.Length == Ranks.Length)
+                                    sets[c].Add(new KeyValuePair<string, float[]>(s.id, s.bench.ranks));
+                        }
+                        benchSets = sets;
+                    }
+                }
+                catch { }
+            }
+            Version++;
+        }
+
+        private static float LevelOf(float score, float[] ranks)
+        {
+            if (score < ranks[0]) return Mathf.Max(0f, score / ranks[0]);
+            for (int i = 0; i < ranks.Length - 1; i++)
+                if (score < ranks[i + 1]) return i + 1 + (score - ranks[i]) / (ranks[i + 1] - ranks[i]);
+            return ranks.Length;
+        }
+
+        // the player's benchmark level from their scores (unplayed scenarios count as 0), false until the benchmark's
+        // scenarios are in
+        public static bool OwnLevel(Player p, out float level, out int played, out int of)
+        {
+            level = 0f; played = 0; of = 0;
+            if (benchSets == null)
+            {
+                if (!defsLoading && Time.unscaledTime - defsAt > 30f) Start(LoadDefs());
+                return false;
+            }
+            if (p == null || p.State != State.Ready) return false;
+            float sum = 0f;
+            int cats = 0;
+            foreach (var set in benchSets)
+            {
+                if (set.Count == 0) continue;
+                float c = 0f;
+                foreach (var kv in set)
+                {
+                    of++;
+                    if (!p.Best.TryGetValue(kv.Key, out var b)) continue;
+                    played++;
+                    c += LevelOf(b.score, kv.Value);
+                }
+                sum += c / set.Count;
+                cats++;
+            }
+            if (cats == 0) return false;
+            level = sum / cats;
+            return true;
         }
 
         // "knight", from a benchmark level (1 is the first rank)

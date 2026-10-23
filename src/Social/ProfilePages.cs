@@ -97,6 +97,9 @@ namespace Strafth.Social
             var row = Profiles.Bench(id);
             if (row != null)
                 return Profiles.RankName(row.level) + "  ·  #" + row.place + " of " + Profiles.BenchPlayers + " on the benchmark";
+            // not on the benchmark board yet (it takes BenchMin of the scenarios): the rank from the scores so far
+            if (p.State == Profiles.State.Ready && Profiles.BenchReady && Profiles.OwnLevel(p, out float lv, out int played, out int of) && played > 0)
+                return Profiles.RankName(lv) + "  ·  " + played + " of " + of + " benchmark scenarios played, " + Mathf.Max(Profiles.BenchMin, 1) + " for a place";
             if (p.State == Profiles.State.Failed) return "couldn't reach strafth.com";
             if (p.State == Profiles.State.None) return "no scores on strafth.com yet";
             if (p.State == Profiles.State.Loading || !Profiles.BenchReady) return "loading";
