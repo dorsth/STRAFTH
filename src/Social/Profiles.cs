@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using UnityEngine;
 using UnityEngine.Networking;
+using Newtonsoft.Json.Linq;
 
 namespace Strafth.Social
 {
@@ -18,17 +19,11 @@ namespace Strafth.Social
 
         public enum State { Loading, Ready, None, Failed }
 
-        // what strafth.com sends, filled in by JsonUtility (so the compiler never sees them set)
+        // what strafth.com sends
 #pragma warning disable CS0649
         [Serializable] public sealed class Best { public string scenario; public float score; public int rank; public int total; public int plays; }
-        [Serializable] private sealed class PlayerJson { public string name; public bool banned; public Best[] best; }
         [Serializable] public sealed class BenchRow { public string steam; public int place; public float level; }
-        [Serializable] private sealed class BenchJson { public int min; public BenchRow[] rows; }
         [Serializable] public sealed class Hit { public string steam; public string name; }
-        [Serializable] private sealed class BenchDef { public string category; public float[] ranks; }
-        [Serializable] private sealed class ScenRow { public string id; public BenchDef bench; }
-        [Serializable] private sealed class ScenJson { public string[] bench; public ScenRow[] scenarios; }
-        [Serializable] private sealed class SearchJson { public Hit[] players; }
 #pragma warning restore CS0649
 
         public sealed class Player
@@ -84,11 +79,22 @@ namespace Strafth.Social
             {
                 try
                 {
-                    var j = JsonUtility.FromJson<PlayerJson>(body);
-                    p.Name = j.name;
-                    p.Banned = j.banned;
+                    // read with Json.NET: Unity's own reader left the scores empty
+                    var j = JObject.Parse(body);
+                    p.Name = (string)j["name"];
+                    p.Banned = (bool?)j["banned"] ?? false;
                     p.Best.Clear();
-                    if (j.best != null) foreach (var b in j.best) if (b != null && b.scenario != null) p.Best[b.scenario] = b;
+                    if (j["best"] is JArray arr)
+                        foreach (var t in arr)
+                        {
+                            string sc = (string)t["scenario"];
+                            if (sc == null) continue;
+                            p.Best[sc] = new Best
+                            {
+                                scenario = sc, score = (float?)t["score"] ?? 0f, rank = (int?)t["rank"] ?? 0,
+                                total = (int?)t["total"] ?? 0, plays = (int?)t["plays"] ?? 0,
+                            };
+                        }
                     p.State = State.Ready;
                 }
                 catch (Exception e) { p.State = State.Failed; NoteOnce("player answer", e.Message); }
@@ -133,12 +139,18 @@ namespace Strafth.Social
             {
                 try
                 {
-                    var j = JsonUtility.FromJson<BenchJson>(body);
+                    var j = JObject.Parse(body);
                     var map = new Dictionary<string, BenchRow>();
-                    if (j.rows != null) foreach (var r in j.rows) if (r != null && r.steam != null) map[r.steam] = r;
+                    if (j["rows"] is JArray rows)
+                        foreach (var t in rows)
+                        {
+                            string st = (string)t["steam"];
+                            if (st == null) continue;
+                            map[st] = new BenchRow { steam = st, place = (int?)t["place"] ?? 0, level = (float?)t["level"] ?? 0f };
+                        }
                     bench = map;
                     benchPlayers = map.Count;
-                    benchMin = j.min;
+                    benchMin = (int?)j["min"] ?? 0;
                 }
                 catch (Exception e) { NoteOnce("benchmark answer", e.Message); }
             }
@@ -168,16 +180,21 @@ namespace Strafth.Social
             {
                 try
                 {
-                    var j = JsonUtility.FromJson<ScenJson>(body);
-                    if (j.bench != null && j.scenarios != null)
+                    var j = JObject.Parse(body);
+                    if (j["bench"] is JArray cats && j["scenarios"] is JArray all)
                     {
-                        var sets = new List<KeyValuePair<string, float[]>>[j.bench.Length];
-                        for (int c = 0; c < j.bench.Length; c++)
+                        var sets = new List<KeyValuePair<string, float[]>>[cats.Count];
+                        for (int c = 0; c < cats.Count; c++)
                         {
                             sets[c] = new List<KeyValuePair<string, float[]>>();
-                            foreach (var s in j.scenarios)
-                                if (s != null && s.bench != null && s.bench.category == j.bench[c] && s.bench.ranks != null && s.bench.ranks.Length == Ranks.Length)
-                                    sets[c].Add(new KeyValuePair<string, float[]>(s.id, s.bench.ranks));
+                            foreach (var s in all)
+                            {
+                                var b = s["bench"] as JObject;
+                                if (b == null || (string)b["category"] != (string)cats[c] || !(b["ranks"] is JArray r) || r.Count != Ranks.Length) continue;
+                                var ranks = new float[r.Count];
+                                for (int i = 0; i < r.Count; i++) ranks[i] = (float)r[i];
+                                sets[c].Add(new KeyValuePair<string, float[]>((string)s["id"], ranks));
+                            }
                         }
                         benchSets = sets;
                     }
@@ -289,8 +306,13 @@ namespace Strafth.Social
             {
                 try
                 {
-                    var j = JsonUtility.FromJson<SearchJson>(body);
-                    if (j.players != null) foreach (var h in j.players) if (h != null && ulong.TryParse(h.steam, out _)) hits.Add(h);
+                    var j = JObject.Parse(body);
+                    if (j["players"] is JArray ps)
+                        foreach (var t in ps)
+                        {
+                            string st = (string)t["steam"];
+                            if (st != null && ulong.TryParse(st, out _)) hits.Add(new Hit { steam = st, name = (string)t["name"] });
+                        }
                 }
                 catch { SearchFailed = true; }
             }
