@@ -96,6 +96,7 @@ namespace Strafth.Social
                             };
                         }
                     p.State = State.Ready;
+                    NoteOnce("player " + steam, "HTTP " + code + ", " + p.Best.Count + " scores, answer: " + (body.Length > 240 ? body.Substring(0, 240) : body), false);
                 }
                 catch (Exception e) { p.State = State.Failed; NoteOnce("player answer", e.Message); }
             }
@@ -151,6 +152,7 @@ namespace Strafth.Social
                     bench = map;
                     benchPlayers = map.Count;
                     benchMin = (int?)j["min"] ?? 0;
+                    NoteOnce("benchmark", map.Count + " players, min " + benchMin + ", answer starts: " + (body.Length > 160 ? body.Substring(0, 160) : body), false);
                 }
                 catch (Exception e) { NoteOnce("benchmark answer", e.Message); }
             }
@@ -247,9 +249,11 @@ namespace Strafth.Social
         // a request that didn't work, in the log once per kind (so a profile that stays empty can be looked into)
         private static readonly HashSet<string> noted = new HashSet<string>();
         private static void Note(string what, UnityWebRequest req) { NoteOnce(what, req.responseCode + " " + req.error); }
-        private static void NoteOnce(string what, string why)
+        private static void NoteOnce(string what, string why, bool warn = true)
         {
-            if (noted.Add(what)) Plugin.Log.LogWarning("strafth.com " + what + ": " + why);
+            if (!noted.Add(what)) return;
+            if (warn) Plugin.Log.LogWarning("strafth.com " + what + ": " + why);
+            else Plugin.Log.LogInfo("strafth.com " + what + ": " + why);
         }
 
         // "knight", from a benchmark level (1 is the first rank)
