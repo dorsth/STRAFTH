@@ -426,10 +426,24 @@ namespace Strafth
         // the active one. Starting the aim trainer from the main menu can leave the main menu scene active under the
         // map, so the cap stayed. In the arena the fps is always your own setting.
         private static bool capNoted;
+        private static float arenaSince = -1f;
+        private static int arenaFrames;
+        private static bool fpsReported;
 
         internal static void FrameCap()
         {
-            if (!InArena) return;
+            if (!InArena) { arenaSince = -1f; return; }
+            // once a game, 5 s into the arena: what decides the frame rate, to find a cap that isn't this one
+            if (arenaSince < 0f) { arenaSince = Time.unscaledTime; arenaFrames = 0; }
+            arenaFrames++;
+            if (!fpsReported && Time.unscaledTime - arenaSince > 5f)
+            {
+                fpsReported = true;
+                var st = Settings.Instance;
+                Plugin.Log.LogInfo("fps: " + Mathf.RoundToInt(arenaFrames / (Time.unscaledTime - arenaSince)) + " in the arena, target " + Application.targetFrameRate
+                    + ", vsync " + QualitySettings.vSyncCount + ", fps limit " + (st != null ? (st.targetFpsToggle ? "on " + st.targetFps : "off") : "?")
+                    + ", active scene " + UnityEngine.SceneManagement.SceneManager.GetActiveScene().name + ", screen " + Screen.currentResolution.refreshRate + " Hz");
+            }
             var s = Settings.Instance;
             if (s == null) return;
             int want = s.targetFpsToggle && s.targetFps > 30 ? s.targetFps : -1;
