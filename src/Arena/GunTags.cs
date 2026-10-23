@@ -48,7 +48,7 @@ namespace Strafth
         // Silenzzio: half the kick animation, it cocked back a lot.
         // Training shotguns (sawed off, havoc, the smash shotgun): no headshot multiplier, a steady pellet pattern.
         // Webley: headshots do double damage instead of four times.
-        // Smash rocket launcher: 2.4 times as long between shots, no push back when you fire.
+        // Smash rocket launcher: 2.2 times as long between shots, no push back when you fire.
         private static void SetUp(Weapon w, GunKind kind)
         {
             switch (kind)
@@ -93,7 +93,7 @@ namespace Strafth
                 w.headMultiplier = 1f;
                 break;
             case GunKind.Rocket:
-                w.timeBetweenFire *= 2.4f;
+                w.timeBetweenFire *= 2.2f;
                 Game.SetField(w, "playerKnockback", 0f);
                 break;
             case GunKind.Sniper:
