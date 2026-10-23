@@ -1161,7 +1161,8 @@ namespace Strafth
         }
 
         // The top of a profile: a big picture, the name, one line under it, and buttons on the right.
-        public void Head(Texture2D face, string title, string line, IList<RowButton> buttons = null)
+        // rank: a word in its own small box in its color in front of the line (a benchmark rank), or null
+        public void Head(Texture2D face, string title, string line, IList<RowButton> buttons = null, string rank = null, Color rankColor = default(Color))
         {
             const float H = 80f;
             UI.At(UI.Panel(Root, UI.MenuRow, UI.RoundSmall).rectTransform, 0f, Y, CW, H);
@@ -1170,7 +1171,21 @@ namespace Strafth
             var t = Text(title ?? "", 26f, UI.Txt, 86f, Y + 12f, bx - 86f - 12f, 32f);
             t.enableWordWrapping = false;
             t.overflowMode = TextOverflowModes.Ellipsis;
-            var l = Text(line ?? "", 17f, UI.Dim, 86f, Y + 44f, bx - 86f - 12f, 24f);
+            float lx = 86f;
+            if (!string.IsNullOrEmpty(rank))
+            {
+                var box = UI.Panel(Root, UI.A(rankColor, 0.16f), UI.RoundSmall);
+                UI.Edge(box, UI.A(rankColor, 0.55f));
+                var r = UI.Label(box.transform, rank, 17f, rankColor, TextAlignmentOptions.Center);
+                r.enableWordWrapping = false;
+                r.raycastTarget = false;
+                float rw = r.GetPreferredValues(rank).x + 22f;
+                UI.Fill(r.rectTransform);
+                r.margin = Vector4.zero;
+                UI.At(box.rectTransform, lx, Y + 43f, rw, 26f);
+                lx += rw + 10f;
+            }
+            var l = Text(line ?? "", 17f, UI.Dim, lx, Y + 44f, bx - lx - 12f, 24f);
             l.enableWordWrapping = false;
             l.overflowMode = TextOverflowModes.Ellipsis;
             Y += H + (Step - RowH);

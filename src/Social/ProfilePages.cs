@@ -75,7 +75,8 @@ namespace Strafth.Social
             bool share = Cfg.ShareScores.Value;
             // your own scores from strafth.com only while you share them, otherwise the ones on this pc
             var p = Me && !share ? null : Profiles.Get(id);
-            ui.Head(Friends.Face(id, true), DisplayName(), RankLine(p, share), Buttons());
+            string line = RankLine(p, share, out string rank, out Color rankColor);
+            ui.Head(Friends.Face(id, true), DisplayName(), line, Buttons(), rank, rankColor);
             ui.Tiles(Tiles(p));
 
             if (Me)
@@ -90,16 +91,27 @@ namespace Strafth.Social
                 ui.Row("strafth.com", "open in browser", () => Application.OpenURL(Leaderboard.PlayerUrl(id)));
         }
 
-        private string RankLine(Profiles.Player p, bool share)
+        // the line under the name; a benchmark rank comes apart, for its colored box
+        private string RankLine(Profiles.Player p, bool share, out string rank, out Color rankColor)
         {
+            rank = null;
+            rankColor = default(Color);
             if (Me && !share) return "score sharing is off, your ranks need it on";
             if (p.Banned) return "banned from the strafth.com leaderboards";
             var row = Profiles.Bench(id);
             if (row != null)
-                return Profiles.RankName(row.level) + "  ·  #" + row.place + " of " + Profiles.BenchPlayers + " on the benchmark";
+            {
+                rank = Profiles.RankName(row.level);
+                rankColor = Profiles.RankColor(row.level);
+                return "#" + row.place + " of " + Profiles.BenchPlayers + " on the benchmark";
+            }
             // not on the benchmark board yet (it takes BenchMin of the scenarios): the rank from the scores so far
             if (p.State == Profiles.State.Ready && Profiles.BenchReady && Profiles.OwnLevel(p, out float lv, out int played, out int of) && played > 0)
-                return Profiles.RankName(lv) + "  ·  " + played + " of " + of + " benchmark scenarios played, " + Mathf.Max(Profiles.BenchMin, 1) + " for a place";
+            {
+                rank = Profiles.RankName(lv);
+                rankColor = Profiles.RankColor(lv);
+                return played + " of " + of + " benchmark scenarios played, " + Mathf.Max(Profiles.BenchMin, 1) + " for a place";
+            }
             if (p.State == Profiles.State.Failed) return "couldn't reach strafth.com";
             if (p.State == Profiles.State.None) return "no scores on strafth.com yet";
             if (p.State == Profiles.State.Loading || !Profiles.BenchReady) return "loading";
@@ -191,7 +203,8 @@ namespace Strafth.Social
                     else
                     {
                         if (!p.Best.TryGetValue(d.Id.ToString(), out var b)) continue;
-                        right = ArenaFeature.Fmt(b.score) + "   ·   #" + b.rank.ToString(CultureInfo.InvariantCulture) + " of " + b.total.ToString(CultureInfo.InvariantCulture);
+                        // the score, then a wide gap and the place a little fainter: two values, no separator
+                        right = ArenaFeature.Fmt(b.score) + "<space=1.4em><alpha=#80>#" + b.rank.ToString(CultureInfo.InvariantCulture) + " of " + b.total.ToString(CultureInfo.InvariantCulture);
                     }
                     if (!header) { ui.Header(g); header = true; }
                     var sid = d.Id;

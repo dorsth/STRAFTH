@@ -10,7 +10,7 @@
 - Smash: the rocket launcher fires a little slower.
 - The aim trainer is one list of every scenario. Buttons at the top show only clicking, tracking or switching.
 - New profile. It shows your Steam picture, your benchmark rank and place, your average place (as top %), your best place, your top 10s and your time trained, and your best score and place on each scenario. Click a score to open that scenario. With score sharing off it shows your own bests from this PC.
-- Profiles show your scores and benchmark rank from strafth.com again (they came up empty).
+- Profiles show your scores and benchmark rank from strafth.com again (they came up empty). The rank sits in a small box in its rank color, and each score shows its place beside it.
 - Before you've played enough of the benchmark for a place on its board (9 of the 18), your profile shows the rank your scores so far give you, and how many you've played.
 - Friends, under profile: your Steam friends who are online, the ones in STRAFTAT first. Invite them to your lobby or join theirs. Friends with STRAFTH have a small tag. The list updates by itself.
 - Find a player, under profile: search strafth.com by name or Steam profile link and open anyone's profile. Add them as a Steam friend from there.

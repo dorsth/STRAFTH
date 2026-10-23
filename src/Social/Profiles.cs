@@ -256,6 +256,20 @@ namespace Strafth.Social
             else Plugin.Log.LogInfo("strafth.com " + what + ": " + why);
         }
 
+        // each rank's color, the same as on strafth.com (postman to aboubi)
+        private static readonly Color[] RankColors =
+        {
+            new Color32(0x91, 0xb9, 0xdf, 0xff), new Color32(0xc3, 0xb5, 0x78, 0xff), new Color32(0xc2, 0xd9, 0xb9, 0xff),
+            new Color32(0xef, 0x9c, 0x87, 0xff), new Color32(0x45, 0xcc, 0xc0, 0xff), new Color32(0x86, 0xb4, 0xff, 0xff),
+            new Color32(0xec, 0x90, 0xd4, 0xff), new Color32(0xe9, 0x47, 0x43, 0xff), new Color32(0xb5, 0xf7, 0xb7, 0xff),
+        };
+
+        public static Color RankColor(float level)
+        {
+            int top = Mathf.Min(Ranks.Length, Mathf.FloorToInt(level));
+            return top >= 1 ? RankColors[top - 1] : new Color(0.6f, 0.6f, 0.6f, 1f);
+        }
+
         // "knight", from a benchmark level (1 is the first rank)
         public static string RankName(float level)
         {
