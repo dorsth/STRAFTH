@@ -90,6 +90,10 @@ namespace Strafth
         // the page is open the menu asks twice a second and builds it again when this changes. Null: nothing live.
         public virtual string Live() { return null; }
 
+        // A panel of its own beside the menu window (the scenario's leaderboard): built after the page, same height.
+        public virtual bool HasSide { get { return false; } }
+        public virtual void BuildSide(PageUI ui) { }
+
         protected T Child<T>(T page) where T : MenuPage
         {
             page.Parent = this;

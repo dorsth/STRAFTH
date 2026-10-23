@@ -1,4 +1,6 @@
 // STRAFTH - a STRAFTAT mod (BepInEx 5). Dorsth was here.
+using System.Collections.Generic;
+using System.Globalization;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -78,6 +80,133 @@ namespace Strafth.AimTrainer
         public ScenarioPage(ScenarioId id) { this.id = id; }
         public override bool InSearch { get { return false; } }
 
+        // ---- the board beside the menu: the top 10 and you, or you and your friends; a click opens a row
+
+        public override bool HasSide { get { return true; } }
+
+        // kept while the game runs
+        private static bool friendsOnly;
+        private static ulong opened;
+        private readonly List<ulong> shown = new List<ulong>();
+
+        public override string Live()
+        {
+            // rebuilt when the board comes in and as Steam pictures arrive
+            int faces = 0;
+            foreach (var s in shown) if (Social.Friends.HasFace(s, false)) faces++;
+            return Boards.Version + "|" + faces;
+        }
+
+        public override void BuildSide(PageUI ui)
+        {
+            const float W = Shell.SideW, Pad = 18f, RowH = 50f, Gap = 4f, MoreH = 74f;
+            ui.Text("leaderboard", 22f, UI.Txt, Pad, 16f, 180f, 34f);
+            // top or friends, the picked one filled
+            var friends = UI.Btn(ui.Root, "friends", 16f, () => { friendsOnly = true; ui.Rebuild(); }, filled: friendsOnly);
+            UI.At((RectTransform)friends.transform, W - Pad - 84f, 18f, 84f, 30f);
+            UI.Center(friends);
+            var top = UI.Btn(ui.Root, "top", 16f, () => { friendsOnly = false; ui.Rebuild(); }, filled: !friendsOnly);
+            UI.At((RectTransform)top.transform, W - Pad - 84f - 6f - 64f, 18f, 64f, 30f);
+            UI.Center(top);
+            UI.At(UI.Panel(ui.Root, UI.Tint(0.15f)).rectTransform, 0f, 64f, W, 1f);
+
+            shown.Clear();
+            var b = Boards.Get(id);
+            string empty = null;
+            if (b.Rows.Count == 0) empty = b.Loading ? "loading" : b.Failed ? "strafth.com can't be reached" : "no runs on this board yet";
+            ulong me = Net.Me;
+            var rows = new List<Boards.Row>();
+            Boards.Row mine = null;
+            foreach (var r in b.Rows) if (r.Steam == me) { mine = r; break; }
+            bool pinMe = false;
+            if (friendsOnly)
+            {
+                foreach (var r in b.Rows) if (r.Steam == me || Social.Friends.IsFriend(r.Steam)) rows.Add(r);
+                if (empty == null && rows.Count == 0) empty = "none of your friends are on this board";
+            }
+            else
+            {
+                for (int i = 0; i < b.Rows.Count && i < 10; i++) rows.Add(b.Rows[i]);
+                pinMe = mine != null && mine.Rank > 10;
+            }
+            if (empty != null)
+            {
+                ui.Text(empty, 16f, UI.Mix(0.5f), Pad, 84f, W - Pad * 2f, 30f);
+                return;
+            }
+            // laid out first, so the list knows how tall it is
+            float h = 0f;
+            foreach (var r in rows) h += RowH + Gap + (r.Steam == opened ? MoreH : 0f);
+            if (pinMe) h += 14f + RowH + (mine.Steam == opened ? MoreH : 0f);
+            float listY = 76f, listH = Shell.H - listY - 14f;
+            var list = ui.Scroller(Pad, listY, W - Pad * 2f + 6f, listH, h);
+            float y = 0f, rw = W - Pad * 2f - (h > listH ? 10f : 0f);
+            foreach (var r in rows) { y = BoardRow(ui, list, r, y, rw, RowH, MoreH, me); y += Gap; }
+            if (!friendsOnly && mine == null && b.Total > 0)
+            {
+                // not on it yet: said under the list when there's room
+                if (y + 30f < listH) { var t = UI.Label(list, "you're not on this board yet", 15f, UI.Mix(0.45f)); UI.At(t.rectTransform, 4f, y + 6f, rw, 24f); }
+            }
+            if (pinMe)
+            {
+                UI.At(UI.Panel(list, UI.Tint(0.12f)).rectTransform, 0f, y + 5f, rw, 1f);
+                y += 14f;
+                BoardRow(ui, list, mine, y, rw, RowH, MoreH, me);
+            }
+        }
+
+        // one place on the board: place, picture, name and accuracy, score. Clicked: the run's details under it
+        private float BoardRow(PageUI ui, RectTransform list, Boards.Row r, float y, float w, float rowH, float moreH, ulong me)
+        {
+            bool open = r.Steam == opened;
+            bool you = r.Steam == me;
+            var back = you ? UI.Accent(list) : UI.Panel(list, UI.MenuRow, UI.RoundSmall);
+            UI.At(back.rectTransform, 0f, y, w, rowH + (open ? moreH : 0f));
+            var click = UI.Btn(list, null, 16f, () => { opened = open ? 0UL : r.Steam; ui.Rebuild(); });
+            UI.At((RectTransform)click.transform, 0f, y, w, rowH);
+            var place = UI.Label(list, "#" + r.Rank.ToString(CultureInfo.InvariantCulture), 16f, UI.Mix(0.6f));
+            place.enableWordWrapping = false;
+            place.raycastTarget = false;
+            UI.At(place.rectTransform, 10f, y, 46f, rowH);
+            shown.Add(r.Steam);
+            var face = Social.Friends.Face(r.Steam, false);
+            if (face != null)
+            {
+                var img = UI.Node("face", list).gameObject.AddComponent<RawImage>();
+                img.texture = face;
+                img.raycastTarget = false;
+                UI.At(img.rectTransform, 56f, y + 8f, 34f, 34f);
+            }
+            else UI.At(UI.Panel(list, UI.Tint(0.1f), UI.RoundSmall).rectTransform, 56f, y + 8f, 34f, 34f);
+            var name = UI.Label(list, string.IsNullOrEmpty(r.Name) ? "player" : r.Name, 17f, UI.Txt);
+            name.enableWordWrapping = false;
+            name.overflowMode = TextOverflowModes.Ellipsis;
+            name.raycastTarget = false;
+            UI.At(name.rectTransform, 100f, y + 4f, w - 100f - 74f, 24f);
+            var acc = UI.Label(list, PageUI.Pct(r.Acc) + " accuracy", 13f, UI.Dim);
+            acc.enableWordWrapping = false;
+            acc.raycastTarget = false;
+            UI.Secondary(acc);
+            UI.At(acc.rectTransform, 100f, y + 26f, w - 100f - 74f, 18f);
+            var score = UI.Label(list, ArenaFeature.Fmt(r.Score), 18f, UI.Txt, TextAlignmentOptions.MidlineRight);
+            score.enableWordWrapping = false;
+            score.raycastTarget = false;
+            UI.At(score.rectTransform, w - 84f, y, 72f, rowH);
+            y += rowH;
+            if (!open) return y;
+            // the run: kills, when, cm/360, runs played, and their profile
+            float sx = 12f, cw = (w - 24f - 70f) / 4f;
+            TrainerPages.SetStatText(UI.Stat(list, "kills", sx, y + 6f, cw, 18f), r.Kills.ToString(CultureInfo.InvariantCulture));
+            TrainerPages.SetStatText(UI.Stat(list, "set", sx + cw, y + 6f, cw + 10f, 18f), Boards.Ago(r.At));
+            TrainerPages.SetStatText(UI.Stat(list, "cm/360", sx + cw * 2f + 10f, y + 6f, cw - 10f, 18f), r.Cm > 0f ? r.Cm.ToString("0.#", CultureInfo.InvariantCulture) : "-");
+            TrainerPages.SetStatText(UI.Stat(list, "runs", sx + cw * 3f, y + 6f, cw, 18f), r.Plays.ToString(CultureInfo.InvariantCulture));
+            var steam = r.Steam;
+            var prof = UI.Btn(list, "profile", 15f, () => ui.Show(Child(new Social.ProfilePage(steam))));
+            UI.At((RectTransform)prof.transform, w - 12f - 70f, y + 18f, 70f, 32f);
+            UI.Center(prof);
+            return y + moreH;
+        }
+
         public override string[] Path
         {
             get
@@ -100,8 +229,8 @@ namespace Strafth.AimTrainer
                     Trainer.I.RequestStart(d.Id);
                 }
             }, filled: true).transform, 620f, y + 4f, 190f, 54f);
-            // the scenario's board on strafth.com, in the browser (to look at it, sharing doesn't have to be on)
-            var board = UI.Btn(ui.Root, "leaderboard", 18f, () => Application.OpenURL(Leaderboard.BoardUrl(d.Id)));
+            // the whole board on strafth.com, in the browser (the top 10 is in the panel beside the menu) (to look at it, sharing doesn't have to be on)
+            var board = UI.Btn(ui.Root, "full board", 18f, () => Application.OpenURL(Leaderboard.BoardUrl(d.Id)));
             UI.At((RectTransform)board.transform, 620f, y + 64f, 190f, 40f);
             UI.Center(board);
             ui.Tags(Scenarios.Scoring(d), 0f, y + 56f);

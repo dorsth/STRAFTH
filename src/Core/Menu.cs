@@ -19,7 +19,7 @@ namespace Strafth
         public static Shell I;
         public static bool IsOpen { get { return I != null && I.open; } }
 
-        private const float W = 1080f,H = 680f;
+        public const float W = 1080f,H = 680f;
 
         private bool open;
         private Canvas canvas;
@@ -110,8 +110,13 @@ namespace Strafth
         {
             float canvasW = 1080f * Screen.width / Mathf.Max(1f, Screen.height);
             float hw = Mathf.Max(0f, (canvasW - W) / 2f), hh = Mathf.Max(0f, (1080f - H) / 2f);
-            return new Vector2(Mathf.Clamp(p.x, -hw, hw), Mathf.Clamp(p.y, -hh, hh));
+            // with the side panel up the window stays far enough left for it to fit too
+            float right = sideShown ? Mathf.Max(-hw, hw - SideGap - SideW) : hw;
+            return new Vector2(Mathf.Clamp(p.x, -hw, right), Mathf.Clamp(p.y, -hh, hh));
         }
+
+        public const float SideW = 360f, SideGap = 10f;
+        private static bool sideShown;
 
         // Where the menu opens when nothing is going on: your profile the first time each launch, then the page you
         // left it on.
@@ -459,6 +464,7 @@ namespace Strafth
         private void Build()
         {
             Teardown();
+            sideShown = page != null && page.HasSide;
             // drawn by its own camera at the end of each frame, over a live blur of everything under it
             canvas = UI.MakeCanvas("ST_Menu", 32000, Blur.MenuCamera());
             Blur.DrawMenu(canvas);
@@ -625,11 +631,31 @@ namespace Strafth
                 sr.onValueChanged.AddListener(_ => { scrolledPage = shownPage; scrolledTo = rectTransform3.anchoredPosition.y; });
             }
             if (scrolledPage != page) { scrolledPage = page; scrolledTo = 0f; }
+            if (sideShown) BuildSide(rectTransform2);
             // last on the window: makes it solid in the menu's picture (see Blur.AlphaOnly)
             var seal = UI.Panel(rectTransform2, Color.white, UI.Round);
             seal.material = Blur.AlphaOnly();
             UI.Fill(seal.rectTransform);
             BuildTip(rectTransform);
+        }
+
+        // the page's own panel to the right of the window, moved with it
+        private void BuildSide(RectTransform win)
+        {
+            var glass = UI.Glass(win, UI.MenuGlassAlpha);
+            glass.raycastTarget = true;
+            UI.At(glass.rectTransform, W + SideGap, 0f, SideW, H);
+            var root = UI.Node("side", glass.rectTransform);
+            UI.Fill(root);
+            try { page.BuildSide(new PageUI(this, root, page)); }
+            catch (Exception ex)
+            {
+                Plugin.Log.LogError("Menu side panel failed: " + ex);
+                UI.At(UI.Label(root, "this panel failed to load", 16f, UI.Mix(0.6f)).rectTransform, 20f, 20f, SideW - 40f, 30f);
+            }
+            var seal = UI.Panel(glass.transform, Color.white, UI.Round);
+            seal.material = Blur.AlphaOnly();
+            UI.Fill(seal.rectTransform);
         }
 
         // ---- hover tips
@@ -759,6 +785,43 @@ namespace Strafth
             }
             UI.At(t.rectTransform, x, 0f, 700f, 32f);
             Y = 48f;
+        }
+
+        // A list that scrolls (wheel or dragging the thin bar) inside x, y, w, h, contentH tall. Returns where to build
+        // the rows, from the top left.
+        public RectTransform Scroller(float x, float y, float w, float h, float contentH)
+        {
+            var view = UI.Node("list", Root);
+            UI.At(view, x, y, w, h);
+            view.gameObject.AddComponent<RectMask2D>();
+            var content = UI.Node("rows", view);
+            UI.At(content, 0f, 0f, w - (contentH > h ? 10f : 0f), Mathf.Max(h, contentH));
+            if (contentH <= h + 0.5f) return content;
+            var catcher = view.gameObject.AddComponent<Image>();
+            catcher.color = new Color(0f, 0f, 0f, 0f);
+            var sr = view.gameObject.AddComponent<ScrollRect>();
+            sr.content = content;
+            sr.viewport = view;
+            sr.horizontal = false;
+            sr.vertical = true;
+            sr.movementType = ScrollRect.MovementType.Clamped;
+            sr.inertia = false;
+            view.gameObject.AddComponent<SmoothWheel>().Init(sr);
+            var track = UI.Panel(view, UI.Tint(0.06f), UI.RoundSmall);
+            track.raycastTarget = true;
+            UI.At(track.rectTransform, w - 5f, 0f, 5f, h);
+            var area = UI.Node("handle area", track.transform);
+            UI.Fill(area);
+            var handle = UI.Panel(area, UI.Tint(0.35f), UI.RoundSmall);
+            handle.raycastTarget = true;
+            UI.Fill(handle.rectTransform);
+            var bar = track.gameObject.AddComponent<Scrollbar>();
+            bar.handleRect = handle.rectTransform;
+            bar.targetGraphic = handle;
+            bar.direction = Scrollbar.Direction.BottomToTop;
+            sr.verticalScrollbar = bar;
+            sr.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.Permanent;
+            return content;
         }
 
         public TextMeshProUGUI Text(string text, float size, Color color, float x, float y, float w, float h, TextAlignmentOptions align = TextAlignmentOptions.MidlineLeft)
