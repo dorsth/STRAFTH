@@ -59,9 +59,13 @@ namespace Strafth
             var c = scroll.content.GetComponentInParent<Canvas>();
             float k = c != null && c.rootCanvas.scaleFactor > 0f ? c.rootCanvas.scaleFactor : 1f;
             exact = next;
-            pos.y = Mathf.Round(next * k) / k;
-            scroll.content.anchoredPosition = pos;
-            lastSet = pos.y;
+            float y = Mathf.Round(next * k) / k;
+            // through the scroll rect's own position, so it and its bar agree on where the list is: set directly,
+            // the bar's next update put the list back a fraction of a pixel, and the two pulled it back and forth
+            float most = Most();
+            if (most > 0f) scroll.verticalNormalizedPosition = 1f - Mathf.Clamp01(y / most);
+            else { pos.y = 0f; scroll.content.anchoredPosition = pos; }
+            lastSet = scroll.content.anchoredPosition.y;
             placed = gliding;
         }
     }
