@@ -794,7 +794,7 @@ namespace Strafth
 
         // A list that scrolls (wheel or dragging the thin bar) inside x, y, w, h, contentH tall. Returns where to build
         // the rows, from the top left.
-        public RectTransform Scroller(float x, float y, float w, float h, float contentH)
+        public RectTransform Scroller(float x, float y, float w, float h, float contentH, float start = 0f, Action<float> moved = null)
         {
             var view = UI.Node("list", Root);
             UI.At(view, x, y, w, h);
@@ -826,6 +826,9 @@ namespace Strafth
             bar.direction = Scrollbar.Direction.BottomToTop;
             sr.verticalScrollbar = bar;
             sr.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.Permanent;
+            // back where it was before the page was built again
+            content.anchoredPosition = new Vector2(0f, Mathf.Clamp(start, 0f, contentH - h));
+            if (moved != null) sr.onValueChanged.AddListener(_ => moved(content.anchoredPosition.y));
             return content;
         }
 

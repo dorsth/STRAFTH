@@ -87,6 +87,9 @@ namespace Strafth.AimTrainer
         // kept while the game runs
         private static bool friendsOnly;
         private static ulong opened;
+        private static float scrolled;
+        private static ScenarioId scrollFor;
+        private static bool scrollFriends;
         private readonly List<ulong> shown = new List<ulong>();
 
         public override string Live()
@@ -140,7 +143,9 @@ namespace Strafth.AimTrainer
             foreach (var r in rows) h += RowH + Gap;
             if (pinMe) h += 14f + RowH;
             float listY = 76f, listH = Shell.H - listY - 14f;
-            var list = ui.Scroller(Pad, listY, W - Pad * 2f + 6f, listH, h);
+            // stays where you were when a row is clicked (the page is built again for its card)
+            if (scrollFor != id || scrollFriends != friendsOnly) { scrollFor = id; scrollFriends = friendsOnly; scrolled = 0f; }
+            var list = ui.Scroller(Pad, listY, W - Pad * 2f + 6f, listH, h, scrolled, v => scrolled = v);
             float y = 0f, rw = W - Pad * 2f - (h > listH ? 10f : 0f);
             foreach (var r in rows) { y = BoardRow(ui, list, r, y, rw, RowH, MoreH, me); y += Gap; }
             if (!friendsOnly && mine == null && b.Total > 0)
@@ -180,6 +185,7 @@ namespace Strafth.AimTrainer
             }
             else UI.At(UI.Panel(list, UI.Tint(0.1f), UI.RoundSmall).rectTransform, 56f, y + 8f, 34f, 34f);
             var name = UI.Label(list, UI.Readable(r.Name), 17f, UI.Txt);
+            name.richText = false;
             name.enableWordWrapping = false;
             name.overflowMode = TextOverflowModes.Ellipsis;
             name.raycastTarget = false;
@@ -193,7 +199,7 @@ namespace Strafth.AimTrainer
             score.enableWordWrapping = false;
             score.raycastTarget = false;
             UI.At(score.rectTransform, w - 84f, y, 72f, rowH);
-            if (open) { openedRow = r; openedY = y; }
+            if (open) { openedRow = r; openedY = y - scrolled; }
             return y + rowH;
         }
 
@@ -207,7 +213,8 @@ namespace Strafth.AimTrainer
         {
             var r = openedRow;
             if (r == null) return;
-            const float CW = 330f, CH = 236f, Pad = 18f;
+            const float CW = 390f, Pad = 18f, TileH = 58f, TileGap = 8f;
+            const float TilesY = 86f, ButtonY = TilesY + TileH * 2f + TileGap + 18f, CH = ButtonY + 36f + Pad;
             var closer = UI.Btn(ui.Root, null, 16f, () => { opened = 0UL; ui.Rebuild(); });
             ((Image)closer.targetGraphic).color = new Color(0f, 0f, 0f, 0f);
             var cb = closer.colors; cb.highlightedColor = cb.normalColor; cb.pressedColor = cb.normalColor; UI.SetColors(closer, cb);
@@ -228,9 +235,10 @@ namespace Strafth.AimTrainer
             }
             else UI.At(UI.Panel(c, UI.Tint(0.1f), UI.RoundSmall).rectTransform, Pad, Pad, 52f, 52f);
             var name = UI.Label(c, UI.Readable(r.Name), 22f, UI.Txt);
+            name.richText = false;
             name.enableWordWrapping = false;
             name.overflowMode = TextOverflowModes.Ellipsis;
-            UI.At(name.rectTransform, Pad + 64f, Pad, CW - Pad * 2f - 64f - 34f, 30f);
+            UI.At(name.rectTransform, Pad + 64f, Pad, CW - Pad * 2f - 64f - 40f, 30f);
             var b = Boards.Get(id);
             var place = UI.Label(c, "#" + r.Rank.ToString(CultureInfo.InvariantCulture) + " of " + Mathf.Max(b.Total, r.Rank).ToString(CultureInfo.InvariantCulture), 15f, UI.Dim);
             UI.Secondary(place);
@@ -238,18 +246,31 @@ namespace Strafth.AimTrainer
             var x0 = UI.Btn(c, "x", 18f, () => { opened = 0UL; ui.Rebuild(); });
             UI.At((RectTransform)x0.transform, CW - 12f - 32f, 12f, 32f, 32f);
             UI.Center(x0);
-            // three across, two down
-            float col = (CW - Pad * 2f) / 3f, sy = Pad + 66f;
-            SetStatText(UI.Stat(c, "score", Pad, sy, col, 20f), ArenaFeature.Fmt(r.Score));
-            SetStatText(UI.Stat(c, "accuracy", Pad + col, sy, col, 20f), PageUI.Pct(r.Acc));
-            SetStatText(UI.Stat(c, "kills", Pad + col * 2f, sy, col, 20f), r.Kills.ToString(CultureInfo.InvariantCulture));
-            sy += 56f;
-            SetStatText(UI.Stat(c, "set", Pad, sy, col, 20f), Boards.Ago(r.At));
-            SetStatText(UI.Stat(c, "cm/360", Pad + col, sy, col, 20f), r.Cm > 0f ? r.Cm.ToString("0.#", CultureInfo.InvariantCulture) : "-");
-            SetStatText(UI.Stat(c, "runs played", Pad + col * 2f, sy, col, 20f), r.Plays.ToString(CultureInfo.InvariantCulture));
+            // six small tiles, three across, like the profile's: a caption over a value
+            var d = Scenarios.Get(id);
+            bool kills = d.Kind == ScoreKind.Kills || d.Kind == ScoreKind.Clear;
+            var tiles = new[]
+            {
+                new KeyValuePair<string, string>("score", ArenaFeature.Fmt(r.Score)),
+                new KeyValuePair<string, string>("accuracy", PageUI.Pct(r.Acc)),
+                kills ? new KeyValuePair<string, string>("kills", r.Kills.ToString(CultureInfo.InvariantCulture))
+                      : new KeyValuePair<string, string>("place", "#" + r.Rank.ToString(CultureInfo.InvariantCulture)),
+                new KeyValuePair<string, string>("set", Boards.Ago(r.At)),
+                new KeyValuePair<string, string>("cm/360", r.Cm > 0f ? r.Cm.ToString("0.#", CultureInfo.InvariantCulture) : "-"),
+                new KeyValuePair<string, string>("runs", r.Plays.ToString(CultureInfo.InvariantCulture)),
+            };
+            float tw = (CW - Pad * 2f - TileGap * 2f) / 3f;
+            for (int i = 0; i < tiles.Length; i++)
+            {
+                float tx = Pad + (i % 3) * (tw + TileGap), ty = TilesY + (i / 3) * (TileH + TileGap);
+                UI.At(UI.Panel(c, UI.MenuRow, UI.RoundSmall).rectTransform, tx, ty, tw, TileH);
+                var v = UI.Stat(c, tiles[i].Key, tx + 12f, ty + 6f, tw - 20f, 17f, TextAlignmentOptions.TopLeft);
+                v.overflowMode = TextOverflowModes.Ellipsis;
+                SetStatText(v, tiles[i].Value);
+            }
             var steam = r.Steam;
             var prof = UI.Btn(c, "open profile", 16f, () => { opened = 0UL; ui.Show(Child(new Social.ProfilePage(steam))); });
-            UI.At((RectTransform)prof.transform, Pad, CH - Pad - 34f, CW - Pad * 2f, 34f);
+            UI.At((RectTransform)prof.transform, Pad, ButtonY, CW - Pad * 2f, 36f);
             UI.Center(prof);
             var seal = UI.Panel(c, Color.white, UI.Round);
             seal.material = Blur.AlphaOnly();

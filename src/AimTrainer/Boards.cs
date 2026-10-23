@@ -93,9 +93,10 @@ namespace Strafth.AimTrainer
             double days = (DateTimeOffset.UtcNow - DateTimeOffset.FromUnixTimeSeconds(at)).TotalDays;
             if (days < 1) return "today";
             if (days < 2) return "yesterday";
-            if (days < 31) return (int)days + " days ago";
-            if (days < 365) return (int)(days / 30.4) + (days < 61 ? " month ago" : " months ago");
-            return (int)(days / 365) + (days < 730 ? " year ago" : " years ago");
+            if (days < 14) return (int)days + " days ago";
+            if (days < 61) return (int)(days / 7) + " wks ago";
+            if (days < 365) return (int)(days / 30.4) + " mo ago";
+            return (int)(days / 365) + " yr ago";
         }
     }
 }

@@ -341,16 +341,19 @@ namespace Strafth
             FindFonts();
         }
 
-        // A Steam name as the menu font can draw it: letters it has no shape for are left out (and a name of only
-        // those reads "player")
+        // A Steam name as the menu font can draw it: color and size tags taken out, and letters the font has no shape
+        // for left out (a borrowed symbol comes out far too big and pushes the name into "..."). A name of only those
+        // reads "player".
         public static string Readable(string name)
         {
-            if (string.IsNullOrEmpty(name) || Font == null) return string.IsNullOrEmpty(name) ? "player" : name;
+            if (string.IsNullOrEmpty(name)) return "player";
+            name = System.Text.RegularExpressions.Regex.Replace(name, "<[^<>]{1,40}>", "");
+            if (Font == null) return name.Trim().Length == 0 ? "player" : name;
             var sb = new System.Text.StringBuilder(name.Length);
             foreach (char c in name)
             {
                 bool ok;
-                try { ok = char.IsWhiteSpace(c) || Font.HasCharacter(c, true); } catch { ok = true; }
+                try { ok = char.IsWhiteSpace(c) || Font.HasCharacter(c, false); } catch { ok = true; }
                 if (ok) sb.Append(c);
             }
             string s = System.Text.RegularExpressions.Regex.Replace(sb.ToString(), "\\s+", " ").Trim();
@@ -438,8 +441,6 @@ namespace Strafth
                         }
                     }
                     AddFallbackFor(Font, '∞', array);
-                    // what Steam names use most: stars and hearts
-                    foreach (char c in "★☆♡♥") AddFallbackFor(Font, c, array);
                 }
             }
             if (HudFont == null)
