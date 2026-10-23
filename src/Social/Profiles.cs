@@ -166,6 +166,7 @@ namespace Strafth.Social
         // the benchmark (BenchMin of them) to get a place on its board
 
         private static List<KeyValuePair<string, float[]>>[] benchSets;
+        private static string[] benchCats;
         private static bool defsLoading;
         private static float defsAt = -999f;
 
@@ -202,6 +203,8 @@ namespace Strafth.Social
                             }
                         }
                         benchSets = sets;
+                        benchCats = new string[cats.Count];
+                        for (int c = 0; c < cats.Count; c++) benchCats[c] = (string)cats[c];
                     }
                 }
                 catch { }
@@ -215,6 +218,34 @@ namespace Strafth.Social
             for (int i = 0; i < ranks.Length - 1; i++)
                 if (score < ranks[i + 1]) return i + 1 + (score - ranks[i]) / (ranks[i + 1] - ranks[i]);
             return ranks.Length;
+        }
+
+        // the rank one benchmark scenario's score is worth, false for a scenario that isn't on the benchmark (or before
+        // the benchmark's scenarios are in)
+        public static bool ScenarioLevel(string id, float score, out float level)
+        {
+            level = 0f;
+            if (benchSets == null) return false;
+            foreach (var set in benchSets)
+                foreach (var kv in set)
+                    if (kv.Key == id) { level = LevelOf(score, kv.Value); return true; }
+            return false;
+        }
+
+        // the player's level in one benchmark category (clicking, tracking, switching), unplayed ones as 0
+        public static bool CategoryLevel(Player p, string category, out float level)
+        {
+            level = 0f;
+            if (benchSets == null || benchCats == null || p == null || p.State != State.Ready) return false;
+            for (int c = 0; c < benchSets.Length && c < benchCats.Length; c++)
+            {
+                if (benchCats[c] != category || benchSets[c].Count == 0) continue;
+                float sum = 0f;
+                foreach (var kv in benchSets[c]) if (p.Best.TryGetValue(kv.Key, out var b)) sum += LevelOf(b.score, kv.Value);
+                level = sum / benchSets[c].Count;
+                return true;
+            }
+            return false;
         }
 
         // the player's benchmark level from their scores (unplayed scenarios count as 0), false until the benchmark's

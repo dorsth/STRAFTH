@@ -200,7 +200,9 @@ namespace Strafth.Social
                 {
                     if (d.Group != g) continue;
                     // the score and its place in two columns (lined up row to row); a score of 0 isn't a result
-                    string value, place = null;
+                    string value, place = null, tier = null;
+                    int rank = 0;
+                    Color tierColor = default;
                     if (local)
                     {
                         var rec = Records.Get(d.Id);
@@ -212,10 +214,19 @@ namespace Strafth.Social
                         if (!p.Best.TryGetValue(d.Id.ToString(), out var b) || Mathf.RoundToInt(b.score) <= 0) continue;
                         value = ArenaFeature.Fmt(b.score);
                         place = "#" + b.rank.ToString(CultureInfo.InvariantCulture) + " of " + b.total.ToString(CultureInfo.InvariantCulture);
+                        rank = b.rank;
+                        // the rank this score is worth on the benchmark, in its color (none below the first rank)
+                        if (Profiles.ScenarioLevel(d.Id.ToString(), b.score, out float lv) && lv >= 1f) { tier = Profiles.RankName(lv); tierColor = Profiles.RankColor(lv); }
                     }
-                    if (!header) { ui.Header(g); header = true; }
+                    if (!header)
+                    {
+                        // the group's benchmark rank beside its name, to see at a glance where someone is strong
+                        if (!local && Profiles.CategoryLevel(p, g, out float cl) && cl >= 1f) ui.Header(g, Profiles.RankName(cl), Profiles.RankColor(cl));
+                        else ui.Header(g);
+                        header = true;
+                    }
                     var sid = d.Id;
-                    ui.Row2(d.Title, value, place, () => ui.Show(TrainerPages.ScenarioPageFor(sid)));
+                    ui.Row2(d.Title, value, place, () => ui.Show(TrainerPages.ScenarioPageFor(sid)), false, rank, tier, tierColor);
                 }
             }
         }

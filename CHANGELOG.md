@@ -35,6 +35,9 @@
 - Time trained on profiles is the real time spent in runs, restarted and quit runs too (not paused). STRAFTH counts it in your stats file and sends it along with your next posted run, so restarts don't post anything. Time from before this update counts as a minute for each run you posted.
 - The settings file is much smaller (about 45 KB down to under 10). Key settings no longer list every key on the keyboard above them. Your keys stay as they were.
 - One file less: the leaderboard id lives only in the game's own saved settings now (it was also kept there before), so the .leaderboard.id file is removed. It stays through a reinstall or a new mod manager profile, and a new pc still moves your account over by itself.
+- Profiles are easier to read at a glance: each group (clicking, tracking, switching) shows its benchmark rank beside its name, each benchmark score shows the rank it's worth, and a first, second or third place is in gold, silver or bronze. All of them sit in a small box of their own color, so they read on any menu color.
+- With the leaderboard panel up, the window and the panel are centered together. The panel slides out from under the window as the window moves over.
+- The scroll bar is just a thin handle now, and it shows where the page is right away.
 - Your profile is fetched in the background, so it opens with your scores right away.
 
 ## 1.9.8

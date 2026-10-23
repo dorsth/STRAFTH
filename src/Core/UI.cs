@@ -28,6 +28,8 @@ namespace Strafth
         public Func<Vector2, Vector2> Clamp;
         // while it moves (kept, so the menu built again mid drag stays put) and once it's let go (saved)
         public Action<Vector2> Moving, Moved;
+        // where a double-click puts it
+        public Vector2 Center;
         // dragged since the last press: letting go of a drag is never half of a double-click
         private static bool dragged;
         private static float lastDrag = -10f;
@@ -54,8 +56,8 @@ namespace Strafth
         {
             // two clicks without moving it, not right after a drag
             if (e.clickCount < 2 || dragged || Time.unscaledTime - lastDrag < 0.5f) return;
-            Window.anchoredPosition = Vector2.zero;
-            Moved(Vector2.zero);
+            Window.anchoredPosition = Center;
+            Moved(Center);
         }
     }
 

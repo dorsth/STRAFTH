@@ -105,18 +105,21 @@ namespace Strafth
             CoreConfig.MenuSpot.Value = Mathf.RoundToInt(p.x).ToString(CultureInfo.InvariantCulture) + "," + Mathf.RoundToInt(p.y).ToString(CultureInfo.InvariantCulture);
         }
 
-        // the whole window stays on the screen (the canvas is 1080 high, as wide as the screen's shape makes it)
+        // The spot is the middle of what's up: the window, or the window and its side panel together. It all stays on
+        // the screen (the canvas is 1080 high, as wide as the screen's shape makes it).
         private static Vector2 ClampSpot(Vector2 p)
         {
             float canvasW = 1080f * Screen.width / Mathf.Max(1f, Screen.height);
-            float hw = Mathf.Max(0f, (canvasW - W) / 2f), hh = Mathf.Max(0f, (1080f - H) / 2f);
-            // with the side panel up the window stays far enough left for it to fit too
-            float right = sideShown ? Mathf.Max(-hw, hw - SideGap - SideW) : hw;
-            return new Vector2(Mathf.Clamp(p.x, -hw, right), Mathf.Clamp(p.y, -hh, hh));
+            float wide = W + (sideShown ? SideGap + SideW : 0f);
+            float hw = Mathf.Max(0f, (canvasW - wide) / 2f), hh = Mathf.Max(0f, (1080f - H) / 2f);
+            return new Vector2(Mathf.Clamp(p.x, -hw, hw), Mathf.Clamp(p.y, -hh, hh));
         }
 
         public const float SideW = 360f, SideGap = 10f;
         private static bool sideShown;
+        // how far left of the spot the window sits: half the side panel's width while it's up, glided to (SideSlide)
+        private static float shift;
+        private static float Shift { get { return sideShown ? (SideGap + SideW) / 2f : 0f; } }
 
         // Where the menu opens when nothing is going on: your profile the first time each launch, then the page you
         // left it on.
@@ -482,7 +485,7 @@ namespace Strafth
             Vector2 anchorMin = (rectTransform2.anchorMax = new Vector2(0.5f, 0.5f));
             rectTransform2.anchorMin = anchorMin;
             rectTransform2.sizeDelta = new Vector2(1080f, 680f);
-            rectTransform2.anchoredPosition = ClampSpot(Spot());
+            rectTransform2.anchoredPosition = ClampSpot(Spot()) - new Vector2(shift, 0f);
             obj.raycastTarget = true;
             // the top bar moves the window
             var dragBar = UI.Panel(rectTransform2, new Color(0f, 0f, 0f, 0f));
@@ -490,9 +493,11 @@ namespace Strafth
             UI.At(dragBar.rectTransform, 0f, 0f, 1080f, 72f);
             var drag = dragBar.gameObject.AddComponent<WindowDrag>();
             drag.Window = rectTransform2;
-            drag.Clamp = ClampSpot;
-            drag.Moving = p => spot = p;
-            drag.Moved = SaveSpot;
+            // dragged by the window, kept as the middle of the window and its panel
+            drag.Clamp = p => ClampSpot(p + new Vector2(shift, 0f)) - new Vector2(shift, 0f);
+            drag.Moving = p => spot = p + new Vector2(shift, 0f);
+            drag.Moved = p => SaveSpot(p + new Vector2(shift, 0f));
+            drag.Center = new Vector2(-Shift, 0f);
             // your picture and name open your profile
             Image meLit = page.Tab != null && !page.Tab.InNav ? UI.Accent(rectTransform2) : null;
             var meButton = UI.Btn(rectTransform2, null, 20f, OpenProfile);
@@ -612,9 +617,10 @@ namespace Strafth
                 sr.movementType = ScrollRect.MovementType.Clamped;
                 sr.inertia = false;
                 view.gameObject.AddComponent<SmoothWheel>().Init(sr);
-                var track = UI.Panel(view, UI.Tint(0.06f), UI.RoundSmall);
+                // only the handle shows: a thin pill, no track behind it (the track read as a second line)
+                var track = UI.Panel(view, new Color(0f, 0f, 0f, 0f), UI.RoundSmall);
                 track.raycastTarget = true;
-                UI.At(track.rectTransform, 816f, 0f, 5f, PageUI.ContentH);
+                UI.At(track.rectTransform, 815f, 0f, 6f, PageUI.ContentH);
                 var area = UI.Node("handle area", track.transform);
                 UI.Fill(area);
                 var handle = UI.Panel(area, UI.Tint(0.35f), UI.RoundSmall);
@@ -627,11 +633,26 @@ namespace Strafth
                 sr.verticalScrollbar = bar;
                 sr.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.Permanent;
                 if (scrolledPage == page) rectTransform3.anchoredPosition = new Vector2(0f, Mathf.Clamp(scrolledTo, 0f, pageH - PageUI.ContentH));
+                // the bar set from where the page is now, not left where it was on the last page until the first scroll
+                Canvas.ForceUpdateCanvases();
+                sr.verticalNormalizedPosition = 1f - Mathf.Clamp01(rectTransform3.anchoredPosition.y / Mathf.Max(1f, pageH - PageUI.ContentH));
                 var shownPage = page;
                 sr.onValueChanged.AddListener(_ => { scrolledPage = shownPage; scrolledTo = rectTransform3.anchoredPosition.y; });
             }
             if (scrolledPage != page) { scrolledPage = page; scrolledTo = 0f; }
-            if (sideShown) BuildSide(rectTransform2);
+            RectTransform sidePanel = sideShown ? BuildSide(rectTransform2) : null;
+            // the panel slides out from behind the window as the window moves over to make room (and back when it's
+            // gone): a fifth of a second, then the slide switches itself off
+            if (!Mathf.Approximately(shift, Shift))
+            {
+                var slide = rectTransform2.gameObject.AddComponent<SideSlide>();
+                slide.Window = rectTransform2;
+                slide.Side = sidePanel;
+                slide.From = shift;
+                slide.To = Shift;
+                slide.Spot = () => ClampSpot(Spot());
+                slide.Set = v => shift = v;
+            }
             // last on the window: makes it solid in the menu's picture (see Blur.AlphaOnly)
             var seal = UI.Panel(rectTransform2, Color.white, UI.Round);
             seal.material = Blur.AlphaOnly();
@@ -645,7 +666,7 @@ namespace Strafth
         }
 
         // the page's own panel to the right of the window, moved with it
-        private void BuildSide(RectTransform win)
+        private RectTransform BuildSide(RectTransform win)
         {
             var glass = UI.Glass(win, UI.MenuGlassAlpha);
             glass.raycastTarget = true;
@@ -661,6 +682,7 @@ namespace Strafth
             var seal = UI.Panel(glass.transform, Color.white, UI.Round);
             seal.material = Blur.AlphaOnly();
             UI.Fill(seal.rectTransform);
+            return glass.rectTransform;
         }
 
         // ---- hover tips
@@ -812,9 +834,9 @@ namespace Strafth
             sr.movementType = ScrollRect.MovementType.Clamped;
             sr.inertia = false;
             view.gameObject.AddComponent<SmoothWheel>().Init(sr);
-            var track = UI.Panel(view, UI.Tint(0.06f), UI.RoundSmall);
+            var track = UI.Panel(view, new Color(0f, 0f, 0f, 0f), UI.RoundSmall);
             track.raycastTarget = true;
-            UI.At(track.rectTransform, w - 5f, 0f, 5f, h);
+            UI.At(track.rectTransform, w - 6f, 0f, 6f, h);
             var area = UI.Node("handle area", track.transform);
             UI.Fill(area);
             var handle = UI.Panel(area, UI.Tint(0.35f), UI.RoundSmall);
@@ -828,6 +850,8 @@ namespace Strafth
             sr.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.Permanent;
             // back where it was before the page was built again
             content.anchoredPosition = new Vector2(0f, Mathf.Clamp(start, 0f, contentH - h));
+            Canvas.ForceUpdateCanvases();
+            sr.verticalNormalizedPosition = 1f - Mathf.Clamp01(content.anchoredPosition.y / Mathf.Max(1f, contentH - h));
             if (moved != null) sr.onValueChanged.AddListener(_ => moved(content.anchoredPosition.y));
             return content;
         }
@@ -839,11 +863,13 @@ namespace Strafth
             return t;
         }
 
-        public void Header(string text)
+        public void Header(string text, string tag = null, Color tagColor = default)
         {
             var h = Text(text, 15f, UI.Dim, Pad, Y + 8f, 400f, 26f);
             h.characterSpacing = 0f;
             UI.MainFont(h);
+            // a rank beside it (a benchmark category's), in its color
+            if (!string.IsNullOrEmpty(tag)) ColorTag(Root, tag, tagColor, Pad + h.GetPreferredValues(text).x + 10f, Y + 9f, 22f, 13f, false);
             Y += 38f;
         }
 
@@ -939,22 +965,60 @@ namespace Strafth
             Y += RowStep;
         }
 
+        // A small word in a color, in a box of the same color (a see-through fill and a brighter edge), so it reads on
+        // any menu color: the benchmark rank, a podium place. Returns its width. Centered on the middle of the small
+        // letters for words (a p or g doesn't pull it down), of the capitals for numbers; measured from where the text
+        // actually lands, 1 px under the exact middle (the slanted letters look high otherwise).
+        public static float ColorTag(Transform parent, string text, Color c, float x, float y, float h, float size, bool numbers, bool fromRight = false)
+        {
+            var box = UI.Panel(parent, UI.A(c, 0.16f), UI.RoundSmall);
+            UI.Edge(box, UI.A(c, 0.55f));
+            var r = UI.Label(box.transform, text, size, c, TextAlignmentOptions.Center);
+            r.enableWordWrapping = false;
+            r.raycastTarget = false;
+            float w = r.GetPreferredValues(text).x + size * 1.3f;
+            UI.Fill(r.rectTransform);
+            r.margin = Vector4.zero;
+            UI.At(box.rectTransform, fromRight ? x - w : x, y, w, h);
+            r.ForceMeshUpdate();
+            if (r.textInfo != null && r.textInfo.characterCount > 0)
+            {
+                var fi = r.font.faceInfo;
+                float scale = r.fontSize / Mathf.Max(1f, fi.pointSize);
+                float mid = r.textInfo.characterInfo[0].baseLine + (numbers ? fi.capLine : fi.meanLine) * scale * 0.5f;
+                float off = mid - r.rectTransform.rect.center.y + 1f; // above the middle when > 0
+                r.margin = off > 0f ? new Vector4(0f, off * 2f, 0f, 0f) : new Vector4(0f, 0f, 0f, -off * 2f);
+            }
+            return w;
+        }
+
+        // the podium's colors, for a first, second and third place
+        public static readonly Color Gold = new Color32(0xe8, 0xc1, 0x5a, 0xff), Silver = new Color32(0xc6, 0xce, 0xd8, 0xff), Bronze = new Color32(0xd6, 0x8c, 0x5e, 0xff);
+        public static Color? Podium(int place) { return place == 1 ? Gold : place == 2 ? Silver : place == 3 ? (Color?)Bronze : null; }
+
         // A row with two values on the right in fixed columns, so they line up from row to row: a score, and its place
-        // a little fainter at the far right.
+        // a little fainter at the far right. A top 3 place sits in its podium color; a benchmark scenario's score has the
+        // rank it's worth beside it, in that rank's color.
         public const float PlaceW = 110f,ValueW = 100f;
 
-        public void Row2(string left, string value, string place, UnityAction onClick, bool selected = false)
+        public void Row2(string left, string value, string place, UnityAction onClick, bool selected = false, int rank = 0, string tier = null, Color tierColor = default)
         {
             // no place (your own scores from this pc): one value against the edge like any row
             if (string.IsNullOrEmpty(place)) { Row(left, value, onClick, selected); return; }
             float y = Y;
             Row(left, null, onClick, selected);
-            var p = Text(place ?? "", 18f, UI.Mix(0.5f), CW - Pad - PlaceW, y, PlaceW, RowHeight, TextAlignmentOptions.Right);
-            p.enableWordWrapping = false;
-            p.raycastTarget = false;
+            var medal = Podium(rank);
+            if (medal.HasValue) ColorTag(Root, place, medal.Value, CW - Pad + 10f, y + 11f, 26f, 16f, true, fromRight: true);
+            else
+            {
+                var p = Text(place ?? "", 18f, UI.Mix(0.5f), CW - Pad - PlaceW, y, PlaceW, RowHeight, TextAlignmentOptions.Right);
+                p.enableWordWrapping = false;
+                p.raycastTarget = false;
+            }
             var v = Text(value ?? "", 18f, UI.Dim, CW - Pad - PlaceW - 16f - ValueW, y, ValueW, RowHeight, TextAlignmentOptions.Right);
             v.enableWordWrapping = false;
             v.raycastTarget = false;
+            if (!string.IsNullOrEmpty(tier)) ColorTag(Root, tier, tierColor, CW - Pad - PlaceW - 16f - ValueW - 14f, y + 12f, 24f, 14f, false, fromRight: true);
         }
 
         // A row that opens another page. Use it for every row that leads somewhere: the search follows these to
@@ -1263,28 +1327,7 @@ namespace Strafth
             float lx = 86f;
             if (!string.IsNullOrEmpty(rank))
             {
-                var box = UI.Panel(Root, UI.A(rankColor, 0.16f), UI.RoundSmall);
-                UI.Edge(box, UI.A(rankColor, 0.55f));
-                var r = UI.Label(box.transform, rank, 17f, rankColor, TextAlignmentOptions.Center);
-                r.enableWordWrapping = false;
-                r.raycastTarget = false;
-                float rw = r.GetPreferredValues(rank).x + 22f;
-                UI.Fill(r.rectTransform);
-                // centered on the middle of the small letters (the ranks are lowercase), not the font's whole line, so
-                // a word with a p or a g doesn't sit lower than one without
-                // (measured from where the word actually lands, then moved by the difference)
-                r.margin = Vector4.zero;
-                UI.At(box.rectTransform, lx, Y + 43f, rw, 26f);
-                r.ForceMeshUpdate();
-                if (r.textInfo != null && r.textInfo.characterCount > 0)
-                {
-                    var fi = r.font.faceInfo;
-                    float scale = r.fontSize / Mathf.Max(1f, fi.pointSize);
-                    float mid = r.textInfo.characterInfo[0].baseLine + fi.meanLine * scale * 0.5f;
-                    // (1 px lower than the exact middle: the slanted letters look high otherwise)
-                    float off = mid - r.rectTransform.rect.center.y + 1f; // above the middle when > 0
-                    r.margin = off > 0f ? new Vector4(0f, off * 2f, 0f, 0f) : new Vector4(0f, 0f, 0f, -off * 2f);
-                }
+                float rw = ColorTag(Root, rank, rankColor, lx, Y + 43f, 26f, 17f, false);
                 lx += rw + 10f;
             }
             var l = Text(line ?? "", 17f, UI.Dim, lx, Y + 44f, bx - lx - 12f, 24f);
@@ -1424,6 +1467,46 @@ namespace Strafth
                     ui.Row(hit.Label, hit.Where, () => ui.Show(hit.Open()));
                 }
             });
+        }
+    }
+
+    // The side panel's way in and out: the window glides over by half the panel's width while the panel slides out
+    // from under its edge and fades in. Only runs while it moves.
+    internal sealed class SideSlide : MonoBehaviour
+    {
+        public RectTransform Window, Side;
+        public float From, To;
+        public Func<Vector2> Spot;
+        public Action<float> Set;
+        private float t;
+        private CanvasGroup fade;
+        private const float Time_ = 0.2f, Tuck = 40f;
+
+        private void Start()
+        {
+            if (Side != null) fade = Side.gameObject.AddComponent<CanvasGroup>();
+            Step(0f);
+        }
+
+        private void Update() { Step(Time.unscaledDeltaTime); }
+
+        private void Step(float dt)
+        {
+            t = Mathf.Min(1f, t + dt / Time_);
+            float e = 1f - (1f - t) * (1f - t) * (1f - t);
+            float now = Mathf.Lerp(From, To, e);
+            Set(now);
+            if (Window != null) Window.anchoredPosition = new Vector2(Spot().x - now, Window.anchoredPosition.y);
+            if (Side != null)
+            {
+                Side.anchoredPosition = new Vector2(Shell.W + Shell.SideGap - Tuck * (1f - e), Side.anchoredPosition.y);
+                if (fade != null) fade.alpha = e;
+            }
+            if (t >= 1f)
+            {
+                if (fade != null) Destroy(fade);
+                Destroy(this);
+            }
         }
     }
 }
