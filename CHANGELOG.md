@@ -26,7 +26,7 @@
 - The strafth.com row moved from settings to profile. The menu and hud colors page is called that now.
 - single-player is called aim trainer now, under play and settings.
 - The menu opens on what you're doing (your scenario, or your mode in a match), otherwise on your profile the first time and then where you left it.
-- Your arms are back in the arena, with the viewmodel setting. They no longer flicker when a gun is handed to you or you switch guns.
+- Your arms are back in the arena, with the viewmodel setting. They no longer flicker when a gun is handed to you or you switch guns, and the free hand lets go when you switch from a two handed gun to a one handed one (gun game, smash).
 - Your profile is fetched in the background, so it opens with your scores right away.
 
 ## 1.9.8

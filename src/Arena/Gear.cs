@@ -282,6 +282,7 @@ namespace Strafth
         private static readonly FieldInfo PickupCam = AccessTools.Field(typeof(PlayerPickup), "cam");
         private static readonly FieldInfo PickupRig = AccessTools.Field(typeof(PlayerPickup), "RigBuilder");
         private static readonly MethodInfo PickupSetInHand = AccessTools.Method(typeof(PlayerPickup), "SetObjectInHandServer");
+        private static readonly FieldInfo LeftIdle = AccessTools.Field(typeof(PlayerPickup), "LeftIdlePosition");
 
         public static void Teleport(FirstPersonController p, Vector3 pos, float yaw)
         {
@@ -348,6 +349,10 @@ namespace Strafth
                 {
                     pickup.SetRightIKTarget(ib.gripRight);
                     if (w.requireBothHands) pickup.SetLeftIKTarget(ib.gripLeft);
+                    // a one handed gun after a two handed one: the left hand lets go of the old gun's grip and goes
+                    // back to rest (it stayed where that gun was), unless it holds a gun of its own
+                    else if (!pickup.sync___get_value_hasObjectInLeftHand() && LeftIdle != null)
+                        pickup.SetLeftIKTarget(LeftIdle.GetValue(pickup) as Transform);
                 }
                 else
                 {
