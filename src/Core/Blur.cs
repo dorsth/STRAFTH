@@ -272,8 +272,9 @@ namespace Strafth
             {
                 var go = new GameObject("ST_MenuCamera");
                 Object.DontDestroyOnLoad(go);
-                // far from any map, so nothing of the world is ever in front of it
-                go.transform.position = new Vector3(0f, -50000f, 0f);
+                // on its own layer, so nothing of the world is in its picture. Close to the middle of the world: far out
+                // (it used to be 50 km away) a float can't place the menu to a whole pixel, and the text wobbled when it moved
+                go.transform.position = new Vector3(0f, -1000f, 0f);
                 var cam = go.AddComponent<Camera>();
                 cam.enabled = false;
                 // it draws into its own see-through picture, laid over the screen after
