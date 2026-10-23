@@ -80,7 +80,7 @@ namespace Strafth.AimTrainer
         public ScenarioPage(ScenarioId id) { this.id = id; }
         public override bool InSearch { get { return false; } }
 
-        // ---- the board beside the menu: the top 10 and you, or you and your friends; a click opens a row
+        // ---- the board beside the menu: you at the top, then the top 20, or you and your friends; a click opens a row
 
         public override bool HasSide { get { return true; } }
 
@@ -130,8 +130,8 @@ namespace Strafth.AimTrainer
             }
             else
             {
-                for (int i = 0; i < b.Rows.Count && i < 10; i++) rows.Add(b.Rows[i]);
-                pinMe = mine != null && mine.Rank > 10;
+                for (int i = 0; i < b.Rows.Count && i < 20; i++) rows.Add(b.Rows[i]);
+                pinMe = mine != null;
             }
             if (empty != null)
             {
@@ -147,17 +147,18 @@ namespace Strafth.AimTrainer
             if (scrollFor != id || scrollFriends != friendsOnly) { scrollFor = id; scrollFriends = friendsOnly; scrolled = 0f; }
             var list = ui.Scroller(Pad, listY, W - Pad * 2f + 6f, listH, h, scrolled, v => scrolled = v);
             float y = 0f, rw = W - Pad * 2f - (h > listH ? 10f : 0f);
+            if (pinMe)
+            {
+                // your own place first, with a line under it, then the top 20
+                y = BoardRow(ui, list, mine, y, rw, RowH, MoreH, me);
+                UI.At(UI.Panel(list, UI.Tint(0.12f)).rectTransform, 0f, y + 5f, rw, 1f);
+                y += 14f;
+            }
             foreach (var r in rows) { y = BoardRow(ui, list, r, y, rw, RowH, MoreH, me); y += Gap; }
             if (!friendsOnly && mine == null && b.Total > 0)
             {
                 // not on it yet: said under the list when there's room
                 if (y + 30f < listH) { var t = UI.Label(list, "you're not on this board yet", 15f, UI.Mix(0.45f)); UI.At(t.rectTransform, 4f, y + 6f, rw, 24f); }
-            }
-            if (pinMe)
-            {
-                UI.At(UI.Panel(list, UI.Tint(0.12f)).rectTransform, 0f, y + 5f, rw, 1f);
-                y += 14f;
-                BoardRow(ui, list, mine, y, rw, RowH, MoreH, me);
             }
         }
 
@@ -199,7 +200,8 @@ namespace Strafth.AimTrainer
             score.enableWordWrapping = false;
             score.raycastTarget = false;
             UI.At(score.rectTransform, w - 84f, y, 72f, rowH);
-            if (open) { openedRow = r; openedY = y - scrolled; }
+            // your own row can be on the list twice (at the top and at your place): the card goes by the first
+            if (open && openedRow == null) { openedRow = r; openedY = y - scrolled; }
             return y + rowH;
         }
 
@@ -303,7 +305,7 @@ namespace Strafth.AimTrainer
                     Trainer.I.RequestStart(d.Id);
                 }
             }, filled: true).transform, 620f, y + 4f, 190f, 54f);
-            // the whole board on strafth.com, in the browser (the top 10 is in the panel beside the menu) (to look at it, sharing doesn't have to be on)
+            // the whole board on strafth.com, in the browser (the top 20 is in the panel beside the menu) (to look at it, sharing doesn't have to be on)
             var board = UI.Btn(ui.Root, "strafth.com", 18f, () => Application.OpenURL(Leaderboard.BoardUrl(d.Id)));
             UI.At((RectTransform)board.transform, 620f, y + 64f, 190f, 40f);
             UI.Center(board);
