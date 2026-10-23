@@ -17,40 +17,17 @@ namespace Strafth
         private static float until,fadeAt = -1f,faded;
         private static bool leftMenu;
 
-        private const float BarW = 280f, SweepW = 70f;
-        private static RectTransform[] letters;
-        private static TextMeshProUGUI[] letterText;
-        private static readonly float[] letterX = new float[7];
+        private const float BarW = 220f, SweepW = 60f;
         private static RectTransform sweep;
-        private static TextMeshProUGUI dots;
         private static Color textColor;
-        private static int dotsShown = -1;
-        // "loading" with 0 to 3 dots (the hidden ones keep their room, so the word doesn't move)
-        private static readonly string[] Dotted =
-        {
-            "loading<alpha=#00>...", "loading.<alpha=#00>..", "loading..<alpha=#00>.", "loading..."
-        };
 
-        // the wave, the sweep and the dots for this moment
+        // the one thing that moves: a soft light sliding slowly along a thin line under the name
         private static void Animate(float t)
         {
-            if (letters == null) return;
-            for (int i = 0; i < letters.Length; i++)
-            {
-                // each letter a little after the one before: up, back down, then a rest
-                float phase = Mathf.Repeat(t * 0.9f - i * 0.09f, 1f);
-                float lift = phase < 0.4f ? Mathf.Sin(phase / 0.4f * Mathf.PI) : 0f;
-                letters[i].anchoredPosition = new Vector2(letterX[i], 26f + lift * 12f);
-                var c = textColor;
-                c.a = 0.7f + 0.3f * lift;
-                letterText[i].color = c;
-            }
-            // across and back, eased at the ends
-            float s = Mathf.PingPong(t * 0.8f, 1f);
+            if (sweep == null) return;
+            float s = Mathf.PingPong(t * 0.5f, 1f);
             s = s * s * (3f - 2f * s);
             sweep.anchoredPosition = new Vector2((BarW - SweepW) * s + SweepW / 2f, 0f);
-            int n = Mathf.FloorToInt(t * 2.5f) % 4;
-            if (n != dotsShown) { dotsShown = n; dots.text = Dotted[n]; }
         }
 
         public static bool Up { get { return canvas != null && canvas.gameObject.activeSelf; } }
@@ -69,7 +46,7 @@ namespace Strafth
         public static void Show(float maxSeconds)
         {
             // made again in new menu colors
-            if (canvas != null && textColor != UI.LightOf(UI.Txt)) { Object.Destroy(canvas.gameObject); canvas = null; letters = null; }
+            if (canvas != null && textColor != UI.LightOf(UI.Txt)) { Object.Destroy(canvas.gameObject); canvas = null; sweep = null; }
             Build();
             group.alpha = 1f;
             canvas.gameObject.SetActive(true);
@@ -102,50 +79,26 @@ namespace Strafth
             bg.raycastTarget = false;
             UI.Fill(bg.rectTransform);
 
-            // STRAFTH, a letter each, in a wave; a light sweeping along a thin bar under it; "loading" with its dots.
-            // Built once, moved each frame (no new objects or text while it runs)
-            const string word = "STRAFTH";
-            letters = new RectTransform[word.Length];
-            letterText = new TextMeshProUGUI[word.Length];
-            var probe = UI.Label(root, word, 72f, text, TextAlignmentOptions.Center);
-            float total = probe.GetPreferredValues(word).x;
-            float x = -total / 2f;
-            for (int i = 0; i < word.Length; i++)
-            {
-                string ch = word[i].ToString();
-                float w = probe.GetPreferredValues(ch).x;
-                var t = UI.Label(root, ch, 72f, text, TextAlignmentOptions.Center);
-                t.enableWordWrapping = false;
-                var rt = t.rectTransform;
-                rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
-                rt.sizeDelta = new Vector2(w + 20f, 100f);
-                letterX[i] = x + w / 2f;
-                rt.anchoredPosition = new Vector2(letterX[i], 26f);
-                letters[i] = rt;
-                letterText[i] = t;
-                x += w;
-            }
-            Object.Destroy(probe.gameObject);
+            // STRAFTH, still, and a thin line under it with a light sliding along it. Built once, moved each frame
+            var name = UI.Label(root, "STRAFTH", 64f, text, TextAlignmentOptions.Center);
+            name.enableWordWrapping = false;
+            var nrt = name.rectTransform;
+            nrt.anchorMin = nrt.anchorMax = new Vector2(0.5f, 0.5f);
+            nrt.sizeDelta = new Vector2(800f, 90f);
+            nrt.anchoredPosition = new Vector2(0f, 18f);
             textColor = text;
 
-            var track = UI.Panel(root, Color.Lerp(back, text, 0.12f), UI.RoundSmall);
+            var track = UI.Panel(root, Color.Lerp(back, text, 0.1f), UI.RoundSmall);
             track.raycastTarget = false;
             var tr = track.rectTransform;
             tr.anchorMin = tr.anchorMax = new Vector2(0.5f, 0.5f);
-            tr.sizeDelta = new Vector2(BarW, 4f);
-            tr.anchoredPosition = new Vector2(0f, -34f);
-            var glow = UI.Panel(track.transform, text, UI.RoundSmall);
+            tr.sizeDelta = new Vector2(BarW, 3f);
+            tr.anchoredPosition = new Vector2(0f, -32f);
+            var glow = UI.Panel(track.transform, Color.Lerp(back, text, 0.6f), UI.RoundSmall);
             glow.raycastTarget = false;
             sweep = glow.rectTransform;
             sweep.anchorMin = sweep.anchorMax = new Vector2(0f, 0.5f);
-            sweep.sizeDelta = new Vector2(SweepW, 4f);
-
-            dots = UI.Label(root, "loading", 20f, Color.Lerp(back, text, 0.5f), TextAlignmentOptions.Center);
-            UI.Secondary(dots);
-            var srt = dots.rectTransform;
-            srt.anchorMin = srt.anchorMax = new Vector2(0.5f, 0.5f);
-            srt.sizeDelta = new Vector2(600f, 30f);
-            srt.anchoredPosition = new Vector2(0f, -66f);
+            sweep.sizeDelta = new Vector2(SweepW, 3f);
             canvas.gameObject.SetActive(false);
         }
 
