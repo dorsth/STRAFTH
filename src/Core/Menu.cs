@@ -1273,8 +1273,8 @@ namespace Strafth
                     var fi = r.font.faceInfo;
                     float scale = r.fontSize / Mathf.Max(1f, fi.pointSize);
                     float mid = r.textInfo.characterInfo[0].baseLine + fi.meanLine * scale * 0.5f;
-                    // (2 px lower than the exact middle: the slanted letters look high otherwise)
-                    float off = mid - r.rectTransform.rect.center.y + 2f; // above the middle when > 0
+                    // (1.5 px lower than the exact middle: the slanted letters look high otherwise)
+                    float off = mid - r.rectTransform.rect.center.y + 1.5f; // above the middle when > 0
                     r.margin = off > 0f ? new Vector4(0f, off * 2f, 0f, 0f) : new Vector4(0f, 0f, 0f, -off * 2f);
                 }
                 lx += rw + 10f;
