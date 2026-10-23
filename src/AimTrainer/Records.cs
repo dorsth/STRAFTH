@@ -24,6 +24,7 @@ namespace Strafth.AimTrainer
         private const string OldVersion = "#scores v2";
         // the last line of a v3 file: a signature over everything above it, so an edited file is noticed
         private const string SigTag = "#sig|";
+        private const string TimeTag = "#time|";
 
         public static void Load(string path)
         {
@@ -51,6 +52,8 @@ namespace Strafth.AimTrainer
                 if (perSecond) try { File.Copy(file, file + ".old", true); } catch { }
                 foreach (var line in lines)
                 {
+                    // the time trained, kept here so it's signed with the scores
+                    if (line.StartsWith(TimeTag, StringComparison.Ordinal)) { Trained.Read(line.Substring(TimeTag.Length)); continue; }
                     var parts = line.Split('|');
                     if (parts.Length < 3) continue;
                     ScenarioId id;
@@ -102,8 +105,9 @@ namespace Strafth.AimTrainer
         // signed again with the install id (after it changed, see Leaderboard.Token)
         internal static void Resign() { if (file != null) Save(); }
 
-        private static void Save()
+        internal static void Save()
         {
+            if (file == null) return;
             try
             {
                 var sb = new StringBuilder(Version).Append('\n');
@@ -119,6 +123,7 @@ namespace Strafth.AimTrainer
                     }
                     sb.Append('\n');
                 }
+                sb.Append(TimeTag).Append(Trained.Write()).Append('\n');
                 string body = sb.ToString();
                 string id = Leaderboard.InstallId();
                 if (id != null) body += SigTag + RunLog.Sign(id, body) + "\n";

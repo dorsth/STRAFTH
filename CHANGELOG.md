@@ -31,7 +31,8 @@
 - single-player is called aim trainer now, under play and settings.
 - The menu opens on what you're doing (your scenario, or your mode in a match), otherwise on your profile the first time and then where you left it.
 - Your arms are back in the arena, with the viewmodel setting. They no longer flicker when a gun is handed to you or you switch guns, and the free hand lets go when you switch from a two handed gun to a one handed one (gun game, smash).
-- Time trained on profiles is the real time spent in runs, restarted and quit runs too (not paused). STRAFTH counts it and sends it along with your next posted run, so restarts don't post anything. Time from before this update counts as a minute for each run you posted.
+- Time trained on profiles is the real time spent in runs, restarted and quit runs too (not paused). STRAFTH counts it in your stats file and sends it along with your next posted run, so restarts don't post anything. Time from before this update counts as a minute for each run you posted.
+- The settings file is much smaller (about 45 KB down to under 10). Key settings no longer list every key on the keyboard above them. Your keys stay as they were.
 - Your profile is fetched in the background, so it opens with your scores right away.
 
 ## 1.9.8

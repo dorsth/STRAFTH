@@ -653,7 +653,7 @@ namespace Strafth.Duels
                 {
                     for (int i = 0; i < Kit.Length && i < Cfg.SmashKeys.Length; i++)
                     {
-                        if (Shell.KeyDown(Cfg.SmashKeys[i].Value))
+                        if (Shell.KeyDown(Cfg.SmashKeys[i].Value.MainKey))
                         {
                             Wield(i);
                             break;

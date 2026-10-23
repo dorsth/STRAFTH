@@ -781,7 +781,7 @@ namespace Strafth.Duels
             }
             else if (ggMelee)
             {
-                hud.Say(PageUI.KeyLabel(Cfg.GunGameKeys[1].Value) + " for your stylus, a stylus kill sends them back a gun");
+                hud.Say(PageUI.KeyLabel(Cfg.GunGameKeys[1].Value.MainKey) + " for your stylus, a stylus kill sends them back a gun");
             }
             StartCountdown();
             if (Shell.IsOpen)
@@ -5505,11 +5505,11 @@ namespace Strafth.Duels
                 PauseManager instance = PauseManager.Instance;
                 if (!(instance != null) || !instance.pause || Frozen)
                 {
-                    if (!knifeOut && Shell.KeyDown(Cfg.GunGameKeys[1].Value))
+                    if (!knifeOut && Shell.KeyDown(Cfg.GunGameKeys[1].Value.MainKey))
                     {
                         GgWield(knife: true);
                     }
-                    else if (knifeOut && Shell.KeyDown(Cfg.GunGameKeys[0].Value))
+                    else if (knifeOut && Shell.KeyDown(Cfg.GunGameKeys[0].Value.MainKey))
                     {
                         GgWield(knife: false);
                     }

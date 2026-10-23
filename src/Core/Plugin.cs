@@ -95,12 +95,12 @@ namespace Strafth
     // Settings that belong to the mod itself rather than one feature.
     internal static class CoreConfig
     {
-        public static ConfigEntry<KeyCode> MenuKey;
+        public static ConfigEntry<KeyboardShortcut> MenuKey;
         public static ConfigEntry<string> MenuSpot;
 
         public static void Bind(ConfigFile c)
         {
-            MenuKey = c.Bind("Keys", "Menu", KeyCode.F7, "Opens the STRAFTH menu.");
+            MenuKey = c.Bind("Keys", "Menu", new KeyboardShortcut(KeyCode.F7), "Opens the STRAFTH menu.");
             MenuSpot = c.Bind("Menu", "Window", "0,0", "Where the menu window is, from the middle of the screen. Drag its top bar to move it, double-click the bar to center it.");
             // rebinding it in another config menu is saved right away
             MenuKey.SettingChanged += (s, e) => c.Save();

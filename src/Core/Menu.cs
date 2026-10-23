@@ -31,7 +31,7 @@ namespace Strafth
         private readonly List<Texture2D> owned = new List<Texture2D>();
 
         // the key row waiting for a key press, if any, and the frame the last one was set
-        public ConfigEntry<KeyCode> Rebinding { get; private set; }
+        public ConfigEntry<KeyboardShortcut> Rebinding { get; private set; }
         public int ReboundFrame { get; private set; }
         private bool pauseBefore;
 
@@ -200,7 +200,7 @@ namespace Strafth
                     }
                     if (keyCode < KeyCode.JoystickButton0 && KeyDown(keyCode))
                     {
-                        Rebinding.Value = keyCode;
+                        Rebinding.Value = new KeyboardShortcut(keyCode);
                         Rebinding = null;
                         ReboundFrame = Time.frameCount;
                         Rebuild();
@@ -215,7 +215,7 @@ namespace Strafth
                 escapeHeld = true;
                 Close(byUser: true);
             }
-            else if (KeyDown(CoreConfig.MenuKey.Value) && !Game.Typing)
+            else if (KeyDown(CoreConfig.MenuKey.Value.MainKey) && !Game.Typing)
             {
                 if (open)
                 {
@@ -228,7 +228,7 @@ namespace Strafth
             }
         }
 
-        public void StartRebind(ConfigEntry<KeyCode> entry) { Rebinding = entry; Rebuild(); }
+        public void StartRebind(ConfigEntry<KeyboardShortcut> entry) { Rebinding = entry; Rebuild(); }
 
         private List<MenuTab> Tabs
         {
@@ -901,10 +901,10 @@ namespace Strafth
         }
 
         // A row that waits for a key press when clicked.
-        public void Key(string label, string tip, ConfigEntry<KeyCode> entry)
+        public void Key(string label, string tip, ConfigEntry<KeyboardShortcut> entry)
         {
             bool waiting = shell.Rebinding == entry;
-            Row(label, waiting ? "press a key" : KeyLabel(entry.Value), () => shell.StartRebind(entry), waiting, tip);
+            Row(label, waiting ? "press a key" : KeyLabel(entry.Value.MainKey), () => shell.StartRebind(entry), waiting, tip);
         }
 
         // how a key reads: the number keys as their number ("alpha1" is "1"), the rest by name

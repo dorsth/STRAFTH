@@ -5,34 +5,47 @@ using UnityEngine;
 
 namespace Strafth.AimTrainer
 {
-    // Time spent training: every second a scenario is running and not paused, restarted and quit runs too. Kept in a
-    // small file next to the stats, written when a run stops (never while one is going). What strafth.com hasn't
-    // heard of yet goes with the next posted run, so restarts add no posts of their own.
+    // Time spent training: every second a scenario is running and not paused, restarted and quit runs too. Kept as a
+    // line in the stats file (signed with the scores), written when a run stops, never while one is going. What
+    // strafth.com hasn't heard of yet goes with the next posted run, so restarts add no posts of their own.
     internal static class Trained
     {
-        private static string file;
         private static double total, unsent;
-        private static bool dirty;
+        private static bool dirty, read;
 
         public static double Total { get { return total; } }
         public static int Unsent { get { return (int)unsent; } }
 
-        public static void Load(string path)
+        // "total|unsent" in seconds, from the stats file
+        public static void Read(string text)
         {
-            file = path;
+            var parts = text.Trim().Split('|');
+            if (parts.Length < 2) return;
+            double.TryParse(parts[0], NumberStyles.Float, CultureInfo.InvariantCulture, out total);
+            double.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out unsent);
+            if (total < 0) total = 0;
+            if (unsent < 0 || unsent > total) unsent = Math.Max(0, Math.Min(unsent, total));
+            read = true;
+        }
+
+        public static string Write()
+        {
+            return total.ToString("0", CultureInfo.InvariantCulture) + "|" + unsent.ToString("0", CultureInfo.InvariantCulture);
+        }
+
+        // a test build kept the time in a file of its own: taken over once when the stats file has none yet (the old
+        // file can be deleted)
+        public static void TakeOld(string path)
+        {
+            if (read) return;
             try
             {
-                if (!File.Exists(file)) return;
-                var parts = File.ReadAllText(file).Trim().Split('|');
-                if (parts.Length >= 2)
-                {
-                    double.TryParse(parts[0], NumberStyles.Float, CultureInfo.InvariantCulture, out total);
-                    double.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out unsent);
-                    if (total < 0) total = 0;
-                    if (unsent < 0) unsent = 0;
-                }
+                if (!File.Exists(path)) return;
+                Read(File.ReadAllText(path));
+                dirty = true;
+                Save();
             }
-            catch (Exception e) { Plugin.Log.LogWarning("Could not read the training time: " + e.Message); }
+            catch { }
         }
 
         // every frame from the trainer: counts while a run is going, saves once it stops
@@ -59,10 +72,9 @@ namespace Strafth.AimTrainer
 
         public static void Save()
         {
-            if (!dirty || file == null) return;
+            if (!dirty) return;
             dirty = false;
-            try { File.WriteAllText(file, total.ToString("0", CultureInfo.InvariantCulture) + "|" + unsent.ToString("0", CultureInfo.InvariantCulture)); }
-            catch (Exception e) { Plugin.Log.LogWarning("Could not save the training time: " + e.Message); }
+            Records.Save();
         }
     }
 }

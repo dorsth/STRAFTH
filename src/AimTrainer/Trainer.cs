@@ -698,7 +698,7 @@ namespace Strafth.AimTrainer
         private void HandleKeys()
         {
             // the key first: the checks after it cost more and only matter when it's pressed
-            if (!InArena || !Shell.KeyDown(Cfg.RestartKey.Value)) return;
+            if (!InArena || !Shell.KeyDown(Cfg.RestartKey.Value.MainKey)) return;
             if (Shell.I != null && (Shell.I.Rebinding != null || Shell.I.ReboundFrame == Time.frameCount)) return;
             var pm = PauseManager.Instance;
             if (Game.Typing) return;
@@ -805,11 +805,11 @@ namespace Strafth.AimTrainer
             }
             if (state == RunState.None)
             {
-                int hintKey = (int)((int)((int)Cfg.RestartKey.Value * 64 + Cfg.Scenario.Value) * 1024 + CoreConfig.MenuKey.Value);
+                int hintKey = (int)((int)((int)Cfg.RestartKey.Value.MainKey * 64 + Cfg.Scenario.Value) * 1024 + (int)CoreConfig.MenuKey.Value.MainKey);
                 if (hintKey != shownHint)
                 {
                     shownHint = hintKey;
-                    hudHint.text = "press " + PageUI.KeyLabel(Cfg.RestartKey.Value) + " to play " + Scenarios.Get(Cfg.Scenario.Value).Title + "      " + PageUI.KeyLabel(CoreConfig.MenuKey.Value) + " for the menu";
+                    hudHint.text = "press " + PageUI.KeyLabel(Cfg.RestartKey.Value.MainKey) + " to play " + Scenarios.Get(Cfg.Scenario.Value).Title + "      " + PageUI.KeyLabel(CoreConfig.MenuKey.Value.MainKey) + " for the menu";
                 }
             }
         }

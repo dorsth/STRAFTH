@@ -9,7 +9,7 @@ namespace Strafth
     // config file, so they stay the same when things move around.
     internal static class Cfg
     {
-        public static ConfigEntry<KeyCode> RestartKey;
+        public static ConfigEntry<KeyboardShortcut> RestartKey;
         public static ConfigEntry<ScenarioId> Scenario;
         public static ConfigEntry<bool> Outlines,Viewmodel,Trails,Hitmarker,BloodSparks,StatsHud;
         // seconds of countdown before a trainer run, 0 to 3 (0: none)
@@ -17,7 +17,7 @@ namespace Strafth
         public static ConfigEntry<float> Volume,GunVolume;
         public static ConfigEntry<string> BotSuit,BotHat,Sky,HitSound,HeadSound,KillSound,Event,InstagibMap,SmashMap;
         // smash: the key for each of the four guns
-        public static ConfigEntry<KeyCode>[] SmashKeys;
+        public static ConfigEntry<KeyboardShortcut>[] SmashKeys;
         public static ConfigEntry<int> InstagibMinutes,InstagibFrags,DuelRounds;
         public static ConfigEntry<bool> SmashTeams;
         // finished trainer runs go on the strafth.com leaderboard
@@ -28,7 +28,7 @@ namespace Strafth
 
         public static void Bind(ConfigFile c)
         {
-            RestartKey = c.Bind("Keys", "Restart", KeyCode.F8, "Starts the selected scenario again.");
+            RestartKey = c.Bind("Keys", "Restart", new KeyboardShortcut(KeyCode.F8), "Starts the selected scenario again.");
             Outlines = c.Bind("Settings", "Outlines", defaultValue: true, "Red outline on targets.");
             Viewmodel = c.Bind("Settings", "Viewmodel", defaultValue: true, "Show your gun in the arena. The Smith and M2000 always show.");
             Trails = c.Bind("Settings", "Bullet trails", defaultValue: true, "Show your bullet trails in the arena, faded. Other players' trails always show.");
@@ -94,15 +94,15 @@ namespace Strafth
             LgRounds = c.Bind("Multiplayer", "Vamp LG 1v1 rounds to win", 5, new ConfigDescription("Rounds to win, 5 to 20.", new AcceptableValueRange<int>(5, 20)));
             InstagibFrags = c.Bind("Multiplayer", "Instagib frag limit", 30, new ConfigDescription("Kills to win, 20 to 50.", new AcceptableValueRange<int>(20, 50)));
             string[] array = new string[4] { "kusma", "smith", "shotgun", "rocket launcher" };
-            SmashKeys = new ConfigEntry<KeyCode>[array.Length];
+            SmashKeys = new ConfigEntry<KeyboardShortcut>[array.Length];
             for (int i = 0; i < array.Length; i++)
             {
-                SmashKeys[i] = c.Bind("Smash keys", "Slot " + (i + 1) + " " + array[i], (KeyCode)(49 + i), "Takes out the " + array[i] + " in smash.");
+                SmashKeys[i] = c.Bind("Smash keys", "Slot " + (i + 1) + " " + array[i], new KeyboardShortcut((KeyCode)(49 + i)), "Takes out the " + array[i] + " in smash.");
             }
-            GunGameKeys = new ConfigEntry<KeyCode>[2]
+            GunGameKeys = new ConfigEntry<KeyboardShortcut>[2]
             {
-                c.Bind("Gun game keys", "Main weapon", KeyCode.Alpha1, "Takes out your gun in gun game (with melee demotion on)."),
-                c.Bind("Gun game keys", "Melee", KeyCode.Alpha2, "Takes out your stylus in gun game (with melee demotion on).")
+                c.Bind("Gun game keys", "Main weapon", new KeyboardShortcut(KeyCode.Alpha1), "Takes out your gun in gun game (with melee demotion on)."),
+                c.Bind("Gun game keys", "Melee", new KeyboardShortcut(KeyCode.Alpha2), "Takes out your stylus in gun game (with melee demotion on).")
             };
             GunGameDemotion = c.Bind("Multiplayer", "Gun game melee demotion", defaultValue: false, "Gun game: everyone also carries a stylus, and a kill with it sends the one you killed back a gun.");
             GunGameGuns = c.Bind("Multiplayer", "Gun game guns", "classic", "The weapon set: classic, sharpshooter, spray and pray, heavy or comp. Easier to pick in the menu.");
@@ -131,7 +131,7 @@ namespace Strafth
         public static int CountdownSeconds => Mathf.Clamp(Countdown.Value, 0, 3);
 
 
-        public static ConfigEntry<KeyCode>[] GunGameKeys;
+        public static ConfigEntry<KeyboardShortcut>[] GunGameKeys;
 
 
         public static ConfigEntry<bool> GunGameDemotion;
