@@ -20,8 +20,8 @@ namespace Strafth.AimTrainer
         }
     }
 
-    // play / aim trainer: every scenario in one list, each tagged with its kind, and buttons at the top to show only
-    // clicking, tracking or switching.
+    // play / aim trainer: every scenario in one list, and buttons at the top to show only clicking, tracking or
+    // switching.
     internal sealed class SinglePlayerPage : MenuPage
     {
         public override string[] Path { get { return new[] { "play", "aim trainer" }; } }
@@ -58,16 +58,16 @@ namespace Strafth.AimTrainer
                 {
                     if (filter != null && d.Group != filter) continue;
                     var id = d.Id;
-                    ScenarioRow(ui, d, () => Child(new ScenarioPage(id)), filter == null);
+                    ScenarioRow(ui, d, () => Child(new ScenarioPage(id)));
                 }
             });
         }
 
-        // a scenario's row: its name (and its kind, when they're all shown) and your best, opening its page
-        public static void ScenarioRow(PageUI ui, ScenarioDef d, System.Func<MenuPage> open, bool tag)
+        // a scenario's row: its name and your best, opening its page
+        public static void ScenarioRow(PageUI ui, ScenarioDef d, System.Func<MenuPage> open)
         {
             var rec = Records.Get(d.Id);
-            ui.Link(d.Title, rec.High >= 0f ? "best " + ArenaFeature.Fmt(rec.High) : "not played yet", open, d.Id == Cfg.Scenario.Value, tag ? d.Group : null);
+            ui.Link(d.Title, rec.High >= 0f ? "best " + ArenaFeature.Fmt(rec.High) : "not played yet", open, d.Id == Cfg.Scenario.Value);
         }
     }
 

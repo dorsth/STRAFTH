@@ -5,7 +5,7 @@
 - New tracking scenario, yangtse float track (two yangtses). One player floats in long, slow jumps and steers through the air, close to mid range.
 - New clicking scenario, m2000 air flick. Two players launch high into the air. Only hits in the air count.
 - New switching scenario, yangtse duo ts (two yangtses). Two players at once, strafing, jumping and sliding, close to mid range.
-- The aim trainer is one list of every scenario. Buttons at the top show only clicking, tracking or switching, and each scenario has a small tag with its kind.
+- The aim trainer is one list of every scenario. Buttons at the top show only clicking, tracking or switching.
 - New profile. It shows your Steam picture, your benchmark rank and place, your average place (as top %), your best place, your top 10s and your time trained, and your best score and place on each scenario. Click a score to open that scenario. With score sharing off it shows your own bests from this PC.
 - Friends, under profile: your Steam friends who are online, the ones in STRAFTAT first. Invite them to your lobby or join theirs. Friends with STRAFTH have a small tag. The list updates by itself.
 - Find a player, under profile: search strafth.com by name or Steam profile link and open anyone's profile. Add them as a Steam friend from there.

@@ -870,22 +870,10 @@ namespace Strafth
 
         // A row that opens another page. Use it for every row that leads somewhere: the search follows these to
         // find every page, so a new page is searchable as soon as a page links to it.
-        public void Link(string left, string right, Func<MenuPage> open, bool selected = false, string tag = null)
+        public void Link(string left, string right, Func<MenuPage> open, bool selected = false)
         {
             if (Links != null) Links.Add(open);
             Row(left, right, () => shell.Show(open()), selected);
-            if (string.IsNullOrEmpty(tag) || Reading) return;
-            // a small label right after the name, like the strafth tag on a friend
-            var probe = UI.Label(Root, left, 22f, UI.Txt);
-            UI.MainFont(probe);
-            float nw = probe.GetPreferredValues(left).x;
-            UnityEngine.Object.Destroy(probe.gameObject);
-            var pill = UI.Pill(Root, tag, 14f);
-            float pw = UI.SetPill(pill, tag);
-            UI.At((RectTransform)pill.transform.parent, Pad + nw + 10f, Y - RowStep + (RowHeight - 24f) / 2f, pw, 24f);
-            pill.raycastTarget = false;
-            var back = pill.transform.parent.GetComponent<UnityEngine.UI.Graphic>();
-            if (back != null) back.raycastTarget = false;
         }
 
         // A row that flips a setting when clicked.
