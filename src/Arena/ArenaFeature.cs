@@ -172,7 +172,7 @@ namespace Strafth
             });
             // your own gun and shots
             ui.Header("your gun");
-            ui.Toggle("viewmodel", "show your gun. some guns always show", Cfg.Viewmodel.Value, delegate(bool v)
+            ui.Toggle("viewmodel", "show your gun and arms. some guns always show", Cfg.Viewmodel.Value, delegate(bool v)
             {
                 Cfg.Viewmodel.Value = v;
                 if (Trainer.I != null)

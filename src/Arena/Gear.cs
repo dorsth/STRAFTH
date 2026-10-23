@@ -89,7 +89,7 @@ namespace Strafth
             if (Time.time < nextTune) return;
             nextTune = Time.time + 1f;
             Retune();
-            if (vmHidden) { HideArms(p); if (GunHidden) HideGun(); }
+            if (vmHidden && GunHidden) { HideArms(p); HideGun(); }
         }
 
         public void Retune()
@@ -153,14 +153,13 @@ namespace Strafth
 
         private bool GunHidden { get { return !Cfg.Viewmodel.Value && !ShowAlways; } }
 
-        // Your arms are always hidden in the arena (the hands jittered on some guns). The gun follows the viewmodel setting.
+        // Your arms and gun follow the viewmodel setting (some guns always show).
         public void ApplyViewmodel(FirstPersonController p)
         {
             if (p == null) return;
             RestoreViewmodel();
             vmHidden = true;
-            HideArms(p);
-            if (GunHidden) HideGun();
+            if (GunHidden) { HideArms(p); HideGun(); }
         }
 
         public void RestoreViewmodel()
@@ -356,8 +355,11 @@ namespace Strafth
                     pickup.sync___set_value_hasObjectInLeftHand(true, true);
                     pickup.SetLeftIKTarget(ib.gripLeft);
                 }
+                // The arms' rig is built once. Building it again (the game does on every pickup) puts the arms in
+                // their rest pose for a frame, which flickered with guns handed over this often (every spawn and
+                // switch). Once built, the hands follow the gun through their targets, which the game moves every frame.
                 var rig = PickupRig != null ? PickupRig.GetValue(pickup) as RigBuilder : null;
-                if (rig != null) rig.Build();
+                if (rig != null && !rig.graph.IsValid()) rig.Build();
                 ib.KillTweens();
                 return true;
             }
