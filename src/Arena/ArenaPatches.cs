@@ -425,13 +425,17 @@ namespace Strafth
         // The game caps the main menu at 90 fps and goes back to your own fps setting once the main menu scene isn't
         // the active one. Starting the aim trainer from the main menu can leave the main menu scene active under the
         // map, so the cap stayed. In the arena the fps is always your own setting.
-        private static void FrameCap()
+        private static bool capNoted;
+
+        internal static void FrameCap()
         {
             if (!InArena) return;
             var s = Settings.Instance;
             if (s == null) return;
             int want = s.targetFpsToggle && s.targetFps > 30 ? s.targetFps : -1;
-            if (Application.targetFrameRate != want) Application.targetFrameRate = want;
+            if (Application.targetFrameRate == want) return;
+            if (!capNoted) { capNoted = true; Plugin.Log.LogInfo("fps: the arena was capped at " + Application.targetFrameRate + ", back to " + (want < 0 ? "uncapped" : want.ToString())); }
+            Application.targetFrameRate = want;
         }
 
 

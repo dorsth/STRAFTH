@@ -78,7 +78,9 @@ namespace Strafth
                 }
             }
             base.Config.Save();
-            Log.LogInfo("STRAFTH " + Version + " loaded. Dorsth was here.");
+            string built = "";
+            try { built = " (build " + System.IO.File.GetLastWriteTime(Info.Location).ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture) + ")"; } catch { }
+            Log.LogInfo("STRAFTH " + Version + built + " loaded. Dorsth was here.");
         }
 
         private void OnApplicationQuit()

@@ -1130,6 +1130,8 @@ namespace Strafth.Duels
 
         private void LateUpdate()
         {
+            // after every Update: the arena never keeps the home screen's 90 fps cap
+            ArenaPatches.FrameCap();
             if (arena != null)
             {
                 KeepPlaced();
