@@ -17,6 +17,9 @@ namespace Strafth
         private ScrollRect scroll;
         private float target;
         private bool gliding;
+        // where the glide really is (the list itself sits on the nearest whole pixel)
+        private float exact,lastSet;
+        private bool placed;
 
         public void Init(ScrollRect sr)
         {
@@ -37,7 +40,7 @@ namespace Strafth
             float d = e.scrollDelta.y;
             // a notch reads as 1, 3 or 120 depending on the system: each notch is one step
             if (Mathf.Abs(d) >= 1f) d = Mathf.Sign(d);
-            if (!gliding) target = scroll.content.anchoredPosition.y;
+            if (!gliding) { target = exact = scroll.content.anchoredPosition.y; placed = false; }
             target = Mathf.Clamp(target - d * PerNotch, 0f, Most());
             gliding = true;
         }
@@ -46,10 +49,20 @@ namespace Strafth
         {
             if (!gliding || scroll == null || scroll.content == null) return;
             var pos = scroll.content.anchoredPosition;
-            float next = Mathf.Lerp(pos.y, target, 1f - Mathf.Exp(-Rate * Time.unscaledDeltaTime));
+            // something else moved the list since last frame (the scroll rect holding it at the end, or the bar
+            // being dragged): stop there instead of pulling against it, which made the rows shake at the bottom
+            if (placed && Mathf.Abs(pos.y - lastSet) > 0.5f) { gliding = false; placed = false; return; }
+            float next = Mathf.Lerp(exact, target, 1f - Mathf.Exp(-Rate * Time.unscaledDeltaTime));
             if (Mathf.Abs(next - target) < 0.1f) { next = target; gliding = false; }
-            pos.y = next;
+            // kept on whole screen pixels while it glides: in between, each row's text and lines land on a different
+            // part of a pixel every frame and look like they shake
+            var c = scroll.content.GetComponentInParent<Canvas>();
+            float k = c != null && c.rootCanvas.scaleFactor > 0f ? c.rootCanvas.scaleFactor : 1f;
+            exact = next;
+            pos.y = Mathf.Round(next * k) / k;
             scroll.content.anchoredPosition = pos;
+            lastSet = pos.y;
+            placed = gliding;
         }
     }
 }

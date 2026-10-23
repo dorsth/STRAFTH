@@ -20,7 +20,7 @@
 - The loading screen stays dark with a light background color (a deep shade of it), so it no longer flashes white.
 - Tags, scoreboard rows, the match clock and the end of match stats are tinted from the text color, like the menu, so everything matches on any background color.
 - Text fields are a see-through shade on any background color, and their hint goes away when you click in.
-- Scrolling glides more smoothly, about a row per notch.
+- Scrolling glides more smoothly, about a row per notch. The rows stay on whole pixels while they glide and don't shake at the end of a list.
 - Invite and join buttons light up when you hover them, and the row stays lit.
 - Search finds friends and find a player, and opens a page directly when you search its name. Reset buttons and single skies aren't in the results anymore.
 - The strafth.com row moved from settings to profile. The menu and hud colors page is called that now.
