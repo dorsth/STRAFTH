@@ -156,7 +156,7 @@ namespace Strafth
             // the players you shoot at
             ui.Header("players");
             // the aim trainer's bots only: real players in multiplayer keep their own outfit and hat
-            ui.Link("bot outfit and hat", Trainer.Pretty(Cfg.BotSuit.Value) + "  ·  " + Trainer.Pretty(Cfg.BotHat.Value), () => Child(new BotsPage()));
+            ui.Link("bot look", Trainer.Pretty(Cfg.BotSuit.Value) + ", " + Trainer.Pretty(Cfg.BotHat.Value), () => Child(new BotsPage()));
             ui.Toggle("outlines", "red outline on players you shoot", Cfg.Outlines.Value, delegate(bool v)
             {
                 Cfg.Outlines.Value = v;
@@ -255,7 +255,7 @@ namespace Strafth
 
     internal sealed class BotsPage : MenuPage
     {
-        public override string[] Path { get { return new[] { "visuals", "bot outfit and hat" }; } }
+        public override string[] Path { get { return new[] { "visuals", "bot look" }; } }
 
         public override void Build(PageUI ui)
         {

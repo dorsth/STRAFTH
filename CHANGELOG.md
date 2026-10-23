@@ -26,6 +26,7 @@
 - Scrolling glides more smoothly, about a row per notch. The rows stay on whole pixels while they glide and don't shake at the end of a list.
 - Invite and join buttons light up when you hover them, and the row stays lit.
 - Search finds friends and find a player, and opens a page directly when you search its name. Reset buttons and single skies aren't in the results anymore.
+- bot outfit and hat is called bot look now.
 - The strafth.com row moved from settings to profile. The menu and hud colors page is called that now.
 - single-player is called aim trainer now, under play and settings.
 - The menu opens on what you're doing (your scenario, or your mode in a match), otherwise on your profile the first time and then where you left it.
