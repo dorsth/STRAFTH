@@ -105,21 +105,23 @@ namespace Strafth
             CoreConfig.MenuSpot.Value = Mathf.RoundToInt(p.x).ToString(CultureInfo.InvariantCulture) + "," + Mathf.RoundToInt(p.y).ToString(CultureInfo.InvariantCulture);
         }
 
-        // The spot is the middle of what's up: the window, or the window and its side panel together. It all stays on
-        // the screen (the canvas is 1080 high, as wide as the screen's shape makes it).
+        // The spot is the middle of the window. It and its side panel stay on the screen (the canvas is 1080 high, as
+        // wide as the screen's shape makes it).
         private static Vector2 ClampSpot(Vector2 p)
         {
             float canvasW = 1080f * Screen.width / Mathf.Max(1f, Screen.height);
-            float wide = W + (sideShown ? SideGap + SideW : 0f);
-            float hw = Mathf.Max(0f, (canvasW - wide) / 2f), hh = Mathf.Max(0f, (1080f - H) / 2f);
-            return new Vector2(Mathf.Clamp(p.x, -hw, hw), Mathf.Clamp(p.y, -hh, hh));
+            float hw = Mathf.Max(0f, (canvasW - W) / 2f), hh = Mathf.Max(0f, (1080f - H) / 2f);
+            // the side panel sticks out to the right of the window: the window keeps far enough left for it to fit
+            float right = sideShown ? Mathf.Max(-hw, hw - SideGap - SideW) : hw;
+            return new Vector2(Mathf.Clamp(p.x, -hw, right), Mathf.Clamp(p.y, -hh, hh));
         }
 
         public const float SideW = 360f, SideGap = 10f;
         private static bool sideShown;
-        // how far left of the spot the window sits: half the side panel's width while it's up, glided to (SideSlide)
+        // the window stays where it is when the side panel comes up (no push), the panel slides out from under it
         private static float shift;
-        private static float Shift { get { return sideShown ? (SideGap + SideW) / 2f : 0f; } }
+        private static float Shift { get { return 0f; } }
+        private static bool sideWasShown;
 
         // Where the menu opens when nothing is going on: your profile the first time each launch, then the page you
         // left it on.
@@ -426,6 +428,7 @@ namespace Strafth
             open = false;
             lastPage = page;
             Rebinding = null;
+            sideWasShown = false;
             Teardown();
             Blur.DrawMenu(null);
             // the menu held the game paused, give it back what it had
@@ -618,10 +621,9 @@ namespace Strafth
                 sr.inertia = false;
                 view.gameObject.AddComponent<SmoothWheel>().Init(sr);
                 // only the handle shows: a thin pill, no track behind it (the track read as a second line)
-                var track = UI.Panel(view, new Color(0f, 0f, 0f, 0f), UI.RoundSmall);
-                track.raycastTarget = true;
-                UI.At(track.rectTransform, 815f, 0f, 6f, PageUI.ContentH);
-                var area = UI.Node("handle area", track.transform);
+                var track = UI.Node("scroll bar", view);
+                UI.At(track, 815f, 0f, 6f, PageUI.ContentH);
+                var area = UI.Node("handle area", track);
                 UI.Fill(area);
                 var handle = UI.Panel(area, UI.Tint(0.35f), UI.RoundSmall);
                 handle.raycastTarget = true;
@@ -643,7 +645,9 @@ namespace Strafth
             RectTransform sidePanel = sideShown ? BuildSide(rectTransform2) : null;
             // the panel slides out from behind the window as the window moves over to make room (and back when it's
             // gone): a fifth of a second, then the slide switches itself off
-            if (!Mathf.Approximately(shift, Shift))
+            bool sideNew = sideShown && !sideWasShown;
+            sideWasShown = sideShown;
+            if (sideNew || !Mathf.Approximately(shift, Shift))
             {
                 var slide = rectTransform2.gameObject.AddComponent<SideSlide>();
                 slide.Window = rectTransform2;
@@ -834,10 +838,9 @@ namespace Strafth
             sr.movementType = ScrollRect.MovementType.Clamped;
             sr.inertia = false;
             view.gameObject.AddComponent<SmoothWheel>().Init(sr);
-            var track = UI.Panel(view, new Color(0f, 0f, 0f, 0f), UI.RoundSmall);
-            track.raycastTarget = true;
-            UI.At(track.rectTransform, w - 6f, 0f, 6f, h);
-            var area = UI.Node("handle area", track.transform);
+            var track = UI.Node("scroll bar", view);
+            UI.At(track, w - 6f, 0f, 6f, h);
+            var area = UI.Node("handle area", track);
             UI.Fill(area);
             var handle = UI.Panel(area, UI.Tint(0.35f), UI.RoundSmall);
             handle.raycastTarget = true;
@@ -905,21 +908,23 @@ namespace Strafth
             sr.inertia = false;
             view.gameObject.AddComponent<SmoothWheel>().Init(sr);
             // a thin bar on the right edge, only when there's more to scroll to
-            var track = UI.Panel(Root, UI.Tint(0.06f), UI.RoundSmall);
-            UI.At(track.rectTransform, CW + 6f, Y, 5f, ContentH - Y);
-            var area = UI.Node("handle area", track.transform);
+            // (just the handle, like the page's own bar)
+            var track = UI.Node("scroll bar", Root);
+            UI.At(track, CW + 5f, Y, 6f, ContentH - Y);
+            var area = UI.Node("handle area", track);
             UI.Fill(area);
-            var handle = UI.Panel(area, UI.Tint(0.35f), UI.RoundSmall);
+            var handle = UI.Panel(area, UI.Tint(0.3f), UI.RoundSmall);
             handle.raycastTarget = true;
             UI.Fill(handle.rectTransform);
             var bar = track.gameObject.AddComponent<Scrollbar>();
             bar.handleRect = handle.rectTransform;
             bar.targetGraphic = handle;
             bar.direction = Scrollbar.Direction.BottomToTop;
-            track.raycastTarget = true;
             sr.verticalScrollbar = bar;
             sr.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHide;
-            Y = ContentH;
+            // the list fills the page to the bottom, without making the page itself one row too tall to fit (the page
+            // got a scroll bar of its own next to the list's: two bars)
+            Y = ContentH - 8f;
             return new ScrollList { View = view, Content = content, Scroll = sr };
         }
 

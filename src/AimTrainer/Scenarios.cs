@@ -5,7 +5,8 @@ using System.Globalization;
 
 namespace Strafth.AimTrainer
 {
-    // Saved in the config and the scores file by name. Ids of retired scenarios (CircleClicking, Flick, FarStrafes, Duel) stay so old files still read.
+    // Saved in the config and the scores file by name. Ids of retired scenarios (CircleClicking, Flick, FarStrafes, Duel,
+    // KusmaBounce, AirFlick) stay so old files still read.
     internal enum ScenarioId { 	GroundClicking,
         PasuClicking,
         SmithClicking,
@@ -34,7 +35,12 @@ namespace Strafth.AimTrainer
         KusmaBounce,
         YangtseFloat,
         AirFlick,
-        YangtseDuo
+        YangtseDuo,
+        KusmaUneven,
+        YangtseAirSwitch,
+        SmithShortPeek,
+        FgLeap,
+        SilenzzioLeap
 }
     // Duel is retired, kept so old scores still read
     internal enum ScoreKind { 	Kills,
@@ -103,6 +109,15 @@ namespace Strafth.AimTrainer
         public int Count = 1;
         public Vector3 Start;
         public bool Tiers,Peek,Free,OneShot,Dual,Ramp;
+        // smooth low hills on the floor (kusma uneven strafes)
+        public bool Bumps;
+        // never lands: drifts up and down in the air (yangtse float track, yangtse air switching)
+        public bool Float;
+        // three pillars ahead, one player at a time peeking out from behind one (smith short peeks)
+        public bool Pillars;
+        // two walls ahead: some players leap out from behind one, the rest leap around in the open (fg and silenzzio
+        // leap flicks)
+        public bool LeapWalls;
         public float HeadMult = 1f;
         // goes up when the scenario changes enough that old scores don't compare: the leaderboard starts a new
         // board for it (keep in step with the site's scenarios.js)
@@ -122,7 +137,7 @@ namespace Strafth.AimTrainer
         // Speeds are capped at real ground strafing speed (Bot.GroundSpeed), so the movement tuning here is about
         // how often they change direction, jump and slide. Taps got longer and jumps rarer across the board, the
         // clicking, peek and tracking ones the most: they were too hard.
-        public static readonly ScenarioDef[] All = new ScenarioDef[29]
+        public static readonly ScenarioDef[] All = new ScenarioDef[32]
         {
             new ScenarioDef
             {
@@ -597,26 +612,9 @@ namespace Strafth.AimTrainer
             },
             new ScenarioDef
             {
-                Id = ScenarioId.KusmaBounce,
-                Title = "kusma bounce track",
-                Group = "tracking",
-                Kind = ScoreKind.Track,
-                Gun = GunKind.Kusma,
-                HeadMult = 2f,
-                HalfW = 22f,
-                Back = 6f,
-                Front = 26f,
-                WallH = 13f,
-                ZoneMin = new Vector2(-19f, 8f),
-                ZoneMax = new Vector2(19f, 23f),
-                MinDist = 9f,
-                MaxDist = 20f,
-                Move = new Dodge { TapMin = 0.3f, TapMax = 0.9f }
-            },
-            new ScenarioDef
-            {
                 Id = ScenarioId.YangtseFloat,
                 Title = "yangtse float track",
+                Float = true,
                 Group = "tracking",
                 Kind = ScoreKind.Track,
                 Gun = GunKind.Yangtse,
@@ -896,21 +894,119 @@ namespace Strafth.AimTrainer
             },
             new ScenarioDef
             {
-                Id = ScenarioId.AirFlick,
-                Title = "m2000 air flick",
+                // kusma at close range over smooth low hills: the player strafes fast over them, so it bobs up and
+                // down as it goes
+                Id = ScenarioId.KusmaUneven,
+                Title = "kusma uneven strafes",
+                Group = "tracking",
+                Kind = ScoreKind.Track,
+                Gun = GunKind.Kusma,
+                HeadMult = 2f,
+                Bumps = true,
+                HalfW = 17f,
+                Back = 6f,
+                Front = 19f,
+                ZoneMin = new Vector2(-14f, 4f),
+                ZoneMax = new Vector2(14f, 15f),
+                MinDist = 5f,
+                MaxDist = 10f,
+                Move = new Dodge
+                {
+                    TapMin = 0.16f,
+                    TapMax = 0.45f,
+                    Long = 0.06f,
+                    Pause = 0.05f,
+                    Circle = 0.14f,
+                    Slide = 0.04f,
+                    Jump = 0.06f,
+                    Crouch = 0.03f,
+                    Smooth = true,
+                    SideSlides = true
+                }
+            },
+            new ScenarioDef
+            {
+                // three players drifting up and down in the air like yangtse float track, each kill a switch
+                Id = ScenarioId.YangtseAirSwitch,
+                Title = "yangtse air switching",
+                Group = "switching",
+                Kind = ScoreKind.Clear,
+                Gun = GunKind.Yangtse,
+                Dual = true,
+                Float = true,
+                HalfW = 20f,
+                Back = 6f,
+                Front = 22f,
+                WallH = 14f,
+                ZoneMin = new Vector2(-17f, 6f),
+                ZoneMax = new Vector2(17f, 19f),
+                MinDist = 7f,
+                MaxDist = 16f,
+                Count = 3,
+                Spread = 7f,
+                Move = new Dodge { TapMin = 0.22f, TapMax = 0.7f }
+            },
+            new ScenarioDef
+            {
+                // one player at a time behind one of three pillars, peeking out for a moment and back again
+                Id = ScenarioId.SmithShortPeek,
+                Title = "smith short peeks",
                 Group = "clicking",
                 Kind = ScoreKind.Kills,
-                Gun = GunKind.Sniper,
-                HalfW = 26f,
+                Gun = GunKind.Smith,
+                OneShot = true,
+                HeadMult = 1.5f,
+                Pillars = true,
+                HalfW = 20f,
                 Back = 6f,
-                Front = 48f,
-                WallH = 22f,
-                ZoneMin = new Vector2(-24f, 20f),
-                ZoneMax = new Vector2(24f, 44f),
-                MinDist = 20f,
-                MaxDist = 42f,
+                Front = 26f,
+                ZoneMin = new Vector2(-19f, 16f),
+                ZoneMax = new Vector2(19f, 18f),
+                MinDist = 0f,
+                MaxDist = 999f,
+                Move = new Dodge()
+            },
+            new ScenarioDef
+            {
+                // fg against leaping players: one leaps out from behind a wall, the other leaps around in the open
+                Id = ScenarioId.FgLeap,
+                Title = "fg leap flicks",
+                Group = "clicking",
+                Kind = ScoreKind.Kills,
+                Gun = GunKind.FG,
+                LeapWalls = true,
+                HalfW = 24f,
+                Back = 6f,
+                Front = 26f,
+                WallH = 13f,
+                ZoneMin = new Vector2(-21f, 5f),
+                ZoneMax = new Vector2(21f, 22f),
+                MinDist = 8f,
+                MaxDist = 20f,
                 Count = 2,
-                Move = new Dodge { TapMin = 0.18f, TapMax = 0.5f }
+                Spread = 7f,
+                Move = new Dodge { TapMin = 0.18f, TapMax = 0.5f, Pause = 0.08f }
+            },
+            new ScenarioDef
+            {
+                // the same with the silenzzio
+                Id = ScenarioId.SilenzzioLeap,
+                Title = "silenzzio leap flicks",
+                Group = "clicking",
+                Kind = ScoreKind.Kills,
+                Gun = GunKind.Click,
+                LeapWalls = true,
+                HalfW = 24f,
+                Back = 6f,
+                Front = 26f,
+                WallH = 13f,
+                ZoneMin = new Vector2(-21f, 5f),
+                ZoneMax = new Vector2(21f, 22f),
+                MinDist = 8f,
+                MaxDist = 20f,
+                Count = 2,
+                Spread = 7f,
+                Move = new Dodge { TapMin = 0.18f, TapMax = 0.5f, Pause = 0.08f }
             }
         };
 

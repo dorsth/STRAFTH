@@ -1,10 +1,12 @@
 # STRAFTH changelog
 
 ## 1.9.9
-- New tracking scenario, kusma bounce track. One player bunny hops nonstop, mid range, and turns around as it lands.
+- New tracking scenario, kusma uneven strafes. One player strafing fast up close over smooth low hills, so it bobs up and down as it goes.
 - New tracking scenario, yangtse float track (two yangtses). One player that never lands, floating up and down and strafing through the air, close to mid range.
-- New clicking scenario, m2000 air flick. Two players launch high and fast into the air, often kicking off the other way on the way up. Only hits in the air count.
+- New switching scenario, yangtse air switching (two yangtses). Three players floating up and down in the air like yangtse float track.
 - New switching scenario, yangtse duo ts (two yangtses). Two players at once, strafing, jumping and sliding, close to mid range. They stay close enough to each other that both are on screen.
+- New clicking scenario, smith short peeks. One player at a time behind one of three pillars, peeking out for a moment and back. One hit kills.
+- New clicking scenarios, fg leap flicks and silenzzio leap flicks. Two leaping players: one leaps out from behind a wall, the other leaps around in the open.
 - Starting a scenario or a mode from the home screen could leave the game stuck at the home screen's 90 fps cap. Once you're in a map it always uses your own fps setting now.
 - The text on a filled button (start, play, the picked filter) switches to white or black when your two menu colors are too close to tell apart, like black on black.
 - Smash: the rocket launcher fires a little slower.
@@ -36,7 +38,7 @@
 - The settings file is much smaller (about 45 KB down to under 10). Key settings no longer list every key on the keyboard above them. Your keys stay as they were.
 - One file less: the leaderboard id lives only in the game's own saved settings now (it was also kept there before), so the .leaderboard.id file is removed. It stays through a reinstall or a new mod manager profile, and a new pc still moves your account over by itself.
 - Profiles are easier to read at a glance: each group (clicking, tracking, switching) shows its benchmark rank beside its name, each benchmark score shows the rank it's worth, and a first, second or third place is in gold, silver or bronze. All of them sit in a small box of their own color, so they read on any menu color.
-- With the leaderboard panel up, the window and the panel are centered together. The panel slides out from under the window as the window moves over.
+- The leaderboard panel slides out from under the window when it opens. The window stays where it is.
 - The scroll bar is just a thin handle now, and it shows where the page is right away.
 - Your profile is fetched in the background, so it opens with your scores right away.
 

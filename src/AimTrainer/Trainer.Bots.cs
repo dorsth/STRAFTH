@@ -402,7 +402,7 @@ namespace Strafth.AimTrainer
                 FlickMove(b, t, pp);
                 break;
             case ScenarioId.RevolverLeap:
-                LeapPeek(b, t, pp);
+                LeapPeek(b, t, pp, 2.4f);
                 break;
             case ScenarioId.RevolverAscended:
                 StepStrafe(b, t);
@@ -411,14 +411,8 @@ namespace Strafth.AimTrainer
                 DodgeMove(b, t, pp, cur.Move);
                 StayPaired(b, pp);
                 break;
-            case ScenarioId.KusmaBounce:
-                Bounce(b, t, pp);
-                break;
-            case ScenarioId.YangtseFloat:
-                Hover(b, t, pp);
-                break;
-            case ScenarioId.AirFlick:
-                Launch(b, t, pp);
+            case ScenarioId.SmithShortPeek:
+                ShortPeek(b, t);
                 break;
             case ScenarioId.LeapTracking:
             case ScenarioId.FrogKilla:
@@ -430,14 +424,16 @@ namespace Strafth.AimTrainer
                 else DodgeMove(b, t, pp, cur.Move);
                 break;
             default:
-                DodgeMove(b, t, pp, cur.Move);
+                if (cur.Float) Hover(b, t, pp);
+                else if (cur.LeapWalls) { if (b.OutOfCover) Leap(b, t, pp); else LeapPeek(b, t, pp, 3f); }
+                else DodgeMove(b, t, pp, cur.Move);
                 break;
             }
         }
 
         // revolver leap peeks: stands behind its wall, then one big leap straight out to the left or right (the side
         // with room), and from there on leaps like ar leaptrack's players. It's gone 2.4 s after it leapt out.
-        private void LeapPeek(Bot b, float t, Vector3 pp)
+        private void LeapPeek(Bot b, float t, Vector3 pp, float stay)
         {
             if (b.OutOfCover) { Leap(b, t, pp); return; }
             b.Wish = Vector3.zero;
@@ -462,7 +458,7 @@ namespace Strafth.AimTrainer
             b.SlideUntil = t + Random.Range(0.06f, 0.1f);
             b.LeapPhase = 1;
             b.OutOfCover = true;
-            b.Expire = t + 2.4f;
+            b.Expire = t + stay;
             Leap(b, t, pp);
         }
 
@@ -944,77 +940,41 @@ namespace Strafth.AimTrainer
             return (right * b.Sign + dir * fwd).normalized;
         }
 
-        // kusma bounce track: hops nonstop like a player bunny hopping, jumping again the moment it lands and
-        // keeping its speed through the air. Turns around on landing now and then.
-        private void Bounce(Bot b, float t, Vector3 pp)
+        // smith short peeks: waits behind its pillar, then peeks out to one side, just past the edge, holds there a
+        // moment and steps back. A few peeks, then it's gone and the next one is behind another pillar.
+        private void ShortPeek(Bot b, float t)
         {
             b.Crouch = false;
             b.Sliding = false;
             b.FaceMove = false;
-            if (b.Grounded)
-            {
-                if (t >= b.SegEnd)
-                {
-                    if (Random.value < 0.55f) b.Sign = -b.Sign;
-                    Dodge m = cur.Move;
-                    b.SegEnd = t + Random.Range(m.TapMin, m.TapMax);
-                }
-                b.Wish = HopDir(b, pp);
-                b.WishSpeed = Bot.GroundSpeed;
-                if (t - b.AirSince > Random.Range(0.02f, 0.08f))
-                {
-                    Jump(b, Random.Range(7.5f, 9.5f));
-                    // a hop carries a little more than ground speed, like a strafe jump
-                    b.Impact = b.Wish * Random.Range(1.5f, 3f);
-                }
-            }
-            else
-            {
-                b.Wish = HopDir(b, pp);
-                b.WishSpeed = Bot.GroundSpeed;
-            }
-        }
-
-        // m2000 air flick: strafes a moment on the ground, then launches up high and fast to a side, and on the way up
-        // often kicks off the other way, like a double jump. Only kills in the air count (OnShot), so the shot is
-        // always a flick onto a player moving fast in the air.
-        private void Launch(Bot b, float t, Vector3 pp)
-        {
-            b.Crouch = false;
-            b.Sliding = false;
-            b.FaceMove = false;
-            Dodge m = cur.Move;
-            if (!b.Grounded)
-            {
-                b.Wish = Vector3.zero;
-                b.WishSpeed = 0f;
-                // the kick the other way, once, a moment into the launch
-                if (b.LeapPhase == 1 && t >= b.SlideJumpAt)
-                {
-                    b.LeapPhase = 2;
-                    if (Random.value < 0.6f)
-                    {
-                        b.Sign = -b.Sign;
-                        b.Impact = HopDir(b, pp) * Random.Range(7f, 11f);
-                        if (b.VY < 6f) b.VY = Random.Range(6f, 9f);
-                    }
-                }
-                return;
-            }
-            if (t >= b.SegEnd)
-            {
-                if (Random.value < 0.6f) b.Sign = -b.Sign;
-                b.SegEnd = t + Random.Range(m.TapMin, m.TapMax);
-            }
-            b.Wish = HopDir(b, pp);
+            float x = arena.Local(b.T.position).x;
             b.WishSpeed = Bot.GroundSpeed;
-            // just landed: strafes a moment before the next launch
-            if (b.LeapPhase != 0) { b.LeapPhase = 0; b.NextAct = t + Random.Range(0.25f, 0.8f); }
-            if (t < b.NextAct) return;
-            Jump(b, Random.Range(16f, 20f));
-            b.Impact = HopDir(b, pp) * Random.Range(6f, 11f);
-            b.LeapPhase = 1;
-            b.SlideJumpAt = t + Random.Range(0.2f, 0.45f);
+            switch (b.LeapPhase)
+            {
+            case 0: // hidden
+                b.Wish = Vector3.zero;
+                if (Mathf.Abs(x - b.PeekHome) > 0.15f) b.Wish = new Vector3(Mathf.Sign(b.PeekHome - x), 0f, 0f);
+                if (t < b.NextAct || !b.Grounded) return;
+                if (b.Peeks >= b.PeekCount && b.PeekCount > 0) { b.Expire = t; return; }
+                if (b.PeekCount == 0) b.PeekCount = Random.Range(2, 5);
+                b.Sign = Random.value < 0.5f ? -1 : 1;
+                // the hidden space is about 3.6 m wide here: out past its edge by a shoulder to a whole body
+                b.LeapTravel = b.PeekHome + b.Sign * (1.4f + 0.45f + Random.Range(0.35f, 1.3f));
+                b.LeapPhase = 1;
+                break;
+            case 1: // out
+                b.Wish = new Vector3(b.Sign, 0f, 0f);
+                if ((x - b.LeapTravel) * b.Sign >= 0f) { b.LeapPhase = 2; b.NextAct = t + Random.Range(0.04f, 0.22f); b.Wish = Vector3.zero; }
+                break;
+            case 2: // holds
+                b.Wish = Vector3.zero;
+                if (t >= b.NextAct) b.LeapPhase = 3;
+                break;
+            default: // back in
+                b.Wish = new Vector3(-b.Sign, 0f, 0f);
+                if ((x - b.PeekHome) * b.Sign <= 0.1f) { b.LeapPhase = 0; b.Peeks++; b.NextAct = t + Random.Range(0.2f, 0.75f); b.Wish = Vector3.zero; }
+                break;
+            }
         }
 
         // yangtse float track: always in the air. It drifts up and down between low and high over the floor and

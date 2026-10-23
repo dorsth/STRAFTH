@@ -18,6 +18,19 @@ namespace Strafth.AimTrainer
         // revolver leap peeks: half the width of the wall straight ahead
         private const float LeapWallHalf = 2.5f;
         private const float TierStep = 2.6f;
+        // kusma uneven strafes: the hills, x and z of the middle, then how wide (x) and deep (z) they reach
+        private static readonly Vector4[] Hills =
+        {
+            new Vector4(-9f, 6.5f, 5f, 3.6f), new Vector4(4f, 5f, 5.5f, 3.8f), new Vector4(-2f, 12f, 6f, 3.8f),
+            new Vector4(10f, 12.5f, 4.6f, 4f), new Vector4(-12f, 14f, 4.2f, 3.6f), new Vector4(13f, 4f, 3.8f, 3.4f),
+        };
+        // gentle enough to run over at full speed (about 20 degrees at the steepest)
+        private static float HillHeight(Vector4 h) { return Mathf.Min(1.3f, Mathf.Min(h.z, h.w) * 0.24f); }
+        // smith short peeks: the pillars
+        private static readonly float[] PillarX = { -10f, 0f, 10f };
+        private const float PillarHalf = 1.6f, PillarZ = 14f;
+        // fg and silenzzio leap flicks: the two walls a player leaps out from behind
+        private static readonly float[] LeapWallX = { -9f, 9f };
 
         // The room for a scenario: floor and four walls, the peek cover, or the steps for evolved tracking.
         // the scenario the arena's room is built for right now (none after a new arena)
@@ -43,6 +56,22 @@ namespace Strafth.AimTrainer
                 arena.DarkBox(new Vector3(-LeapWallHalf, 0f, 11f), new Vector3(LeapWallHalf, 3f, 12.5f));
                 // a kid's warning sign taped on it
                 arena.Sign(new Vector3(0f, 1.75f, 10.98f), new Vector2(3.4f, 1.7f), JumperSign.Texture());
+            }
+            if (d.Bumps)
+            {
+                // smooth low hills over the players' side of the room, kept off the spot you stand on
+                foreach (var hill in Hills) arena.Hill(new Vector3(hill.x, 0f, hill.y), hill.z, hill.w, HillHeight(hill));
+            }
+            if (d.Pillars)
+            {
+                // three pillars across the room, a little darker than it, each hiding a player now and then
+                foreach (float px in PillarX)
+                    arena.DarkBox(new Vector3(px - PillarHalf, 0f, PillarZ), new Vector3(px + PillarHalf, 3.2f, PillarZ + 1.5f));
+            }
+            if (d.LeapWalls)
+            {
+                foreach (float wx in LeapWallX)
+                    arena.DarkBox(new Vector3(wx - LeapWallHalf, 0f, 11f), new Vector3(wx + LeapWallHalf, 3f, 12.5f));
             }
             if (d.Ramp)
             {
@@ -113,16 +142,10 @@ namespace Strafth.AimTrainer
         private int pelletFrame = -1;
         private bool pelletHit;
 
-        // m2000 air flick: the game's own damage only lands on a player in the air too
         // yangtse duo ts: the two players are never more than this many degrees apart from where you stand
         public const float DuoAngle = 40f;
 
-        public bool Hurts(PlayerHealth h)
-        {
-            if (cur == null || cur.Id != ScenarioId.AirFlick || h == null) return true;
-            foreach (var b in bots) if (b.Health == h) return !b.Grounded;
-            return true;
-        }
+        public bool Hurts(PlayerHealth h) { return true; }
 
         public void OnShot(Weapon w, Vector3 origin, Vector3 dir)
         {
@@ -136,8 +159,6 @@ namespace Strafth.AimTrainer
             Bot bot;
             bool head;
             bool onBot = RayBot(origin, dir, out bot, out head);
-            // m2000 air flick: a player on the ground can't be hit, only in the air
-            if (onBot && cur != null && cur.Id == ScenarioId.AirFlick && bot.Grounded) onBot = false;
             bool samePellets = w is Shotgun && w == pelletGun && pelletFrame == Time.frameCount;
             if (!samePellets)
             {
@@ -466,6 +487,37 @@ namespace Strafth.AimTrainer
         }
 
         private bool peekLeft;
+        private int lastPillar = -1;
+
+        // smith short peeks: behind a pillar other than the last one, in the middle of the space it hides (seen from
+        // where you stand, that's a little further out than the pillar itself)
+        private Vector3 PillarSpot()
+        {
+            int i = Random.Range(0, PillarX.Length);
+            if (i == lastPillar) i = (i + 1 + Random.Range(0, PillarX.Length - 1)) % PillarX.Length;
+            lastPillar = i;
+            float z = 16.8f, me = cur.Start.z;
+            float x = PillarX[i] * (z - me) / (PillarZ - me);
+            return new Vector3(x, 0f, z);
+        }
+
+        // leap flicks: a wall with nobody behind it (or about to leap from it), false when both are taken
+        private bool WallFree(out float wx)
+        {
+            wx = 0f;
+            var free = new List<float>();
+            foreach (float x in LeapWallX)
+            {
+                bool taken = false;
+                foreach (var o in bots)
+                    if (!o.Dead && o.Leaper && !o.OutOfCover && o.T != null && Mathf.Abs(arena.Local(o.T.position).x - x) < 5f) taken = true;
+                if (!taken) free.Add(x);
+            }
+            // about half the players start behind a wall
+            if (free.Count == 0 || Random.value < 0.5f) return false;
+            wx = free[Random.Range(0, free.Count)];
+            return true;
+        }
 
         // Peeks: one player at a time, switching sections after every kill.
         private void PeekZone(out Vector2 min, out Vector2 max)
@@ -480,12 +532,15 @@ namespace Strafth.AimTrainer
         {
             Vector2 zMin = d.ZoneMin, zMax = d.ZoneMax;
             if (d.Peek) PeekZone(out zMin, out zMax);
+            bool fromWall = false;
             int tier = 0;
             Vector3 l;
             if (d.Peek) l = new Vector3(Random.Range(zMin.x, zMax.x), 0f, Random.Range(zMin.y, zMax.y));
             // hidden right behind the wall
             else if (d.Id == ScenarioId.RevolverLeap) l = new Vector3(Random.Range(-1.2f, 1.2f), 0f, Random.Range(14f, 15.5f));
             else if (d.Id == ScenarioId.RevolverAscended) l = StepSpot(d, out tier);
+            else if (d.Pillars) l = PillarSpot();
+            else if (d.LeapWalls && WallFree(out float wx)) { float z = Random.Range(14f, 15f); l = new Vector3(wx * (z - d.Start.z) / (11f - d.Start.z) + Random.Range(-0.8f, 0.8f), 0f, z); fromWall = true; }
             else l = PickSpot(d);
             bool tracking = d.Kind == ScoreKind.Track;
             float health = tracking ? 1000f : d.OneShot ? 0.01f : realHealth;
@@ -498,6 +553,10 @@ namespace Strafth.AimTrainer
             b.Tier = b.TargetTier = tier;
             // leap peeks: waits behind its wall a moment before it leaps out
             if (d.Id == ScenarioId.RevolverLeap) b.NextAct = Clock + Random.Range(0.15f, 0.6f);
+            // leap flicks: behind a wall it waits a moment, then leaps out; in the open it leaps right away
+            if (d.LeapWalls) { b.OutOfCover = !fromWall; b.Leaper = fromWall; b.NextAct = Clock + (fromWall ? Random.Range(0.2f, 0.7f) : Random.Range(0.1f, 0.4f)); }
+            // short peeks: waits behind its pillar, then peeks
+            if (d.Pillars) { b.PeekHome = arena.Local(pos).x; b.LeapPhase = 0; b.NextAct = Clock + Random.Range(0.25f, 0.7f); b.Peeks = 0; }
             // bounce house: two of them leap, the others strafe on the ground
             if (d.Id == ScenarioId.BounceHouse)
             {
@@ -505,10 +564,10 @@ namespace Strafth.AimTrainer
                 foreach (var o in bots) if (o != b && !o.Dead && o.Leaper) leapers++;
                 b.Leaper = leapers < 2;
             }
-            b.Gravity = d.Id == ScenarioId.YangtseFloat ? 0f : 1f;
-            b.AirControl = d.Id == ScenarioId.YangtseFloat ? 5f : 1f;
+            b.Gravity = d.Float ? 0f : 1f;
+            b.AirControl = d.Float ? 5f : 1f;
             b.HoverFloor = b.T.position.y;
-            if (d.Id == ScenarioId.AirFlick || d.Id == ScenarioId.YangtseFloat) { b.LeapPhase = 0; b.NextAct = Clock + Random.Range(0.3f, 1f); }
+            if (d.Float) { b.LeapPhase = 0; b.NextAct = Clock + Random.Range(0.3f, 1f); }
             b.Frozen = state != RunState.Running;
             b.Born = Clock;
             if (state == RunState.Running)

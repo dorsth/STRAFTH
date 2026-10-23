@@ -167,6 +167,55 @@ namespace Strafth
             Piece(center, rot, new Vector3(width, thick, len), Vector3.zero);
         }
 
+        // A smooth low hill on the floor: round (an ellipse rx by rz), h high in the middle, easing down to the floor
+        // all around with no edge, in the floor's look. Its outer rim sits a little under the floor so the two never
+        // flicker where they meet. Players and the bots walk over it.
+        public void Hill(Vector3 center, float rx, float rz, float h)
+        {
+            const int N = 28;
+            const float Sink = 0.04f;
+            var v = new Vector3[(N + 1) * (N + 1)];
+            var uv = new Vector2[v.Length];
+            for (int iz = 0; iz <= N; iz++)
+                for (int ix = 0; ix <= N; ix++)
+                {
+                    float fx = ix / (float)N * 2f - 1f, fz = iz / (float)N * 2f - 1f;
+                    float r = Mathf.Min(1f, Mathf.Sqrt(fx * fx + fz * fz));
+                    float y = h * 0.5f * (1f + Mathf.Cos(r * Mathf.PI)) - Sink;
+                    var p = new Vector3(fx * rx, y, fz * rz);
+                    v[iz * (N + 1) + ix] = p;
+                    uv[iz * (N + 1) + ix] = new Vector2(center.x + p.x, center.z + p.z);
+                }
+            var tris = new int[N * N * 6];
+            int k = 0;
+            for (int iz = 0; iz < N; iz++)
+                for (int ix = 0; ix < N; ix++)
+                {
+                    int a = iz * (N + 1) + ix, b = a + 1, c = a + N + 1, d = c + 1;
+                    tris[k++] = a; tris[k++] = c; tris[k++] = b;
+                    tris[k++] = b; tris[k++] = c; tris[k++] = d;
+                }
+            var mesh = new Mesh { name = "ST_Hill" };
+            mesh.vertices = v;
+            mesh.uv = uv;
+            mesh.subMeshCount = 2;
+            mesh.SetTriangles(tris, 0);
+            mesh.SetTriangles(new int[0], 1);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            mesh.RecalculateTangents();
+            meshes.Add(mesh);
+            var go = new GameObject("ST_Hill");
+            go.transform.SetParent(Root.transform, false);
+            go.transform.localPosition = center;
+            go.layer = layer;
+            try { go.tag = tag; } catch { }
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            renderers.Add(go.AddComponent<MeshRenderer>());
+            go.AddComponent<MeshCollider>().sharedMesh = mesh;
+            Grow(center + new Vector3(0f, h * 0.5f, 0f), Quaternion.identity, new Vector3(rx * 2f, h, rz * 2f));
+        }
+
         private GameObject Piece(Vector3 center, Quaternion rot, Vector3 size, Vector3 uvOffset)
         {
             var go = new GameObject("ST_Box");
