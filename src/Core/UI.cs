@@ -328,7 +328,10 @@ namespace Strafth
                 var ring = Panel(bg.transform, Tint(0.2f), RoundRing);
                 Fill(ring.rectTransform);
             }
-            if (alpha < 1f) Blur.Behind(bg, edge ? 1f : HudBlur);
+            // dark text (a dark menu color) on a see-through panel: the game under it a little lighter, so it reads
+            // over a dark scene too
+            float lift = alpha < 1f && Txt.grayscale < 0.35f ? Mathf.Lerp(0.85f, 0.4f, Txt.grayscale / 0.35f) : 0f;
+            if (alpha < 1f) Blur.Behind(bg, edge ? 1f : HudBlur, lift);
             return bg;
         }
 

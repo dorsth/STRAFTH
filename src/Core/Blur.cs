@@ -68,7 +68,7 @@ namespace Strafth
 
         // Behind one panel: the blurred picture, cut to the panel's shape, kept on the panel's spot. Strength under 1
         // lets the sharp game show through the blur that much, so it looks less blurred.
-        public static void Behind(Image panel, float strength = 1f)
+        public static void Behind(Image panel, float strength = 1f, float lift = 0f)
         {
             if (panel == null) return;
             var holder = UI.Node("blur", panel.transform.parent);
@@ -86,12 +86,23 @@ namespace Strafth
             var f = holder.gameObject.AddComponent<Follower>();
             f.Panel = panel;
             f.Pic = pic;
+            // dark text: the blurred game under it is lightened a little, so the text still reads over a dark scene
+            // (a lobby, the home screen) and the menu keeps its colors over a light one
+            if (lift > 0f)
+            {
+                var l = UI.Node("lift", holder).gameObject.AddComponent<Image>();
+                l.color = new Color(1f, 1f, 1f, lift);
+                l.raycastTarget = false;
+                UI.Fill(l.rectTransform);
+                f.Lift = l;
+            }
         }
 
         private sealed class Follower : MonoBehaviour
         {
             public Image Panel;
             public RawImage Pic;
+            public Image Lift;
             private readonly Vector3[] corners = new Vector3[4];
             private Camera cam;
             private bool checkedCam;
@@ -106,6 +117,7 @@ namespace Strafth
                 if (on && cam == null) Want();
                 bool show = on && src != null && (cam != null || Usable);
                 if (Pic.enabled != show) Pic.enabled = show;
+                if (Lift != null && Lift.enabled != on) Lift.enabled = on;
                 if (!show) return;
                 var me = (RectTransform)transform;
                 var pr = Panel.rectTransform;
@@ -274,7 +286,7 @@ namespace Strafth
                 Object.DontDestroyOnLoad(go);
                 // on its own layer, so nothing of the world is in its picture. Close to the middle of the world: far out
                 // (it used to be 50 km away) a float can't place the menu to a whole pixel, and the text wobbled when it moved
-                go.transform.position = new Vector3(0f, -1000f, 0f);
+                go.transform.position = new Vector3(0f, -6000f, 0f);
                 var cam = go.AddComponent<Camera>();
                 cam.enabled = false;
                 // it draws into its own see-through picture, laid over the screen after
