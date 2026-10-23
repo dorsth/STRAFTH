@@ -75,6 +75,7 @@ namespace Strafth.Social
                 yield return req.SendWebRequest();
                 code = req.responseCode;
                 if (req.result == UnityWebRequest.Result.Success || code == 404) body = req.downloadHandler.text;
+                else Note("player", req);
             }
             p.At = Time.unscaledTime;
             if (code == 404) p.State = State.None;
@@ -90,7 +91,7 @@ namespace Strafth.Social
                     if (j.best != null) foreach (var b in j.best) if (b != null && b.scenario != null) p.Best[b.scenario] = b;
                     p.State = State.Ready;
                 }
-                catch { p.State = State.Failed; }
+                catch (Exception e) { p.State = State.Failed; NoteOnce("player answer", e.Message); }
             }
             Version++;
         }
@@ -124,6 +125,7 @@ namespace Strafth.Social
                 req.timeout = 10;
                 yield return req.SendWebRequest();
                 if (req.result == UnityWebRequest.Result.Success) body = req.downloadHandler.text;
+                else Note("benchmark", req);
             }
             benchLoading = false;
             benchAt = Time.unscaledTime;
@@ -138,7 +140,7 @@ namespace Strafth.Social
                     benchPlayers = map.Count;
                     benchMin = j.min;
                 }
-                catch { }
+                catch (Exception e) { NoteOnce("benchmark answer", e.Message); }
             }
             Version++;
         }
@@ -223,6 +225,14 @@ namespace Strafth.Social
             if (cats == 0) return false;
             level = sum / cats;
             return true;
+        }
+
+        // a request that didn't work, in the log once per kind (so a profile that stays empty can be looked into)
+        private static readonly HashSet<string> noted = new HashSet<string>();
+        private static void Note(string what, UnityWebRequest req) { NoteOnce(what, req.responseCode + " " + req.error); }
+        private static void NoteOnce(string what, string why)
+        {
+            if (noted.Add(what)) Plugin.Log.LogWarning("strafth.com " + what + ": " + why);
         }
 
         // "knight", from a benchmark level (1 is the first rank)
