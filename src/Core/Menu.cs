@@ -1201,11 +1201,18 @@ namespace Strafth
                 UI.Fill(r.rectTransform);
                 // centered on the middle of the small letters (the ranks are lowercase), not the font's whole line, so
                 // a word with a p or a g doesn't sit lower than one without
-                r.alignment = TextAlignmentOptions.Top;
-                var fi = r.font.faceInfo;
-                float scale = r.fontSize / Mathf.Max(1f, fi.pointSize);
-                r.margin = new Vector4(0f, 13f - (fi.ascentLine - fi.meanLine * 0.5f) * scale, 0f, 0f);
+                // (measured from where the word actually lands, then moved by the difference)
+                r.margin = Vector4.zero;
                 UI.At(box.rectTransform, lx, Y + 43f, rw, 26f);
+                r.ForceMeshUpdate();
+                if (r.textInfo != null && r.textInfo.characterCount > 0)
+                {
+                    var fi = r.font.faceInfo;
+                    float scale = r.fontSize / Mathf.Max(1f, fi.pointSize);
+                    float mid = r.textInfo.characterInfo[0].baseLine + fi.meanLine * scale * 0.5f;
+                    float off = mid - r.rectTransform.rect.center.y; // above the middle when > 0
+                    r.margin = off > 0f ? new Vector4(0f, off * 2f, 0f, 0f) : new Vector4(0f, 0f, 0f, -off * 2f);
+                }
                 lx += rw + 10f;
             }
             var l = Text(line ?? "", 17f, UI.Dim, lx, Y + 44f, bx - lx - 12f, 24f);
