@@ -110,7 +110,7 @@ namespace Strafth.Social
             {
                 rank = Profiles.RankName(lv);
                 rankColor = Profiles.RankColor(lv);
-                return played + " of " + of + " benchmark scenarios played, " + Mathf.Max(Profiles.BenchMin, 1) + " for a place";
+                return played + " of " + of + " benchmark scenarios played";
             }
             if (p.State == Profiles.State.Failed) return "couldn't reach strafth.com";
             if (p.State == Profiles.State.None) return "no scores on strafth.com yet";
@@ -198,12 +198,12 @@ namespace Strafth.Social
                     if (local)
                     {
                         var rec = Records.Get(d.Id);
-                        if (rec.High <= 0f) continue;
+                        if (Mathf.RoundToInt(rec.High) <= 0) continue;
                         value = "best " + ArenaFeature.Fmt(rec.High);
                     }
                     else
                     {
-                        if (!p.Best.TryGetValue(d.Id.ToString(), out var b) || b.score <= 0f) continue;
+                        if (!p.Best.TryGetValue(d.Id.ToString(), out var b) || Mathf.RoundToInt(b.score) <= 0) continue;
                         value = ArenaFeature.Fmt(b.score);
                         place = "#" + b.rank.ToString(CultureInfo.InvariantCulture) + " of " + b.total.ToString(CultureInfo.InvariantCulture);
                     }
