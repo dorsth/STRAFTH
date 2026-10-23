@@ -201,12 +201,34 @@ namespace Strafth
         public static void SetColors(Color text, Color back)
         {
             text.a = back.a = 1f;
-            Txt = text;
+            // the text has to read on the background whatever two colors are picked (black on black, say): it's
+            // pushed lighter on a dark background and darker on a light one until they're far enough apart. Only
+            // what's drawn: the picked colors stay as they are in the settings
+            bool mint0 = Mathf.Abs(back.r - MintBg.r) + Mathf.Abs(back.g - MintBg.g) + Mathf.Abs(back.b - MintBg.b) < 0.01f;
+            // the glass is a darker shade of the background, a dark one more than a light one (a light theme stays light)
+            float shade = Mathf.Lerp(0.6f, 0.92f, back.grayscale);
+            Color glass = mint0 ? MintGlass : new Color(back.r * shade, back.g * shade, back.b * shade, 1f);
+            Txt = Readable(text, glass);
             Bg = back;
-            bool mint = Mathf.Abs(back.r - MintBg.r) + Mathf.Abs(back.g - MintBg.g) + Mathf.Abs(back.b - MintBg.b) < 0.01f;
-            GlassTint = mint ? MintGlass : new Color(back.r * 0.6f, back.g * 0.6f, back.b * 0.6f, 1f);
+            GlassTint = glass;
         }
         public static Color Mix(float k) { return Color.Lerp(Bg, Txt, k); }
+
+        private const float Apart = 0.6f;
+
+        public static Color Readable(Color text, Color back)
+        {
+            float b = back.grayscale, t = text.grayscale;
+            if (b < 0.5f)
+            {
+                float want = Mathf.Min(1f, b + Apart);
+                if (t >= want) return text;
+                return A(Color.Lerp(text, Color.white, (want - t) / Mathf.Max(0.001f, 1f - t)), 1f);
+            }
+            float most = Mathf.Max(0f, b - Apart);
+            if (t <= most) return text;
+            return A(Color.Lerp(text, Color.black, (t - most) / Mathf.Max(0.001f, t)), 1f);
+        }
 
         // the same hue, dark enough to fill a screen (a light color is darkened, a dark one stays)
         public static Color Deep(Color c)
@@ -306,10 +328,11 @@ namespace Strafth
         // are always up (edge false) don't.
         public static Image Glass(Transform parent, float alpha = GlassAlpha, Color? color = null, bool edge = true)
         {
-            // a light tint over the game hides it like fog at the same opacity a dark one lets it through: the
-            // lighter the background, the less of it is laid over, so every color looks as see-through
+            // a light tint over the game hides it like fog at the same opacity a dark one lets it through, so a light
+            // one is laid over a little thinner. Not much thinner: over a dark scene (the home screen, a lobby) a thin
+            // light glass turns dark and the dark text on it can't be read
             Color tint = color ?? (alpha < 1f ? GlassTint : Bg);
-            if (alpha < 1f) alpha *= Mathf.Lerp(1f, 0.45f, Mathf.Clamp01(tint.grayscale * 1.6f));
+            if (alpha < 1f) alpha *= Mathf.Lerp(1f, 0.85f, Mathf.Clamp01(tint.grayscale * 1.6f));
             var bg = Panel(parent, A(tint, alpha), Round);
             if (edge)
             {

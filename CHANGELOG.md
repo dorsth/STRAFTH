@@ -2,10 +2,12 @@
 
 ## 1.9.9
 - New tracking scenario, kusma bounce track. One player bunny hops nonstop, mid range, and turns around as it lands.
-- New tracking scenario, yangtse float track (two yangtses). One player floats in long, slow jumps and steers through the air, close to mid range.
-- New clicking scenario, m2000 air flick. Two players launch high into the air. Only hits in the air count.
-- New switching scenario, yangtse duo ts (two yangtses). Two players at once, strafing, jumping and sliding, close to mid range.
+- New tracking scenario, yangtse float track (two yangtses). One player that never lands, floating up and down and strafing through the air, close to mid range.
+- New clicking scenario, m2000 air flick. Two players launch high and fast into the air, often kicking off the other way on the way up. Only hits in the air count.
+- New switching scenario, yangtse duo ts (two yangtses). Two players at once, strafing, jumping and sliding, close to mid range. They stay close enough to each other that both are on screen.
 - Starting a scenario or a mode from the home screen could leave the game stuck at the home screen's 90 fps cap. Once you're in a map it always uses your own fps setting now.
+- Menu text always reads on its background, whatever colors you pick (black text on black was unreadable). Light backgrounds stay light over a dark home screen or lobby.
+- Smash: the rocket launcher fires a little slower.
 - The aim trainer is one list of every scenario. Buttons at the top show only clicking, tracking or switching.
 - New profile. It shows your Steam picture, your benchmark rank and place, your average place (as top %), your best place, your top 10s and your time trained, and your best score and place on each scenario. Click a score to open that scenario. With score sharing off it shows your own bests from this PC.
 - Friends, under profile: your Steam friends who are online, the ones in STRAFTAT first. Invite them to your lobby or join theirs. Friends with STRAFTH have a small tag. The list updates by itself.

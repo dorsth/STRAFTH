@@ -630,7 +630,7 @@ namespace Strafth.AimTrainer
                 ZoneMax = new Vector2(17f, 19f),
                 MinDist = 7f,
                 MaxDist = 16f,
-                Move = new Dodge { TapMin = 0.35f, TapMax = 1f }
+                Move = new Dodge { TapMin = 0.22f, TapMax = 0.7f }
             },
             new ScenarioDef
             {
@@ -818,9 +818,9 @@ namespace Strafth.AimTrainer
                 HalfW = 20f,
                 Back = 6f,
                 Front = 20f,
-                ZoneMin = new Vector2(-17f, 4f),
-                ZoneMax = new Vector2(17f, 17f),
-                MinDist = 5f,
+                ZoneMin = new Vector2(-15f, 6f),
+                ZoneMax = new Vector2(15f, 17f),
+                MinDist = 7f,
                 MaxDist = 15f,
                 Count = 2,
                 Spread = 9f,
@@ -903,14 +903,14 @@ namespace Strafth.AimTrainer
                 Gun = GunKind.Sniper,
                 HalfW = 26f,
                 Back = 6f,
-                Front = 44f,
-                WallH = 18f,
-                ZoneMin = new Vector2(-22f, 14f),
-                ZoneMax = new Vector2(22f, 40f),
-                MinDist = 14f,
-                MaxDist = 38f,
+                Front = 48f,
+                WallH = 22f,
+                ZoneMin = new Vector2(-24f, 20f),
+                ZoneMax = new Vector2(24f, 44f),
+                MinDist = 20f,
+                MaxDist = 42f,
                 Count = 2,
-                Move = new Dodge { TapMin = 0.25f, TapMax = 0.7f }
+                Move = new Dodge { TapMin = 0.18f, TapMax = 0.5f }
             }
         };
 

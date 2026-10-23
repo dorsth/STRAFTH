@@ -407,11 +407,15 @@ namespace Strafth.AimTrainer
             case ScenarioId.RevolverAscended:
                 StepStrafe(b, t);
                 break;
+            case ScenarioId.YangtseDuo:
+                DodgeMove(b, t, pp, cur.Move);
+                StayPaired(b, pp);
+                break;
             case ScenarioId.KusmaBounce:
                 Bounce(b, t, pp);
                 break;
             case ScenarioId.YangtseFloat:
-                Float(b, t, pp);
+                Hover(b, t, pp);
                 break;
             case ScenarioId.AirFlick:
                 Launch(b, t, pp);
@@ -904,6 +908,27 @@ namespace Strafth.AimTrainer
             }
         }
 
+        // yangtse duo ts: a player drifting more than DuoAngle away from the other one (seen from you) strafes back
+        // toward it, so both stay on screen and it's a switch, not a turn around
+        private void StayPaired(Bot b, Vector3 pp)
+        {
+            Bot other = null;
+            foreach (var o in bots) if (o != b && !o.Dead && o.T != null) { other = o; break; }
+            if (other == null) return;
+            Vector3 me = b.T.position - pp, it = other.T.position - pp;
+            me.y = it.y = 0f;
+            if (me.sqrMagnitude < 0.01f || it.sqrMagnitude < 0.01f) return;
+            float apart = Vector3.SignedAngle(it, me, Vector3.up);
+            if (Mathf.Abs(apart) <= DuoAngle) return;
+            // to the side, toward the other one
+            Vector3 right = Vector3.Cross(Vector3.up, me.normalized);
+            int s = apart > 0f ? -1 : 1;
+            b.Sign = s;
+            b.Wish = right * s;
+            b.WishSpeed = Bot.GroundSpeed;
+            b.Sliding = false;
+        }
+
         // The side and the way to or from you a hopping bot goes: mostly to the side, a little in or out to stay in range.
         private Vector3 HopDir(Bot b, Vector3 pp)
         {
@@ -950,31 +975,9 @@ namespace Strafth.AimTrainer
             }
         }
 
-        // yangtse float track: long, slow jumps (a third of the gravity on the way down and up), steering through the
-        // air and turning around mid air, a short moment on the ground between them.
-        private void Float(Bot b, float t, Vector3 pp)
-        {
-            b.Crouch = false;
-            b.Sliding = false;
-            b.FaceMove = false;
-            Dodge m = cur.Move;
-            if (t >= b.SegEnd)
-            {
-                if (Random.value < 0.6f) b.Sign = -b.Sign;
-                b.SegEnd = t + Random.Range(m.TapMin, m.TapMax);
-            }
-            b.Wish = HopDir(b, pp);
-            b.WishSpeed = Bot.GroundSpeed;
-            if (!b.Grounded) return;
-            // just landed: a short moment on the ground, then up again
-            if (b.LeapPhase == 1) { b.LeapPhase = 0; b.NextAct = t + Random.Range(0.12f, 0.45f); }
-            if (t < b.NextAct) return;
-            Jump(b, Random.Range(6.5f, 8.5f));
-            b.LeapPhase = 1;
-        }
-
-        // m2000 air flick: strafes a moment on the ground, then launches up high and drifts to a side. Only kills in
-        // the air count (OnShot), so the shot is always a flick onto a player in the air.
+        // m2000 air flick: strafes a moment on the ground, then launches up high and fast to a side, and on the way up
+        // often kicks off the other way, like a double jump. Only kills in the air count (OnShot), so the shot is
+        // always a flick onto a player moving fast in the air.
         private void Launch(Bot b, float t, Vector3 pp)
         {
             b.Crouch = false;
@@ -985,6 +988,17 @@ namespace Strafth.AimTrainer
             {
                 b.Wish = Vector3.zero;
                 b.WishSpeed = 0f;
+                // the kick the other way, once, a moment into the launch
+                if (b.LeapPhase == 1 && t >= b.SlideJumpAt)
+                {
+                    b.LeapPhase = 2;
+                    if (Random.value < 0.6f)
+                    {
+                        b.Sign = -b.Sign;
+                        b.Impact = HopDir(b, pp) * Random.Range(7f, 11f);
+                        if (b.VY < 6f) b.VY = Random.Range(6f, 9f);
+                    }
+                }
                 return;
             }
             if (t >= b.SegEnd)
@@ -995,11 +1009,39 @@ namespace Strafth.AimTrainer
             b.Wish = HopDir(b, pp);
             b.WishSpeed = Bot.GroundSpeed;
             // just landed: strafes a moment before the next launch
-            if (b.LeapPhase == 1) { b.LeapPhase = 0; b.NextAct = t + Random.Range(0.5f, 1.4f); }
+            if (b.LeapPhase != 0) { b.LeapPhase = 0; b.NextAct = t + Random.Range(0.25f, 0.8f); }
             if (t < b.NextAct) return;
-            Jump(b, Random.Range(14f, 17.5f));
-            b.Impact = HopDir(b, pp) * Random.Range(3f, 7f);
+            Jump(b, Random.Range(16f, 20f));
+            b.Impact = HopDir(b, pp) * Random.Range(6f, 11f);
             b.LeapPhase = 1;
+            b.SlideJumpAt = t + Random.Range(0.2f, 0.45f);
+        }
+
+        // yangtse float track: always in the air. It drifts up and down between low and high over the floor and
+        // strafes through the air, turning around often, at full speed. Never lands.
+        private void Hover(Bot b, float t, Vector3 pp)
+        {
+            b.Crouch = false;
+            b.Sliding = false;
+            b.FaceMove = false;
+            Dodge m = cur.Move;
+            if (t >= b.SegEnd)
+            {
+                if (Random.value < 0.65f) b.Sign = -b.Sign;
+                b.SegEnd = t + Random.Range(m.TapMin, m.TapMax);
+            }
+            if (t >= b.NextAct)
+            {
+                // a new height to drift to, and how quickly
+                b.LeapTravel = Random.Range(1.5f, 6.5f);
+                b.LeapVY = Random.Range(2.5f, 5.5f);
+                b.NextAct = t + Random.Range(0.4f, 1.2f);
+            }
+            b.Wish = HopDir(b, pp);
+            b.WishSpeed = Bot.GroundSpeed;
+            float height = b.T.position.y - b.HoverFloor;
+            b.VY = Mathf.Clamp((b.LeapTravel - height) * 3f, -b.LeapVY, b.LeapVY);
+            b.Grounded = false;
         }
 
         // How far a bot can go in a direction before leaving its zone.

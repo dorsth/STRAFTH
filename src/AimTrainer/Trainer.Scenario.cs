@@ -114,6 +114,9 @@ namespace Strafth.AimTrainer
         private bool pelletHit;
 
         // m2000 air flick: the game's own damage only lands on a player in the air too
+        // yangtse duo ts: the two players are never more than this many degrees apart from where you stand
+        public const float DuoAngle = 40f;
+
         public bool Hurts(PlayerHealth h)
         {
             if (cur == null || cur.Id != ScenarioId.AirFlick || h == null) return true;
@@ -370,6 +373,17 @@ namespace Strafth.AimTrainer
                         }
                     }
                 }
+                // yangtse duo ts: the new player shows up near the other one (both on screen), not anywhere around you
+                if (inRange && d.Id == ScenarioId.YangtseDuo && i < 30)
+                {
+                    foreach (Bot bot in bots)
+                    {
+                        if (bot.Dead || bot.T == null) continue;
+                        Vector3 o = arena.Local(bot.T.position);
+                        float a = Vector2.Angle(new Vector2(spot.x - me.x, spot.z - me.z), new Vector2(o.x - me.x, o.z - me.z));
+                        if (a > DuoAngle * 0.8f || a < 10f) { inRange = false; break; }
+                    }
+                }
                 result = spot;
                 if (inRange)
                 {
@@ -491,8 +505,9 @@ namespace Strafth.AimTrainer
                 foreach (var o in bots) if (o != b && !o.Dead && o.Leaper) leapers++;
                 b.Leaper = leapers < 2;
             }
-            b.Gravity = d.Id == ScenarioId.YangtseFloat ? 0.35f : 1f;
-            b.AirControl = d.Id == ScenarioId.YangtseFloat ? 4f : 1f;
+            b.Gravity = d.Id == ScenarioId.YangtseFloat ? 0f : 1f;
+            b.AirControl = d.Id == ScenarioId.YangtseFloat ? 5f : 1f;
+            b.HoverFloor = b.T.position.y;
             if (d.Id == ScenarioId.AirFlick || d.Id == ScenarioId.YangtseFloat) { b.LeapPhase = 0; b.NextAct = Clock + Random.Range(0.3f, 1f); }
             b.Frozen = state != RunState.Running;
             b.Born = Clock;
