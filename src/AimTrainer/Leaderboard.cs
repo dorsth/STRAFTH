@@ -426,13 +426,11 @@ namespace Strafth.AimTrainer
             int rank, total;
             if (reply != null && reply.Contains("\"held\":true"))
             {
-                Confirmed(sentWith);
                 Trained.Sent(trained);
                 line = "strafth.com: held for a look before it goes on the board";
             }
             else if (Num(reply, "rank", out rank) && Num(reply, "total", out total))
             {
-                Confirmed(sentWith);
                 Trained.Sent(trained);
                 bool improved = reply.Contains("\"improved\":true");
                 line = (improved ? "new best on strafth.com: #" : "strafth.com: still #") + rank + " of " + total;
@@ -445,8 +443,6 @@ namespace Strafth.AimTrainer
             {
                 var m = reply != null ? Regex.Match(reply, "\"error\":\"([^\"]*)\"") : Match.Empty;
                 line = m.Success ? "not posted: " + m.Groups[1].Value : "strafth.com can't be reached";
-                if (m.Success && m.Groups[1].Value.Contains("another install") && UseShared(sentWith))
-                    line = "not posted: your account is linked to another STRAFTH on this pc, the next run uses that one";
                 if (!m.Success) Plugin.Log.LogInfo("Leaderboard: " + (req.error ?? "no answer"));
             }
             req.Dispose();
@@ -481,87 +477,46 @@ namespace Strafth.AimTrainer
 
         private static string token;
 
-        // This install's id: what strafth.com knows your Steam account by (it's linked to the install that posted
-        // first), and what the stats file is signed with.
+        // This pc's id: what strafth.com knows your Steam account by (it's linked to the pc that posted first), and
+        // what the stats file is signed with.
         public static string InstallId() { return Token(); }
 
-        // The id is kept in two places: next to the settings (each install and each mod manager profile has its own) and
-        // in the game's own saved settings on this pc, which every install shares. That second one is always the id
-        // strafth.com last took a run from, so a new profile, a reinstall or a wiped config folder picks it up and posts
-        // as before.
-        private const string SharedKey = "strafth.leaderboard.id";
-
-        private static string IdPath { get { return Path.Combine(Paths.ConfigPath, Plugin.Guid + ".leaderboard.id"); } }
+        // Kept in the game's own saved settings, under a name every Dorsth mod shares (Straftat Tournaments logs a
+        // one-way hash of it as the pc id). Those settings belong to the pc's user, not the game folder, so a reinstall
+        // or a new mod manager profile keeps it. A new pc makes a new one, and strafth.com moves the account over when
+        // Steam vouches for it.
+        private const string Key = "dorsth.id";
+        // where older versions kept it: a file next to the settings, and a copy in the saved settings
+        private const string OldKey = "strafth.leaderboard.id";
+        private static string OldPath { get { return Path.Combine(Paths.ConfigPath, Plugin.Guid + ".leaderboard.id"); } }
 
         private static bool Valid(string t) { return t != null && Regex.IsMatch(t, "^[0-9a-f]{32,64}$"); }
 
-        private static string Shared()
+        private static string Pref(string key)
         {
-            try { string t = PlayerPrefs.GetString(SharedKey, "").Trim().ToLowerInvariant(); return Valid(t) ? t : null; }
+            try { string t = PlayerPrefs.GetString(key, "").Trim().ToLowerInvariant(); return Valid(t) ? t : null; }
             catch { return null; }
         }
 
-        private static void SetShared(string t)
-        {
-            try { PlayerPrefs.SetString(SharedKey, t); PlayerPrefs.Save(); }
-            catch (Exception e) { Plugin.Log.LogWarning("Leaderboard id not shared: " + e.Message); }
-        }
-
-        // this install's own id first; without one the shared id; without either a new one
         private static string Token()
         {
             if (token != null) return token;
-            try
+            // an older version's file (what this install posted with and signed its stats with) wins, once
+            string file = null;
+            try { if (File.Exists(OldPath)) file = File.ReadAllText(OldPath).Trim().ToLowerInvariant(); } catch { }
+            string id = Valid(file) ? file : Pref(Key) ?? Pref(OldKey);
+            if (id == null || id != Pref(Key))
             {
-                string path = IdPath;
-                if (File.Exists(path))
-                {
-                    string t = File.ReadAllText(path).Trim().ToLowerInvariant();
-                    if (Valid(t)) return token = t;
-                }
-                string shared = Shared();
-                string id = shared ?? Guid.NewGuid().ToString("N") + Guid.NewGuid().ToString("N");
-                File.WriteAllText(path, id);
-                if (shared != null) Plugin.Log.LogInfo("Leaderboard: using this pc's leaderboard id");
-                return token = id;
+                if (id == null) id = Guid.NewGuid().ToString("N") + Guid.NewGuid().ToString("N");
+                try { PlayerPrefs.SetString(Key, id); PlayerPrefs.Save(); }
+                catch (Exception e) { Plugin.Log.LogWarning("Could not save this pc's id: " + e.Message); return token = id; }
             }
-            catch (Exception e)
-            {
-                Plugin.Log.LogWarning("Leaderboard id: " + e.Message);
-                return null;
-            }
+            // the old places aren't needed once it's saved
+            try { if (File.Exists(OldPath)) File.Delete(OldPath); } catch { }
+            try { if (File.Exists(OldPath + ".old")) File.Delete(OldPath + ".old"); } catch { }
+            try { if (PlayerPrefs.HasKey(OldKey)) { PlayerPrefs.DeleteKey(OldKey); PlayerPrefs.Save(); } } catch { }
+            return token = id;
         }
-
-        // strafth.com took a run posted with this id: it's the one to share
-        private static void Confirmed(string id)
-        {
-            if (Valid(id) && Shared() != id) SetShared(id);
-        }
-
-        // strafth.com turned a run away, the account is linked to another install. When that install on this pc is the
-        // shared one, this install switches to its id for the next run (the old one is kept in a ".old" file) and the
-        // stats file is signed again with it.
-        private static bool UseShared(string sentWith)
-        {
-            string shared = Shared();
-            if (shared == null || shared == sentWith || token != sentWith) return false;
-            try
-            {
-                string path = IdPath;
-                try { File.Copy(path, path + ".old", true); } catch { }
-                File.WriteAllText(path, shared);
-                token = shared;
-                Records.Resign();
-                Plugin.Log.LogInfo("Leaderboard: switched to this pc's leaderboard id");
-                return true;
-            }
-            catch (Exception e)
-            {
-                Plugin.Log.LogWarning("Leaderboard id: " + e.Message);
-                return false;
-            }
-        }
-
 
         private static int posting;
 

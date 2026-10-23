@@ -33,6 +33,7 @@
 - Your arms are back in the arena, with the viewmodel setting. They no longer flicker when a gun is handed to you or you switch guns, and the free hand lets go when you switch from a two handed gun to a one handed one (gun game, smash).
 - Time trained on profiles is the real time spent in runs, restarted and quit runs too (not paused). STRAFTH counts it in your stats file and sends it along with your next posted run, so restarts don't post anything. Time from before this update counts as a minute for each run you posted.
 - The settings file is much smaller (about 45 KB down to under 10). Key settings no longer list every key on the keyboard above them. Your keys stay as they were.
+- One file less: the leaderboard id lives only in the game's own saved settings now (it was also kept there before), so the .leaderboard.id file is removed. It stays through a reinstall or a new mod manager profile, and a new pc still moves your account over by itself.
 - Your profile is fetched in the background, so it opens with your scores right away.
 
 ## 1.9.8
