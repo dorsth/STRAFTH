@@ -488,6 +488,14 @@ namespace Strafth.AimTrainer
         private const string Key = "dorsth.id";
         // where older versions kept it: a file next to the settings, and a copy in the saved settings
         private const string OldKey = "strafth.leaderboard.id";
+        private const string OldIdsKey = "dorsth.id.before";
+
+        // ids this pc used before (see Token), to read a stats file signed with one of them
+        public static string[] OldIds()
+        {
+            try { return PlayerPrefs.GetString(OldIdsKey, "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries); }
+            catch { return new string[0]; }
+        }
         private static string OldPath { get { return Path.Combine(Paths.ConfigPath, Plugin.Guid + ".leaderboard.id"); } }
 
         private static bool Valid(string t) { return t != null && Regex.IsMatch(t, "^[0-9a-f]{32,64}$"); }
@@ -508,7 +516,19 @@ namespace Strafth.AimTrainer
             if (id == null || id != Pref(Key))
             {
                 if (id == null) id = Guid.NewGuid().ToString("N") + Guid.NewGuid().ToString("N");
-                try { PlayerPrefs.SetString(Key, id); PlayerPrefs.Save(); }
+                // a second mod manager profile's file replacing the first one's id: the replaced one is remembered,
+                // so a stats file signed with it is still read (and signed again)
+                string was = Pref(Key);
+                try
+                {
+                    if (was != null)
+                    {
+                        string list = PlayerPrefs.GetString(OldIdsKey, "");
+                        if (!list.Contains(was)) PlayerPrefs.SetString(OldIdsKey, list.Length == 0 ? was : list + "," + was);
+                    }
+                    PlayerPrefs.SetString(Key, id);
+                    PlayerPrefs.Save();
+                }
                 catch (Exception e) { Plugin.Log.LogWarning("Could not save this pc's id: " + e.Message); return token = id; }
             }
             // the old places aren't needed once it's saved

@@ -29,6 +29,7 @@ namespace Strafth.AimTrainer
         public static void Load(string path)
         {
             file = path;
+            bool resign = false;
             try
             {
                 if (!File.Exists(file)) return;
@@ -39,7 +40,12 @@ namespace Strafth.AimTrainer
                 {
                     int cut = text.LastIndexOf(SigTag, StringComparison.Ordinal);
                     string id = Leaderboard.InstallId();
-                    if (cut < 0 || id == null || text.Substring(cut + SigTag.Length).Trim() != RunLog.Sign(id, text.Substring(0, cut)))
+                    bool ok = cut >= 0 && id != null && text.Substring(cut + SigTag.Length).Trim() == RunLog.Sign(id, text.Substring(0, cut));
+                    // signed with an id this pc used before (another mod manager profile's): fine, signed again below
+                    if (!ok && cut >= 0)
+                        foreach (var old in Leaderboard.OldIds())
+                            if (text.Substring(cut + SigTag.Length).Trim() == RunLog.Sign(old, text.Substring(0, cut))) { ok = true; resign = true; break; }
+                    if (!ok)
                     {
                         Plugin.Log.LogWarning("Stats file was edited, its scores are left out");
                         try { File.Copy(file, file + ".edited", true); } catch { }
@@ -79,6 +85,7 @@ namespace Strafth.AimTrainer
                 }
             }
             catch (Exception e) { Plugin.Log.LogWarning("Could not read stats: " + e.Message); }
+            if (resign) Save();
         }
 
         public static Record Get(ScenarioId id)
