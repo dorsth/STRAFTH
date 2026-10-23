@@ -186,6 +186,8 @@ namespace Strafth
             f.selectionColor = UI.A(UI.Txt, 0.35f);
             f.SetTextWithoutNotify(o.Text ?? "");
             if (o.Changed != null) f.onValueChanged.AddListener(v => o.Changed(v));
+            // enter (or escape) ends typing too, like a click elsewhere
+            if (o.Left != null) f.onEndEdit.AddListener(v => o.Left(v));
             // the hint goes once you click in (only its color: the field switches it on and off by itself)
             f.onSelect.AddListener(v => { f.edge.color = FieldStyle.EdgeTyping; if (f.hint != null) f.hint.alpha = 0f; });
             f.onDeselect.AddListener(v =>
