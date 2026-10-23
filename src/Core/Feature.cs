@@ -93,6 +93,8 @@ namespace Strafth
         // A panel of its own beside the menu window (the scenario's leaderboard): built after the page, same height.
         public virtual bool HasSide { get { return false; } }
         public virtual void BuildSide(PageUI ui) { }
+        // Something floating over the window and the side panel (a run's details), built last. The root covers both.
+        public virtual void BuildOver(PageUI ui) { }
 
         protected T Child<T>(T page) where T : MenuPage
         {

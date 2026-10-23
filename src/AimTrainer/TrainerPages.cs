@@ -111,6 +111,7 @@ namespace Strafth.AimTrainer
             UI.At(UI.Panel(ui.Root, UI.Tint(0.15f)).rectTransform, 0f, 64f, W, 1f);
 
             shown.Clear();
+            openedRow = null;
             var b = Boards.Get(id);
             string empty = null;
             if (b.Rows.Count == 0) empty = b.Loading ? "loading" : b.Failed ? "strafth.com can't be reached" : "no runs on this board yet";
@@ -136,8 +137,8 @@ namespace Strafth.AimTrainer
             }
             // laid out first, so the list knows how tall it is
             float h = 0f;
-            foreach (var r in rows) h += RowH + Gap + (r.Steam == opened ? MoreH : 0f);
-            if (pinMe) h += 14f + RowH + (mine.Steam == opened ? MoreH : 0f);
+            foreach (var r in rows) h += RowH + Gap;
+            if (pinMe) h += 14f + RowH;
             float listY = 76f, listH = Shell.H - listY - 14f;
             var list = ui.Scroller(Pad, listY, W - Pad * 2f + 6f, listH, h);
             float y = 0f, rw = W - Pad * 2f - (h > listH ? 10f : 0f);
@@ -155,13 +156,13 @@ namespace Strafth.AimTrainer
             }
         }
 
-        // one place on the board: place, picture, name and accuracy, score. Clicked: the run's details under it
+        // one place on the board: place, picture, name and accuracy, score. Clicked: the run's card floats beside it
         private float BoardRow(PageUI ui, RectTransform list, Boards.Row r, float y, float w, float rowH, float moreH, ulong me)
         {
             bool open = r.Steam == opened;
             bool you = r.Steam == me;
-            var back = you ? UI.Accent(list) : UI.Panel(list, UI.MenuRow, UI.RoundSmall);
-            UI.At(back.rectTransform, 0f, y, w, rowH + (open ? moreH : 0f));
+            var back = you || open ? UI.Accent(list) : UI.Panel(list, UI.MenuRow, UI.RoundSmall);
+            UI.At(back.rectTransform, 0f, y, w, rowH);
             var click = UI.Btn(list, null, 16f, () => { opened = open ? 0UL : r.Steam; ui.Rebuild(); });
             UI.At((RectTransform)click.transform, 0f, y, w, rowH);
             var place = UI.Label(list, "#" + r.Rank.ToString(CultureInfo.InvariantCulture), 16f, UI.Mix(0.6f));
@@ -178,7 +179,7 @@ namespace Strafth.AimTrainer
                 UI.At(img.rectTransform, 56f, y + 8f, 34f, 34f);
             }
             else UI.At(UI.Panel(list, UI.Tint(0.1f), UI.RoundSmall).rectTransform, 56f, y + 8f, 34f, 34f);
-            var name = UI.Label(list, string.IsNullOrEmpty(r.Name) ? "player" : r.Name, 17f, UI.Txt);
+            var name = UI.Label(list, UI.Readable(r.Name), 17f, UI.Txt);
             name.enableWordWrapping = false;
             name.overflowMode = TextOverflowModes.Ellipsis;
             name.raycastTarget = false;
@@ -192,20 +193,70 @@ namespace Strafth.AimTrainer
             score.enableWordWrapping = false;
             score.raycastTarget = false;
             UI.At(score.rectTransform, w - 84f, y, 72f, rowH);
-            y += rowH;
-            if (!open) return y;
-            // the run: kills, when, cm/360, runs played, and their profile
-            float sx = 12f, cw = (w - 24f - 70f) / 4f;
-            TrainerPages.SetStatText(UI.Stat(list, "kills", sx, y + 6f, cw, 18f), r.Kills.ToString(CultureInfo.InvariantCulture));
-            TrainerPages.SetStatText(UI.Stat(list, "set", sx + cw, y + 6f, cw + 10f, 18f), Boards.Ago(r.At));
-            TrainerPages.SetStatText(UI.Stat(list, "cm/360", sx + cw * 2f + 10f, y + 6f, cw - 10f, 18f), r.Cm > 0f ? r.Cm.ToString("0.#", CultureInfo.InvariantCulture) : "-");
-            TrainerPages.SetStatText(UI.Stat(list, "runs", sx + cw * 3f, y + 6f, cw, 18f), r.Plays.ToString(CultureInfo.InvariantCulture));
-            var steam = r.Steam;
-            var prof = UI.Btn(list, "profile", 15f, () => ui.Show(Child(new Social.ProfilePage(steam))));
-            UI.At((RectTransform)prof.transform, w - 12f - 70f, y + 18f, 70f, 32f);
-            UI.Center(prof);
-            return y + moreH;
+            if (open) { openedRow = r; openedY = y; }
+            return y + rowH;
         }
+
+        // the opened row and where it sits in the list, for the card
+        private Boards.Row openedRow;
+        private float openedY;
+
+        // the run's card: floating over the window, left of the panel and level with its row. A click anywhere else
+        // closes it.
+        public override void BuildOver(PageUI ui)
+        {
+            var r = openedRow;
+            if (r == null) return;
+            const float CW = 330f, CH = 236f, Pad = 18f;
+            var closer = UI.Btn(ui.Root, null, 16f, () => { opened = 0UL; ui.Rebuild(); });
+            ((Image)closer.targetGraphic).color = new Color(0f, 0f, 0f, 0f);
+            var cb = closer.colors; cb.highlightedColor = cb.normalColor; cb.pressedColor = cb.normalColor; UI.SetColors(closer, cb);
+            UI.Fill((RectTransform)closer.transform);
+            float x = Shell.W + Shell.SideGap - CW - 12f;
+            float y = Mathf.Clamp(76f + openedY - 8f, 12f, Shell.H - CH - 12f);
+            var card = UI.Glass(ui.Root, UI.MenuGlassAlpha);
+            card.raycastTarget = true;
+            UI.At(card.rectTransform, x, y, CW, CH);
+            var c = card.rectTransform;
+            var face = Social.Friends.Face(r.Steam, true) ?? Social.Friends.Face(r.Steam, false);
+            if (face != null)
+            {
+                var img = UI.Node("face", c).gameObject.AddComponent<RawImage>();
+                img.texture = face;
+                img.raycastTarget = false;
+                UI.At(img.rectTransform, Pad, Pad, 52f, 52f);
+            }
+            else UI.At(UI.Panel(c, UI.Tint(0.1f), UI.RoundSmall).rectTransform, Pad, Pad, 52f, 52f);
+            var name = UI.Label(c, UI.Readable(r.Name), 22f, UI.Txt);
+            name.enableWordWrapping = false;
+            name.overflowMode = TextOverflowModes.Ellipsis;
+            UI.At(name.rectTransform, Pad + 64f, Pad, CW - Pad * 2f - 64f - 34f, 30f);
+            var b = Boards.Get(id);
+            var place = UI.Label(c, "#" + r.Rank.ToString(CultureInfo.InvariantCulture) + " of " + Mathf.Max(b.Total, r.Rank).ToString(CultureInfo.InvariantCulture), 15f, UI.Dim);
+            UI.Secondary(place);
+            UI.At(place.rectTransform, Pad + 64f, Pad + 30f, CW - Pad * 2f - 64f, 22f);
+            var x0 = UI.Btn(c, "x", 18f, () => { opened = 0UL; ui.Rebuild(); });
+            UI.At((RectTransform)x0.transform, CW - 12f - 32f, 12f, 32f, 32f);
+            UI.Center(x0);
+            // three across, two down
+            float col = (CW - Pad * 2f) / 3f, sy = Pad + 66f;
+            SetStatText(UI.Stat(c, "score", Pad, sy, col, 20f), ArenaFeature.Fmt(r.Score));
+            SetStatText(UI.Stat(c, "accuracy", Pad + col, sy, col, 20f), PageUI.Pct(r.Acc));
+            SetStatText(UI.Stat(c, "kills", Pad + col * 2f, sy, col, 20f), r.Kills.ToString(CultureInfo.InvariantCulture));
+            sy += 56f;
+            SetStatText(UI.Stat(c, "set", Pad, sy, col, 20f), Boards.Ago(r.At));
+            SetStatText(UI.Stat(c, "cm/360", Pad + col, sy, col, 20f), r.Cm > 0f ? r.Cm.ToString("0.#", CultureInfo.InvariantCulture) : "-");
+            SetStatText(UI.Stat(c, "runs played", Pad + col * 2f, sy, col, 20f), r.Plays.ToString(CultureInfo.InvariantCulture));
+            var steam = r.Steam;
+            var prof = UI.Btn(c, "open profile", 16f, () => { opened = 0UL; ui.Show(Child(new Social.ProfilePage(steam))); });
+            UI.At((RectTransform)prof.transform, Pad, CH - Pad - 34f, CW - Pad * 2f, 34f);
+            UI.Center(prof);
+            var seal = UI.Panel(c, Color.white, UI.Round);
+            seal.material = Blur.AlphaOnly();
+            UI.Fill(seal.rectTransform);
+        }
+
+        private static void SetStatText(TextMeshProUGUI t, string v) { TrainerPages.SetStatText(t, v); }
 
         public override string[] Path
         {
@@ -230,7 +281,7 @@ namespace Strafth.AimTrainer
                 }
             }, filled: true).transform, 620f, y + 4f, 190f, 54f);
             // the whole board on strafth.com, in the browser (the top 10 is in the panel beside the menu) (to look at it, sharing doesn't have to be on)
-            var board = UI.Btn(ui.Root, "full board", 18f, () => Application.OpenURL(Leaderboard.BoardUrl(d.Id)));
+            var board = UI.Btn(ui.Root, "strafth.com", 18f, () => Application.OpenURL(Leaderboard.BoardUrl(d.Id)));
             UI.At((RectTransform)board.transform, 620f, y + 64f, 190f, 40f);
             UI.Center(board);
             ui.Tags(Scenarios.Scoring(d), 0f, y + 56f);

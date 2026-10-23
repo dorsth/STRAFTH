@@ -341,6 +341,22 @@ namespace Strafth
             FindFonts();
         }
 
+        // A Steam name as the menu font can draw it: letters it has no shape for are left out (and a name of only
+        // those reads "player")
+        public static string Readable(string name)
+        {
+            if (string.IsNullOrEmpty(name) || Font == null) return string.IsNullOrEmpty(name) ? "player" : name;
+            var sb = new System.Text.StringBuilder(name.Length);
+            foreach (char c in name)
+            {
+                bool ok;
+                try { ok = char.IsWhiteSpace(c) || Font.HasCharacter(c, true); } catch { ok = true; }
+                if (ok) sb.Append(c);
+            }
+            string s = System.Text.RegularExpressions.Regex.Replace(sb.ToString(), "\\s+", " ").Trim();
+            return s.Length == 0 ? "player" : s;
+        }
+
         // The menu font has no ∞ (instagib's "no time limit"): a loaded font that has it is added as a fallback.
         private static void AddFallbackFor(TMP_FontAsset font, char c, TMP_FontAsset[] all)
         {
@@ -422,6 +438,8 @@ namespace Strafth
                         }
                     }
                     AddFallbackFor(Font, '∞', array);
+                    // what Steam names use most: stars and hearts
+                    foreach (char c in "★☆♡♥") AddFallbackFor(Font, c, array);
                 }
             }
             if (HudFont == null)

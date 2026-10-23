@@ -636,6 +636,11 @@ namespace Strafth
             var seal = UI.Panel(rectTransform2, Color.white, UI.Round);
             seal.material = Blur.AlphaOnly();
             UI.Fill(seal.rectTransform);
+            // over everything, still moved with the window
+            var over = UI.Node("over", rectTransform2);
+            UI.At(over, 0f, 0f, W + (sideShown ? SideGap + SideW : 0f), H);
+            try { page.BuildOver(new PageUI(this, over, page)); }
+            catch (Exception ex) { Plugin.Log.LogError("Menu overlay failed: " + ex); }
             BuildTip(rectTransform);
         }
 
@@ -1273,8 +1278,8 @@ namespace Strafth
                     var fi = r.font.faceInfo;
                     float scale = r.fontSize / Mathf.Max(1f, fi.pointSize);
                     float mid = r.textInfo.characterInfo[0].baseLine + fi.meanLine * scale * 0.5f;
-                    // (1.5 px lower than the exact middle: the slanted letters look high otherwise)
-                    float off = mid - r.rectTransform.rect.center.y + 1.5f; // above the middle when > 0
+                    // (1 px lower than the exact middle: the slanted letters look high otherwise)
+                    float off = mid - r.rectTransform.rect.center.y + 1f; // above the middle when > 0
                     r.margin = off > 0f ? new Vector4(0f, off * 2f, 0f, 0f) : new Vector4(0f, 0f, 0f, -off * 2f);
                 }
                 lx += rw + 10f;
