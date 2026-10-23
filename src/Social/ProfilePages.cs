@@ -126,37 +126,42 @@ namespace Strafth.Social
         // a few numbers at a glance: from strafth.com, or what this pc knows while it can't say
         private List<KeyValuePair<string, string>> Tiles(Profiles.Player p)
         {
+            // how good: the average place as a share of each board, the best place, the top 10s; how much: the time
+            // trained (every run is 60 s). From strafth.com; "-" for what isn't there yet
             const string none = "-";
-            int played = 0, best = 0, top10 = 0, runs = 0;
-            bool site = p != null && p.State == Profiles.State.Ready;
-            if (site)
+            int boards = 0, best = 0, top10 = 0, runs = 0;
+            float share = 0f;
+            if (p != null && p.State == Profiles.State.Ready)
             {
                 foreach (var d in Scenarios.All)
                 {
-                    if (!p.Best.TryGetValue(d.Id.ToString(), out var b)) continue;
-                    played++;
+                    if (!p.Best.TryGetValue(d.Id.ToString(), out var b) || b.rank <= 0 || b.total <= 0) continue;
+                    boards++;
+                    share += (float)b.rank / b.total;
                     runs += b.plays;
-                    if (b.rank > 0 && (best == 0 || b.rank < best)) best = b.rank;
-                    if (b.rank > 0 && b.rank <= 10) top10++;
+                    if (best == 0 || b.rank < best) best = b.rank;
+                    if (b.rank <= 10) top10++;
                 }
             }
-            else if (Me)
+            string average = none;
+            if (boards > 0)
             {
-                foreach (var d in Scenarios.All)
-                {
-                    var rec = Records.Get(d.Id);
-                    if (rec.High < 0f) continue;
-                    played++;
-                    runs += rec.Scores.Count;
-                }
+                int pct = Mathf.Clamp(Mathf.CeilToInt(share / boards * 100f), 1, 100);
+                average = "top " + pct.ToString(CultureInfo.InvariantCulture) + "%";
             }
-            bool known = site || Me;
+            string time = none;
+            if (runs > 0)
+            {
+                int minutes = runs;
+                time = minutes >= 60 ? (minutes / 60).ToString(CultureInfo.InvariantCulture) + " h " + (minutes % 60).ToString(CultureInfo.InvariantCulture) + " m"
+                    : minutes.ToString(CultureInfo.InvariantCulture) + " m";
+            }
             return new List<KeyValuePair<string, string>>
             {
-                new KeyValuePair<string, string>("scenarios", known ? played + " of " + Scenarios.All.Length : none),
+                new KeyValuePair<string, string>("average", average),
                 new KeyValuePair<string, string>("best place", best > 0 ? "#" + best : none),
-                new KeyValuePair<string, string>("top 10s", site ? top10.ToString(CultureInfo.InvariantCulture) : none),
-                new KeyValuePair<string, string>("runs", site && runs > 0 ? runs.ToString(CultureInfo.InvariantCulture) : none),
+                new KeyValuePair<string, string>("top 10s", boards > 0 ? top10.ToString(CultureInfo.InvariantCulture) : none),
+                new KeyValuePair<string, string>("time trained", time),
             };
         }
 
