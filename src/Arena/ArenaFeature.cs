@@ -26,6 +26,7 @@ namespace Strafth
             AudioTab = new MenuTab("audio", () => new AudioPage(), 40);
             Cfg.Bind(config);
             Records.Load(StatsPath());
+            Trained.Load(Path.Combine(Paths.ConfigPath, Plugin.Guid + ".aimtrainer.time.txt"));
             Looks.Init();
             ArenaPatches.Apply();
             TrainerPatches.Apply();

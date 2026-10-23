@@ -86,6 +86,7 @@ namespace Strafth
         private void OnApplicationQuit()
         {
             base.Config.Save();
+            try { AimTrainer.Trained.Save(); } catch { }
             try { Leaderboard.HandBackTickets(); }
             catch { }
         }

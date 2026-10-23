@@ -142,7 +142,7 @@ namespace Strafth.Social
         private List<KeyValuePair<string, string>> Tiles(Profiles.Player p)
         {
             // how good: the average place as a share of each board, the best place, the top 10s; how much: the time
-            // trained (every run is 60 s). From strafth.com; "-" for what isn't there yet
+            // trained. From strafth.com; "-" for what isn't there yet
             const string none = "-";
             int boards = 0, best = 0, top10 = 0, runs = 0;
             float share = 0f;
@@ -164,10 +164,16 @@ namespace Strafth.Social
                 int pct = Mathf.Clamp(Mathf.CeilToInt(share / boards * 100f), 1, 100);
                 average = "top " + pct.ToString(CultureInfo.InvariantCulture) + "%";
             }
+            // the time trained: what strafth.com has, plus what this pc counted since its last post when it's you; this
+            // pc's own count while strafth.com can't say; a minute a run from an older strafth.com
+            double seconds;
+            if (p != null && p.State == Profiles.State.Ready && p.Trained >= 0) seconds = p.Trained + (Me ? AimTrainer.Trained.Unsent : 0);
+            else if (Me && (p == null || p.State != Profiles.State.Ready)) seconds = AimTrainer.Trained.Total;
+            else seconds = runs * 60.0;
             string time = none;
-            if (runs > 0)
+            if (seconds >= 1.0)
             {
-                int minutes = runs;
+                int minutes = Mathf.Max(1, (int)(seconds / 60.0));
                 time = minutes >= 60 ? (minutes / 60).ToString(CultureInfo.InvariantCulture) + " h " + (minutes % 60).ToString(CultureInfo.InvariantCulture) + " m"
                     : minutes.ToString(CultureInfo.InvariantCulture) + " m";
             }

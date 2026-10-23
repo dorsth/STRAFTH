@@ -228,6 +228,9 @@ namespace Strafth.AimTrainer
             string text2 = Mathf.Clamp01(acc).ToString("0.#####", CultureInfo.InvariantCulture);
             string text3 = RunLog.Sha(log ?? "");
             Field(stringBuilder, "ticket", ticket, quote: true);
+            // the training time since the last post (restarted and quit runs too), taken off once strafth.com has it
+            int trained = Trained.Unsent;
+            Field(stringBuilder, "trained", trained.ToString(CultureInfo.InvariantCulture), quote: false);
             string text4 = Gzip(log ?? "");
             if (text4 != null)
             {
@@ -247,7 +250,7 @@ namespace Strafth.AimTrainer
                 Shell.I.Rebuild();
             }
             posting++;
-            yield return Send(d.Id, stringBuilder.ToString(), token);
+            yield return Send(d.Id, stringBuilder.ToString(), token, trained);
             posting--;
             if (steamHandle != HAuthTicket.Invalid)
             {
@@ -382,7 +385,7 @@ namespace Strafth.AimTrainer
             sb.Append("\",");
         }
 
-        private static IEnumerator Send(ScenarioId id, string body, string sentWith)
+        private static IEnumerator Send(ScenarioId id, string body, string sentWith, int trained)
         {
             UnityWebRequest req = null;
             string reply = null;
@@ -424,11 +427,13 @@ namespace Strafth.AimTrainer
             if (reply != null && reply.Contains("\"held\":true"))
             {
                 Confirmed(sentWith);
+                Trained.Sent(trained);
                 line = "strafth.com: held for a look before it goes on the board";
             }
             else if (Num(reply, "rank", out rank) && Num(reply, "total", out total))
             {
                 Confirmed(sentWith);
+                Trained.Sent(trained);
                 bool improved = reply.Contains("\"improved\":true");
                 line = (improved ? "new best on strafth.com: #" : "strafth.com: still #") + rank + " of " + total;
                 // a new first place score: "new record!", also when it beats your own

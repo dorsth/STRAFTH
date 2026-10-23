@@ -463,6 +463,7 @@ namespace Strafth.AimTrainer
                 HideHudInMenu();
             }
             Game.TickEnter();
+            Trained.Tick(arena != null && cur != null && state == RunState.Running && !halted);
             HandleKeys();
             Arena.Tick();
             if (arena == null)

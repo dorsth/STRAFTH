@@ -31,6 +31,8 @@ namespace Strafth.Social
             public State State = State.Loading;
             public string Name;
             public bool Banned;
+            // seconds trained, -1 when strafth.com didn't say (before 1.9.9's site)
+            public int Trained = -1;
             public readonly Dictionary<string, Best> Best = new Dictionary<string, Best>();
             public float At;
         }
@@ -51,7 +53,7 @@ namespace Strafth.Social
             if (p == null || stale)
             {
                 var next = new Player();
-                if (stale) { next.Name = p.Name; next.State = p.State; foreach (var kv in p.Best) next.Best[kv.Key] = kv.Value; }
+                if (stale) { next.Name = p.Name; next.State = p.State; next.Trained = p.Trained; foreach (var kv in p.Best) next.Best[kv.Key] = kv.Value; }
                 players[steam] = next;
                 next.At = Time.unscaledTime;
                 p = next;
@@ -83,6 +85,7 @@ namespace Strafth.Social
                     var j = JObject.Parse(body);
                     p.Name = (string)j["name"];
                     p.Banned = (bool?)j["banned"] ?? false;
+                    p.Trained = (int?)j["trained"] ?? -1;
                     p.Best.Clear();
                     if (j["best"] is JArray arr)
                         foreach (var t in arr)
