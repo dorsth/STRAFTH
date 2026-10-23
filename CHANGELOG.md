@@ -6,7 +6,7 @@
 - New clicking scenario, m2000 air flick. Two players launch high and fast into the air, often kicking off the other way on the way up. Only hits in the air count.
 - New switching scenario, yangtse duo ts (two yangtses). Two players at once, strafing, jumping and sliding, close to mid range. They stay close enough to each other that both are on screen.
 - Starting a scenario or a mode from the home screen could leave the game stuck at the home screen's 90 fps cap. Once you're in a map it always uses your own fps setting now.
-- Menu text always reads on its background, whatever colors you pick (black text on black was unreadable). Light backgrounds stay light over a dark home screen or lobby.
+- The text on a filled button (start, play, the picked filter) switches to white or black when your two menu colors are too close to tell apart, like black on black.
 - Smash: the rocket launcher fires a little slower.
 - The aim trainer is one list of every scenario. Buttons at the top show only clicking, tracking or switching.
 - New profile. It shows your Steam picture, your benchmark rank and place, your average place (as top %), your best place, your top 10s and your time trained, and your best score and place on each scenario. Click a score to open that scenario. With score sharing off it shows your own bests from this PC.
