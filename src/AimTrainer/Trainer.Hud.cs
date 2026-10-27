@@ -75,7 +75,7 @@ namespace Strafth.AimTrainer
             pb.anchorMin = pb.anchorMax = new Vector2(0.5f, 1f);
             pb.pivot = new Vector2(0.5f, 1f);
             pb.anchoredPosition = new Vector2(0f, -18f - StatsH - PbGap);
-            pb.sizeDelta = new Vector2(PbBarW, PbBarH + PbArrowH * 2f / 3f);
+            pb.sizeDelta = new Vector2(PbBarW, PbBarH + PbArrowH * 0.55f);
             pbPanel = pb.gameObject;
             // the track in the hud's background, the same see-through glass as the stats box, the fill over it
             var track = UI.Glass(pb, UI.HudGlassAlpha, edge: false);
@@ -89,7 +89,7 @@ namespace Strafth.AimTrainer
             arrow.sprite = UpArrow();
             arrow.color = UI.Txt;
             arrow.raycastTarget = false;
-            pbArrow = UI.At(arrow.rectTransform, -PbArrowW / 2f, PbBarH - PbArrowH / 3f, PbArrowW, PbArrowH);
+            pbArrow = UI.At(arrow.rectTransform, -PbArrowW / 2f, PbBarH - PbArrowH * 0.45f, PbArrowW, PbArrowH);
             pbPanel.SetActive(false);
 
             hudCount = UI.Label(root, "", 150f, UI.Txt, TextAlignmentOptions.Center);
