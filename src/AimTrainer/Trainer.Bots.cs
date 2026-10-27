@@ -218,22 +218,44 @@ namespace Strafth.AimTrainer
 
         // A bot that's done: kept for later if it can be, otherwise gone.
         // fg random flicks: killed, the player jumps straight to a new spot with its health back, never gone
+        // fg random flicks: how long the run to the next spot takes
+        private const float DashTime = 0.1f;
+
+        // fg random flicks, after a kill: a very quick run to a new spot, seen all the way but with its hitboxes off
+        // (it can't be hit until it's there), health back to full
         private void Hop(Bot b, float t)
         {
             Vector3 l = PickSpot(cur);
-            Vector3 pos = arena.Ground(l.x, l.z) + Vector3.up * 0.05f;
-            bool cc = b.CC != null && b.CC.enabled;
-            if (cc) b.CC.enabled = false;
-            b.T.position = pos;
-            if (cc) b.CC.enabled = true;
+            b.DashFrom = b.T.position;
+            b.DashTo = arena.Ground(l.x, l.z) + Vector3.up * 0.05f;
+            b.DashStart = t;
+            b.DashUntil = t + DashTime;
+            if (b.DashOff == null) b.DashOff = b.Go.GetComponentsInChildren<Collider>(true);
+            foreach (var c in b.DashOff) if (c != null) c.enabled = false;
             b.Vel = Vector3.zero;
             b.Impact = Vector3.zero;
             b.VY = 0f;
+            b.Wish = Vector3.zero;
+            b.WishSpeed = 0f;
+            b.Health.sync___set_value_health(b.MaxHealth, asServer: true);
+        }
+
+        private void Dash(Bot b, float t)
+        {
+            float k = Mathf.Clamp01((t - b.DashStart) / DashTime);
+            b.T.position = Vector3.Lerp(b.DashFrom, b.DashTo, k);
+            Vector3 dir = b.DashTo - b.DashFrom;
+            dir.y = 0f;
+            if (dir.sqrMagnitude > 0.01f) b.T.rotation = Quaternion.LookRotation(dir);
+            if (b.Health.sync___get_value_health() < b.MaxHealth) b.Health.sync___set_value_health(b.MaxHealth, asServer: true);
+            if (k < 1f) return;
+            // there: hittable again, strafing from here
+            b.DashUntil = 0f;
+            foreach (var c in b.DashOff) if (c != null) c.enabled = true;
             b.SegEnd = t;
             b.Sign = UnityEngine.Random.value < 0.5f ? -1 : 1;
             b.HomeDist = 0f;
             b.Born = t;
-            b.Health.sync___set_value_health(b.MaxHealth, asServer: true);
         }
 
         private void Retire(Bot b)
@@ -242,6 +264,9 @@ namespace Strafth.AimTrainer
             {
                 return;
             }
+            // (gone in the middle of a quick run: its hitboxes back on, it may be used again)
+            if (b.DashUntil > 0f && b.DashOff != null) foreach (var c in b.DashOff) if (c != null) c.enabled = true;
+            b.DashUntil = 0f;
             if (b.Go == null || b.Health == null || pool.Count >= 12 || !Reusable() || !SameLook(b.Suit, b.HatName))
             {
                 Despawn(b);
@@ -348,7 +373,8 @@ namespace Strafth.AimTrainer
                     if (!bot.Dead)
                     {
                         float health = bot.Health.sync___get_value_health();
-                        if (cur != null && cur.Teleport && health > 0f && bot.MaxHealth - health >= realHealth)
+                        if (bot.DashUntil > 0f) { }
+                        else if (cur != null && cur.Teleport && health > 0f && bot.MaxHealth - health >= realHealth)
                         {
                             OnBotKilled(bot, t);
                             Sounds.KillUnseen();
@@ -389,7 +415,11 @@ namespace Strafth.AimTrainer
                         {
                             Reveal(bot);
                         }
-                        if (bot.Frozen || state != RunState.Running)
+                        if (bot.DashUntil > 0f)
+                        {
+                            Dash(bot, t);
+                        }
+                        else if (bot.Frozen || state != RunState.Running)
                         {
                             bot.Wish = Vector3.zero;
                             bot.WishSpeed = 0f;
@@ -1162,13 +1192,17 @@ namespace Strafth.AimTrainer
             // full sprint animation at full strafing speed (8.5), walking below 5.5
             float sp = spd < 0.1f ? 0f : spd <= 5.5f ? Mathf.Lerp(0f, 0.5f, spd / 5.5f) : Mathf.Lerp(0.5f, 1f, Mathf.Clamp01((spd - 5.5f) / (Bot.GroundSpeed - 5.5f)));
             b.AnimSpeed = Mathf.MoveTowards(b.AnimSpeed, sp, (sp > b.AnimSpeed ? 5f : 2.5f) * dt);
+            // the floating players are always in the full sprint, bent forward, from the moment they show up: no
+            // blend back to standing when they turn or slow down
+            bool floater = cur != null && cur.Float;
+            if (floater) b.AnimSpeed = 1f;
             Vector3 look = eye - (b.T.position + Vector3.up * 1.6f);
             float pitchUp = look.sqrMagnitude > 0.01f ? Mathf.Asin(Mathf.Clamp(look.normalized.y, -1f, 1f)) * Mathf.Rad2Deg : 0f;
             // in the air a bit lower than straight at you (about 14 degrees), so the arms stay under the head
             // the floating players (yangtse float track, yangtse air switching) run in the air instead of hanging
             // upright: the animator is told they're on the ground, so it plays the running legs at their speed (their
             // aim stays the air one, so the arms stay under the head)
-            bool runInAir = air && cur != null && cur.Float;
+            bool runInAir = floater;
             float vertical = pitchUp / 90f + (air ? -0.15f : spd > 7f && !b.Crouch ? 0.3f : 0f);
             SetBool(b, "Grounded", b.Grounded || runInAir);
             SetBool(b, "Crouch", b.Crouch && !b.Sliding);

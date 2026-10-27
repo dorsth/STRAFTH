@@ -96,5 +96,10 @@ namespace Strafth.AimTrainer
         public float Gravity = 1f,AirControl = 1f;
         // yangtse float track: the floor's height where it spawned, to float over
         public float HoverFloor;
+        // fg random flicks: the quick run to its next spot after a kill (from, to, when it started and ends), and its
+        // hitboxes, off while it runs
+        public Vector3 DashFrom,DashTo;
+        public float DashStart,DashUntil;
+        public Collider[] DashOff;
     }
 }

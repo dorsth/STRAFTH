@@ -10,7 +10,7 @@
 - New switching scenario, yangtse duo ts (two yangtses). Two players at once, strafing, jumping and sliding, close to mid range. They stay close enough to each other that both are on screen.
 - New clicking scenario, smith short peeks. One player at a time behind one of three pillars, peeking out for a moment and back. One hit kills.
 - New clicking scenario, fg pillar flicks. Three round pillars ahead. Players come out from behind the middle one one after another, fast, a few at a time, each running straight at full speed to the left or the right pillar. Kill them before they're behind it. A new one comes on a steady beat, so killing fast doesn't bring them sooner.
-- New clicking scenario, fg random flicks. One player off to the side of where you aim, close by to mid range, strafing. Killed, it doesn't go away: it jumps straight to another spot.
+- New clicking scenario, fg random flicks. One player off to the side of where you aim, close by to mid range, strafing. Killed, it doesn't go away: it runs to another spot in a tenth of a second, seen all the way, and can't be hit until it's there.
 - New tracking scenario, yangtse super close strafes. One player strafing on the ground right in front of you, closer than yangtse close strafes. It never jumps or slides.
 - New clicking scenario, fg leap flicks. Two leaping players: one leaps out from behind a wall, the other leaps around in the open.
 - Starting a scenario or a mode from the home screen could leave the game stuck at the home screen's 90 fps cap. Once you're in a map it always uses your own fps setting now.
@@ -18,7 +18,7 @@
 - Smash: the rocket launcher fires a little slower.
 - The hud has its own text and background colors, under the menu colors in visuals, menu and hud colors. Until you pick them it uses the menu colors.
 - Pb bar, like KovaaK's: a bar under the stats hud that fills up to your best score on the scenario while you play. See-through, green while you're on pace for your best and red when you're behind, with a white arrow under it that moves with the time. Turn it off in the aim trainer settings (pb bar).
-- The floating players in yangtse float track and yangtse air switching show the running animation in the air instead of standing upright.
+- The floating players in yangtse float track and yangtse air switching are always in the sprint animation, bent forward, and never change to standing upright.
 - Enter no longer opens the match chat while the STRAFTH menu is open. It could open by accident and then you couldn't type in the menu's text boxes.
 - The hud takes a color change right away. Before, it kept the old colors until you restarted the game.
 - A scenario's page has its leaderboard in a panel beside the menu: your own place at the top, then the top 20, each with the player's picture, name, accuracy and score. Friends shows only you and your friends, at their place on the board. Click a row and a card with that run floats beside it: score, accuracy, kills, when it was set (like 4d or 3w), cm/360, runs played and their profile. strafth.com under play opens the whole board.
