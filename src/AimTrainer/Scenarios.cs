@@ -999,36 +999,26 @@ namespace Strafth.AimTrainer
             },
             new ScenarioDef
             {
-                // like fireworks flick horizontal: a ring of thick pillars close around you, the players further out
-                // all around, two at a time, moving a little. Each kill, the next one shows up somewhere else around
-                // you: flick across, between the pillars
+                // like fireworks flick horizontal: three round pillars ahead. Players come out from behind the middle
+                // one one after another, fast, a few at a time, each running straight at full speed to the left or the
+                // right pillar and gone behind it. Kill them on the way
                 Id = ScenarioId.FgPillars,
                 Title = "fg pillar flicks",
                 Group = "clicking",
                 Kind = ScoreKind.Kills,
                 Gun = GunKind.FG,
                 Columns = true,
-                HalfW = 22f,
-                Back = 22f,
+                HalfW = 16f,
+                Back = 6f,
                 Front = 22f,
-                WallH = 10f,
-                ZoneMin = new Vector2(-19f, -19f),
-                ZoneMax = new Vector2(19f, 19f),
-                MinDist = 11f,
-                MaxDist = 17f,
-                Count = 2,
-                Spread = 8f,
-                FlickMin = 45f,
-                FlickMax = 170f,
-                Move = new Dodge
-                {
-                    Speed = 4.5f,
-                    TapMin = 0.5f,
-                    TapMax = 1.2f,
-                    Long = 0.2f,
-                    Pause = 0.15f,
-                    HoldRange = true
-                }
+                WallH = 9f,
+                ZoneMin = new Vector2(-12f, 14f),
+                ZoneMax = new Vector2(12f, 17f),
+                MinDist = 0f,
+                MaxDist = 999f,
+                Count = 3,
+                Spread = 0f,
+                Move = new Dodge()
             },
             new ScenarioDef
             {

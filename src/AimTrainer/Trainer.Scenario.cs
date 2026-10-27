@@ -29,21 +29,12 @@ namespace Strafth.AimTrainer
         // smith short peeks: the pillars
         private static readonly float[] PillarX = { -10f, 0f, 10f };
         private const float PillarHalf = 1.6f, PillarZ = 14f;
-        // fg pillar flicks: the pillars, a ring of eight around where you stand, each as tall as the room
-        private static readonly Vector2[] ColumnSpots = Ring(8, 6.5f);
-        private static Vector2[] Ring(int n, float r)
-        {
-            var o = new Vector2[n];
-            for (int i = 0; i < n; i++) { float a = (i + 0.5f) / n * Mathf.PI * 2f; o[i] = new Vector2(Mathf.Sin(a) * r, Mathf.Cos(a) * r); }
-            return o;
-        }
-        private const float ColumnHalf = 1.2f;
-        private static bool InColumn(Vector3 spot, float margin)
-        {
-            foreach (var c in ColumnSpots)
-                if (Mathf.Abs(spot.x - c.x) < ColumnHalf + margin && Mathf.Abs(spot.z - c.y) < ColumnHalf + margin) return true;
-            return false;
-        }
+        // fg pillar flicks: three round pillars ahead (x across), at PillarRowZ, as tall as the room. The players run
+        // along RunZ behind them, from behind the middle one to behind a side one
+        private static readonly float[] ColumnX = { -6f, 0f, 6f };
+        private const float ColumnR = 0.75f, PillarRowZ = 13f, RunZ = 15f;
+        // where a player behind a pillar at x is hidden, on its run line (seen from where you stand)
+        private float BehindColumn(float x) { return x * (RunZ - cur.Start.z) / (PillarRowZ - cur.Start.z); }
         // fg leap flicks: the two walls a player leaps out from behind
         private static readonly float[] LeapWallX = { -9f, 9f };
 
@@ -85,8 +76,7 @@ namespace Strafth.AimTrainer
             }
             if (d.Columns)
             {
-                foreach (var c in ColumnSpots)
-                    arena.DarkBox(new Vector3(c.x - ColumnHalf, 0f, c.y - ColumnHalf), new Vector3(c.x + ColumnHalf, h, c.y + ColumnHalf));
+                foreach (float cx in ColumnX) arena.DarkColumn(new Vector3(cx, 0f, PillarRowZ), ColumnR, 0f, h);
             }
             if (d.LeapWalls)
             {
@@ -243,7 +233,8 @@ namespace Strafth.AimTrainer
         private void SpawnInitial()
         {
             initialLeft = 0;
-            if (cur.Id == ScenarioId.FgFlick) return;
+            // (reflex flicks and pillar flicks bring theirs once the run starts)
+            if (cur.Id == ScenarioId.FgFlick || cur.Columns) return;
             SpawnFor(cur);
             initialLeft = cur.Count - 1;
             if (Cfg.CountdownSeconds <= 0) FinishInitial();
@@ -284,6 +275,17 @@ namespace Strafth.AimTrainer
                     nextSpawnAt = t + 0.3f;
                 }
             }
+            else if (cur.Columns)
+            {
+                // pillar flicks: the next one out from behind the middle pillar every half second or so, however many
+                // are still running
+                if (alive < cur.Count && t >= nextSpawnAt)
+                {
+                    Bot run = SpawnFor(cur);
+                    if (run != null) run.Frozen = false;
+                    nextSpawnAt = t + Random.Range(0.45f, 0.85f);
+                }
+            }
             else if (alive < cur.Count && t >= nextSpawnAt)
             {
                 Bot bot2 = SpawnFor(cur);
@@ -305,7 +307,7 @@ namespace Strafth.AimTrainer
                 {
                     nextSpawnAt = t + 0.3f;
                 }
-                else
+                else if (!cur.Columns)
                 {
                     nextSpawnAt = t + (cur.Peek ? 0.35f : 0.05f);
                 }
@@ -410,8 +412,6 @@ namespace Strafth.AimTrainer
                 }
                 float magnitude = new Vector2(spot.x - me.x, spot.z - me.z).magnitude;
                 bool inRange = d.Id == ScenarioId.EvolvedTracking || (magnitude >= d.MinDist * 0.9f && magnitude <= d.MaxDist * 1.1f);
-                // (not inside or right against a pillar)
-                if (d.Columns && InColumn(spot, 0.8f)) inRange = false;
                 foreach (Bot bot in bots)
                 {
                     if (!bot.Dead && !(bot.T == null))
@@ -570,6 +570,8 @@ namespace Strafth.AimTrainer
             else if (d.Id == ScenarioId.RevolverLeap) l = new Vector3(Random.Range(-1.2f, 1.2f), 0f, Random.Range(14f, 15.5f));
             else if (d.Id == ScenarioId.RevolverAscended) l = StepSpot(d, out tier);
             else if (d.Pillars) l = PillarSpot();
+            // pillar flicks: behind the middle pillar
+            else if (d.Columns) l = new Vector3(Random.Range(-0.25f, 0.25f), 0f, RunZ);
             else if (d.LeapWalls && WallFree(out float wx)) { float z = Random.Range(14f, 15f); l = new Vector3(wx * (z - d.Start.z) / (11f - d.Start.z) + Random.Range(-0.8f, 0.8f), 0f, z); fromWall = true; }
             else l = PickSpot(d);
             bool tracking = d.Kind == ScoreKind.Track;
@@ -588,6 +590,8 @@ namespace Strafth.AimTrainer
             // leap flicks: behind a wall it waits a moment, then leaps out; in the open it leaps right away
             if (d.LeapWalls) { b.OutOfCover = !fromWall; b.Leaper = fromWall; b.NextAct = Clock + (fromWall ? Random.Range(0.2f, 0.7f) : Random.Range(0.1f, 0.4f)); }
             // short peeks: waits behind its pillar, then peeks
+            // pillar flicks: off to the left or the right pillar in a moment
+            if (d.Columns) { b.Sign = Random.value < 0.5f ? -1 : 1; b.LeapTravel = BehindColumn(ColumnX[b.Sign < 0 ? 0 : 2]); b.NextAct = Clock + Random.Range(0.05f, 0.2f); }
             if (d.Pillars) { b.PeekHome = arena.Local(pos).x; b.LeapPhase = 0; b.NextAct = Clock + Random.Range(0.25f, 0.7f); b.Peeks = 0; }
             // bounce house: two of them leap, the others strafe on the ground
             if (d.Id == ScenarioId.BounceHouse)

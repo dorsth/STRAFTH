@@ -377,7 +377,7 @@ namespace Strafth.AimTrainer
                     {
                         Retire(bot);
                         bots.RemoveAt(i);
-                        nextSpawnAt = t + (cur.Gap > 0f ? cur.Gap : UnityEngine.Random.Range(0.2f, 0.4f));
+                        if (!cur.Columns) nextSpawnAt = t + (cur.Gap > 0f ? cur.Gap : UnityEngine.Random.Range(0.2f, 0.4f));
                     }
                     else
                     {
@@ -438,6 +438,9 @@ namespace Strafth.AimTrainer
                 break;
             case ScenarioId.SmithShortPeek:
                 ShortPeek(b, t);
+                break;
+            case ScenarioId.FgPillars:
+                PillarRun(b, t);
                 break;
             case ScenarioId.LeapTracking:
             case ScenarioId.FrogKilla:
@@ -997,6 +1000,20 @@ namespace Strafth.AimTrainer
                 if ((x - b.PeekHome) * b.Sign <= 0.1f) { b.LeapPhase = 0; b.Peeks++; b.NextAct = t + Random.Range(0.2f, 0.75f); b.Wish = Vector3.zero; }
                 break;
             }
+        }
+
+        // fg pillar flicks: out from behind the middle pillar straight to the side at full speed, gone behind the side
+        // pillar it runs to (it's done then)
+        private void PillarRun(Bot b, float t)
+        {
+            b.Crouch = false;
+            b.Sliding = false;
+            b.FaceMove = false;
+            b.WishSpeed = Bot.GroundSpeed;
+            float x = arena.Local(b.T.position).x;
+            if (t < b.NextAct) { b.Wish = Vector3.zero; return; }
+            b.Wish = new Vector3(b.Sign, 0f, 0f);
+            if ((x - b.LeapTravel) * b.Sign >= 0f) { b.Wish = Vector3.zero; b.Expire = t; }
         }
 
         // yangtse float track: always in the air. It drifts up and down between low and high over the floor and

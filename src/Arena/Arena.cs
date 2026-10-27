@@ -148,6 +148,22 @@ namespace Strafth
             mr.shadowCastingMode = ShadowCastingMode.Off;
         }
 
+        // A round pillar (many sided), a little darker than the wall look like DarkBox: center on the floor, radius,
+        // from y0 up to y1.
+        public void DarkColumn(Vector3 center, float r, float y0, float y1, int sides = 20)
+        {
+            var ring = new Vector2[sides];
+            for (int i = 0; i < sides; i++)
+            {
+                float a = (i + 0.5f) / sides * Mathf.PI * 2f;
+                ring[i] = new Vector2(center.x + Mathf.Cos(a) * r, center.z + Mathf.Sin(a) * r);
+            }
+            var mr = Column(ring, y0, y1);
+            if (mr == null) return;
+            renderers.Add(mr);
+            shaded.Add(mr);
+        }
+
         // A box like Box, its sides a little darker than the wall look.
         public void DarkBox(Vector3 min, Vector3 max)
         {
