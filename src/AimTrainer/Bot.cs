@@ -89,11 +89,6 @@ namespace Strafth.AimTrainer
         public bool SlideJump;
         // bounce house: one of the two that leap
         public bool Leaper;
-        // smith short peeks: the spot behind its pillar, and how many peeks it does before it goes
-        public float PeekHome;
-        // smith short peeks: where its pillar stops hiding it, to the left and the right (seen from where you stand)
-        public float PeekLo,PeekHi;
-        public int Peeks,PeekCount;
         // yangtse float track: gravity and steering in the air against a player's (1 is normal)
         public float Gravity = 1f,AirControl = 1f;
         // yangtse float track: the floor's height where it spawned, to float over

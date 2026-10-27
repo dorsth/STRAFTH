@@ -467,9 +467,6 @@ namespace Strafth.AimTrainer
                 DodgeMove(b, t, pp, cur.Move);
                 StayPaired(b, pp);
                 break;
-            case ScenarioId.SmithShortPeek:
-                ShortPeek(b, t);
-                break;
             case ScenarioId.FgPillars:
                 PillarRun(b, t);
                 break;
@@ -994,43 +991,6 @@ namespace Strafth.AimTrainer
             else if (d < cur.MinDist) fwd = -0.45f;
             if (Room(b, right * b.Sign) < 3f) b.Sign = -b.Sign;
             return (right * b.Sign + dir * fwd).normalized;
-        }
-
-        // smith short peeks: waits behind its pillar, then peeks out to one side, just past the edge, holds there a
-        // moment and steps back. A few peeks, then it's gone and the next one is behind another pillar.
-        private void ShortPeek(Bot b, float t)
-        {
-            b.Crouch = false;
-            b.Sliding = false;
-            b.FaceMove = false;
-            float x = arena.Local(b.T.position).x;
-            b.WishSpeed = Bot.GroundSpeed;
-            switch (b.LeapPhase)
-            {
-            case 0: // hidden
-                b.Wish = Vector3.zero;
-                if (Mathf.Abs(x - b.PeekHome) > 0.15f) b.Wish = new Vector3(Mathf.Sign(b.PeekHome - x), 0f, 0f);
-                if (t < b.NextAct || !b.Grounded) return;
-                if (b.Peeks >= b.PeekCount && b.PeekCount > 0) { b.Expire = t; return; }
-                if (b.PeekCount == 0) b.PeekCount = Random.Range(2, 5);
-                b.Sign = Random.value < 0.5f ? -1 : 1;
-                // out past the edge of what its pillar hides on that side by most of a body to a body and a half
-                b.LeapTravel = (b.Sign > 0 ? b.PeekHi : b.PeekLo) + b.Sign * Random.Range(0.75f, 1.55f);
-                b.LeapPhase = 1;
-                break;
-            case 1: // out
-                b.Wish = new Vector3(b.Sign, 0f, 0f);
-                if ((x - b.LeapTravel) * b.Sign >= 0f) { b.LeapPhase = 2; b.NextAct = t + Random.Range(0.25f, 0.5f); b.Wish = Vector3.zero; }
-                break;
-            case 2: // holds
-                b.Wish = Vector3.zero;
-                if (t >= b.NextAct) b.LeapPhase = 3;
-                break;
-            default: // back in
-                b.Wish = new Vector3(-b.Sign, 0f, 0f);
-                if ((x - b.PeekHome) * b.Sign <= 0.1f) { b.LeapPhase = 0; b.Peeks++; b.NextAct = t + Random.Range(0.2f, 0.75f); b.Wish = Vector3.zero; }
-                break;
-            }
         }
 
         // fg pillar flicks: out from behind the middle pillar straight to the side at full speed, gone behind the side

@@ -8,7 +8,6 @@
 - New tracking scenario, yangtse float track (two yangtses). One player that never lands, floating up and down and strafing through the air, close to mid range.
 - New switching scenario, yangtse air switching (two yangtses). Three players floating up and down in the air like yangtse float track.
 - New switching scenario, yangtse duo ts (two yangtses). Two players at once, strafing, jumping and sliding, close to mid range. They stay close enough to each other that both are on screen.
-- New clicking scenario, smith short peeks. One player at a time behind one of three pillars, peeking out most of its body for a quarter to half a second and back. One hit kills.
 - New clicking scenario, fg pillar flicks. Three round pillars ahead. Players come out from behind the middle one one after another, fast, a few at a time, each running straight at full speed to the left or the right pillar. Kill them before they're behind it. A new one comes on a steady beat, so killing fast doesn't bring them sooner.
 - New clicking scenario, fg random flicks. One player off to the side of where you aim, close by to mid range, strafing. Killed, it doesn't go away: it runs to another spot in a tenth of a second, seen all the way, and can't be hit until it's there.
 - New tracking scenario, yangtse super close strafes. One player strafing on the ground right in front of you, closer than yangtse close strafes. It never jumps or slides.

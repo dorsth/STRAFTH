@@ -38,7 +38,7 @@ namespace Strafth.AimTrainer
         YangtseDuo,
         KusmaUneven,
         YangtseAirSwitch,
-        SmithShortPeek,
+        SmithShortPeek, // removed (1.9.9), kept so a saved pick still reads
         FgLeap,
         SilenzzioLeap, // removed (1.9.9), kept so a saved pick still reads
         FgPillars,
@@ -116,8 +116,6 @@ namespace Strafth.AimTrainer
         public bool Bumps;
         // never lands: drifts up and down in the air (yangtse float track, yangtse air switching)
         public bool Float;
-        // three pillars ahead, one player at a time peeking out from behind one (smith short peeks)
-        public bool Pillars;
         // two walls ahead: some players leap out from behind one, the rest leap around in the open (fg and silenzzio
         // leap flicks)
         public bool LeapWalls;
@@ -955,26 +953,6 @@ namespace Strafth.AimTrainer
                 Count = 3,
                 Spread = 7f,
                 Move = new Dodge { TapMin = 0.22f, TapMax = 0.7f }
-            },
-            new ScenarioDef
-            {
-                // one player at a time behind one of three pillars, peeking out for a moment and back again
-                Id = ScenarioId.SmithShortPeek,
-                Title = "smith short peeks",
-                Group = "clicking",
-                Kind = ScoreKind.Kills,
-                Gun = GunKind.Smith,
-                OneShot = true,
-                HeadMult = 1.5f,
-                Pillars = true,
-                HalfW = 20f,
-                Back = 6f,
-                Front = 26f,
-                ZoneMin = new Vector2(-19f, 16f),
-                ZoneMax = new Vector2(19f, 18f),
-                MinDist = 0f,
-                MaxDist = 999f,
-                Move = new Dodge()
             },
             new ScenarioDef
             {

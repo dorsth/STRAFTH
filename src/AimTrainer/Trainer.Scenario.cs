@@ -26,9 +26,6 @@ namespace Strafth.AimTrainer
         };
         // gentle enough to run over at full speed (about 20 degrees at the steepest)
         private static float HillHeight(Vector4 h) { return Mathf.Min(1.3f, Mathf.Min(h.z, h.w) * 0.24f); }
-        // smith short peeks: the pillars
-        private static readonly float[] PillarX = { -10f, 0f, 10f };
-        private const float PillarHalf = 1.6f, PillarZ = 14f;
         // fg pillar flicks: three round pillars ahead (x across), at PillarRowZ, as tall as the room. The players run
         // along RunZ behind them, from behind the middle one to behind a side one
         private static readonly float[] ColumnX = { -7.5f, 0f, 7.5f };
@@ -67,12 +64,6 @@ namespace Strafth.AimTrainer
             {
                 // smooth low hills over the players' side of the room, kept off the spot you stand on
                 foreach (var hill in Hills) arena.Hill(new Vector3(hill.x, 0f, hill.y), hill.z, hill.w, HillHeight(hill));
-            }
-            if (d.Pillars)
-            {
-                // three pillars across the room, a little darker than it, each hiding a player now and then
-                foreach (float px in PillarX)
-                    arena.DarkBox(new Vector3(px - PillarHalf, 0f, PillarZ), new Vector3(px + PillarHalf, 3.2f, PillarZ + 1.5f));
             }
             if (d.Columns)
             {
@@ -522,35 +513,6 @@ namespace Strafth.AimTrainer
         }
 
         private bool peekLeft;
-        private int lastPillar = -1;
-
-        // smith short peeks: behind a pillar other than the last one, in the middle of the space it hides (seen from
-        // where you stand, that's a little further out than the pillar itself)
-        private Vector3 PillarSpot()
-        {
-            int i = Random.Range(0, PillarX.Length);
-            if (i == lastPillar) i = (i + 1 + Random.Range(0, PillarX.Length - 1)) % PillarX.Length;
-            lastPillar = i;
-            float z = 16.8f, me = cur.Start.z;
-            float x = PillarX[i] * (z - me) / (PillarZ - me);
-            return new Vector3(x, 0f, z);
-        }
-
-        // smith short peeks: the part of the players' line (z 16.8) pillar i hides from where you stand. A pillar has
-        // depth, so off to the side it hides more on its inner side: the outermost of its four corners as seen
-        private void PillarHides(int i, out float lo, out float hi)
-        {
-            float z = 16.8f, me = cur.Start.z;
-            lo = float.MaxValue; hi = float.MinValue;
-            foreach (float cx in new[] { PillarX[i] - PillarHalf, PillarX[i] + PillarHalf })
-                foreach (float cz in new[] { PillarZ, PillarZ + 1.5f })
-                {
-                    float x = cx * (z - me) / (cz - me);
-                    if (x < lo) lo = x;
-                    if (x > hi) hi = x;
-                }
-        }
-
         // leap flicks: a wall with nobody behind it (or about to leap from it), false when both are taken
         private bool WallFree(out float wx)
         {
@@ -589,7 +551,6 @@ namespace Strafth.AimTrainer
             // hidden right behind the wall
             else if (d.Id == ScenarioId.RevolverLeap) l = new Vector3(Random.Range(-1.2f, 1.2f), 0f, Random.Range(14f, 15.5f));
             else if (d.Id == ScenarioId.RevolverAscended) l = StepSpot(d, out tier);
-            else if (d.Pillars) l = PillarSpot();
             // pillar flicks: behind the middle pillar
             else if (d.Columns) l = new Vector3(Random.Range(-0.25f, 0.25f), 0f, RunZ);
             else if (d.LeapWalls && WallFree(out float wx)) { float z = Random.Range(14f, 15f); l = new Vector3(wx * (z - d.Start.z) / (11f - d.Start.z) + Random.Range(-0.8f, 0.8f), 0f, z); fromWall = true; }
@@ -609,10 +570,8 @@ namespace Strafth.AimTrainer
             if (d.Id == ScenarioId.RevolverLeap) b.NextAct = Clock + Random.Range(0.15f, 0.6f);
             // leap flicks: behind a wall it waits a moment, then leaps out; in the open it leaps right away
             if (d.LeapWalls) { b.OutOfCover = !fromWall; b.Leaper = fromWall; b.NextAct = Clock + (fromWall ? Random.Range(0.2f, 0.7f) : Random.Range(0.1f, 0.4f)); }
-            // short peeks: waits behind its pillar, then peeks
             // pillar flicks: off to the left or the right pillar in a moment
             if (d.Columns) { b.Sign = Random.value < 0.5f ? -1 : 1; b.LeapTravel = BehindColumn(ColumnX[b.Sign < 0 ? 0 : 2]); b.NextAct = Clock + Random.Range(0.05f, 0.2f); }
-            if (d.Pillars) { b.PeekHome = arena.Local(pos).x; PillarHides(lastPillar, out b.PeekLo, out b.PeekHi); b.LeapPhase = 0; b.NextAct = Clock + Random.Range(0.25f, 0.7f); b.Peeks = 0; }
             // bounce house: two of them leap, the others strafe on the ground
             if (d.Id == ScenarioId.BounceHouse)
             {
