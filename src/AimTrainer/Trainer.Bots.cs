@@ -1013,13 +1013,13 @@ namespace Strafth.AimTrainer
                 if (b.Peeks >= b.PeekCount && b.PeekCount > 0) { b.Expire = t; return; }
                 if (b.PeekCount == 0) b.PeekCount = Random.Range(2, 5);
                 b.Sign = Random.value < 0.5f ? -1 : 1;
-                // the hidden space is about 3.6 m wide here: out past its edge by a shoulder to a whole body
-                b.LeapTravel = b.PeekHome + b.Sign * (1.4f + 0.45f + Random.Range(0.35f, 1.3f));
+                // the hidden space is about 3.6 m wide here: out past its edge by most of a body to a body and a half
+                b.LeapTravel = b.PeekHome + b.Sign * (1.4f + 0.45f + Random.Range(0.8f, 1.6f));
                 b.LeapPhase = 1;
                 break;
             case 1: // out
                 b.Wish = new Vector3(b.Sign, 0f, 0f);
-                if ((x - b.LeapTravel) * b.Sign >= 0f) { b.LeapPhase = 2; b.NextAct = t + Random.Range(0.04f, 0.22f); b.Wish = Vector3.zero; }
+                if ((x - b.LeapTravel) * b.Sign >= 0f) { b.LeapPhase = 2; b.NextAct = t + Random.Range(0.25f, 0.5f); b.Wish = Vector3.zero; }
                 break;
             case 2: // holds
                 b.Wish = Vector3.zero;
