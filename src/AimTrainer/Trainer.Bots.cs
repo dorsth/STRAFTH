@@ -524,7 +524,7 @@ namespace Strafth.AimTrainer
             return l.x < b.ZoneMin.x + margin || l.x > b.ZoneMax.x - margin || l.z < b.ZoneMin.y + margin || l.z > b.ZoneMax.y - margin;
         }
 
-        // Unpredictable dodging: line strafes of random length, circle strafes, pauses, slide jumps, jumps and crouches.
+        // Unpredictable dodging: line strafes of random length, circle strafes, pauses, slide jumps and jumps.
         private void DodgeMove(Bot b, float t, Vector3 pp, Dodge st)
         {
             Vector3 to = pp - b.T.position;
@@ -740,10 +740,7 @@ namespace Strafth.AimTrainer
             {
                 JumpSoon(b, t);
             }
-            if (UnityEngine.Random.value < st.Crouch)
-            {
-                b.CrouchUntil = t + UnityEngine.Random.Range(0.2f, 0.5f);
-            }
+            // (no random crouches: a player only crouches to slide)
         }
 
         // The way a slide goes, picked once before it starts: the side it's strafing to, or the other side when that
@@ -808,7 +805,7 @@ namespace Strafth.AimTrainer
                 {
                     Jump(b);
                 }
-                b.CrouchUntil = ((UnityEngine.Random.value < move.Crouch) ? (t + UnityEngine.Random.Range(0.2f, 0.4f)) : 0f);
+                b.CrouchUntil = 0f;
             }
             b.Crouch = t < b.CrouchUntil;
             if ((b.Sign > 0 && pos.x > b.ZoneMax.x - 2f) || (b.Sign < 0 && pos.x < b.ZoneMin.x + 2f))

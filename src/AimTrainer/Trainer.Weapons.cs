@@ -21,6 +21,8 @@ namespace Strafth.AimTrainer
         private float nextWeaponCheck;
 
         public bool IsTrainerWeapon(Weapon w) { return arena != null && gear.Holds(w); }
+        // the gun the trainer handed out (for the reload speed of the smith)
+        public GunKind HeldKind => gearKind;
 
         public void ApplyViewmodelSetting(FirstPersonController p) { if (arena != null && cur != null) gear.ApplyViewmodel(p); }
 

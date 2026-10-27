@@ -51,16 +51,17 @@ namespace Strafth.AimTrainer
         public static void ReloadPostfix(Weapon __instance, ref System.Collections.IEnumerator __result)
         {
             if (__result == null || WaitSeconds == null || Trainer.I == null || !Trainer.I.IsTrainerWeapon(__instance)) return;
-            __result = Pausable(__result);
+            // the smith reloads 50% faster in the trainer (its reload takes two thirds of the time)
+            __result = Pausable(__result, Trainer.I.HeldKind == GunKind.Smith ? 1f / 1.5f : 1f);
         }
 
-        private static System.Collections.IEnumerator Pausable(System.Collections.IEnumerator inner)
+        private static System.Collections.IEnumerator Pausable(System.Collections.IEnumerator inner, float scale)
         {
             while (inner.MoveNext())
             {
                 var wait = inner.Current as WaitForSeconds;
                 if (wait == null) { yield return inner.Current; continue; }
-                float left = (float)WaitSeconds.GetValue(wait);
+                float left = (float)WaitSeconds.GetValue(wait) * scale;
                 while (left > 0f)
                 {
                     if (!Trainer.RunPaused) left -= Time.deltaTime;
