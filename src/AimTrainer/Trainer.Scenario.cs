@@ -29,6 +29,18 @@ namespace Strafth.AimTrainer
         // smith short peeks: the pillars
         private static readonly float[] PillarX = { -10f, 0f, 10f };
         private const float PillarHalf = 1.6f, PillarZ = 14f;
+        // fg pillar flicks: the pillars, two staggered rows (x, z), each as tall as the room
+        private static readonly Vector2[] ColumnSpots = {
+            new Vector2(-12f, 8f), new Vector2(-4f, 8f), new Vector2(4f, 8f), new Vector2(12f, 8f),
+            new Vector2(-16f, 11.5f), new Vector2(-8f, 11.5f), new Vector2(0f, 11.5f), new Vector2(8f, 11.5f), new Vector2(16f, 11.5f),
+        };
+        private const float ColumnHalf = 0.9f;
+        private static bool InColumn(Vector3 spot, float margin)
+        {
+            foreach (var c in ColumnSpots)
+                if (Mathf.Abs(spot.x - c.x) < ColumnHalf + margin && Mathf.Abs(spot.z - c.y) < ColumnHalf + margin) return true;
+            return false;
+        }
         // fg leap flicks: the two walls a player leaps out from behind
         private static readonly float[] LeapWallX = { -9f, 9f };
 
@@ -67,6 +79,11 @@ namespace Strafth.AimTrainer
                 // three pillars across the room, a little darker than it, each hiding a player now and then
                 foreach (float px in PillarX)
                     arena.DarkBox(new Vector3(px - PillarHalf, 0f, PillarZ), new Vector3(px + PillarHalf, 3.2f, PillarZ + 1.5f));
+            }
+            if (d.Columns)
+            {
+                foreach (var c in ColumnSpots)
+                    arena.DarkBox(new Vector3(c.x - ColumnHalf, 0f, c.y - ColumnHalf), new Vector3(c.x + ColumnHalf, h, c.y + ColumnHalf));
             }
             if (d.LeapWalls)
             {
@@ -344,6 +361,14 @@ namespace Strafth.AimTrainer
                         continue;
                     }
                 }
+                else if (d.FlickMax > 0f && state == RunState.Running)
+                {
+                    // off to one side of where you aim, at any distance in its range; outside the arena: tried again
+                    float angle = yaw + (UnityEngine.Random.value < 0.5f ? -1f : 1f) * UnityEngine.Random.Range(d.FlickMin, d.FlickMax);
+                    Vector3 want = me + Quaternion.Euler(0f, angle, 0f) * Vector3.forward * UnityEngine.Random.Range(d.MinDist, d.MaxDist);
+                    spot = Clamp(want, d.ZoneMin, d.ZoneMax);
+                    if (i < 20 && new Vector2(spot.x - want.x, spot.z - want.z).sqrMagnitude > 0.25f) continue;
+                }
                 else if (d.Id == ScenarioId.KusmaSwitch)
                 {
                     float angle = UnityEngine.Random.Range(-80f, 80f);
@@ -382,6 +407,8 @@ namespace Strafth.AimTrainer
                 }
                 float magnitude = new Vector2(spot.x - me.x, spot.z - me.z).magnitude;
                 bool inRange = d.Id == ScenarioId.EvolvedTracking || (magnitude >= d.MinDist * 0.9f && magnitude <= d.MaxDist * 1.1f);
+                // (not inside or right against a pillar)
+                if (d.Columns && InColumn(spot, 0.8f)) inRange = false;
                 foreach (Bot bot in bots)
                 {
                     if (!bot.Dead && !(bot.T == null))

@@ -9,6 +9,9 @@
 - New switching scenario, yangtse air switching (two yangtses). Three players floating up and down in the air like yangtse float track.
 - New switching scenario, yangtse duo ts (two yangtses). Two players at once, strafing, jumping and sliding, close to mid range. They stay close enough to each other that both are on screen.
 - New clicking scenario, smith short peeks. One player at a time behind one of three pillars, peeking out for a moment and back. One hit kills.
+- New clicking scenario, fg pillar flicks. Two players strafing behind and between a field of tall pillars, mid range.
+- New clicking scenario, fg random flicks. One player at a time, showing up off to the side anywhere from close by to far, strafing.
+- New tracking scenario, yangtse super close strafes. One player strafing right in front of you, closer than yangtse close strafes.
 - New clicking scenario, fg leap flicks. Two leaping players: one leaps out from behind a wall, the other leaps around in the open.
 - Starting a scenario or a mode from the home screen could leave the game stuck at the home screen's 90 fps cap. Once you're in a map it always uses your own fps setting now.
 - The text on a filled button (start, play, the picked filter) switches to white or black when your two menu colors are too close to tell apart, like black on black.

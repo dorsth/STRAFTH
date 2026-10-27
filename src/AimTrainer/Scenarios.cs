@@ -40,7 +40,10 @@ namespace Strafth.AimTrainer
         YangtseAirSwitch,
         SmithShortPeek,
         FgLeap,
-        SilenzzioLeap // removed (1.9.9), kept so a saved pick still reads
+        SilenzzioLeap, // removed (1.9.9), kept so a saved pick still reads
+        FgPillars,
+        FgRandom,
+        YangtseSuperClose
 }
     // Duel is retired, kept so old scores still read
     internal enum ScoreKind { 	Kills,
@@ -118,6 +121,11 @@ namespace Strafth.AimTrainer
         // two walls ahead: some players leap out from behind one, the rest leap around in the open (fg and silenzzio
         // leap flicks)
         public bool LeapWalls;
+        // a field of tall pillars between you and the players, who strafe behind and between them (fg pillar flicks)
+        public bool Columns;
+        // where a new player shows up: this many degrees to either side of where you aim, at a distance in its range
+        // (fg random flicks)
+        public float FlickMin,FlickMax;
         public float HeadMult = 1f;
         // goes up when the scenario changes enough that old scores don't compare: the leaderboard starts a new
         // board for it (keep in step with the site's scenarios.js)
@@ -986,6 +994,94 @@ namespace Strafth.AimTrainer
                 Count = 2,
                 Spread = 7f,
                 Move = new Dodge { TapMin = 0.18f, TapMax = 0.5f, Pause = 0.08f }
+            },
+            new ScenarioDef
+            {
+                // two players strafing behind and between a field of tall pillars, mid range: flick from one to the
+                // other as they come out
+                Id = ScenarioId.FgPillars,
+                Title = "fg pillar flicks",
+                Group = "clicking",
+                Kind = ScoreKind.Kills,
+                Gun = GunKind.FG,
+                Columns = true,
+                HalfW = 24f,
+                Back = 6f,
+                Front = 26f,
+                WallH = 10f,
+                ZoneMin = new Vector2(-21f, 14f),
+                ZoneMax = new Vector2(21f, 22f),
+                MinDist = 13f,
+                MaxDist = 22f,
+                Count = 2,
+                Spread = 7f,
+                Move = new Dodge
+                {
+                    TapMin = 0.3f,
+                    TapMax = 0.8f,
+                    Long = 0.15f,
+                    Pause = 0.06f,
+                    Jump = 0.05f,
+                    Walk = 0.06f
+                }
+            },
+            new ScenarioDef
+            {
+                // one player at a time, showing up anywhere from close by to far, off to the side of where you aim,
+                // strafing: flick to it, kill it, the next one is somewhere else
+                Id = ScenarioId.FgRandom,
+                Title = "fg random flicks",
+                Group = "clicking",
+                Kind = ScoreKind.Kills,
+                Gun = GunKind.FG,
+                HalfW = 26f,
+                Back = 6f,
+                Front = 26f,
+                ZoneMin = new Vector2(-23f, 1f),
+                ZoneMax = new Vector2(23f, 23f),
+                MinDist = 4f,
+                MaxDist = 20f,
+                FlickMin = 20f,
+                FlickMax = 90f,
+                Move = new Dodge
+                {
+                    TapMin = 0.25f,
+                    TapMax = 0.7f,
+                    Long = 0.1f,
+                    Pause = 0.06f,
+                    Walk = 0.05f
+                }
+            },
+            new ScenarioDef
+            {
+                // one player strafing right in front of you, closer than yangtse close strafes
+                Id = ScenarioId.YangtseSuperClose,
+                Title = "yangtse super close strafes",
+                Group = "tracking",
+                Kind = ScoreKind.Track,
+                Gun = GunKind.Yangtse,
+                HeadMult = 2f,
+                HalfW = 12f,
+                Back = 6f,
+                Front = 12f,
+                ZoneMin = new Vector2(-9f, 1.5f),
+                ZoneMax = new Vector2(9f, 8f),
+                MinDist = 2.5f,
+                MaxDist = 4.5f,
+                Move = new Dodge
+                {
+                    TapMin = 0.2f,
+                    TapMax = 0.6f,
+                    Long = 0.06f,
+                    Pause = 0.06f,
+                    Circle = 0.1f,
+                    Slide = 0.03f,
+                    Jump = 0.04f,
+                    Walk = 0.06f,
+                    Smooth = true,
+                    SideSlides = true,
+                    HoldRange = true
+                }
             }
         };
 
