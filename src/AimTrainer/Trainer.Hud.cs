@@ -19,6 +19,8 @@ namespace Strafth.AimTrainer
         private GameObject pbPanel;
         private RectTransform pbFill, pbArrow;
         private Image pbFillImg;
+        // the stats box's height, and the room between it and the pb bar
+        private const float StatsH = 68f, PbGap = 16f;
         private const float PbBarW = 200f, PbBarH = 20f, PbArrowW = 15f, PbArrowH = 12f;
         private static readonly Color PbGreen = new Color(0.2f, 0.95f, 0.2f, 0.7f), PbRed = new Color(0.95f, 0.25f, 0.25f, 0.7f);
 
@@ -62,7 +64,7 @@ namespace Strafth.AimTrainer
             prt.anchorMin = prt.anchorMax = new Vector2(0.5f, 1f);
             prt.pivot = new Vector2(0.5f, 1f);
             prt.anchoredPosition = new Vector2(0f, -18f);
-            prt.sizeDelta = new Vector2(480f, 88f);
+            prt.sizeDelta = new Vector2(480f, StatsH);
             hudPanel = panel.gameObject;
             hudTime = Cell(panel.transform, 0f, "time");
             hudScore = Cell(panel.transform, 160f, "score");
@@ -71,7 +73,7 @@ namespace Strafth.AimTrainer
             var pb = UI.Node("pb bar", root);
             pb.anchorMin = pb.anchorMax = new Vector2(0.5f, 1f);
             pb.pivot = new Vector2(0.5f, 1f);
-            pb.anchoredPosition = new Vector2(0f, -18f - 88f - 8f);
+            pb.anchoredPosition = new Vector2(0f, -18f - StatsH - PbGap);
             pb.sizeDelta = new Vector2(PbBarW, PbBarH + PbArrowH * 2f / 3f);
             pbPanel = pb.gameObject;
             // a see-through light track, the fill over it
@@ -116,11 +118,11 @@ namespace Strafth.AimTrainer
         // small caption over a big number, like the scoreboard
         private TextMeshProUGUI Cell(Transform parent, float x, string caption)
         {
-            var c = UI.Label(parent, caption, 14f, UI.Dim, TextAlignmentOptions.Center);
-            UI.At(c.rectTransform, x, 10f, 160f, 20f);
-            var v = UI.Label(parent, "", 34f, UI.Txt, TextAlignmentOptions.Center);
-            UI.At(v.rectTransform, x, 30f, 160f, 48f);
-            if (x > 0f) UI.At(UI.Panel(parent, UI.Tint(0.2f)).rectTransform, x, 16f, 1f, 56f);
+            var c = UI.Label(parent, caption, 13f, UI.Dim, TextAlignmentOptions.Center);
+            UI.At(c.rectTransform, x, 6f, 160f, 18f);
+            var v = UI.Label(parent, "", 30f, UI.Txt, TextAlignmentOptions.Center);
+            UI.At(v.rectTransform, x, 22f, 160f, 40f);
+            if (x > 0f) UI.At(UI.Panel(parent, UI.Tint(0.2f)).rectTransform, x, 12f, 1f, StatsH - 24f);
             return v;
         }
 
@@ -157,7 +159,7 @@ namespace Strafth.AimTrainer
             if (!on) return;
             // in the stats' place when they're off
             var prt = (RectTransform)pbPanel.transform;
-            float y = Cfg.StatsHud.Value ? -18f - 88f - 6f : -18f;
+            float y = Cfg.StatsHud.Value ? -18f - StatsH - PbGap : -18f;
             if (prt.anchoredPosition.y != y) prt.anchoredPosition = new Vector2(0f, y);
             int score = Mathf.RoundToInt(ScoreNow());
             float k = Mathf.Clamp01(score / high);
