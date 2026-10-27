@@ -148,18 +148,62 @@ namespace Strafth
             mr.shadowCastingMode = ShadowCastingMode.Off;
         }
 
-        // A round pillar (many sided), a little darker than the wall look like DarkBox: center on the floor, radius,
-        // from y0 up to y1.
-        public void DarkColumn(Vector3 center, float r, float y0, float y1, int sides = 20)
+        // A round pillar, a little darker than the wall look like DarkBox: center on the floor, radius, from y0 up to
+        // y1. Smooth all the way round (the side shares its points, each with a normal straight out from the middle,
+        // so the light runs round it without steps).
+        public void DarkColumn(Vector3 center, float r, float y0, float y1, int sides = 64)
         {
-            var ring = new Vector2[sides];
+            if (Root == null) return;
+            var v = new List<Vector3>(); var n = new List<Vector3>(); var uv = new List<Vector2>();
+            var caps = new List<int>(); var side = new List<int>();
+            float around = Mathf.PI * 2f * r;
+            // the side: a ring of points at the bottom and the top, one more than the sides so the texture wraps
+            for (int i = 0; i <= sides; i++)
+            {
+                float a = (float)i / sides * Mathf.PI * 2f, c = Mathf.Cos(a), sn = Mathf.Sin(a);
+                var o = new Vector3(c, 0f, sn);
+                v.Add(new Vector3(center.x + c * r, y0, center.z + sn * r)); n.Add(o); uv.Add(new Vector2(around * i / sides, y0));
+                v.Add(new Vector3(center.x + c * r, y1, center.z + sn * r)); n.Add(o); uv.Add(new Vector2(around * i / sides, y1));
+            }
             for (int i = 0; i < sides; i++)
             {
-                float a = (i + 0.5f) / sides * Mathf.PI * 2f;
-                ring[i] = new Vector2(center.x + Mathf.Cos(a) * r, center.z + Mathf.Sin(a) * r);
+                int b0 = i * 2, t0 = b0 + 1, b1 = b0 + 2, t1 = b0 + 3;
+                side.Add(b0); side.Add(t0); side.Add(t1);
+                side.Add(b0); side.Add(t1); side.Add(b1);
             }
-            var mr = Column(ring, y0, y1);
-            if (mr == null) return;
+            // the top and the bottom, flat
+            foreach (bool top in new[] { true, false })
+            {
+                float y = top ? y1 : y0;
+                int mid = v.Count;
+                v.Add(new Vector3(center.x, y, center.z)); n.Add(top ? Vector3.up : Vector3.down); uv.Add(new Vector2(center.x, center.z));
+                for (int i = 0; i < sides; i++)
+                {
+                    float a = (float)i / sides * Mathf.PI * 2f;
+                    v.Add(new Vector3(center.x + Mathf.Cos(a) * r, y, center.z + Mathf.Sin(a) * r)); n.Add(top ? Vector3.up : Vector3.down);
+                    uv.Add(new Vector2(center.x + Mathf.Cos(a) * r, center.z + Mathf.Sin(a) * r));
+                }
+                for (int i = 0; i < sides; i++)
+                {
+                    int p0 = mid + 1 + i, p1 = mid + 1 + (i + 1) % sides;
+                    if (top) { caps.Add(mid); caps.Add(p1); caps.Add(p0); } else { caps.Add(mid); caps.Add(p0); caps.Add(p1); }
+                }
+            }
+            var mesh = new Mesh { name = "ST_RoundColumn", subMeshCount = 2 };
+            mesh.SetVertices(v); mesh.SetNormals(n); mesh.SetUVs(0, uv);
+            mesh.SetTriangles(caps, 0); mesh.SetTriangles(side, 1);
+            mesh.RecalculateBounds();
+            meshes.Add(mesh);
+            var go = new GameObject("ST_Column");
+            go.transform.SetParent(Root.transform, false);
+            go.layer = layer;
+            try { go.tag = tag; } catch { }
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var col = go.AddComponent<MeshCollider>();
+            col.sharedMesh = mesh;
+            col.convex = true;
+            Grow(mesh.bounds.center, Quaternion.identity, mesh.bounds.size);
+            var mr = go.AddComponent<MeshRenderer>();
             renderers.Add(mr);
             shaded.Add(mr);
         }

@@ -31,7 +31,7 @@ namespace Strafth.AimTrainer
         private const float PillarHalf = 1.6f, PillarZ = 14f;
         // fg pillar flicks: three round pillars ahead (x across), at PillarRowZ, as tall as the room. The players run
         // along RunZ behind them, from behind the middle one to behind a side one
-        private static readonly float[] ColumnX = { -6f, 0f, 6f };
+        private static readonly float[] ColumnX = { -7.5f, 0f, 7.5f };
         private const float ColumnR = 0.75f, PillarRowZ = 13f, RunZ = 15f;
         // where a player behind a pillar at x is hidden, on its run line (seen from where you stand)
         private float BehindColumn(float x) { return x * (RunZ - cur.Start.z) / (PillarRowZ - cur.Start.z); }
