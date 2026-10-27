@@ -277,12 +277,17 @@ namespace Strafth.AimTrainer
             }
             else if (cur.Columns)
             {
-                // pillar flicks: the next one out from behind the middle pillar every half second or so, however many
-                // are still running
-                if (alive < cur.Count && t >= nextSpawnAt)
+                // pillar flicks: the next one out from behind the middle pillar every half second or so, on a steady
+                // beat. A beat with all of them still running is skipped, so killing fast never brings them sooner.
+                // Each one is gone after a few seconds even if it never reaches its pillar (a stuck one can't stop
+                // the spawns)
+                if (t >= nextSpawnAt)
                 {
-                    Bot run = SpawnFor(cur);
-                    if (run != null) run.Frozen = false;
+                    if (alive < cur.Count)
+                    {
+                        Bot run = SpawnFor(cur);
+                        if (run != null) { run.Frozen = false; run.Expire = t + 3f; }
+                    }
                     nextSpawnAt = t + Random.Range(0.45f, 0.85f);
                 }
             }
