@@ -210,6 +210,17 @@ namespace Strafth
         }
         public static Color Mix(float k) { return Color.Lerp(Bg, Txt, k); }
 
+        // The hud has its own two colors. Code that builds or updates a hud runs inside a Swap, so every color helper
+        // (Txt, Dim, Tint, Glass...) gives the hud's colors there and the menu's again after. HudVersion goes up on
+        // any color change, so a hud that is up can see it and rebuild.
+        public static int HudVersion;
+        public struct Swap : System.IDisposable
+        {
+            private readonly Color t, b, g;
+            public Swap(Color text, Color back) { t = Txt; b = Bg; g = GlassTint; SetColors(text, back); }
+            public void Dispose() { Txt = t; Bg = b; GlassTint = g; }
+        }
+
         // the text on a filled button (filled in the text color): the background color, unless the two are too
         // close to tell apart (black on black, say), then white or black, whichever reads on the fill
         public static Color OnFill

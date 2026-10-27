@@ -75,7 +75,36 @@ namespace Strafth.Duels
             this.duel = duel;
         }
 
-        public void Show(bool on)
+        // Everything that builds or paints the hud runs in the hud's own colors (UI.Swap).
+        private int hudVer = -1;
+        private float nextRecolor;
+
+        public void Show(bool on) { using (Theme.Hud()) ShowIn(on); }
+        public void Say(string text) { using (Theme.Hud()) SayIn(text); }
+        public void Results(string text, ulong winner, int team = 0) { using (Theme.Hud()) ResultsIn(text, winner, team); }
+        public void Update() { using (Theme.Hud()) { Recolor(); UpdateIn(); } }
+        public void HitNumber(ulong victim, Vector3 at, float value) { using (Theme.Hud()) HitNumberIn(victim, at, value); }
+        public void TickHitNumbers() { using (Theme.Hud()) TickHitNumbersIn(); }
+
+        // the hud colors changed while it is up: build it again in the new ones (a few times a second at most while
+        // a color is being dragged). Not over the end of a match: the winner and stats stay as they are until it's gone.
+        private void Recolor()
+        {
+            if (canvas == null || hudVer == UI.HudVersion || results != null || Time.unscaledTime < nextRecolor) return;
+            nextRecolor = Time.unscaledTime + 0.15f;
+            bool on = canvas.gameObject.activeSelf;
+            ClearWinner();
+            Object.Destroy(canvas.gameObject);
+            canvas = null;
+            Build();
+            canvas.gameObject.SetActive(on);
+            dirty = true;
+            nextTop = 0f;
+            countShown = int.MinValue;
+            shownWatched = 0;
+        }
+
+        private void ShowIn(bool on)
         {
             if (on && canvas == null) Build();
             if (canvas != null) canvas.gameObject.SetActive(on);
@@ -89,7 +118,7 @@ namespace Strafth.Duels
             dirty = true;
         }
 
-        public void Say(string text)
+        private void SayIn(string text)
         {
             if (line == null) return;
             line.text = text;
@@ -100,7 +129,7 @@ namespace Strafth.Duels
         public void BoardChanged() { dirty = true; }
 
         // The match is over: the scoreboard stays up with the winner on top, and the winner big above it.
-        public void Results(string text, ulong winner, int team = 0)
+        private void ResultsIn(string text, ulong winner, int team = 0)
         {
             results = text;
             dirty = true;
@@ -187,6 +216,7 @@ namespace Strafth.Duels
 
         private void Build()
         {
+            hudVer = UI.HudVersion;
             UI.Prepare();
             canvas = UI.MakeCanvas("ST_DuelHud", 450);
             Object.Destroy(canvas.GetComponent<GraphicRaycaster>());
@@ -348,7 +378,7 @@ namespace Strafth.Duels
             livesPanel.gameObject.SetActive(value: false);
         }
 
-        public void Update()
+        private void UpdateIn()
         {
             if (canvas == null || !canvas.gameObject.activeSelf)
             {
@@ -967,7 +997,7 @@ namespace Strafth.Duels
         private readonly TeamTitle[] teamTitles = new TeamTitle[4];
 
 
-        public void HitNumber(ulong victim, Vector3 at, float value)
+        private void HitNumberIn(ulong victim, Vector3 at, float value)
         {
             if (canvas == null || !Cfg.HitNumbers.Value)
             {
@@ -1018,7 +1048,7 @@ namespace Strafth.Duels
         }
 
 
-        public void TickHitNumbers()
+        private void TickHitNumbersIn()
         {
             if (canvas == null || !canvas.gameObject.activeSelf)
             {

@@ -20,7 +20,28 @@ namespace Strafth.AimTrainer
             if (hudCanvas != null) hudCanvas.gameObject.SetActive(on);
         }
 
+        private int hudVer = -1;
+
         private void BuildHud()
+        {
+            using (Theme.Hud()) BuildHudIn();
+            hudVer = UI.HudVersion;
+        }
+
+        // the hud colors changed while it is up: build it again in the new ones, showing what it showed
+        private void HudColorsChanged()
+        {
+            if (hudCanvas == null || hudVer == UI.HudVersion) return;
+            bool on = hudCanvas.gameObject.activeSelf;
+            Destroy(hudCanvas.gameObject);
+            hudCanvas = null;
+            BuildHud();
+            hudCanvas.gameObject.SetActive(on);
+            shownCount = shownTenths = shownScore = shownAcc = shownHint = int.MinValue;
+            shownArrow = "";
+        }
+
+        private void BuildHudIn()
         {
             UI.Prepare();
             hudCanvas = UI.MakeCanvas("ST_Hud", 400);

@@ -215,6 +215,7 @@ namespace Strafth
         public override void Build(PageUI ui)
         {
             ui.Crumb();
+            ui.Header("menu");
             ui.ColorPicker("text", Theme.Text, c =>
             {
                 Cfg.MenuColor.Value = Theme.Hex(c);
@@ -227,6 +228,18 @@ namespace Strafth
                 Theme.Apply();
                 Shell.I.RebuildWhenReleased();
             });
+            // the hud's own pair; the huds that are up take a change right away
+            ui.Header("hud");
+            ui.ColorPicker("text", Theme.HudText, c =>
+            {
+                Cfg.HudColor.Value = Theme.Hex(c);
+                UI.HudVersion++;
+            }, "hud text");
+            ui.ColorPicker("background", Theme.HudBack, c =>
+            {
+                Cfg.HudBackground.Value = Theme.Hex(c);
+                UI.HudVersion++;
+            }, "hud background");
             ui.Unlisted = true;
             ui.Row("reset", "default colors", () => { Theme.Reset(); ui.Rebuild(); });
         }

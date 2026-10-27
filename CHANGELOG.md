@@ -13,6 +13,8 @@
 - Starting a scenario or a mode from the home screen could leave the game stuck at the home screen's 90 fps cap. Once you're in a map it always uses your own fps setting now.
 - The text on a filled button (start, play, the picked filter) switches to white or black when your two menu colors are too close to tell apart, like black on black.
 - Smash: the rocket launcher fires a little slower.
+- The hud has its own text and background colors, under the menu colors in visuals, menu and hud colors. Until you pick them it uses the menu colors.
+- The hud takes a color change right away. Before, it kept the old colors until you restarted the game.
 - A scenario's page has its leaderboard in a panel beside the menu: your own place at the top, then the top 20, each with the player's picture, name, accuracy and score. Friends shows only you and your friends, at their place on the board. Click a row and a card with that run floats beside it: score, accuracy, kills, when it was set (like 4d or 3w), cm/360, runs played and their profile. strafth.com under play opens the whole board.
 - The aim trainer is one list of every scenario. Buttons at the top show only clicking, tracking or switching.
 - New profile. It shows your Steam picture, your benchmark rank and place, your average place (as top %), your best place, your top 10s and your time trained, and your best score and place on each scenario. Click a score to open that scenario. With score sharing off it shows your own bests from this PC.

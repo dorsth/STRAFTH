@@ -582,6 +582,7 @@ namespace Strafth.AimTrainer
                     }
                 }
             }
+            HudColorsChanged();
             UpdateHud(clock);
         }
 

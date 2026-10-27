@@ -1113,7 +1113,7 @@ namespace Strafth
         // A saturation/value square and a hue strip, like any color picker, with the hex code and the color beside.
         // It sits on a taller bar like any row: the label on the left, the picker against the right edge, the hex
         // field on the label's line like on a hex row.
-        public void ColorPicker(string label, Color start, Action<Color> set)
+        public void ColorPicker(string label, Color start, Action<Color> set, string id = null)
         {
             const float S = 128f, hexW = 150f, hexH = 40f;
             float rowH = S + 6f;
@@ -1124,7 +1124,7 @@ namespace Strafth
             float stripX = RightEdge - 22f, x = stripX - 12f - S, colX = x - 16f - hexW;
             float h, sat, value;
             Color.RGBToHSV(start, out h, out sat, out value);
-            string key = string.Join("/", Page.Path) + "/" + label;
+            string key = string.Join("/", Page.Path) + "/" + (id ?? label);
             Vector3 kept;
             if (pickerHsv.TryGetValue(key, out kept) && Same(Color.HSVToRGB(kept.x, kept.y, kept.z), start))
             {

@@ -23,7 +23,7 @@ namespace Strafth
         // finished trainer runs go on the strafth.com leaderboard
         public static ConfigEntry<bool> ShareScores;
         // the menu and hud colors: the text and the background, as hex
-        public static ConfigEntry<string> MenuColor, MenuBackground;
+        public static ConfigEntry<string> MenuColor, MenuBackground, HudColor, HudBackground;
         public static Surface Floor,Wall;
 
         public static void Bind(ConfigFile c)
@@ -49,8 +49,10 @@ namespace Strafth
             GunVolume = c.Bind("Audio", "Gun volume", 1f, new ConfigDescription("Volume of the guns in the arena, yours and the other players'.", new AcceptableValueRange<float>(0f, 1f)));
             PadColor = c.Bind("Settings", "Jump pad color", "B5F7B7", "Hex color of the jump pads in the multiplayer arenas.");
             ShareScores = c.Bind("Settings", "Share scores", defaultValue: true, "Post your finished aim trainer runs to the leaderboard on strafth.com, under your Steam name.");
-            MenuColor = c.Bind("Settings", "Menu color", Theme.DefaultText, "The text color of the STRAFTH menu and hud, as hex. Easier to pick in the menu.");
-            MenuBackground = c.Bind("Settings", "Menu background", Theme.DefaultBack, "The background color of the STRAFTH menu and hud, as hex. Easier to pick in the menu.");
+            MenuColor = c.Bind("Settings", "Menu color", Theme.DefaultText, "The text color of the STRAFTH menu, as hex. Easier to pick in the menu.");
+            MenuBackground = c.Bind("Settings", "Menu background", Theme.DefaultBack, "The background color of the STRAFTH menu, as hex. Easier to pick in the menu.");
+            HudColor = c.Bind("Settings", "Hud color", "", "The text color of the STRAFTH hud, as hex. Empty: the same as the menu. Easier to pick in the menu.");
+            HudBackground = c.Bind("Settings", "Hud background", "", "The background color of the STRAFTH hud, as hex. Empty: the same as the menu. Easier to pick in the menu.");
             Theme.Apply();
             Scenario = c.Bind("Settings", "Last scenario", ScenarioId.GroundClicking, "The scenario the restart key runs.");
             Floor = new Surface(c, "Floor", "Grid Dark");
