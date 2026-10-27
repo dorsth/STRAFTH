@@ -600,6 +600,8 @@ namespace Strafth
                 {
                     weapon.StopAllCoroutines();
                     Reload(weapon);
+                    // (a stopped reload doesn't put back the smith's faster reload animation)
+                    if (weapon.animator != null) weapon.animator.speed = 1f;
                     if (weapon.animator != null && weapon.animator.isActiveAndEnabled)
                     {
                         weapon.animator.Rebind();

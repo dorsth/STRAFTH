@@ -51,23 +51,32 @@ namespace Strafth.AimTrainer
         public static void ReloadPostfix(Weapon __instance, ref System.Collections.IEnumerator __result)
         {
             if (__result == null || WaitSeconds == null || Trainer.I == null || !Trainer.I.IsTrainerWeapon(__instance)) return;
-            // the smith reloads 50% faster in the trainer (its reload takes two thirds of the time)
-            __result = Pausable(__result, Trainer.I.HeldKind == GunKind.Smith ? 1f / 1.5f : 1f);
+            // the smith reloads 50% faster in every scenario (its reload takes two thirds of the time), its reload
+            // animation played 50% faster to match
+            __result = Pausable(__instance, __result, Trainer.I.HeldKind == GunKind.Smith ? SmithReload : 1f);
         }
 
-        private static System.Collections.IEnumerator Pausable(System.Collections.IEnumerator inner, float scale)
+        public const float SmithReload = 1.5f;
+
+        private static System.Collections.IEnumerator Pausable(Weapon w, System.Collections.IEnumerator inner, float speed)
         {
+            bool fast = speed != 1f && w.animator != null;
+            bool first = true;
             while (inner.MoveNext())
             {
+                // (the game starts the reload animation before its first wait)
+                if (first && fast) w.animator.speed = speed;
+                first = false;
                 var wait = inner.Current as WaitForSeconds;
                 if (wait == null) { yield return inner.Current; continue; }
-                float left = (float)WaitSeconds.GetValue(wait) * scale;
+                float left = (float)WaitSeconds.GetValue(wait) / speed;
                 while (left > 0f)
                 {
                     if (!Trainer.RunPaused) left -= Time.deltaTime;
                     yield return null;
                 }
             }
+            if (fast && w != null && w.animator != null && w.animator.speed == speed) w.animator.speed = 1f;
         }
 
         public static void Apply()

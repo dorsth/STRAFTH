@@ -1014,8 +1014,8 @@ namespace Strafth.AimTrainer
                 if (b.Peeks >= b.PeekCount && b.PeekCount > 0) { b.Expire = t; return; }
                 if (b.PeekCount == 0) b.PeekCount = Random.Range(2, 5);
                 b.Sign = Random.value < 0.5f ? -1 : 1;
-                // the hidden space is about 3.6 m wide here: out past its edge by most of a body to a body and a half
-                b.LeapTravel = b.PeekHome + b.Sign * (1.4f + 0.45f + Random.Range(0.8f, 1.6f));
+                // out past the edge of what its pillar hides on that side by most of a body to a body and a half
+                b.LeapTravel = (b.Sign > 0 ? b.PeekHi : b.PeekLo) + b.Sign * Random.Range(0.75f, 1.55f);
                 b.LeapPhase = 1;
                 break;
             case 1: // out

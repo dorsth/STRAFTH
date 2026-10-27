@@ -536,6 +536,21 @@ namespace Strafth.AimTrainer
             return new Vector3(x, 0f, z);
         }
 
+        // smith short peeks: the part of the players' line (z 16.8) pillar i hides from where you stand. A pillar has
+        // depth, so off to the side it hides more on its inner side: the outermost of its four corners as seen
+        private void PillarHides(int i, out float lo, out float hi)
+        {
+            float z = 16.8f, me = cur.Start.z;
+            lo = float.MaxValue; hi = float.MinValue;
+            foreach (float cx in new[] { PillarX[i] - PillarHalf, PillarX[i] + PillarHalf })
+                foreach (float cz in new[] { PillarZ, PillarZ + 1.5f })
+                {
+                    float x = cx * (z - me) / (cz - me);
+                    if (x < lo) lo = x;
+                    if (x > hi) hi = x;
+                }
+        }
+
         // leap flicks: a wall with nobody behind it (or about to leap from it), false when both are taken
         private bool WallFree(out float wx)
         {
@@ -597,7 +612,7 @@ namespace Strafth.AimTrainer
             // short peeks: waits behind its pillar, then peeks
             // pillar flicks: off to the left or the right pillar in a moment
             if (d.Columns) { b.Sign = Random.value < 0.5f ? -1 : 1; b.LeapTravel = BehindColumn(ColumnX[b.Sign < 0 ? 0 : 2]); b.NextAct = Clock + Random.Range(0.05f, 0.2f); }
-            if (d.Pillars) { b.PeekHome = arena.Local(pos).x; b.LeapPhase = 0; b.NextAct = Clock + Random.Range(0.25f, 0.7f); b.Peeks = 0; }
+            if (d.Pillars) { b.PeekHome = arena.Local(pos).x; PillarHides(lastPillar, out b.PeekLo, out b.PeekHi); b.LeapPhase = 0; b.NextAct = Clock + Random.Range(0.25f, 0.7f); b.Peeks = 0; }
             // bounce house: two of them leap, the others strafe on the ground
             if (d.Id == ScenarioId.BounceHouse)
             {
