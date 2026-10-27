@@ -1123,8 +1123,12 @@ namespace Strafth.AimTrainer
             Vector3 look = eye - (b.T.position + Vector3.up * 1.6f);
             float pitchUp = look.sqrMagnitude > 0.01f ? Mathf.Asin(Mathf.Clamp(look.normalized.y, -1f, 1f)) * Mathf.Rad2Deg : 0f;
             // in the air a bit lower than straight at you (about 14 degrees), so the arms stay under the head
+            // the floating players (yangtse float track, yangtse air switching) run in the air instead of hanging
+            // upright: the animator is told they're on the ground, so it plays the running legs at their speed (their
+            // aim stays the air one, so the arms stay under the head)
+            bool runInAir = air && cur != null && cur.Float;
             float vertical = pitchUp / 90f + (air ? -0.15f : spd > 7f && !b.Crouch ? 0.3f : 0f);
-            SetBool(b, "Grounded", b.Grounded);
+            SetBool(b, "Grounded", b.Grounded || runInAir);
             SetBool(b, "Crouch", b.Crouch && !b.Sliding);
             SetBool(b, "Slide", b.Sliding);
             // crouchMove (a number in the game's animator) is left at its own value: set to 1 while moving, every
