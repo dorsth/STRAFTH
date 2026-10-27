@@ -9,7 +9,7 @@
 - New switching scenario, yangtse air switching (two yangtses). Three players floating up and down in the air like yangtse float track.
 - New switching scenario, yangtse duo ts (two yangtses). Two players at once, strafing, jumping and sliding, close to mid range. They stay close enough to each other that both are on screen.
 - New clicking scenario, smith short peeks. One player at a time behind one of three pillars, peeking out for a moment and back. One hit kills.
-- New clicking scenarios, fg leap flicks and silenzzio leap flicks. Two leaping players: one leaps out from behind a wall, the other leaps around in the open.
+- New clicking scenario, fg leap flicks. Two leaping players: one leaps out from behind a wall, the other leaps around in the open.
 - Starting a scenario or a mode from the home screen could leave the game stuck at the home screen's 90 fps cap. Once you're in a map it always uses your own fps setting now.
 - The text on a filled button (start, play, the picked filter) switches to white or black when your two menu colors are too close to tell apart, like black on black.
 - Smash: the rocket launcher fires a little slower.

@@ -29,7 +29,7 @@ namespace Strafth.AimTrainer
         // smith short peeks: the pillars
         private static readonly float[] PillarX = { -10f, 0f, 10f };
         private const float PillarHalf = 1.6f, PillarZ = 14f;
-        // fg and silenzzio leap flicks: the two walls a player leaps out from behind
+        // fg leap flicks: the two walls a player leaps out from behind
         private static readonly float[] LeapWallX = { -9f, 9f };
 
         // The room for a scenario: floor and four walls, the peek cover, or the steps for evolved tracking.

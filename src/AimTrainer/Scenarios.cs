@@ -40,7 +40,7 @@ namespace Strafth.AimTrainer
         YangtseAirSwitch,
         SmithShortPeek,
         FgLeap,
-        SilenzzioLeap
+        SilenzzioLeap // removed (1.9.9), kept so a saved pick still reads
 }
     // Duel is retired, kept so old scores still read
     internal enum ScoreKind { 	Kills,
@@ -137,7 +137,7 @@ namespace Strafth.AimTrainer
         // Speeds are capped at real ground strafing speed (Bot.GroundSpeed), so the movement tuning here is about
         // how often they change direction, jump and slide. Taps got longer and jumps rarer across the board, the
         // clicking, peek and tracking ones the most: they were too hard.
-        public static readonly ScenarioDef[] All = new ScenarioDef[32]
+        public static readonly ScenarioDef[] All = new ScenarioDef[]
         {
             new ScenarioDef
             {
@@ -974,27 +974,6 @@ namespace Strafth.AimTrainer
                 Group = "clicking",
                 Kind = ScoreKind.Kills,
                 Gun = GunKind.FG,
-                LeapWalls = true,
-                HalfW = 24f,
-                Back = 6f,
-                Front = 26f,
-                WallH = 13f,
-                ZoneMin = new Vector2(-21f, 5f),
-                ZoneMax = new Vector2(21f, 22f),
-                MinDist = 8f,
-                MaxDist = 20f,
-                Count = 2,
-                Spread = 7f,
-                Move = new Dodge { TapMin = 0.18f, TapMax = 0.5f, Pause = 0.08f }
-            },
-            new ScenarioDef
-            {
-                // the same with the silenzzio
-                Id = ScenarioId.SilenzzioLeap,
-                Title = "silenzzio leap flicks",
-                Group = "clicking",
-                Kind = ScoreKind.Kills,
-                Gun = GunKind.Click,
                 LeapWalls = true,
                 HalfW = 24f,
                 Back = 6f,
