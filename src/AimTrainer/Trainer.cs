@@ -763,6 +763,7 @@ namespace Strafth.AimTrainer
             }
             bool running = state == RunState.Running && cur != null;
             hudPanel.SetActive(running && Cfg.StatsHud.Value);
+            UpdatePb(running);
             bool isOpen = Shell.IsOpen;
             hudPaused.gameObject.SetActive(halted && !isOpen);
             hudCount.gameObject.SetActive(state == RunState.Countdown && countdownEnd > t && !halted && !Cover.Up);

@@ -11,7 +11,7 @@ namespace Strafth
     {
         public static ConfigEntry<KeyboardShortcut> RestartKey;
         public static ConfigEntry<ScenarioId> Scenario;
-        public static ConfigEntry<bool> Outlines,Viewmodel,Trails,Hitmarker,BloodSparks,StatsHud;
+        public static ConfigEntry<bool> Outlines,Viewmodel,Trails,Hitmarker,BloodSparks,StatsHud,PbBar;
         // seconds of countdown before a trainer run, 0 to 3 (0: none)
         public static ConfigEntry<int> Countdown;
         public static ConfigEntry<float> Volume,GunVolume;
@@ -40,6 +40,7 @@ namespace Strafth
                 configEntry.Value = false;
             }
             StatsHud = c.Bind("Settings", "Stats hud", defaultValue: true, "Time, score and accuracy at the top while you play.");
+            PbBar = c.Bind("Settings", "Pb bar", defaultValue: true, "A bar under the stats that fills up to your best score on the scenario while you play.");
             Hitmarker = c.Bind("Settings", "Hitmarker", defaultValue: true, "Show the hitmarker when you hit.");
             BloodSparks = c.Bind("Settings", "Blood sparks", defaultValue: true, "Small sparks on body and head hits. Off means no blood at all.");
             Volume = c.Bind("Audio", "Hit volume", 1f, new ConfigDescription("Volume of the hit and kill sounds.", new AcceptableValueRange<float>(0f, 1f)));

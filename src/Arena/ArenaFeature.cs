@@ -360,6 +360,7 @@ namespace Strafth
             ui.Crumb();
             ui.Header("runs");
             ui.Toggle("stats hud", "time, score and accuracy while you play", Cfg.StatsHud.Value, v => Cfg.StatsHud.Value = v);
+            ui.Toggle("pb bar", "fills up to your best score while you play", Cfg.PbBar.Value, v => Cfg.PbBar.Value = v);
             int secs = Cfg.CountdownSeconds;
             ui.Pick("countdown", secs switch { 1 => "1 second", 0 => "off", _ => secs + " seconds" }, st =>
             {
