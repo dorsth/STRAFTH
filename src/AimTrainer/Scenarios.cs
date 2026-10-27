@@ -1037,7 +1037,7 @@ namespace Strafth.AimTrainer
                 MinDist = 5f,
                 MaxDist = 15f,
                 FlickMin = 15f,
-                FlickMax = 60f,
+                FlickMax = 70f,
                 Teleport = true,
                 Move = new Dodge
                 {

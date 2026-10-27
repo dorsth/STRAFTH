@@ -240,11 +240,12 @@ namespace Strafth.AimTrainer
             b.Health.sync___set_value_health(b.MaxHealth, asServer: true);
         }
 
-        private void Dash(Bot b, float t)
+        private void Dash(Bot b, float t, Vector3 pp)
         {
             float k = Mathf.Clamp01((t - b.DashStart) / DashTime);
             b.T.position = Vector3.Lerp(b.DashFrom, b.DashTo, k);
-            Vector3 dir = b.DashTo - b.DashFrom;
+            // still facing you on the way
+            Vector3 dir = pp - b.T.position;
             dir.y = 0f;
             if (dir.sqrMagnitude > 0.01f) b.T.rotation = Quaternion.LookRotation(dir);
             if (b.Health.sync___get_value_health() < b.MaxHealth) b.Health.sync___set_value_health(b.MaxHealth, asServer: true);
@@ -417,7 +418,7 @@ namespace Strafth.AimTrainer
                         }
                         if (bot.DashUntil > 0f)
                         {
-                            Dash(bot, t);
+                            Dash(bot, t, position);
                         }
                         else if (bot.Frozen || state != RunState.Running)
                         {
