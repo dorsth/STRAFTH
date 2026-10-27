@@ -1027,7 +1027,8 @@ namespace Strafth.AimTrainer
             float accel = ((b.Grounded || b.Climb) ? Bot.Accel : Bot.AirAccel * b.AirControl);
             b.Vel = Vector3.Lerp(b.Vel, target, 1f - Mathf.Exp((0f - accel) * dt));
             b.Vel.y = 0f;
-            if (b.Grounded && !b.Sliding)
+            // on the ground (sliding too) never faster than a player runs, 8.5; only the air carries more
+            if (b.Grounded)
             {
                 Vector3 flat = new Vector3(b.Vel.x, 0f, b.Vel.z);
                 if (flat.magnitude > 8.5f)
@@ -1041,7 +1042,7 @@ namespace Strafth.AimTrainer
             }
             b.VY -= ((b.VY > 0f) ? 20f : 30f) * b.Gravity * dt;
             Vector3 move = b.Vel + new Vector3(b.Impact.x, 0f, b.Impact.z);
-            if (b.Grounded && !b.Sliding && move.magnitude > 8.5f)
+            if (b.Grounded && move.magnitude > 8.5f)
             {
                 move = move.normalized * 8.5f;
             }

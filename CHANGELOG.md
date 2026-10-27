@@ -3,6 +3,7 @@
 ## 1.9.9
 - Players in the scenarios no longer crouch at random. They only crouch to slide (slide jumps, leaps).
 - The smith reloads 50% faster in the scenarios (its reload takes two thirds of the time).
+- Players in the scenarios never go faster than 8.5 on the ground, sliding included. Only jumps and leaps carry more speed through the air.
 - New tracking scenario, kusma uneven strafes. One player strafing fast up close over smooth low hills, so it bobs up and down as it goes.
 - New tracking scenario, yangtse float track (two yangtses). One player that never lands, floating up and down and strafing through the air, close to mid range.
 - New switching scenario, yangtse air switching (two yangtses). Three players floating up and down in the air like yangtse float track.
