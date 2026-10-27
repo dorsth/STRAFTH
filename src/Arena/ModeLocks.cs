@@ -39,6 +39,7 @@ namespace Strafth
             }
             Patcher.Pre(typeof(FirstPersonController), "Update", T, "NoFly", "NoFly");
             Patcher.Pre(typeof(LobbyChatUILogic), "OnSendChatMessage", T, "ChatPrefix");
+            Patcher.Pre(typeof(MatchChat), "Update", T, "NoChatInMenu");
             Patcher.Pre(typeof(RichPresenceManager), "SetStatusText", T, "StatusPrefix");
             Patcher.Pre(typeof(SteamLobby), "OnLobbyCreated", typeof(Game), "LobbyCreatedPrefix");
             Patcher.Post(typeof(KillCam), "Update", T, "KillCamPostfix");
@@ -172,6 +173,11 @@ namespace Strafth
             DuelSession.OutCamText(__instance);
         }
 
+
+        // The match chat opens on enter and then grabs the keyboard every frame, so with the STRAFTH menu open an
+        // enter (in a search or a text box) opened it and nothing could be typed in the menu. While the menu is open
+        // the chat leaves the keys alone.
+        private static bool NoChatInMenu() { return !Shell.IsOpen; }
 
         private static bool ChatPrefix(LobbyChatUILogic __instance)
         {
