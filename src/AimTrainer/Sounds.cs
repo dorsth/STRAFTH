@@ -379,5 +379,12 @@ namespace Strafth.AimTrainer
 
         public static void Head() { if (heads != null && !GameSound(1)) Play(Pick(heads, HeadNames, Cfg.HeadSound.Value), 0.6f); }
         public static void Kill() { if (kills != null && !GameSound(2)) Play(Pick(kills, KillNames, Cfg.KillSound.Value), 0.8f); }
+        // a kill the game never sees (fg random flicks: the player jumps away instead of dying), so the game plays no
+        // kill sound of its own: the picked one, or with the game's own picked, the first of ours
+        public static void KillUnseen()
+        {
+            if (kills == null || kills.Length == 0) return;
+            if (!GameSound(2)) Kill(); else Play(kills[0], 0.8f);
+        }
     }
 }

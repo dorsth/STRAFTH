@@ -217,6 +217,25 @@ namespace Strafth.AimTrainer
         private static bool Reusable() { return Cfg.BotSuit.Value != "random" && Cfg.BotHat.Value != "random"; }
 
         // A bot that's done: kept for later if it can be, otherwise gone.
+        // fg random flicks: killed, the player jumps straight to a new spot with its health back, never gone
+        private void Hop(Bot b, float t)
+        {
+            Vector3 l = PickSpot(cur);
+            Vector3 pos = arena.Ground(l.x, l.z) + Vector3.up * 0.05f;
+            bool cc = b.CC != null && b.CC.enabled;
+            if (cc) b.CC.enabled = false;
+            b.T.position = pos;
+            if (cc) b.CC.enabled = true;
+            b.Vel = Vector3.zero;
+            b.Impact = Vector3.zero;
+            b.VY = 0f;
+            b.SegEnd = t;
+            b.Sign = UnityEngine.Random.value < 0.5f ? -1 : 1;
+            b.HomeDist = 0f;
+            b.Born = t;
+            b.Health.sync___set_value_health(b.MaxHealth, asServer: true);
+        }
+
         private void Retire(Bot b)
         {
             if (b == null)
@@ -329,7 +348,13 @@ namespace Strafth.AimTrainer
                     if (!bot.Dead)
                     {
                         float health = bot.Health.sync___get_value_health();
-                        if (health <= 0f)
+                        if (cur != null && cur.Teleport && health > 0f && bot.MaxHealth - health >= realHealth)
+                        {
+                            OnBotKilled(bot, t);
+                            Sounds.KillUnseen();
+                            Hop(bot, t);
+                        }
+                        else if (health <= 0f)
                         {
                             bot.Dead = true;
                             bot.DeadAt = t;

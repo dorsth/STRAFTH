@@ -29,12 +29,15 @@ namespace Strafth.AimTrainer
         // smith short peeks: the pillars
         private static readonly float[] PillarX = { -10f, 0f, 10f };
         private const float PillarHalf = 1.6f, PillarZ = 14f;
-        // fg pillar flicks: the pillars, two staggered rows (x, z), each as tall as the room
-        private static readonly Vector2[] ColumnSpots = {
-            new Vector2(-12f, 8f), new Vector2(-4f, 8f), new Vector2(4f, 8f), new Vector2(12f, 8f),
-            new Vector2(-16f, 11.5f), new Vector2(-8f, 11.5f), new Vector2(0f, 11.5f), new Vector2(8f, 11.5f), new Vector2(16f, 11.5f),
-        };
-        private const float ColumnHalf = 0.9f;
+        // fg pillar flicks: the pillars, a ring of eight around where you stand, each as tall as the room
+        private static readonly Vector2[] ColumnSpots = Ring(8, 6.5f);
+        private static Vector2[] Ring(int n, float r)
+        {
+            var o = new Vector2[n];
+            for (int i = 0; i < n; i++) { float a = (i + 0.5f) / n * Mathf.PI * 2f; o[i] = new Vector2(Mathf.Sin(a) * r, Mathf.Cos(a) * r); }
+            return o;
+        }
+        private const float ColumnHalf = 1.2f;
         private static bool InColumn(Vector3 spot, float margin)
         {
             foreach (var c in ColumnSpots)
@@ -570,7 +573,9 @@ namespace Strafth.AimTrainer
             else if (d.LeapWalls && WallFree(out float wx)) { float z = Random.Range(14f, 15f); l = new Vector3(wx * (z - d.Start.z) / (11f - d.Start.z) + Random.Range(-0.8f, 0.8f), 0f, z); fromWall = true; }
             else l = PickSpot(d);
             bool tracking = d.Kind == ScoreKind.Track;
-            float health = tracking ? 1000f : d.OneShot ? 0.01f : realHealth;
+            // (a player that jumps away instead of dying never really dies: lots of health, a kill is a body's
+            // worth of damage, see UpdateBots)
+            float health = tracking || d.Teleport ? 1000f : d.OneShot ? 0.01f : realHealth;
             Vector3 pos = arena.Ground(l.x, l.z) + Vector3.up * 0.05f;
             var b = SpawnBot(pos, health, tracking);
             if (b == null) return null;

@@ -126,6 +126,8 @@ namespace Strafth.AimTrainer
         // where a new player shows up: this many degrees to either side of where you aim, at a distance in its range
         // (fg random flicks)
         public float FlickMin,FlickMax;
+        // a kill doesn't take the player away: it jumps straight to a new spot (fg random flicks)
+        public bool Teleport;
         public float HeadMult = 1f;
         // goes up when the scenario changes enough that old scores don't compare: the leaderboard starts a new
         // board for it (keep in step with the site's scenarios.js)
@@ -997,38 +999,41 @@ namespace Strafth.AimTrainer
             },
             new ScenarioDef
             {
-                // two players strafing behind and between a field of tall pillars, mid range: flick from one to the
-                // other as they come out
+                // like fireworks flick horizontal: a ring of thick pillars close around you, the players further out
+                // all around, two at a time, moving a little. Each kill, the next one shows up somewhere else around
+                // you: flick across, between the pillars
                 Id = ScenarioId.FgPillars,
                 Title = "fg pillar flicks",
                 Group = "clicking",
                 Kind = ScoreKind.Kills,
                 Gun = GunKind.FG,
                 Columns = true,
-                HalfW = 24f,
-                Back = 6f,
-                Front = 26f,
+                HalfW = 22f,
+                Back = 22f,
+                Front = 22f,
                 WallH = 10f,
-                ZoneMin = new Vector2(-21f, 14f),
-                ZoneMax = new Vector2(21f, 22f),
-                MinDist = 13f,
-                MaxDist = 22f,
+                ZoneMin = new Vector2(-19f, -19f),
+                ZoneMax = new Vector2(19f, 19f),
+                MinDist = 11f,
+                MaxDist = 17f,
                 Count = 2,
-                Spread = 7f,
+                Spread = 8f,
+                FlickMin = 45f,
+                FlickMax = 170f,
                 Move = new Dodge
                 {
-                    TapMin = 0.3f,
-                    TapMax = 0.8f,
-                    Long = 0.15f,
-                    Pause = 0.06f,
-                    Jump = 0.05f,
-                    Walk = 0.06f
+                    Speed = 4.5f,
+                    TapMin = 0.5f,
+                    TapMax = 1.2f,
+                    Long = 0.2f,
+                    Pause = 0.15f,
+                    HoldRange = true
                 }
             },
             new ScenarioDef
             {
-                // one player at a time, showing up anywhere from close by to far, off to the side of where you aim,
-                // strafing: flick to it, kill it, the next one is somewhere else
+                // one player, off to the side of where you aim, close by to mid range, strafing. Killed, it doesn't
+                // go away: it jumps straight to another spot (flick to it again)
                 Id = ScenarioId.FgRandom,
                 Title = "fg random flicks",
                 Group = "clicking",
@@ -1039,10 +1044,11 @@ namespace Strafth.AimTrainer
                 Front = 26f,
                 ZoneMin = new Vector2(-23f, 1f),
                 ZoneMax = new Vector2(23f, 23f),
-                MinDist = 4f,
-                MaxDist = 20f,
-                FlickMin = 20f,
-                FlickMax = 90f,
+                MinDist = 5f,
+                MaxDist = 15f,
+                FlickMin = 15f,
+                FlickMax = 60f,
+                Teleport = true,
                 Move = new Dodge
                 {
                     TapMin = 0.25f,
