@@ -15,7 +15,8 @@ namespace Strafth.AimTrainer
         private GameObject hudPanel;
         // the pb bar under the stats, like KovaaK's: it fills up to your best score on this scenario, green while
         // you're on pace for it (as far along as the time is) and red when you're behind. See-through like KovaaK's,
-        // with a solid white arrow under it (pointing up, a third of it over the bar) that moves with the time
+        // on the hud's background, with a solid arrow in the hud's text color under it (pointing up, a third of it
+        // over the bar) that moves with the time
         private GameObject pbPanel;
         private RectTransform pbFill, pbArrow;
         private Image pbFillImg;
@@ -76,13 +77,17 @@ namespace Strafth.AimTrainer
             pb.anchoredPosition = new Vector2(0f, -18f - StatsH - PbGap);
             pb.sizeDelta = new Vector2(PbBarW, PbBarH + PbArrowH * 2f / 3f);
             pbPanel = pb.gameObject;
-            // a see-through light track, the fill over it
-            UI.At(UI.Panel(pb, new Color(0.85f, 0.85f, 0.88f, 0.35f)).rectTransform, 0f, 0f, PbBarW, PbBarH);
+            // the track in the hud's background, the same see-through glass as the stats box, the fill over it
+            var track = UI.Glass(pb, UI.HudGlassAlpha, edge: false);
+            // (square, like the fill)
+            track.sprite = null;
+            track.type = Image.Type.Simple;
+            UI.At(track.rectTransform, 0f, 0f, PbBarW, PbBarH);
             pbFillImg = UI.Panel(pb, PbGreen);
             pbFill = UI.At(pbFillImg.rectTransform, 0f, 0f, 0f, PbBarH);
             var arrow = UI.Node("arrow", pb).gameObject.AddComponent<Image>();
             arrow.sprite = UpArrow();
-            arrow.color = Color.white;
+            arrow.color = UI.Txt;
             arrow.raycastTarget = false;
             pbArrow = UI.At(arrow.rectTransform, -PbArrowW / 2f, PbBarH - PbArrowH / 3f, PbArrowW, PbArrowH);
             pbPanel.SetActive(false);
