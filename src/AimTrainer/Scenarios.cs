@@ -1054,7 +1054,8 @@ namespace Strafth.AimTrainer
             },
             new ScenarioDef
             {
-                // one player strafing right in front of you, closer than yangtse close strafes
+                // one player strafing on the ground right in front of you, closer than yangtse close strafes. Never
+                // jumps or slides
                 Id = ScenarioId.YangtseSuperClose,
                 Title = "yangtse super close strafes",
                 Group = "tracking",
@@ -1075,11 +1076,8 @@ namespace Strafth.AimTrainer
                     Long = 0.06f,
                     Pause = 0.06f,
                     Circle = 0.1f,
-                    Slide = 0.03f,
-                    Jump = 0.04f,
                     Walk = 0.06f,
                     Smooth = true,
-                    SideSlides = true,
                     HoldRange = true
                 }
             }
