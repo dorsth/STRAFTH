@@ -20,8 +20,8 @@ namespace Strafth.AimTrainer
         private RectTransform pbFill, pbArrow;
         private Image pbFillImg;
         // the stats box's height, and the room between it and the pb bar
-        private const float StatsH = 68f, PbGap = 16f;
-        private const float PbBarW = 200f, PbBarH = 20f, PbArrowW = 15f, PbArrowH = 12f;
+        private const float StatsH = 68f, PbGap = 26f, CellW = 140f;
+        private const float PbBarW = 240f, PbBarH = 22f, PbArrowW = 17f, PbArrowH = 13f;
         private static readonly Color PbGreen = new Color(0.2f, 0.95f, 0.2f, 0.7f), PbRed = new Color(0.95f, 0.25f, 0.25f, 0.7f);
 
         private void ShowHud(bool on)
@@ -64,11 +64,11 @@ namespace Strafth.AimTrainer
             prt.anchorMin = prt.anchorMax = new Vector2(0.5f, 1f);
             prt.pivot = new Vector2(0.5f, 1f);
             prt.anchoredPosition = new Vector2(0f, -18f);
-            prt.sizeDelta = new Vector2(480f, StatsH);
+            prt.sizeDelta = new Vector2(CellW * 3f, StatsH);
             hudPanel = panel.gameObject;
             hudTime = Cell(panel.transform, 0f, "time");
-            hudScore = Cell(panel.transform, 160f, "score");
-            hudAcc = Cell(panel.transform, 320f, "accuracy");
+            hudScore = Cell(panel.transform, CellW, "score");
+            hudAcc = Cell(panel.transform, CellW * 2f, "accuracy");
 
             var pb = UI.Node("pb bar", root);
             pb.anchorMin = pb.anchorMax = new Vector2(0.5f, 1f);
@@ -119,9 +119,9 @@ namespace Strafth.AimTrainer
         private TextMeshProUGUI Cell(Transform parent, float x, string caption)
         {
             var c = UI.Label(parent, caption, 13f, UI.Dim, TextAlignmentOptions.Center);
-            UI.At(c.rectTransform, x, 6f, 160f, 18f);
+            UI.At(c.rectTransform, x, 6f, CellW, 18f);
             var v = UI.Label(parent, "", 30f, UI.Txt, TextAlignmentOptions.Center);
-            UI.At(v.rectTransform, x, 22f, 160f, 40f);
+            UI.At(v.rectTransform, x, 22f, CellW, 40f);
             if (x > 0f) UI.At(UI.Panel(parent, UI.Tint(0.2f)).rectTransform, x, 12f, 1f, StatsH - 24f);
             return v;
         }
