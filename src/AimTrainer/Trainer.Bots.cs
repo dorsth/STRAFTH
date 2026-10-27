@@ -530,8 +530,10 @@ namespace Strafth.AimTrainer
                 bool longOne = Random.value < move.Long;
                 b.SegEnd = t + (longOne ? Random.Range(0.55f, 1f) : Random.Range(move.TapMin, move.TapMax));
                 b.SegSpeed = Random.value < move.Pause ? 0f : Bot.GroundSpeed;
+                if (b.SegSpeed == 0f) b.BrakeUntil = t + 0.06f;
+                b.EdgeAhead = Random.Range(1.5f, 3.2f);
             }
-            if ((b.Sign > 0 && pos.x > b.ZoneMax.x - 2f) || (b.Sign < 0 && pos.x < b.ZoneMin.x + 2f)) b.Sign = -b.Sign;
+            if ((b.Sign > 0 && pos.x > b.ZoneMax.x - b.EdgeAhead) || (b.Sign < 0 && pos.x < b.ZoneMin.x + b.EdgeAhead)) b.Sign = -b.Sign;
             int tier = Mathf.Clamp(b.Tier, 0, TierZ.Length - 1);
             float zMove = Mathf.Clamp((TierZ[tier] - pos.z) * 1.2f, -1f, 1f);
             b.Crouch = false;
@@ -588,7 +590,9 @@ namespace Strafth.AimTrainer
             float dist = to.magnitude;
             Vector3 dir = ((dist > 0.01f) ? (to / dist) : Vector3.forward);
             Vector3 right = Vector3.Cross(Vector3.up, dir);
-            if (t >= b.SegEnd && (b.Grounded || t > b.SegEnd + 2f))
+            // (one that steers in the air like a player can also change its mind in the air)
+            bool airSteer = b.AirControl >= Bot.GroundAir;
+            if (t >= b.SegEnd && (b.Grounded || airSteer || t > b.SegEnd + 2f))
             {
                 if (b.HomeDist <= 0f) b.HomeDist = dist;
                 // 0 at its closest allowed distance, 1 at its furthest
@@ -662,7 +666,7 @@ namespace Strafth.AimTrainer
                 }
             }
             // a smooth turn takes a moment, so it looks further ahead for the edge of its zone
-            float ahead = (st.Smooth || b.SmoothNow) ? 3.2f : 2.2f;
+            float ahead = b.EdgeAhead + ((st.Smooth || b.SmoothNow) ? 1f : 0f);
             // a slide keeps its way: its room was checked when it started, and one that still runs out of room
             // ends there (and doesn't jump) instead of turning around mid slide
             if (b.Mode == MoveMode.Slide)
@@ -675,7 +679,7 @@ namespace Strafth.AimTrainer
                     b.SegEnd = t;
                 }
             }
-            else if (b.Grounded && Outside(b, b.T.position + wish.normalized * ahead, 0.3f))
+            else if ((b.Grounded || airSteer) && Outside(b, b.T.position + wish.normalized * ahead, 0.3f))
             {
                 b.LastFlip = t;
                 b.Sign = -b.Sign;
@@ -738,10 +742,13 @@ namespace Strafth.AimTrainer
             float num2 = 0f;
             b.JumpAt = 0f;
             b.Radial = UnityEngine.Random.Range(-0.25f, 0.25f);
+            b.EdgeAhead = UnityEngine.Random.Range(1.5f, 3.2f);
             if (value < (num2 += st.Pause))
             {
                 b.Mode = MoveMode.Pause;
                 b.SegEnd = t + UnityEngine.Random.Range(0.08f, 0.22f);
+                // stops the way a player does, with a tap of the other key
+                b.BrakeUntil = t + 0.06f;
                 return;
             }
             if (value < (num2 += st.Circle))
@@ -857,6 +864,8 @@ namespace Strafth.AimTrainer
                 bool longOne = UnityEngine.Random.value < move.Long;
                 b.SegEnd = t + (longOne ? UnityEngine.Random.Range(0.55f, 1f) : UnityEngine.Random.Range(move.TapMin, move.TapMax));
                 b.SegSpeed = ((UnityEngine.Random.value < move.Pause) ? 0f : 8.5f);
+                if (b.SegSpeed == 0f) b.BrakeUntil = t + 0.06f;
+                b.EdgeAhead = UnityEngine.Random.Range(1.5f, 3.2f);
                 if (b.Tier == b.TargetTier && UnityEngine.Random.value < move.Jump)
                 {
                     Jump(b);
@@ -864,7 +873,7 @@ namespace Strafth.AimTrainer
                 b.CrouchUntil = 0f;
             }
             b.Crouch = t < b.CrouchUntil;
-            if ((b.Sign > 0 && pos.x > b.ZoneMax.x - 2f) || (b.Sign < 0 && pos.x < b.ZoneMin.x + 2f))
+            if ((b.Sign > 0 && pos.x > b.ZoneMax.x - b.EdgeAhead) || (b.Sign < 0 && pos.x < b.ZoneMin.x + b.EdgeAhead))
             {
                 b.Sign = -b.Sign;
             }
@@ -1057,9 +1066,22 @@ namespace Strafth.AimTrainer
             Vector3 wish = b.Wish;
             wish.y = 0f;
             Vector3 target = ((wish.sqrMagnitude > 0.0001f) ? (wish.normalized * b.WishSpeed) : Vector3.zero);
-            float accel = ((b.Grounded || b.Climb) ? (target == Vector3.zero ? Bot.Decel : Bot.Accel) : Bot.AirAccel * b.AirControl);
+            float accel = (b.Grounded || b.Climb)
+                ? (target == Vector3.zero ? (Clock < b.BrakeUntil ? Bot.Brake : Bot.Decel) : Bot.Accel)
+                : Bot.AirAccel * b.AirControl;
             b.Vel = Vector3.Lerp(b.Vel, target, 1f - Mathf.Exp((0f - accel) * dt));
             b.Vel.y = 0f;
+            // the last metre before the edge of its zone, still going out: it brakes hard (a counter tap) instead of
+            // running into an invisible wall and stopping dead
+            {
+                Vector3 lp = arena.Local(b.T.position);
+                Vector3 lv = arena.Local(b.T.position + b.Vel) - lp;
+                float k = 1f - Mathf.Exp(-Bot.Brake * dt);
+                bool hit = false;
+                if ((lv.x > 0f && lp.x > b.ZoneMax.x - 1f) || (lv.x < 0f && lp.x < b.ZoneMin.x + 1f)) { lv.x -= lv.x * k; hit = true; }
+                if ((lv.z > 0f && lp.z > b.ZoneMax.y - 1f) || (lv.z < 0f && lp.z < b.ZoneMin.y + 1f)) { lv.z -= lv.z * k; hit = true; }
+                if (hit) { b.Vel = arena.World(lp + lv) - arena.World(lp); b.Vel.y = 0f; }
+            }
             // on the ground (sliding too) never faster than a player runs, 8.5; only the air carries more
             if (b.Grounded)
             {

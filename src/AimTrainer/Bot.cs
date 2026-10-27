@@ -14,6 +14,12 @@ namespace Strafth.AimTrainer
         // the game's speedometer, and the game's own input ramp): turning around, 8.4 to nearly 0 in about 0.05 s,
         // then 90% of full speed the other way after 0.2 s. Letting go, the speed dies off slower (Decel).
         public const float Accel = 15f, Decel = 9f;
+        // a stop the way players do it, a tap of the other key: 8.5 to nearly 0 in about 0.05 s (BrakeUntil)
+        public const float Brake = 60f;
+        public float BrakeUntil;
+        // how far ahead of the edge of its zone it turns around: a new distance every strafe, so it doesn't turn
+        // at the same invisible line every time
+        public float EdgeAhead = 2.2f;
         public GameObject Go;
         public Transform T;
         public PlayerSetup Setup;
@@ -65,6 +71,9 @@ namespace Strafth.AimTrainer
 
 
         public const float AirAccel = 0.75f;
+        // AirControl for players that jump or slide jump out of their ground strafing: steering in the air like on
+        // the ground (AirAccel x 20 = 15), the way a player can
+        public const float GroundAir = 20f;
 
 
         public float JumpAt;

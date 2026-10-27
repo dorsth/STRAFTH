@@ -5,6 +5,9 @@
 - The smith reloads 50% faster in every scenario (its reload takes two thirds of the time), with its reload animation sped up to match.
 - Players in the scenarios never go faster than 8.5 on the ground, sliding included. Only jumps and leaps carry more speed through the air.
 - Players in the scenarios speed up and turn around on the ground like a real player: from full speed one way to full speed the other way in about 0.3 s (it was about 0.15 s, quicker than anyone can). Letting go, they slow down a little softer too.
+- Players in the scenarios stop the way a player does, with a tap of the other key: from full speed to a stop in about 0.05 s instead of coasting.
+- Players in the scenarios no longer turn around at the same invisible line every time: how far before the edge of their area they turn changes every strafe, and one that still gets to the edge brakes hard instead of stopping dead.
+- Players that jump or slide jump out of their strafing steer in the air like a player can, and can change their mind mid-air. The leaping players keep their leaps as they were, and the floating players turn in the air a little quicker than before.
 - New tracking scenario, kusma uneven strafes. One player strafing fast up close over uneven ground: hills of different heights with dips between them, so it bobs up and down as it goes.
 - New tracking scenario, yangtse float track (two yangtses). One player that never lands, floating up and down and strafing through the air, close to mid range.
 - New switching scenario, yangtse air switching (two yangtses). Three players floating up and down in the air like yangtse float track.
