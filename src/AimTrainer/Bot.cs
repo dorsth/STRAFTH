@@ -10,8 +10,10 @@ namespace Strafth.AimTrainer
     {
         // A player strafing on the ground at full speed moves 8.5m a second. Bots never go faster on the ground.
         public const float GroundSpeed = 8.5f;
-        // How fast a bot gets to the speed it wants: quick, like a player changing direction, but not instant.
-        public const float Accel = 26f;
+        // How fast a bot gets to the speed it wants on the ground, the same as a player (measured from a recording of
+        // the game's speedometer, and the game's own input ramp): turning around, 8.4 to nearly 0 in about 0.05 s,
+        // then 90% of full speed the other way after 0.2 s. Letting go, the speed dies off slower (Decel).
+        public const float Accel = 15f, Decel = 9f;
         public GameObject Go;
         public Transform T;
         public PlayerSetup Setup;

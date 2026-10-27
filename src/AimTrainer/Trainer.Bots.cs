@@ -1057,7 +1057,7 @@ namespace Strafth.AimTrainer
             Vector3 wish = b.Wish;
             wish.y = 0f;
             Vector3 target = ((wish.sqrMagnitude > 0.0001f) ? (wish.normalized * b.WishSpeed) : Vector3.zero);
-            float accel = ((b.Grounded || b.Climb) ? Bot.Accel : Bot.AirAccel * b.AirControl);
+            float accel = ((b.Grounded || b.Climb) ? (target == Vector3.zero ? Bot.Decel : Bot.Accel) : Bot.AirAccel * b.AirControl);
             b.Vel = Vector3.Lerp(b.Vel, target, 1f - Mathf.Exp((0f - accel) * dt));
             b.Vel.y = 0f;
             // on the ground (sliding too) never faster than a player runs, 8.5; only the air carries more
