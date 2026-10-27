@@ -18,14 +18,38 @@ namespace Strafth.AimTrainer
         // revolver leap peeks: half the width of the wall straight ahead
         private const float LeapWallHalf = 2.5f;
         private const float TierStep = 2.6f;
-        // kusma uneven strafes: the hills, x and z of the middle, then how wide (x) and deep (z) they reach
-        private static readonly Vector4[] Hills =
+        // kusma uneven strafes: the ground over the players' side of the room. A low rise (Rise high) starting a few
+        // metres ahead of you, hills of different heights on it (x and z of the middle, how wide (x) and deep (z) they
+        // reach, how high), and dips going down to the floor between them (x, z, how wide). The steepest slopes are
+        // about 36 degrees, still run over at full speed
+        private const float Rise = 0.6f, RiseFrom = 2.5f, RiseTo = 6f;
+        private static readonly float[,] Hills =
         {
-            new Vector4(-9f, 6.5f, 5f, 3.6f), new Vector4(4f, 5f, 5.5f, 3.8f), new Vector4(-2f, 12f, 6f, 3.8f),
-            new Vector4(10f, 12.5f, 4.6f, 4f), new Vector4(-12f, 14f, 4.2f, 3.6f), new Vector4(13f, 4f, 3.8f, 3.4f),
+            { -9f, 6.5f, 5.2f, 4.4f, 1.3f }, { 5f, 7f, 5.2f, 4.4f, 1f }, { -3f, 13.5f, 5.8f, 4.8f, 1.8f },
+            { 10f, 13.5f, 5.2f, 4.6f, 1.4f }, { -14f, 14.5f, 4.4f, 4.2f, 1f }, { 14f, 6.5f, 4.2f, 4f, 0.8f },
         };
-        // gentle enough to run over at full speed (about 20 degrees at the steepest)
-        private static float HillHeight(Vector4 h) { return Mathf.Min(1.3f, Mathf.Min(h.z, h.w) * 0.24f); }
+        private static readonly Vector3[] Dips =
+        {
+            new Vector3(-1.5f, 6f, 1.8f), new Vector3(3f, 12.5f, 1.8f), new Vector3(-10f, 13f, 1.8f),
+            new Vector3(9.5f, 8f, 1.8f), new Vector3(-13f, 10f, 1.8f),
+        };
+        // 1 in the middle, 0 at r = 1 and beyond, smooth both ends
+        private static float Bump(float r) { return r >= 1f ? 0f : 0.5f * (1f + Mathf.Cos(r * Mathf.PI)); }
+        private static float UnevenHeight(float x, float z)
+        {
+            float y = Rise * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(RiseFrom, RiseTo, z));
+            for (int i = 0; i < Hills.GetLength(0); i++)
+            {
+                float dx = (x - Hills[i, 0]) / Hills[i, 2], dz = (z - Hills[i, 1]) / Hills[i, 3];
+                y += Hills[i, 4] * Bump(Mathf.Sqrt(dx * dx + dz * dz));
+            }
+            foreach (var d in Dips)
+            {
+                float dx = x - d.x, dz = z - d.y;
+                y -= (Rise - 0.03f) * Bump(Mathf.Sqrt(dx * dx + dz * dz) / d.z);
+            }
+            return Mathf.Max(0.02f, y);
+        }
         // fg pillar flicks: three round pillars ahead (x across), at PillarRowZ, as tall as the room. The players run
         // along RunZ behind them, from behind the middle one to behind a side one
         private static readonly float[] ColumnX = { -7.5f, 0f, 7.5f };
@@ -62,8 +86,8 @@ namespace Strafth.AimTrainer
             }
             if (d.Bumps)
             {
-                // smooth low hills over the players' side of the room, kept off the spot you stand on
-                foreach (var hill in Hills) arena.Hill(new Vector3(hill.x, 0f, hill.y), hill.z, hill.w, HillHeight(hill));
+                // uneven ground over the players' side of the room, wall to wall, kept off the spot you stand on
+                arena.Terrain(-d.HalfW, d.HalfW, RiseFrom, d.Front, 0.4f, UnevenHeight);
             }
             if (d.Columns)
             {

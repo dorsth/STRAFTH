@@ -276,6 +276,52 @@ namespace Strafth
             Grow(center + new Vector3(0f, h * 0.5f, 0f), Quaternion.identity, new Vector3(rx * 2f, h, rz * 2f));
         }
 
+        // A smooth ground over a rectangle (x0..x1, z0..z1) on top of the floor, its height at each point from
+        // `height` (0 is the floor), one vertex every `step` metres. Built once when the room is made.
+        public void Terrain(float x0, float x1, float z0, float z1, float step, Func<float, float, float> height)
+        {
+            int nx = Mathf.Max(1, Mathf.CeilToInt((x1 - x0) / step)), nz = Mathf.Max(1, Mathf.CeilToInt((z1 - z0) / step));
+            var v = new Vector3[(nx + 1) * (nz + 1)];
+            var uv = new Vector2[v.Length];
+            float top = 0f;
+            for (int iz = 0; iz <= nz; iz++)
+                for (int ix = 0; ix <= nx; ix++)
+                {
+                    float x = Mathf.Lerp(x0, x1, ix / (float)nx), z = Mathf.Lerp(z0, z1, iz / (float)nz);
+                    float y = height(x, z);
+                    if (y > top) top = y;
+                    v[iz * (nx + 1) + ix] = new Vector3(x, y, z);
+                    uv[iz * (nx + 1) + ix] = new Vector2(x, z);
+                }
+            var tris = new int[nx * nz * 6];
+            int k = 0;
+            for (int iz = 0; iz < nz; iz++)
+                for (int ix = 0; ix < nx; ix++)
+                {
+                    int a = iz * (nx + 1) + ix, b = a + 1, c = a + nx + 1, d = c + 1;
+                    tris[k++] = a; tris[k++] = c; tris[k++] = b;
+                    tris[k++] = b; tris[k++] = c; tris[k++] = d;
+                }
+            var mesh = new Mesh { name = "ST_Terrain" };
+            mesh.vertices = v;
+            mesh.uv = uv;
+            mesh.subMeshCount = 2;
+            mesh.SetTriangles(tris, 0);
+            mesh.SetTriangles(new int[0], 1);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            mesh.RecalculateTangents();
+            meshes.Add(mesh);
+            var go = new GameObject("ST_Terrain");
+            go.transform.SetParent(Root.transform, false);
+            go.layer = layer;
+            try { go.tag = tag; } catch { }
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            renderers.Add(go.AddComponent<MeshRenderer>());
+            go.AddComponent<MeshCollider>().sharedMesh = mesh;
+            Grow(new Vector3((x0 + x1) * 0.5f, top * 0.5f, (z0 + z1) * 0.5f), Quaternion.identity, new Vector3(x1 - x0, top, z1 - z0));
+        }
+
         private GameObject Piece(Vector3 center, Quaternion rot, Vector3 size, Vector3 uvOffset)
         {
             var go = new GameObject("ST_Box");
