@@ -14,7 +14,7 @@
 - The text on a filled button (start, play, the picked filter) switches to white or black when your two menu colors are too close to tell apart, like black on black.
 - Smash: the rocket launcher fires a little slower.
 - The hud has its own text and background colors, under the menu colors in visuals, menu and hud colors. Until you pick them it uses the menu colors.
-- Pb bar: a bar under the stats hud that fills up to your best score on the scenario while you play, with your best at the end and how far over it you are once you pass it. In the hud colors. Turn it off in the aim trainer settings (pb bar).
+- Pb bar, like KovaaK's: a bar under the stats hud that fills up to your best score on the scenario while you play. Green while you're on pace for your best, red when you're behind, with a white arrow over it that moves with the time. Turn it off in the aim trainer settings (pb bar).
 - The floating players in yangtse float track and yangtse air switching show the running animation in the air instead of standing upright.
 - Enter no longer opens the match chat while the STRAFTH menu is open. It could open by accident and then you couldn't type in the menu's text boxes.
 - The hud takes a color change right away. Before, it kept the old colors until you restarted the game.

@@ -13,11 +13,14 @@ namespace Strafth.AimTrainer
         private Canvas hudCanvas;
         private TextMeshProUGUI hudTime,hudScore,hudAcc,hudCount,hudHint,hudArrow,hudPaused;
         private GameObject hudPanel;
-        // the pb bar under the stats: your score so far against your best on this scenario, like KovaaK's
+        // the pb bar under the stats, like KovaaK's: it fills up to your best score on this scenario, green while
+        // you're on pace for it (as far along as the time is) and red when you're behind, with a white arrow over it
+        // that moves with the time
         private GameObject pbPanel;
-        private RectTransform pbFill;
-        private TextMeshProUGUI pbValue;
-        private const float PbBarX = 52f, PbBarW = 316f;
+        private RectTransform pbFill, pbArrow;
+        private Image pbFillImg;
+        private const float PbBarW = 300f, PbBarH = 12f;
+        private static readonly Color PbGreen = new Color(0.2f, 0.95f, 0.2f), PbRed = new Color(0.95f, 0.25f, 0.25f);
 
         private void ShowHud(bool on)
         {
@@ -65,18 +68,21 @@ namespace Strafth.AimTrainer
             hudScore = Cell(panel.transform, 160f, "score");
             hudAcc = Cell(panel.transform, 320f, "accuracy");
 
-            var pb = UI.Glass(root, UI.HudGlassAlpha, edge: false);
-            var pbrt = pb.rectTransform;
-            pbrt.anchorMin = pbrt.anchorMax = new Vector2(0.5f, 1f);
-            pbrt.pivot = new Vector2(0.5f, 1f);
-            pbrt.anchoredPosition = new Vector2(0f, -18f - 88f - 8f);
-            pbrt.sizeDelta = new Vector2(480f, 34f);
+            var pb = UI.Node("pb bar", root);
+            pb.anchorMin = pb.anchorMax = new Vector2(0.5f, 1f);
+            pb.pivot = new Vector2(0.5f, 1f);
+            pb.anchoredPosition = new Vector2(0f, -18f - 88f - 8f);
+            pb.sizeDelta = new Vector2(PbBarW, PbBarH + 10f);
             pbPanel = pb.gameObject;
-            UI.At(UI.Label(pb.transform, "pb", 14f, UI.Dim, TextAlignmentOptions.MidlineLeft).rectTransform, 18f, 0f, 40f, 34f);
-            UI.At(UI.Panel(pb.transform, UI.Tint(0.18f), UI.RoundSmall).rectTransform, PbBarX, 13f, PbBarW, 8f);
-            pbFill = UI.At(UI.Panel(pb.transform, UI.Txt, UI.RoundSmall).rectTransform, PbBarX, 13f, 0f, 8f);
-            pbValue = UI.Label(pb.transform, "", 16f, UI.Txt, TextAlignmentOptions.MidlineRight);
-            UI.At(pbValue.rectTransform, PbBarX + PbBarW + 8f, 0f, 480f - 18f - PbBarX - PbBarW - 8f, 34f);
+            // the track in the hud's background color, the fill over it
+            UI.At(UI.Panel(pb, UI.A(UI.Bg, 0.85f), UI.RoundSmall).rectTransform, 0f, 10f, PbBarW, PbBarH);
+            pbFillImg = UI.Panel(pb, PbGreen, UI.RoundSmall);
+            pbFill = UI.At(pbFillImg.rectTransform, 0f, 10f, 0f, PbBarH);
+            var arrow = UI.Node("arrow", pb).gameObject.AddComponent<Image>();
+            arrow.sprite = DownArrow();
+            arrow.color = Color.white;
+            arrow.raycastTarget = false;
+            pbArrow = UI.At(arrow.rectTransform, -6f, 0f, 12f, 9f);
             pbPanel.SetActive(false);
 
             hudCount = UI.Label(root, "", 150f, UI.Txt, TextAlignmentOptions.Center);
@@ -121,6 +127,26 @@ namespace Strafth.AimTrainer
         private int shownCount = int.MinValue,shownTenths = int.MinValue,shownScore = int.MinValue,shownAcc = int.MinValue;
         private int shownHint = int.MinValue, shownPb = int.MinValue;
 
+        // a small white triangle pointing down, drawn once
+        private static Sprite downArrow;
+        private static Sprite DownArrow()
+        {
+            if (downArrow != null) return downArrow;
+            const int W = 24, H = 18;
+            var t = new Texture2D(W, H, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            for (int y = 0; y < H; y++)
+                for (int x = 0; x < W; x++)
+                {
+                    // the point at the bottom, the flat side at the top (rows count up from the bottom)
+                    float half = (y + 0.5f) / H * (W * 0.5f);
+                    float d = Mathf.Abs(x + 0.5f - W * 0.5f);
+                    t.SetPixel(x, y, new Color(1f, 1f, 1f, Mathf.Clamp01(half - d + 0.5f)));
+                }
+            t.Apply();
+            downArrow = Sprite.Create(t, new Rect(0, 0, W, H), new Vector2(0.5f, 0.5f), 100f);
+            return downArrow;
+        }
+
         // the fill goes up to your best score and is full once you pass it; the number is your best, then how far
         // over it you are
         private void UpdatePb(bool running)
@@ -131,15 +157,16 @@ namespace Strafth.AimTrainer
             if (!on) return;
             // in the stats' place when they're off
             var prt = (RectTransform)pbPanel.transform;
-            float y = Cfg.StatsHud.Value ? -18f - 88f - 8f : -18f;
+            float y = Cfg.StatsHud.Value ? -18f - 88f - 6f : -18f;
             if (prt.anchoredPosition.y != y) prt.anchoredPosition = new Vector2(0f, y);
             int score = Mathf.RoundToInt(ScoreNow());
+            float k = Mathf.Clamp01(score / high);
+            float time = Mathf.Clamp01(1f - (runEnd - Clock) / Duration);
+            pbArrow.anchoredPosition = new Vector2(PbBarW * time - 6f, 0f);
+            pbFillImg.color = k >= time ? PbGreen : PbRed;
             if (score == shownPb) return;
             shownPb = score;
-            float k = Mathf.Clamp01(score / high);
             pbFill.sizeDelta = new Vector2(PbBarW * k, pbFill.sizeDelta.y);
-            int best = Mathf.RoundToInt(high);
-            pbValue.text = score > best ? "+" + (score - best).ToString(CultureInfo.InvariantCulture) : best.ToString(CultureInfo.InvariantCulture);
         }
         private string shownArrow = "";
 
