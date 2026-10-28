@@ -608,10 +608,20 @@ namespace Strafth.AimTrainer
             }
             if (b.JumpAt > 0f && t >= b.JumpAt)
             {
-                b.JumpAt = 0f;
-                if (!Outside(b, b.T.position + b.Vel * 0.8f, 0.2f))
+                // a player jumps with momentum, running: not when slow or standing. Still slow, it waits a moment for
+                // its speed, and lets the jump go if the strafe ends first
+                float speed = new Vector2(b.Vel.x, b.Vel.z).magnitude;
+                if (b.Grounded && speed < 7.2f * b.MoveFactor)
                 {
-                    Jump(b);
+                    b.JumpAt = t < b.SegEnd - 0.15f ? t + 0.04f : 0f;
+                }
+                else
+                {
+                    b.JumpAt = 0f;
+                    if (!Outside(b, b.T.position + b.Vel * 0.8f, 0.2f))
+                    {
+                        Jump(b);
+                    }
                 }
             }
             // a held slide that's about to run out of room stops there instead of turning around mid slide
@@ -632,7 +642,7 @@ namespace Strafth.AimTrainer
                 b.Impact += b.SegDir * 1.6f;
                 b.SlideAir = true;
                 // it keeps facing where it's going, like a player, and looks back at you part way through the air
-                b.FaceMoveUntil = t + UnityEngine.Random.Range(0.2f, 0.4f);
+                b.FaceMoveUntil = t + UnityEngine.Random.Range(0.12f, 0.25f);
                 b.SlideCurve = UnityEngine.Random.Range(55f, 110f) * (UnityEngine.Random.value < 0.5f ? -1f : 1f);
             }
             b.Crouch = b.Sliding || t < b.CrouchUntil;
@@ -759,7 +769,8 @@ namespace Strafth.AimTrainer
                 }
                 return;
             }
-            if (b.Grounded && b.Mode == MoveMode.Strafe && b.SegSpeed > 7.5f && t - b.SegStart >= 0.15f && value < (num2 += st.Slide)
+            if (b.Grounded && b.Mode == MoveMode.Strafe && b.SegSpeed > 7.5f && t - b.SegStart >= 0.15f
+                && new Vector2(b.Vel.x, b.Vel.z).magnitude >= 7.2f * b.MoveFactor && value < (num2 += st.Slide)
                 && SlideWay(b, dir, right, st))
             {
                 b.Mode = MoveMode.Slide;
@@ -864,7 +875,8 @@ namespace Strafth.AimTrainer
                 b.SegEnd = t + (longOne ? UnityEngine.Random.Range(0.55f, 1f) : UnityEngine.Random.Range(move.TapMin, move.TapMax));
                 b.SegSpeed = 8.5f;
                 b.EdgeAhead = UnityEngine.Random.Range(1.5f, 3.2f);
-                if (b.Tier == b.TargetTier && UnityEngine.Random.value < move.Jump)
+                // (only with momentum, like a player)
+                if (b.Tier == b.TargetTier && UnityEngine.Random.value < move.Jump && new Vector2(b.Vel.x, b.Vel.z).magnitude >= 7.2f * b.MoveFactor)
                 {
                     Jump(b);
                 }
