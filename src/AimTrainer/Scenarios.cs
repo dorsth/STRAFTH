@@ -919,7 +919,7 @@ namespace Strafth.AimTrainer
             new ScenarioDef
             {
                 // kusma uneven strafes far away, on its own ground: many small hills with holes between them, and
-                // a simpler strafe (side to side, now and then a long one or a short stop, no circles, slides or jumps)
+                // a simpler strafe (side to side, now and then a long one, no circles, slides or jumps)
                 Id = ScenarioId.KusmaUnevenFar,
                 Title = "kusma uneven far strafes",
                 Group = "tracking",
