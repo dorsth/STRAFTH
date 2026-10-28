@@ -185,6 +185,8 @@ namespace Strafth.AimTrainer
             if (b == null) return;
             if (b.Go != null)
             {
+                // hidden first: a body still drawn for a frame with its materials freed shows bright purple
+                b.Go.SetActive(false);
                 b.Go.GetComponentsInChildren(true, despawnRenderers);
                 foreach (var r in despawnRenderers)
                 {
