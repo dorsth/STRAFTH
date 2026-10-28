@@ -9,6 +9,7 @@
 - Players that jump or slide jump out of their strafing steer in the air as much as a player can, measured from a recording: a quarter of what they do on the ground, so switching sides in the air takes them to a standstill sideways in about 0.2 s. They can switch sides in the air too. (2.0.0 had them steer as quickly as on the ground, before that they hardly steered.) Floating and leaping players stay as they are.
 - Players never stop and stand still anymore while strafing, in any scenario (revolver ascended's could stand for up to a second). Fg reflex flicks' short stand when one shows up and the leapers waiting behind their walls stay.
 - Fg pillar flicks: no sound when a player comes out.
+- A killed player that isn't kept for later could flash purple for a frame. It's hidden first now.
 - A new best on strafth.com shows up on the leaderboard beside the menu right away. Before, it only showed after leaving the menu and coming back.
 
 ## 2.0.0
