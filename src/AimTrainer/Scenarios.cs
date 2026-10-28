@@ -112,7 +112,7 @@ namespace Strafth.AimTrainer
         public int Count = 1;
         public Vector3 Start;
         public bool Tiers,Peek,Free,OneShot,Dual,Ramp;
-        // smooth low hills on the floor (kusma uneven strafes)
+        // uneven ground: hills of different heights with dips between them (kusma uneven strafes)
         public bool Bumps;
         // never lands: drifts up and down in the air (yangtse float track, yangtse air switching)
         public bool Float;
@@ -902,7 +902,7 @@ namespace Strafth.AimTrainer
             },
             new ScenarioDef
             {
-                // kusma at close range over smooth low hills: the player strafes fast over them, so it bobs up and
+                // kusma at close range over hills and dips: the player strafes fast over them, so it bobs up and
                 // down as it goes
                 Id = ScenarioId.KusmaUneven,
                 Title = "kusma uneven strafes",
@@ -1001,7 +1001,7 @@ namespace Strafth.AimTrainer
             new ScenarioDef
             {
                 // one player, off to the side of where you aim, close by to mid range, strafing. Killed, it doesn't
-                // go away: it jumps straight to another spot (flick to it again)
+                // go away: it runs to another spot in a tenth of a second, unhittable on the way (flick to it again)
                 Id = ScenarioId.FgRandom,
                 Title = "fg random flicks",
                 Group = "clicking",
