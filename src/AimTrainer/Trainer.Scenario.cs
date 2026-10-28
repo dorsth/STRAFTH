@@ -50,19 +50,40 @@ namespace Strafth.AimTrainer
             }
             return Mathf.Max(0.02f, y);
         }
-        // kusma uneven far strafes: its own ground, far out. A low rise from about halfway to the players, long ridges
-        // across it (wide in x, short in z) of different heights, and round holes down to the floor between them.
-        // Slopes stay under about 36 degrees like kusma uneven strafes
+        // kusma uneven far strafes: its own ground, far out. A low rise from about halfway to the players, many small
+        // hills of different sizes and heights (0.6 to 1.15 m) scattered over it, and round holes down to the floor
+        // between them. Slopes stay under about 36 degrees like kusma uneven strafes
         private const float FarRise = 0.8f, FarRiseFrom = 12f, FarRiseTo = 17f;
         private static readonly float[,] FarHills =
         {
-            { -12f, 21f, 7.5f, 3.2f, 1.3f }, { 6f, 20f, 8f, 3.2f, 1f }, { -3f, 27f, 9f, 3.4f, 1.5f },
-            { 13f, 28f, 6.5f, 3.2f, 1.4f }, { -15f, 32f, 6f, 3.4f, 1.2f }, { 5f, 34f, 7.5f, 3.4f, 1.5f },
+            { -20.5f, 24.7f, 3.8f, 3.3f, 0.64f },
+            { 2.4f, 29.9f, 3.3f, 3.5f, 0.91f },
+            { -18.5f, 32.7f, 2.9f, 3.0f, 1.09f },
+            { 14.4f, 18.3f, 3.3f, 2.8f, 0.79f },
+            { 20.5f, 35.0f, 2.8f, 3.7f, 0.6f },
+            { 5.1f, 20.9f, 2.9f, 2.9f, 0.74f },
+            { -4.2f, 25.5f, 2.3f, 4.4f, 1.04f },
+            { 9.5f, 35.4f, 3.0f, 4.1f, 0.57f },
+            { 13.0f, 27.0f, 2.6f, 2.9f, 0.86f },
+            { -11.7f, 25.7f, 3.5f, 2.7f, 0.86f },
+            { -13.5f, 30.5f, 3.4f, 3.6f, 0.88f },
+            { -0.8f, 35.2f, 2.7f, 3.1f, 1.13f },
+            { -10.9f, 18.2f, 2.6f, 2.6f, 0.76f },
+            { 0.2f, 18.4f, 2.7f, 3.2f, 1.15f },
+            { -7.9f, 30.5f, 3.3f, 3.4f, 0.6f },
+            { 14.9f, 33.0f, 3.5f, 4.2f, 0.83f },
         };
         private static readonly Vector3[] FarHoles =
         {
-            new Vector3(-4f, 21.5f, 2.6f), new Vector3(12f, 23.5f, 2.4f), new Vector3(-17f, 26.5f, 2.4f),
-            new Vector3(-8f, 33f, 2.4f), new Vector3(17f, 34f, 2.2f), new Vector3(19f, 21f, 2.4f), new Vector3(-6.5f, 36f, 2.2f),
+            new Vector3(-10.3f, 35.5f, 2.0f),
+            new Vector3(-17.5f, 19.0f, 1.9f),
+            new Vector3(20.9f, 23.9f, 2.1f),
+            new Vector3(9.8f, 20.5f, 1.8f),
+            new Vector3(20.6f, 18.1f, 1.8f),
+            new Vector3(0.3f, 23.7f, 2.1f),
+            new Vector3(6.6f, 26.5f, 1.8f),
+            new Vector3(4.0f, 35.6f, 2.1f),
+            new Vector3(-5.8f, 19.6f, 1.9f),
         };
         private static float UnevenFarHeight(float x, float z)
         {
