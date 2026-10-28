@@ -50,6 +50,35 @@ namespace Strafth.AimTrainer
             }
             return Mathf.Max(0.02f, y);
         }
+        // kusma uneven far strafes: its own ground, far out. A low rise from about halfway to the players, long ridges
+        // across it (wide in x, short in z) of different heights, and round holes down to the floor between them.
+        // Slopes stay under about 36 degrees like kusma uneven strafes
+        private const float FarRise = 0.8f, FarRiseFrom = 12f, FarRiseTo = 17f;
+        private static readonly float[,] FarHills =
+        {
+            { -12f, 21f, 7.5f, 3.2f, 1.3f }, { 6f, 20f, 8f, 3.2f, 1f }, { -3f, 27f, 9f, 3.4f, 1.5f },
+            { 13f, 28f, 6.5f, 3.2f, 1.4f }, { -15f, 32f, 6f, 3.4f, 1.2f }, { 5f, 34f, 7.5f, 3.4f, 1.5f },
+        };
+        private static readonly Vector3[] FarHoles =
+        {
+            new Vector3(-4f, 21.5f, 2.6f), new Vector3(12f, 23.5f, 2.4f), new Vector3(-17f, 26.5f, 2.4f),
+            new Vector3(-8f, 33f, 2.4f), new Vector3(17f, 34f, 2.2f), new Vector3(19f, 21f, 2.4f), new Vector3(-6.5f, 36f, 2.2f),
+        };
+        private static float UnevenFarHeight(float x, float z)
+        {
+            float y = FarRise * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(FarRiseFrom, FarRiseTo, z));
+            for (int i = 0; i < FarHills.GetLength(0); i++)
+            {
+                float dx = (x - FarHills[i, 0]) / FarHills[i, 2], dz = (z - FarHills[i, 1]) / FarHills[i, 3];
+                y += FarHills[i, 4] * Bump(Mathf.Sqrt(dx * dx + dz * dz));
+            }
+            foreach (var h in FarHoles)
+            {
+                float dx = x - h.x, dz = z - h.y;
+                y -= (FarRise - 0.03f) * Bump(Mathf.Sqrt(dx * dx + dz * dz) / h.z);
+            }
+            return Mathf.Max(0.02f, y);
+        }
         // fg pillar flicks: three round pillars ahead (x across), at PillarRowZ, as tall as the room. The players run
         // along RunZ behind them, from behind the middle one to behind a side one
         private static readonly float[] ColumnX = { -7.5f, 0f, 7.5f };
@@ -88,6 +117,10 @@ namespace Strafth.AimTrainer
             {
                 // uneven ground over the players' side of the room, wall to wall, kept off the spot you stand on
                 arena.Terrain(-d.HalfW, d.HalfW, RiseFrom, d.Front, 0.4f, UnevenHeight);
+            }
+            if (d.FarBumps)
+            {
+                arena.Terrain(-d.HalfW, d.HalfW, FarRiseFrom, d.Front, 0.4f, UnevenFarHeight);
             }
             if (d.Columns)
             {
@@ -594,6 +627,10 @@ namespace Strafth.AimTrainer
             if (d.Id == ScenarioId.RevolverLeap) b.NextAct = Clock + Random.Range(0.15f, 0.6f);
             // leap flicks: behind a wall it waits a moment, then leaps out; in the open it leaps right away
             if (d.LeapWalls) { b.OutOfCover = !fromWall; b.Leaper = fromWall; b.NextAct = Clock + (fromWall ? Random.Range(0.2f, 0.7f) : Random.Range(0.1f, 0.4f)); }
+            // yangtse float track: only a head, a little bigger than a player's
+            if (d.Id == ScenarioId.YangtseFloat) HeadOnly(b);
+            // double jump: strafes a moment before its first double jump
+            if (d.DoubleJump) b.NextAct = Clock + Random.Range(0.4f, 1.1f);
             // pillar flicks: off to the left or the right pillar in a moment
             if (d.Columns) { b.Sign = Random.value < 0.5f ? -1 : 1; b.LeapTravel = BehindColumn(ColumnX[b.Sign < 0 ? 0 : 2]); b.NextAct = Clock + Random.Range(0.05f, 0.2f); }
             // bounce house: two of them leap, the others strafe on the ground

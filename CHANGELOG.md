@@ -1,6 +1,10 @@
 # STRAFTH changelog
 
 ## 2.0.1
+- New clicking scenario, fg double jump, in place of fg leap flicks. Two players strafing on the ground who now and then double jump: real double jumps recorded from a player and played back exactly, turned to fit and mirrored. A jump, the second jump near the top of it turning back the other way, about 4 m up and 1.3 s in the air.
+- New tracking scenario, kusma uneven far strafes. One player strafing side to side far away (20 to 32 m), over its own ground: long ridges across with holes between them. Simpler movement than kusma uneven strafes: no circles, slides or jumps, now and then a long strafe or a short stop.
+- Yangtse float track shows only the player's head, a little bigger than a player's (1.35 times), and only the head can be hit. It starts a new leaderboard.
+- Fg leap flicks is gone (fg double jump took its place).
 - Players that jump or slide jump out of their strafing steer in the air like before 2.0.0 again: they barely steer, keep the way and speed they took off with, and pick a new way once they land. Floating and leaping players stay as they are.
 - A new best on strafth.com shows up on the leaderboard beside the menu right away. Before, it only showed after leaving the menu and coming back.
 

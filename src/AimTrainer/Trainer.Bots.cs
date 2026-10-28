@@ -268,7 +268,7 @@ namespace Strafth.AimTrainer
             // (gone in the middle of a quick run: its hitboxes back on, it may be used again)
             if (b.DashUntil > 0f && b.DashOff != null) foreach (var c in b.DashOff) if (c != null) c.enabled = true;
             b.DashUntil = 0f;
-            if (b.Go == null || b.Health == null || pool.Count >= 12 || !Reusable() || !SameLook(b.Suit, b.HatName))
+            if (b.Go == null || b.Health == null || b.HeadOnly || pool.Count >= 12 || !Reusable() || !SameLook(b.Suit, b.HatName))
             {
                 Despawn(b);
                 return;
@@ -482,6 +482,7 @@ namespace Strafth.AimTrainer
             default:
                 if (cur.Float) Hover(b, t, pp);
                 else if (cur.LeapWalls) { if (b.OutOfCover) Leap(b, t, pp); else LeapPeek(b, t, pp, 3f); }
+                else if (cur.DoubleJump) DoubleJumpMove(b, t, pp);
                 else DodgeMove(b, t, pp, cur.Move);
                 break;
             }
@@ -1041,6 +1042,91 @@ namespace Strafth.AimTrainer
             b.Grounded = false;
         }
 
+        // fg double jump: strafes on the ground like the others, and now and then does one of the recorded double
+        // jumps, turned to fit in its zone (the way it's going if that fits) and mirrored half the time
+        private void DoubleJumpMove(Bot b, float t, Vector3 pp)
+        {
+            if (b.Clip != null) return;
+            DodgeMove(b, t, pp, cur.Move);
+            if (!b.Grounded || t < b.NextAct || Clock - b.AirSince < 0.15f) return;
+            float[] clip = DoubleJumps.Clips[Random.Range(0, DoubleJumps.Clips.Length)];
+            int n = clip.Length / DoubleJumps.Stride;
+            bool mirror = Random.value < 0.5f;
+            var ways = new List<Vector3>();
+            Vector3 v = new Vector3(b.Vel.x, 0f, b.Vel.z);
+            if (v.magnitude > 2f) ways.Add(v.normalized);
+            Vector3 side = arena.World(Vector3.right) - arena.World(Vector3.zero);
+            side.y = 0f;
+            side.Normalize();
+            ways.Add(side); ways.Add(-side);
+            for (int i = 0; i < 6; i++) { float a = Random.Range(0f, 360f) * Mathf.Deg2Rad; ways.Add(new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a))); }
+            foreach (var h in ways)
+                for (int m = 0; m < 2; m++)
+                {
+                    bool mir = m == 0 ? mirror : !mirror;
+                    Vector3 s = Vector3.Cross(Vector3.up, h) * (mir ? -1f : 1f);
+                    bool fits = true;
+                    for (int i = 0; i < n && fits; i += 4)
+                    {
+                        int k = i * DoubleJumps.Stride;
+                        if (Outside(b, b.T.position + h * clip[k] + s * clip[k + 2], 1f)) fits = false;
+                    }
+                    if (!fits) continue;
+                    b.Clip = clip;
+                    b.ClipStart = Clock;
+                    b.ClipFrom = b.T.position;
+                    b.ClipH = h;
+                    b.ClipS = s;
+                    b.ClipJumped = false;
+                    b.Grounded = false;
+                    b.Sliding = false;
+                    b.FaceMove = false;
+                    if (b.Anim != null && b.Params.Contains("Jump")) b.Anim.SetTrigger("Jump");
+                    b.NextAct = t + n * DoubleJumps.Step + Random.Range(0.5f, 1.4f);
+                    return;
+                }
+            b.NextAct = t + 0.3f;
+        }
+
+        // one frame of a recorded double jump: right onto where the recording was by now, its speed for the animation
+        private bool ClipStep(Bot b, float dt)
+        {
+            float[] c = b.Clip;
+            int n = c.Length / DoubleJumps.Stride;
+            float f = (Clock - b.ClipStart) / DoubleJumps.Step;
+            int i = Mathf.FloorToInt(f);
+            if (i >= n - 1)
+            {
+                int k = (n - 1) * DoubleJumps.Stride;
+                b.Vel = b.ClipH * c[k + 3] + b.ClipS * c[k + 5];
+                b.VY = -6f;
+                b.Clip = null;
+                b.Crouch = false;
+                return false;
+            }
+            float w = f - i;
+            int a = i * DoubleJumps.Stride, z = a + DoubleJumps.Stride;
+            float L(int o) => c[a + o] + (c[z + o] - c[a + o]) * w;
+            Vector3 to = b.ClipFrom + b.ClipH * L(0) + Vector3.up * L(1) + b.ClipS * L(2);
+            // the second jump: the jump animation again
+            if (!b.ClipJumped && c[z + 4] - c[a + 4] > 5f && Clock - b.ClipStart > 0.1f)
+            {
+                b.ClipJumped = true;
+                if (b.Anim != null && b.Params.Contains("Jump")) b.Anim.SetTrigger("Jump");
+            }
+            b.Vel = b.ClipH * L(3) + b.ClipS * L(5);
+            b.VY = L(4);
+            b.Crouch = c[a + 6] > 0.5f;
+            Vector3 step = to - b.T.position;
+            Vector3 l = Clamp(arena.Local(b.T.position + step), b.ZoneMin, b.ZoneMax);
+            Vector3 clamped = arena.World(l) - b.T.position;
+            step.x = clamped.x;
+            step.z = clamped.z;
+            b.CC.Move(step);
+            b.Grounded = false;
+            return true;
+        }
+
         // How far a bot can go in a direction before leaving its zone.
         private float Room(Bot b, Vector3 dir)
         {
@@ -1061,6 +1147,7 @@ namespace Strafth.AimTrainer
 
         private void Simulate(Bot b, float dt)
         {
+            if (b.Clip != null && ClipStep(b, dt)) return;
             Vector3 wish = b.Wish;
             wish.y = 0f;
             Vector3 target = ((wish.sqrMagnitude > 0.0001f) ? (wish.normalized * b.WishSpeed) : Vector3.zero);

@@ -39,11 +39,13 @@ namespace Strafth.AimTrainer
         KusmaUneven,
         YangtseAirSwitch,
         SmithShortPeek, // removed (2.0.0), kept so a saved pick still reads
-        FgLeap,
+        FgLeap, // removed (2.0.1, fg double jump took its place), kept so a saved pick still reads
         SilenzzioLeap, // removed (2.0.0), kept so a saved pick still reads
         FgPillars,
         FgRandom,
-        YangtseSuperClose
+        YangtseSuperClose,
+        FgDoubleJump,
+        KusmaUnevenFar
 }
     // Duel is retired, kept so old scores still read
     internal enum ScoreKind { 	Kills,
@@ -114,11 +116,15 @@ namespace Strafth.AimTrainer
         public bool Tiers,Peek,Free,OneShot,Dual,Ramp;
         // uneven ground: hills of different heights with dips between them (kusma uneven strafes)
         public bool Bumps;
+        // uneven ground further out, with its own long ridges and holes (kusma uneven far strafes)
+        public bool FarBumps;
         // never lands: drifts up and down in the air (yangtse float track, yangtse air switching)
         public bool Float;
         // two walls ahead: some players leap out from behind one, the rest leap around in the open (fg and silenzzio
         // leap flicks)
         public bool LeapWalls;
+        // players strafe on the ground and now and then do one of the recorded double jumps (fg double jump)
+        public bool DoubleJump;
         // a field of tall pillars between you and the players, who strafe behind and between them (fg pillar flicks)
         public bool Columns;
         // where a new player shows up: this many degrees to either side of where you aim, at a distance in its range
@@ -622,6 +628,8 @@ namespace Strafth.AimTrainer
             {
                 Id = ScenarioId.YangtseFloat,
                 Title = "yangtse float track",
+                // 2: only the head, bigger (2.0.1)
+                Rules = 2,
                 Float = true,
                 Group = "tracking",
                 Kind = ScoreKind.Track,
@@ -934,6 +942,34 @@ namespace Strafth.AimTrainer
             },
             new ScenarioDef
             {
+                // kusma uneven strafes far away, on its own ground: long ridges across with holes between them, and
+                // a simpler strafe (side to side, now and then a long one or a short stop, no circles, slides or jumps)
+                Id = ScenarioId.KusmaUnevenFar,
+                Title = "kusma uneven far strafes",
+                Group = "tracking",
+                Kind = ScoreKind.Track,
+                Gun = GunKind.Kusma,
+                HeadMult = 2f,
+                FarBumps = true,
+                HalfW = 24f,
+                Back = 6f,
+                Front = 38f,
+                ZoneMin = new Vector2(-20f, 18f),
+                ZoneMax = new Vector2(20f, 35f),
+                MinDist = 20f,
+                MaxDist = 32f,
+                Move = new Dodge
+                {
+                    TapMin = 0.28f,
+                    TapMax = 0.8f,
+                    Long = 0.1f,
+                    Pause = 0.05f,
+                    MinFlip = 0.22f,
+                    SmoothChance = 0.2f
+                }
+            },
+            new ScenarioDef
+            {
                 // three players drifting up and down in the air like yangtse float track, each kill a switch
                 Id = ScenarioId.YangtseAirSwitch,
                 Title = "yangtse air switching",
@@ -956,13 +992,14 @@ namespace Strafth.AimTrainer
             },
             new ScenarioDef
             {
-                // fg against leaping players: one leaps out from behind a wall, the other leaps around in the open
-                Id = ScenarioId.FgLeap,
-                Title = "fg leap flicks",
+                // fg against two players that strafe on the ground and double jump: real double jumps, recorded
+                // and played back as they were (DoubleJumps.cs)
+                Id = ScenarioId.FgDoubleJump,
+                Title = "fg double jump",
                 Group = "clicking",
                 Kind = ScoreKind.Kills,
                 Gun = GunKind.FG,
-                LeapWalls = true,
+                DoubleJump = true,
                 HalfW = 24f,
                 Back = 6f,
                 Front = 26f,

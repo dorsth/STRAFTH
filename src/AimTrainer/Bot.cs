@@ -106,5 +106,14 @@ namespace Strafth.AimTrainer
         public Vector3 DashFrom,DashTo;
         public float DashStart,DashUntil;
         public Collider[] DashOff;
+        // fg double jump: the recorded double jump it's in the middle of (null on the ground), when it started, where
+        // from, and the way it goes and its right (the right flipped for a mirrored one)
+        public float[] Clip;
+        public float ClipStart;
+        public Vector3 ClipFrom,ClipH,ClipS;
+        // yangtse float track: only its head is drawn and can be hit (HeadOnly.cs); never kept for reuse
+        public bool HeadOnly;
+        // its second jump has started (for the jump animation)
+        public bool ClipJumped;
     }
 }
