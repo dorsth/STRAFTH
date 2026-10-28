@@ -10,7 +10,7 @@
 - Slide jumps are a player's, measured from recordings: the slide pushes to 11 to 13 on the ground, the jump comes almost at once (0.03 to 0.08 s into the slide, was 0.12 to 0.28 s) at a normal jump's strength, about 15 just after takeoff easing to about 13 by the landing, curving 30 to 60 degrees to one side in the air, and slowing back to 8.5 over a few tenths of a second after landing. They stand up out of the slide once in the air.
 - Players jump once they're back at full speed on a strafe (a player jumps running), not right as they turn around, and mostly hold the same way to the landing; now and then they switch side in the air.
 - Players' bodies trail their movement by a few hundredths of a second, eased, like a real player seen through the netcode, so their turns and stops are a little less sudden. Their hitboxes move with the body: what you see is what you hit.
-- In the fg scenarios the players move like a player holding an fg, measured from a recording: running 7.4 instead of 8.5, and jumping higher (1.4 m, 0.61 s in the air instead of 1.06 m and 0.53 s). Their slides scale the same way.
+- In the fg scenarios the players move like a player holding an fg, measured from a recording: running 7.4 instead of 8.5, and jumping higher (1.4 m, 0.61 s in the air instead of 1.06 m and 0.53 s). Their slides scale the same way. Fg pillar flicks stays as it was.
 - Players never stop and stand still anymore while strafing, in any scenario (revolver ascended's could stand for up to a second). Fg reflex flicks' short stand when one shows up and the leapers waiting behind their walls stay.
 - Fg pillar flicks: no sound when a player comes out.
 - The pb bar's two colors can be set: visuals, menu and hud, pb bar, "on pace" (green) and "behind" (red).
