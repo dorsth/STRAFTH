@@ -590,9 +590,7 @@ namespace Strafth.AimTrainer
             float dist = to.magnitude;
             Vector3 dir = ((dist > 0.01f) ? (to / dist) : Vector3.forward);
             Vector3 right = Vector3.Cross(Vector3.up, dir);
-            // (one that steers in the air like a player can also change its mind in the air)
-            bool airSteer = b.AirControl >= Bot.GroundAir;
-            if (t >= b.SegEnd && (b.Grounded || airSteer || t > b.SegEnd + 2f))
+            if (t >= b.SegEnd && (b.Grounded || t > b.SegEnd + 2f))
             {
                 if (b.HomeDist <= 0f) b.HomeDist = dist;
                 // 0 at its closest allowed distance, 1 at its furthest
@@ -679,7 +677,7 @@ namespace Strafth.AimTrainer
                     b.SegEnd = t;
                 }
             }
-            else if ((b.Grounded || airSteer) && Outside(b, b.T.position + wish.normalized * ahead, 0.3f))
+            else if (b.Grounded && Outside(b, b.T.position + wish.normalized * ahead, 0.3f))
             {
                 b.LastFlip = t;
                 b.Sign = -b.Sign;

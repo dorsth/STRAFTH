@@ -604,12 +604,9 @@ namespace Strafth.AimTrainer
                 b.Leaper = leapers < 2;
             }
             b.Gravity = d.Float ? 0f : 1f;
-            // floating players steer in the air a little quicker than before (6, was 3.75), still floaty; leaping
-            // players keep their leaps as they are (they don't steer in the air); everyone else jumps and slide
-            // jumps steering in the air like a player
-            bool leaps = d.Id == ScenarioId.LeapTracking || d.Id == ScenarioId.FrogKilla || d.Id == ScenarioId.RevolverLeap || d.LeapWalls
-                || (d.Id == ScenarioId.BounceHouse && b.Leaper);
-            b.AirControl = d.Float ? 8f : leaps ? 1f : Bot.GroundAir;
+            // floating players steer in the air a little quicker than before (6, was 3.75), still floaty; everyone else
+            // (jumps, slide jumps and leaps) barely steers in the air and keeps the way it took off
+            b.AirControl = d.Float ? 8f : 1f;
             b.BrakeUntil = 0f;
             b.EdgeAhead = Random.Range(1.5f, 3.2f);
             b.HoverFloor = b.T.position.y;

@@ -1,6 +1,7 @@
 # STRAFTH changelog
 
 ## 2.0.1
+- Players that jump or slide jump out of their strafing steer in the air like before 2.0.0 again: they barely steer, keep the way and speed they took off with, and pick a new way once they land. Floating and leaping players stay as they are.
 - A new best on strafth.com shows up on the leaderboard beside the menu right away. Before, it only showed after leaving the menu and coming back.
 
 ## 2.0.0

@@ -71,9 +71,6 @@ namespace Strafth.AimTrainer
 
 
         public const float AirAccel = 0.75f;
-        // AirControl for players that jump or slide jump out of their ground strafing: steering in the air like on
-        // the ground (AirAccel x 20 = 15), the way a player can
-        public const float GroundAir = 20f;
 
 
         public float JumpAt;
