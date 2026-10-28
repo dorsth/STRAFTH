@@ -230,7 +230,6 @@ namespace Strafth.AimTrainer
                     TapMax = 0.8f,
                     Long = 0.22f,
                     Circle = 0.5f,
-                    Slide = 0.04f,
                     Jump = 0.14f,
                     Crouch = 0.03f
                 }

@@ -130,6 +130,8 @@ namespace Strafth.AimTrainer
         // a slide jump in the air (its speed eases off and its way curves like a player's), when the last one landed,
         // and how fast its way turns in the air (degrees a second, + or -)
         public bool SlideAir;
+        // a slide jump faces where it's going until this time (part way through the air), then turns back to you
+        public float FaceMoveUntil;
         public float SlideLandAt = -10f, SlideCurve;
         // its second jump has started (for the jump animation)
         public bool ClipJumped;

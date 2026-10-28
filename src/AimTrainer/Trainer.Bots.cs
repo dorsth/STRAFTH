@@ -629,13 +629,15 @@ namespace Strafth.AimTrainer
                 b.Sliding = false;
                 // off the slide into the air: about 15 just after, easing to about 13 by the landing, its way curving
                 // 30 to 60 degrees to one side over the jump (measured from a player's slide jumps)
-                b.Impact += b.SegDir * 2.5f;
+                b.Impact += b.SegDir * 1.6f;
                 b.SlideAir = true;
+                // it keeps facing where it's going, like a player, and looks back at you part way through the air
+                b.FaceMoveUntil = t + UnityEngine.Random.Range(0.2f, 0.4f);
                 b.SlideCurve = UnityEngine.Random.Range(55f, 110f) * (UnityEngine.Random.value < 0.5f ? -1f : 1f);
             }
             b.Crouch = b.Sliding || t < b.CrouchUntil;
             // into a slide jump it looks where it's going, like a player does; the rest of the time at you
-            b.FaceMove = b.Mode == MoveMode.Slide && b.SlideJump;
+            b.FaceMove = (b.Mode == MoveMode.Slide && b.SlideJump && !b.SlideJumped) || t < b.FaceMoveUntil;
             Vector3 along = ((b.Mode == MoveMode.Circle) ? (right * b.Sign) : b.SegDir);
             float radial = b.Radial;
             // a side slide stays a side slide, it isn't pulled toward or away from you
@@ -772,9 +774,10 @@ namespace Strafth.AimTrainer
                 }
                 else
                 {
-                    // a player's slide jump: the jump comes almost at once, 0.03 to 0.08 s into the slide (measured)
+                    // a player's slide jump: the jump comes almost at once (measured 0.03 to 0.08 s into the slide; a
+                    // touch slower here, 0.06 to 0.12, it looked hurried)
                     b.SlideUntil = t + 0.2f;
-                    b.SlideJumpAt = t + UnityEngine.Random.Range(0.03f, 0.08f);
+                    b.SlideJumpAt = t + UnityEngine.Random.Range(0.06f, 0.12f);
                     b.SlideJumped = false;
                     b.SegEnd = t + 0.45f;
                 }
@@ -1244,9 +1247,10 @@ namespace Strafth.AimTrainer
             // in the air every bot looks right at you: facing where it's going, or with its aim tipped up from
             // running, its arms came up in front of its head and covered it
             bool air = !b.Grounded;
-            if (b.FaceMove && !air)
+            // (a slide jump keeps facing where it's flying for the first part of the air, curve and all)
+            if (b.FaceMove && (!air || b.SlideAir))
             {
-                Vector3 go = b.SegDir;
+                Vector3 go = air ? b.Vel + b.Impact : b.SegDir;
                 go.y = 0f;
                 if (go.sqrMagnitude > 0.01f) face = go;
             }
