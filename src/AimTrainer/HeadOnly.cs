@@ -48,7 +48,7 @@ namespace Strafth.AimTrainer
                     names.Add(n);
                     if (look == null) look = smr.sharedMaterial;
                     if (n.IndexOf("head", StringComparison.OrdinalIgnoreCase) >= 0) shown = true;
-                    else smr.enabled = false;
+                    else { smr.enabled = false; b.HiddenParts.Add(smr); }
                 }
                 headSkins.Clear();
                 if (!seenParts) { seenParts = true; Plugin.Log.LogInfo("Head only: body parts " + string.Join(", ", names)); }
@@ -98,7 +98,10 @@ namespace Strafth.AimTrainer
             Vector3 eye = p.playerCamera != null ? p.playerCamera.transform.position : p.transform.position + Vector3.up * 1.6f;
             foreach (var b in bots)
             {
-                if (b == null || !b.HeadOnly || b.Dead || b.HeadBone == null) continue;
+                if (b == null || !b.HeadOnly || b.Dead) continue;
+                // the game's own setup of a new body turns its parts back on a frame after it spawns: kept off
+                foreach (var r in b.HiddenParts) if (r != null && r.enabled) r.enabled = false;
+                if (b.HeadBone == null) continue;
                 Vector3 to = eye - b.HeadBone.position;
                 if (to.sqrMagnitude < 0.01f) continue;
                 b.HeadBone.rotation = Quaternion.LookRotation(to, Vector3.up) * b.HeadFix;

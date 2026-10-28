@@ -118,6 +118,8 @@ namespace Strafth.AimTrainer
         public bool HeadOnly;
         // its head bone, and what turns "looking along z" into that bone's rotation (so the head can look at you)
         public Transform HeadBone;
+        // the body parts hidden for it (kept hidden every frame)
+        public readonly List<Renderer> HiddenParts = new List<Renderer>();
         public Quaternion HeadFix = Quaternion.identity;
         // its second jump has started (for the jump animation)
         public bool ClipJumped;
