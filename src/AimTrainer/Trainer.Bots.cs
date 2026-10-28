@@ -642,7 +642,7 @@ namespace Strafth.AimTrainer
                 b.Impact += b.SegDir * 1.6f;
                 b.SlideAir = true;
                 // it keeps facing where it's going, like a player, and looks back at you part way through the air
-                b.FaceMoveUntil = t + UnityEngine.Random.Range(0.12f, 0.25f);
+                b.FaceMoveUntil = t + UnityEngine.Random.Range(0.04f, 0.1f);
                 b.SlideCurve = UnityEngine.Random.Range(55f, 110f) * (UnityEngine.Random.value < 0.5f ? -1f : 1f);
             }
             b.Crouch = b.Sliding || t < b.CrouchUntil;
@@ -1266,7 +1266,14 @@ namespace Strafth.AimTrainer
                 go.y = 0f;
                 if (go.sqrMagnitude > 0.01f) face = go;
             }
-            if (face.sqrMagnitude > 0.01f) b.T.rotation = Quaternion.RotateTowards(b.T.rotation, Quaternion.LookRotation(face), 900f * dt);
+            if (face.sqrMagnitude > 0.01f)
+            {
+                var want = Quaternion.LookRotation(face);
+                // out of a slide jump it turns back to you in one smooth, easing look (a third of a second or so), not
+                // a snap
+                if (b.SlideAir && !b.FaceMove) b.T.rotation = Quaternion.Slerp(b.T.rotation, want, 1f - Mathf.Exp(-9f * dt));
+                else b.T.rotation = Quaternion.RotateTowards(b.T.rotation, want, 900f * dt);
+            }
 
             float targetH = b.Sliding ? b.StandHeight * 0.45f : b.Crouch ? b.StandHeight * 0.55f : b.StandHeight;
             if (b.StandHeight > 0f && !Mathf.Approximately(b.CC.height, targetH))
