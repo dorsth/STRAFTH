@@ -1,6 +1,6 @@
 # STRAFTH changelog
 
-## 1.9.9
+## 2.0.0
 - Players in the scenarios no longer crouch at random. They only crouch to slide (slide jumps, leaps).
 - The smith reloads 50% faster in every scenario (its reload takes two thirds of the time), with its reload animation sped up to match.
 - Players in the scenarios never go faster than 8.5 on the ground, sliding included. Only jumps and leaps carry more speed through the air.

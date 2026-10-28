@@ -38,9 +38,9 @@ namespace Strafth.AimTrainer
         YangtseDuo,
         KusmaUneven,
         YangtseAirSwitch,
-        SmithShortPeek, // removed (1.9.9), kept so a saved pick still reads
+        SmithShortPeek, // removed (2.0.0), kept so a saved pick still reads
         FgLeap,
-        SilenzzioLeap, // removed (1.9.9), kept so a saved pick still reads
+        SilenzzioLeap, // removed (2.0.0), kept so a saved pick still reads
         FgPillars,
         FgRandom,
         YangtseSuperClose

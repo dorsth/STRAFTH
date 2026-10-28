@@ -31,7 +31,7 @@ namespace Strafth.Social
             public State State = State.Loading;
             public string Name;
             public bool Banned;
-            // seconds trained, -1 when strafth.com didn't say (before 1.9.9's site)
+            // seconds trained, -1 when strafth.com didn't say (before 2.0.0's site)
             public int Trained = -1;
             public readonly Dictionary<string, Best> Best = new Dictionary<string, Best>();
             public float At;
