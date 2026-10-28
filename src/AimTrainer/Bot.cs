@@ -116,6 +116,9 @@ namespace Strafth.AimTrainer
         public Vector3 ClipFrom,ClipH,ClipS;
         // yangtse float track: only its head is drawn and can be hit (HeadOnly.cs); never kept for reuse
         public bool HeadOnly;
+        // eased body (Smooth.cs): where the body sits on its root normally, and where it's drawn now
+        public Vector3? GraphicsHome;
+        public Vector3 SmoothPos;
         // its head bone, and what turns "looking along z" into that bone's rotation (so the head can look at you)
         public Transform HeadBone;
         // the body parts hidden for it (kept hidden every frame)

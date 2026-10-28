@@ -612,7 +612,7 @@ namespace Strafth.AimTrainer
             foreach (var b in bots)
             {
                 if (b.Dead || b.T == null) continue;
-                best = Mathf.Min(best, Vector3.Angle(dir, b.T.position + Vector3.up * 1.2f - origin));
+                best = Mathf.Min(best, Vector3.Angle(dir, Drawn(b) + Vector3.up * 1.2f - origin));
             }
             return best;
         }
@@ -663,6 +663,7 @@ namespace Strafth.AimTrainer
         {
             // after every Update: the arena never keeps the home screen's 90 fps cap
             ArenaPatches.FrameCap();
+            try { SmoothBodies(); } catch { }
             try { AimHeads(); } catch { }
             if (!Locked) return;
             var p = Game.LocalPlayer;
