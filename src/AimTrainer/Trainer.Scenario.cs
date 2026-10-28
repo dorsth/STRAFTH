@@ -641,9 +641,14 @@ namespace Strafth.AimTrainer
                 b.Leaper = leapers < 2;
             }
             b.Gravity = d.Float ? 0f : 1f;
-            // floating players steer in the air a little quicker than before (6, was 3.75), still floaty; everyone else
-            // (jumps, slide jumps and leaps) barely steers in the air and keeps the way it took off
-            b.AirControl = d.Float ? 8f : 1f;
+            // steering in the air. Jumps and slide jumps out of strafing: as a player does it, measured from a
+            // recording (28 Oct 2026): a quarter of the ground's (AirAccel x 4.1, about 3.1), so switching from one
+            // side to the other in the air takes it to a standstill sideways in about 0.2 s, and it can switch in the
+            // air. Leaping players keep their leaps as they are (they barely steer); floating players a little
+            // quicker than before (6, was 3.75), still floaty
+            bool leaps = d.Id == ScenarioId.LeapTracking || d.Id == ScenarioId.FrogKilla || d.Id == ScenarioId.RevolverLeap || d.LeapWalls
+                || (d.Id == ScenarioId.BounceHouse && b.Leaper);
+            b.AirControl = d.Float ? 8f : leaps ? 1f : Bot.PlayerAir;
             b.BrakeUntil = 0f;
             b.EdgeAhead = Random.Range(1.5f, 3.2f);
             b.HoverFloor = b.T.position.y;
@@ -653,7 +658,8 @@ namespace Strafth.AimTrainer
             if (state == RunState.Running)
             {
                 bool seen = InSight(pos);
-                if (!seen) SpawnSound(pos);
+                // (fg pillar flicks: no sound, they come out from behind the pillar one after another)
+                if (!seen && !d.Columns) SpawnSound(pos);
                 RunLog.Spawn(RunTime, seen);
                 if (seen)
                 {

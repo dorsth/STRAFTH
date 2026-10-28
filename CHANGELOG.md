@@ -5,7 +5,10 @@
 - New tracking scenario, kusma uneven far strafes. One player strafing side to side far away (20 to 32 m), over its own ground: long ridges across with holes between them. Simpler movement than kusma uneven strafes: no circles, slides or jumps, now and then a long strafe or a short stop.
 - Yangtse float track shows only the player's head, a little bigger than a player's (1.35 times), and only the head can be hit. It starts a new leaderboard.
 - Fg leap flicks is gone (fg double jump took its place).
-- Players that jump or slide jump out of their strafing steer in the air like before 2.0.0 again: they barely steer, keep the way and speed they took off with, and pick a new way once they land. Floating and leaping players stay as they are.
+- Players' jumps are a player's jumps, measured from a recording: gravity 30 on the way up too (was 20), so a jump goes about 1.1 m up and lands after about 0.55 s (was 1.6 m and 0.75 s). Leaps and the jumps up kusma ascended's steps stay as they were.
+- Players that jump or slide jump out of their strafing steer in the air as much as a player can, measured from a recording: a quarter of what they do on the ground, so switching sides in the air takes them to a standstill sideways in about 0.2 s. They can switch sides in the air too. (2.0.0 had them steer as quickly as on the ground, before that they hardly steered.) Floating and leaping players stay as they are.
+- Players never stop and stand still anymore while strafing, in any scenario (revolver ascended's could stand for up to a second). Fg reflex flicks' short stand when one shows up and the leapers waiting behind their walls stay.
+- Fg pillar flicks: no sound when a player comes out.
 - A new best on strafth.com shows up on the leaderboard beside the menu right away. Before, it only showed after leaving the menu and coming back.
 
 ## 2.0.0

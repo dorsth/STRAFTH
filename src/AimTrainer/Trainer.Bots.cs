@@ -530,8 +530,7 @@ namespace Strafth.AimTrainer
                 if (Random.value < 0.75f) b.Sign = -b.Sign;
                 bool longOne = Random.value < move.Long;
                 b.SegEnd = t + (longOne ? Random.Range(0.55f, 1f) : Random.Range(move.TapMin, move.TapMax));
-                b.SegSpeed = Random.value < move.Pause ? 0f : Bot.GroundSpeed;
-                if (b.SegSpeed == 0f) b.BrakeUntil = t + 0.06f;
+                b.SegSpeed = Bot.GroundSpeed;
                 b.EdgeAhead = Random.Range(1.5f, 3.2f);
             }
             if ((b.Sign > 0 && pos.x > b.ZoneMax.x - b.EdgeAhead) || (b.Sign < 0 && pos.x < b.ZoneMin.x + b.EdgeAhead)) b.Sign = -b.Sign;
@@ -591,7 +590,9 @@ namespace Strafth.AimTrainer
             float dist = to.magnitude;
             Vector3 dir = ((dist > 0.01f) ? (to / dist) : Vector3.forward);
             Vector3 right = Vector3.Cross(Vector3.up, dir);
-            if (t >= b.SegEnd && (b.Grounded || t > b.SegEnd + 2f))
+            // (one that steers in the air like a player can also switch side in the air)
+            bool airSteer = b.AirControl == Bot.PlayerAir;
+            if (t >= b.SegEnd && (b.Grounded || airSteer || t > b.SegEnd + 2f))
             {
                 if (b.HomeDist <= 0f) b.HomeDist = dist;
                 // 0 at its closest allowed distance, 1 at its furthest
@@ -625,14 +626,6 @@ namespace Strafth.AimTrainer
             b.Crouch = b.Sliding || t < b.CrouchUntil;
             // into a slide jump it looks where it's going, like a player does; the rest of the time at you
             b.FaceMove = b.Mode == MoveMode.Slide && b.SlideJump;
-            if (b.Mode == MoveMode.Pause)
-            {
-                b.Wish = Vector3.zero;
-                b.WishSpeed = 0f;
-                // standing still it can set off any way at once
-                b.Heading = Vector3.zero;
-                return;
-            }
             Vector3 along = ((b.Mode == MoveMode.Circle) ? (right * b.Sign) : b.SegDir);
             float radial = b.Radial;
             // a side slide stays a side slide, it isn't pulled toward or away from you
@@ -678,7 +671,7 @@ namespace Strafth.AimTrainer
                     b.SegEnd = t;
                 }
             }
-            else if (b.Grounded && Outside(b, b.T.position + wish.normalized * ahead, 0.3f))
+            else if ((b.Grounded || airSteer) && Outside(b, b.T.position + wish.normalized * ahead, 0.3f))
             {
                 b.LastFlip = t;
                 b.Sign = -b.Sign;
@@ -742,14 +735,6 @@ namespace Strafth.AimTrainer
             b.JumpAt = 0f;
             b.Radial = UnityEngine.Random.Range(-0.25f, 0.25f);
             b.EdgeAhead = UnityEngine.Random.Range(1.5f, 3.2f);
-            if (value < (num2 += st.Pause))
-            {
-                b.Mode = MoveMode.Pause;
-                b.SegEnd = t + UnityEngine.Random.Range(0.08f, 0.22f);
-                // stops the way a player does, with a tap of the other key
-                b.BrakeUntil = t + 0.06f;
-                return;
-            }
             if (value < (num2 += st.Circle))
             {
                 b.Mode = MoveMode.Circle;
@@ -862,8 +847,7 @@ namespace Strafth.AimTrainer
                 }
                 bool longOne = UnityEngine.Random.value < move.Long;
                 b.SegEnd = t + (longOne ? UnityEngine.Random.Range(0.55f, 1f) : UnityEngine.Random.Range(move.TapMin, move.TapMax));
-                b.SegSpeed = ((UnityEngine.Random.value < move.Pause) ? 0f : 8.5f);
-                if (b.SegSpeed == 0f) b.BrakeUntil = t + 0.06f;
+                b.SegSpeed = 8.5f;
                 b.EdgeAhead = UnityEngine.Random.Range(1.5f, 3.2f);
                 if (b.Tier == b.TargetTier && UnityEngine.Random.value < move.Jump)
                 {
@@ -1180,7 +1164,9 @@ namespace Strafth.AimTrainer
             {
                 b.VY = -6f;
             }
-            b.VY -= ((b.VY > 0f) ? 20f : 30f) * b.Gravity * dt;
+            // a player's gravity is 30 up and down (measured: a jump goes 1.06 m up and lands 0.53 s later); leaps and
+            // the jumps up a step (kusma ascended) keep the 20 going up they were made with
+            b.VY -= ((b.VY > 0f && (b.LeapPhase != 0 || b.Climb)) ? 20f : 30f) * b.Gravity * dt;
             Vector3 move = b.Vel + new Vector3(b.Impact.x, 0f, b.Impact.z);
             if (b.Grounded && move.magnitude > 8.5f)
             {

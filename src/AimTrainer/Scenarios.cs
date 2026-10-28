@@ -76,7 +76,7 @@ namespace Strafth.AimTrainer
     {
         // a player strafing on the ground at full speed covers 8.5m a second, bots never go faster than that
         public float Speed = Bot.GroundSpeed,TapMin = 0.14f,TapMax = 0.5f;
-        public float Long,Pause,Circle,Slide,Jump,Crouch,Walk;
+        public float Long,Circle,Slide,Jump,Crouch,Walk;
         // part of the slides that go toward or away from you instead of to the side
         public float SlideAny;
         // part of the slides held for a second or two, no jump at the end
@@ -174,7 +174,6 @@ namespace Strafth.AimTrainer
                     TapMin = 0.24f,
                     TapMax = 0.75f,
                     Long = 0.22f,
-                    Pause = 0.1f,
                     Circle = 0.1f,
                     Walk = 0.18f,
                     MinFlip = 0.35f,
@@ -202,7 +201,6 @@ namespace Strafth.AimTrainer
                     TapMin = 0.2f,
                     TapMax = 0.6f,
                     Long = 0.14f,
-                    Pause = 0.08f,
                     Circle = 0.14f,
                     Slide = 0.07f,
                     Jump = 0.4f,
@@ -231,7 +229,6 @@ namespace Strafth.AimTrainer
                     TapMin = 0.35f,
                     TapMax = 0.8f,
                     Long = 0.22f,
-                    Pause = 0.06f,
                     Circle = 0.5f,
                     Slide = 0.04f,
                     Jump = 0.14f,
@@ -277,7 +274,6 @@ namespace Strafth.AimTrainer
                     TapMin = 0.25f,
                     TapMax = 0.8f,
                     Long = 0.28f,
-                    Pause = 0.14f,
                     Circle = 0.1f,
                     Slide = 0.02f,
                     Jump = 0.05f,
@@ -310,7 +306,6 @@ namespace Strafth.AimTrainer
                     TapMin = 0.4f,
                     TapMax = 0.95f,
                     Long = 0.3f,
-                    Pause = 0.16f,
                     Circle = 0.28f,
                     Slide = 0.02f,
                     Jump = 0.06f,
@@ -343,7 +338,6 @@ namespace Strafth.AimTrainer
                     TapMin = 0.4f,
                     TapMax = 0.95f,
                     Long = 0.3f,
-                    Pause = 0.16f,
                     Circle = 0.28f,
                     Slide = 0.02f,
                     Jump = 0.06f,
@@ -399,7 +393,6 @@ namespace Strafth.AimTrainer
                     TapMin = 0.25f,
                     TapMax = 0.7f,
                     Long = 0.2f,
-                    Pause = 0.1f
                 }
             },
             new ScenarioDef
@@ -422,7 +415,6 @@ namespace Strafth.AimTrainer
                     TapMin = 0.12f,
                     TapMax = 0.32f,
                     Long = 0.03f,
-                    Pause = 0.03f,
                     Circle = 0.06f,
                     Slide = 0.45f,
                     SlideAny = 0.45f,
@@ -453,7 +445,6 @@ namespace Strafth.AimTrainer
                     TapMin = 0.12f,
                     TapMax = 0.35f,
                     Long = 0.05f,
-                    Pause = 0.03f,
                     Circle = 0.15f,
                     Slide = 0.2f,
                     SlideAny = 0.3f,
@@ -482,7 +473,6 @@ namespace Strafth.AimTrainer
                     TapMin = 0.18f,
                     TapMax = 0.55f,
                     Long = 0.05f,
-                    Pause = 0.08f,
                     Circle = 0.16f,
                     Slide = 0.05f,
                     Jump = 0.08f,
@@ -511,7 +501,6 @@ namespace Strafth.AimTrainer
                     TapMin = 0.22f,
                     TapMax = 0.65f,
                     Long = 0.07f,
-                    Pause = 0.08f,
                     Circle = 0.18f,
                     Slide = 0.05f,
                     Jump = 0.12f,
@@ -539,7 +528,6 @@ namespace Strafth.AimTrainer
                     TapMin = 0.22f,
                     TapMax = 0.7f,
                     Long = 0.08f,
-                    Pause = 0.08f,
                     Circle = 0.12f,
                     Jump = 0.1f,
                     Crouch = 0.05f,
@@ -590,7 +578,6 @@ namespace Strafth.AimTrainer
                 {
                     TapMin = 0.18f,
                     TapMax = 0.5f,
-                    Pause = 0.08f,
                     Jump = 0.08f
                 }
             },
@@ -619,7 +606,6 @@ namespace Strafth.AimTrainer
                     TapMin = 0.2f,
                     TapMax = 0.55f,
                     Long = 0.1f,
-                    Pause = 0.05f,
                     Circle = 0.06f,
                     Smooth = true
                 }
@@ -668,7 +654,6 @@ namespace Strafth.AimTrainer
                     TapMin = 0.2f,
                     TapMax = 0.65f,
                     Long = 0.18f,
-                    Pause = 0.08f,
                     Circle = 0.14f,
                     Slide = 0.05f,
                     Jump = 0.1f,
@@ -699,7 +684,6 @@ namespace Strafth.AimTrainer
                 {
                     TapMin = 0.18f,
                     TapMax = 0.5f,
-                    Pause = 0.08f,
                     Jump = 0.08f,
                     LeapScale = 0.6f
                 }
@@ -725,7 +709,6 @@ namespace Strafth.AimTrainer
                     TapMin = 0.16f,
                     TapMax = 0.5f,
                     Long = 0.14f,
-                    Pause = 0.06f,
                     Circle = 0.2f,
                     Slide = 0.08f,
                     Jump = 0.14f,
@@ -753,7 +736,6 @@ namespace Strafth.AimTrainer
                     TapMin = 0.18f,
                     TapMax = 0.55f,
                     Long = 0.16f,
-                    Pause = 0.08f,
                     Circle = 0.18f,
                     Slide = 0.05f,
                     Jump = 0.12f,
@@ -782,7 +764,6 @@ namespace Strafth.AimTrainer
                     TapMin = 0.18f,
                     TapMax = 0.9f,
                     Long = 0.25f,
-                    Pause = 0.05f,
                     Circle = 0.12f,
                     Slide = 0.12f,
                     SlideAny = 0.15f,
@@ -813,7 +794,6 @@ namespace Strafth.AimTrainer
                     TapMin = 0.2f,
                     TapMax = 0.65f,
                     Long = 0.18f,
-                    Pause = 0.08f,
                     Circle = 0.14f,
                     Slide = 0.06f,
                     Crouch = 0.04f,
@@ -843,7 +823,6 @@ namespace Strafth.AimTrainer
                     TapMin = 0.16f,
                     TapMax = 0.55f,
                     Long = 0.15f,
-                    Pause = 0.05f,
                     Circle = 0.15f,
                     Slide = 0.08f,
                     Jump = 0.12f,
@@ -872,7 +851,6 @@ namespace Strafth.AimTrainer
                     TapMin = 0.25f,
                     TapMax = 0.9f,
                     Long = 0.25f,
-                    Pause = 0.1f,
                     Circle = 0.1f,
                     Slide = 0.04f,
                     Jump = 0.1f,
@@ -900,7 +878,6 @@ namespace Strafth.AimTrainer
                     TapMin = 0.2f,
                     TapMax = 0.7f,
                     Long = 0.2f,
-                    Pause = 0.08f,
                     Circle = 0.15f,
                     Slide = 0.05f,
                     Jump = 0.12f,
@@ -931,7 +908,6 @@ namespace Strafth.AimTrainer
                     TapMin = 0.16f,
                     TapMax = 0.45f,
                     Long = 0.06f,
-                    Pause = 0.05f,
                     Circle = 0.14f,
                     Slide = 0.04f,
                     Jump = 0.06f,
@@ -963,7 +939,6 @@ namespace Strafth.AimTrainer
                     TapMin = 0.28f,
                     TapMax = 0.8f,
                     Long = 0.1f,
-                    Pause = 0.05f,
                     MinFlip = 0.22f,
                     SmoothChance = 0.2f
                 }
@@ -1010,7 +985,7 @@ namespace Strafth.AimTrainer
                 MaxDist = 20f,
                 Count = 2,
                 Spread = 7f,
-                Move = new Dodge { TapMin = 0.18f, TapMax = 0.5f, Pause = 0.08f }
+                Move = new Dodge { TapMin = 0.18f, TapMax = 0.5f }
             },
             new ScenarioDef
             {
@@ -1059,7 +1034,6 @@ namespace Strafth.AimTrainer
                     TapMin = 0.25f,
                     TapMax = 0.7f,
                     Long = 0.1f,
-                    Pause = 0.06f,
                     Walk = 0.05f
                 }
             },
@@ -1085,7 +1059,6 @@ namespace Strafth.AimTrainer
                     TapMin = 0.2f,
                     TapMax = 0.6f,
                     Long = 0.06f,
-                    Pause = 0.06f,
                     Circle = 0.1f,
                     Walk = 0.06f,
                     Smooth = true,

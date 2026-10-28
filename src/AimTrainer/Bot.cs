@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Strafth.AimTrainer
 {
-    internal enum MoveMode { Strafe, Circle, Pause, Slide }
+    internal enum MoveMode { Strafe, Circle, Slide }
 
     internal sealed class Bot
     {
@@ -71,6 +71,9 @@ namespace Strafth.AimTrainer
 
 
         public const float AirAccel = 0.75f;
+        // AirControl for players that jump or slide jump out of their strafing: a player's steering in the air,
+        // measured (AirAccel x 4.1 = about 3.1, a quarter of the ground's 15). These can also switch side in the air
+        public const float PlayerAir = 4.1f;
 
 
         public float JumpAt;
