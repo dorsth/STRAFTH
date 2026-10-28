@@ -595,7 +595,8 @@ namespace Strafth.AimTrainer
             Vector3 dir = ((dist > 0.01f) ? (to / dist) : Vector3.forward);
             Vector3 right = Vector3.Cross(Vector3.up, dir);
             // (one that steers in the air like a player can also switch side in the air)
-            bool airSteer = b.AirControl == Bot.PlayerAir;
+            // (not in a slide jump: a player commits to it and doesn't turn back in the air)
+            bool airSteer = b.AirControl == Bot.PlayerAir && !b.SlideAir;
             if (t >= b.SegEnd && (b.Grounded || airSteer || t > b.SegEnd + 2f))
             {
                 if (b.HomeDist <= 0f) b.HomeDist = dist;
@@ -1269,9 +1270,9 @@ namespace Strafth.AimTrainer
             if (face.sqrMagnitude > 0.01f)
             {
                 var want = Quaternion.LookRotation(face);
-                // out of a slide jump it turns back to you in one smooth, easing look (a third of a second or so), not
+                // out of a slide jump it turns back to you in one smooth, easing look (about a fifth of a second), not
                 // a snap
-                if (b.SlideAir && !b.FaceMove) b.T.rotation = Quaternion.Slerp(b.T.rotation, want, 1f - Mathf.Exp(-9f * dt));
+                if (b.SlideAir && !b.FaceMove) b.T.rotation = Quaternion.Slerp(b.T.rotation, want, 1f - Mathf.Exp(-15f * dt));
                 else b.T.rotation = Quaternion.RotateTowards(b.T.rotation, want, 900f * dt);
             }
 
