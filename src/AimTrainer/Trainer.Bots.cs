@@ -618,12 +618,18 @@ namespace Strafth.AimTrainer
                 b.SlideUntil = t;
                 b.SegEnd = Mathf.Min(b.SegEnd, t + 0.05f);
             }
-            b.Sliding = b.Mode == MoveMode.Slide && t < b.SlideUntil;
+            // (only on the ground: once it has jumped out of it, it stands up in the air like a player)
+            b.Sliding = b.Mode == MoveMode.Slide && t < b.SlideUntil && b.Grounded;
             if (b.Mode == MoveMode.Slide && !b.SlideJumped && t >= b.SlideJumpAt)
             {
                 b.SlideJumped = true;
-                Jump(b, 7.5f);
+                Jump(b);
                 b.Sliding = false;
+                // off the slide into the air: about 15 just after, easing to about 13 by the landing, its way curving
+                // 30 to 60 degrees to one side over the jump (measured from a player's slide jumps)
+                b.Impact += b.SegDir * 2.5f;
+                b.SlideAir = true;
+                b.SlideCurve = UnityEngine.Random.Range(55f, 110f) * (UnityEngine.Random.value < 0.5f ? -1f : 1f);
             }
             b.Crouch = b.Sliding || t < b.CrouchUntil;
             // into a slide jump it looks where it's going, like a player does; the rest of the time at you
@@ -753,7 +759,8 @@ namespace Strafth.AimTrainer
                 && SlideWay(b, dir, right, st))
             {
                 b.Mode = MoveMode.Slide;
-                b.Impact += b.SegDir * 6f;
+                // the slide's push: 11 to 13 on the ground, like a player's (measured; a held slide slows from there)
+                b.Impact += b.SegDir * UnityEngine.Random.Range(2.8f, 4.5f);
                 if (!st.SideSlides && (st.Jump <= 0f || UnityEngine.Random.value < st.LongSlide))
                 {
                     float num3 = UnityEngine.Random.Range(1f, 2f);
@@ -763,8 +770,9 @@ namespace Strafth.AimTrainer
                 }
                 else
                 {
-                    b.SlideUntil = t + 0.32f;
-                    b.SlideJumpAt = t + UnityEngine.Random.Range(0.12f, 0.28f);
+                    // a player's slide jump: the jump comes almost at once, 0.03 to 0.08 s into the slide (measured)
+                    b.SlideUntil = t + 0.2f;
+                    b.SlideJumpAt = t + UnityEngine.Random.Range(0.03f, 0.08f);
                     b.SlideJumped = false;
                     b.SegEnd = t + 0.45f;
                 }
@@ -1154,6 +1162,9 @@ namespace Strafth.AimTrainer
                 if (hit) { b.Vel = arena.World(lp + lv) - arena.World(lp); b.Vel.y = 0f; }
             }
             // on the ground (sliding too) never faster than a player runs, 8.5; only the air carries more
+            // (a slide, and the moment after a slide jump lands, go faster: a player's slide is 11 to 13, and the
+            // landing of a slide jump slows back to 8.5 over a few tenths of a second)
+            float cap = b.Sliding || Clock - b.SlideLandAt < 0.35f ? 13.5f : 8.5f;
             if (b.Grounded)
             {
                 Vector3 flat = new Vector3(b.Vel.x, 0f, b.Vel.z);
@@ -1161,6 +1172,13 @@ namespace Strafth.AimTrainer
                 {
                     b.Vel = flat.normalized * 8.5f;
                 }
+            }
+            // a slide jump's way curves in the air
+            if (!b.Grounded && b.SlideAir && b.SlideCurve != 0f)
+            {
+                var turn = Quaternion.AngleAxis(b.SlideCurve * dt, Vector3.up);
+                b.Vel = turn * b.Vel;
+                b.Impact = turn * b.Impact;
             }
             if (b.Grounded && b.VY < 0f)
             {
@@ -1170,9 +1188,9 @@ namespace Strafth.AimTrainer
             // the jumps up a step (kusma ascended) keep the 20 going up they were made with
             b.VY -= ((b.VY > 0f && (b.LeapPhase != 0 || b.Climb)) ? 20f : 30f) * b.Gravity * dt;
             Vector3 move = b.Vel + new Vector3(b.Impact.x, 0f, b.Impact.z);
-            if (b.Grounded && move.magnitude > 8.5f)
+            if (b.Grounded && move.magnitude > cap)
             {
-                move = move.normalized * 8.5f;
+                move = move.normalized * cap;
             }
             Vector3 step = move * dt;
             step.y = b.VY * dt;
@@ -1201,13 +1219,14 @@ namespace Strafth.AimTrainer
             if (grounded && !b.Grounded)
             {
                 b.AirSince = Clock;
+                if (b.SlideAir) { b.SlideAir = false; b.SlideLandAt = Clock; }
             }
             b.Grounded = grounded;
             if (grounded)
             {
                 b.Impact.y = 0f;
             }
-            b.Impact = Vector3.Lerp(b.Impact, Vector3.zero, ((!grounded) ? 0.5f : (b.Sliding ? 2f : 5f)) * dt);
+            b.Impact = Vector3.Lerp(b.Impact, Vector3.zero, ((!grounded) ? (b.SlideAir ? 0.75f : 0.5f) : (b.Sliding ? 2f : 5f)) * dt);
             if (b.Impact.magnitude < 0.2f)
             {
                 b.Impact = Vector3.zero;

@@ -749,10 +749,13 @@ namespace Strafth.AimTrainer
         }
 
 
+        // a jump once it's back at full speed on its new strafe (a player jumps running, measured: about 8.5 at
+        // takeoff), and mostly held the same way to the landing (0.53 s); now and then it switches side in the air
         private static void JumpSoon(Bot b, float t)
         {
-            b.JumpAt = t + UnityEngine.Random.Range(0.12f, 0.2f);
-            b.SegEnd = Mathf.Max(b.SegEnd, b.JumpAt + 0.05f);
+            b.JumpAt = t + UnityEngine.Random.Range(0.22f, 0.4f);
+            float air = UnityEngine.Random.value < 0.35f ? UnityEngine.Random.Range(0.15f, 0.4f) : UnityEngine.Random.Range(0.58f, 0.75f);
+            b.SegEnd = Mathf.Max(b.SegEnd, b.JumpAt + air);
         }
 
 

@@ -7,6 +7,8 @@
 - Fg leap flicks is gone (fg double jump took its place).
 - Players' jumps are a player's jumps, measured from a recording: gravity 30 on the way up too (was 20), so a jump goes about 1.1 m up and lands after about 0.55 s (was 1.6 m and 0.75 s). Leaps and the jumps up kusma ascended's steps stay as they were.
 - Players that jump or slide jump out of their strafing steer in the air as much as a player can, measured from a recording: a quarter of what they do on the ground, so switching sides in the air takes them to a standstill sideways in about 0.2 s. They can switch sides in the air too. (2.0.0 had them steer as quickly as on the ground, before that they hardly steered.) Floating and leaping players stay as they are.
+- Slide jumps are a player's, measured from recordings: the slide pushes to 11 to 13 on the ground, the jump comes almost at once (0.03 to 0.08 s into the slide, was 0.12 to 0.28 s) at a normal jump's strength, about 15 just after takeoff easing to about 13 by the landing, curving 30 to 60 degrees to one side in the air, and slowing back to 8.5 over a few tenths of a second after landing. They stand up out of the slide once in the air.
+- Players jump once they're back at full speed on a strafe (a player jumps running), not right as they turn around, and mostly hold the same way to the landing; now and then they switch side in the air.
 - Players never stop and stand still anymore while strafing, in any scenario (revolver ascended's could stand for up to a second). Fg reflex flicks' short stand when one shows up and the leapers waiting behind their walls stay.
 - Fg pillar flicks: no sound when a player comes out.
 - The pb bar's two colors can be set: visuals, menu and hud, pb bar, "on pace" (green) and "behind" (red).

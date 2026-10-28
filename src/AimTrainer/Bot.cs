@@ -121,6 +121,10 @@ namespace Strafth.AimTrainer
         // the body parts hidden for it (kept hidden every frame)
         public readonly List<Renderer> HiddenParts = new List<Renderer>();
         public Quaternion HeadFix = Quaternion.identity;
+        // a slide jump in the air (its speed eases off and its way curves like a player's), when the last one landed,
+        // and how fast its way turns in the air (degrees a second, + or -)
+        public bool SlideAir;
+        public float SlideLandAt = -10f, SlideCurve;
         // its second jump has started (for the jump animation)
         public bool ClipJumped;
     }
