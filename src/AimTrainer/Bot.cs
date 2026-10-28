@@ -116,6 +116,9 @@ namespace Strafth.AimTrainer
         public Vector3 ClipFrom,ClipH,ClipS;
         // yangtse float track: only its head is drawn and can be hit (HeadOnly.cs); never kept for reuse
         public bool HeadOnly;
+        // how the gun it'd carry changes its movement, like a player's: its speed (running, slides, the caps) and its
+        // jump (Trainer.MoveOf)
+        public float MoveFactor = 1f, JumpFactor = 1f;
         // eased body (Smooth.cs): where the body sits on its root normally, and where it's drawn now
         public Vector3? GraphicsHome;
         public Vector3 SmoothPos;

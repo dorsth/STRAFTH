@@ -655,6 +655,8 @@ namespace Strafth.AimTrainer
             if (d.Id == ScenarioId.RevolverLeap) b.NextAct = Clock + Random.Range(0.15f, 0.6f);
             // leap flicks: behind a wall it waits a moment, then leaps out; in the open it leaps right away
             if (d.LeapWalls) { b.OutOfCover = !fromWall; b.Leaper = fromWall; b.NextAct = Clock + (fromWall ? Random.Range(0.2f, 0.7f) : Random.Range(0.1f, 0.4f)); }
+            // its gun's movement, like a player carrying it
+            MoveOf(d.Gun, out b.MoveFactor, out b.JumpFactor);
             // yangtse float track and air switching: only a head, a little bigger than a player's, looking at you
             if (d.Id == ScenarioId.YangtseFloat || d.Id == ScenarioId.YangtseAirSwitch) HeadOnly(b);
             // double jump: strafes a moment before its first double jump

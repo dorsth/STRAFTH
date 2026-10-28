@@ -441,10 +441,11 @@ namespace Strafth.AimTrainer
             }
         }
 
-        private static void Jump(Bot b, float force = 8f)
+        // a jump: a player's (8, times its gun's jump factor) unless a force is given (leaps, climbing a step)
+        private static void Jump(Bot b, float force = -1f)
         {
             if (!b.Grounded) return;
-            b.VY = force;
+            b.VY = force < 0f ? 8f * b.JumpFactor : force;
             b.Grounded = false;
             b.AirSince = Clock;
             if (b.Anim != null && b.Params.Contains("Jump")) b.Anim.SetTrigger("Jump");
@@ -1145,7 +1146,8 @@ namespace Strafth.AimTrainer
             if (b.Clip != null && ClipStep(b, dt)) return;
             Vector3 wish = b.Wish;
             wish.y = 0f;
-            Vector3 target = ((wish.sqrMagnitude > 0.0001f) ? (wish.normalized * b.WishSpeed) : Vector3.zero);
+            // (its gun's speed: an fg runs 7.4 where empty hands run 8.5)
+            Vector3 target = ((wish.sqrMagnitude > 0.0001f) ? (wish.normalized * b.WishSpeed * b.MoveFactor) : Vector3.zero);
             float accel = (b.Grounded || b.Climb)
                 ? (target == Vector3.zero ? (Clock < b.BrakeUntil ? Bot.Brake : Bot.Decel) : Bot.Accel)
                 : Bot.AirAccel * b.AirControl;
@@ -1165,13 +1167,13 @@ namespace Strafth.AimTrainer
             // on the ground (sliding too) never faster than a player runs, 8.5; only the air carries more
             // (a slide, and the moment after a slide jump lands, go faster: a player's slide is 11 to 13, and the
             // landing of a slide jump slows back to 8.5 over a few tenths of a second)
-            float cap = b.Sliding || Clock - b.SlideLandAt < 0.35f ? 13.5f : 8.5f;
+            float cap = (b.Sliding || Clock - b.SlideLandAt < 0.35f ? 13.5f : 8.5f) * b.MoveFactor;
             if (b.Grounded)
             {
                 Vector3 flat = new Vector3(b.Vel.x, 0f, b.Vel.z);
-                if (flat.magnitude > 8.5f)
+                if (flat.magnitude > 8.5f * b.MoveFactor)
                 {
-                    b.Vel = flat.normalized * 8.5f;
+                    b.Vel = flat.normalized * (8.5f * b.MoveFactor);
                 }
             }
             // a slide jump's way curves in the air
@@ -1265,6 +1267,8 @@ namespace Strafth.AimTrainer
             if (b.Params.Count == 0) b.Params = ParamsOf(b.Anim);
             if (b.Pose != null && b.PoseParams.Count == 0) b.PoseParams = ParamsOf(b.Pose);
             float spd = new Vector2(b.Vel.x + b.Impact.x, b.Vel.z + b.Impact.z).magnitude;
+            // (its gun's top speed is its full run: an fg's 7.4 is a full sprint too)
+            spd /= Mathf.Max(0.5f, b.MoveFactor);
             // full sprint animation at full strafing speed (8.5), walking below 5.5
             float sp = spd < 0.1f ? 0f : spd <= 5.5f ? Mathf.Lerp(0f, 0.5f, spd / 5.5f) : Mathf.Lerp(0.5f, 1f, Mathf.Clamp01((spd - 5.5f) / (Bot.GroundSpeed - 5.5f)));
             b.AnimSpeed = Mathf.MoveTowards(b.AnimSpeed, sp, (sp > b.AnimSpeed ? 5f : 2.5f) * dt);

@@ -41,6 +41,17 @@ namespace Strafth.AimTrainer
             }
         }
 
+        // how a gun changes a player's movement (the game's own Weapon.movementFactor and jumpFactor, measured with
+        // MoveRecorder): its running speed and its jump. Empty hands and guns not measured yet: 1 and 1
+        public static void MoveOf(GunKind g, out float move, out float jump)
+        {
+            switch (g)
+            {
+                case GunKind.FG: move = 0.87f; jump = 1.15f; return; // 7.4 running, jumps 9.2 (1.4 m, 0.61 s)
+                default: move = 1f; jump = 1f; return;
+            }
+        }
+
         // where its body is drawn (and hit): its root, plus how far the eased body trails it
         private static Vector3 Drawn(Bot b)
         {
