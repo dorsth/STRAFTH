@@ -8,6 +8,8 @@ namespace Strafth
     internal static class Theme
     {
         public const string DefaultText = "B5F7B7", DefaultBack = "151610";
+        // the pb bar: on pace for your best, and behind it (drawn a little see-through)
+        public const string DefaultOnPace = "33F233", DefaultBehind = "F24040";
 
         public static Color Of(string v, string fallback)
         {
@@ -25,9 +27,13 @@ namespace Strafth
         public static Color HudBack { get { string v = Cfg.HudBackground != null ? Cfg.HudBackground.Value : ""; return string.IsNullOrEmpty(v) ? Back : Of(v, DefaultBack); } }
         public static UI.Swap Hud() { return new UI.Swap(HudText, HudBack); }
 
+        public static Color OnPace { get { return Of(Cfg.PbOnPace != null ? Cfg.PbOnPace.Value : DefaultOnPace, DefaultOnPace); } }
+        public static Color Behind { get { return Of(Cfg.PbBehind != null ? Cfg.PbBehind.Value : DefaultBehind, DefaultBehind); } }
+
         public static bool IsDefault
         {
-            get { return Hex(Text) == DefaultText && Hex(Back) == DefaultBack && Hex(HudText) == DefaultText && Hex(HudBack) == DefaultBack; }
+            get { return Hex(Text) == DefaultText && Hex(Back) == DefaultBack && Hex(HudText) == DefaultText && Hex(HudBack) == DefaultBack
+                && Hex(OnPace) == DefaultOnPace && Hex(Behind) == DefaultBehind; }
         }
 
         public static string Hex(Color c) { return ColorUtility.ToHtmlStringRGB(c); }
@@ -40,6 +46,8 @@ namespace Strafth
             Cfg.MenuBackground.Value = DefaultBack;
             Cfg.HudColor.Value = "";
             Cfg.HudBackground.Value = "";
+            Cfg.PbOnPace.Value = DefaultOnPace;
+            Cfg.PbBehind.Value = DefaultBehind;
             Apply();
         }
     }

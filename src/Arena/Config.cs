@@ -23,7 +23,7 @@ namespace Strafth
         // finished trainer runs go on the strafth.com leaderboard
         public static ConfigEntry<bool> ShareScores;
         // the menu and hud colors: the text and the background, as hex
-        public static ConfigEntry<string> MenuColor, MenuBackground, HudColor, HudBackground;
+        public static ConfigEntry<string> MenuColor, MenuBackground, HudColor, HudBackground, PbOnPace, PbBehind;
         public static Surface Floor,Wall;
 
         public static void Bind(ConfigFile c)
@@ -54,6 +54,8 @@ namespace Strafth
             MenuBackground = c.Bind("Settings", "Menu background", Theme.DefaultBack, "The background color of the STRAFTH menu, as hex. Easier to pick in the menu.");
             HudColor = c.Bind("Settings", "Hud color", "", "The text color of the STRAFTH hud, as hex. Empty: the same as the menu. Easier to pick in the menu.");
             HudBackground = c.Bind("Settings", "Hud background", "", "The background color of the STRAFTH hud, as hex. Empty: the same as the menu. Easier to pick in the menu.");
+            PbOnPace = c.Bind("Settings", "Pb bar on pace", Theme.DefaultOnPace, "The pb bar's color while you're on pace for your best score, as hex. Easier to pick in the menu.");
+            PbBehind = c.Bind("Settings", "Pb bar behind", Theme.DefaultBehind, "The pb bar's color while you're behind your best score, as hex. Easier to pick in the menu.");
             Theme.Apply();
             Scenario = c.Bind("Settings", "Last scenario", ScenarioId.GroundClicking, "The scenario the restart key runs.");
             Floor = new Surface(c, "Floor", "Grid Dark");

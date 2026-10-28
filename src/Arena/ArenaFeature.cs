@@ -240,6 +240,18 @@ namespace Strafth
                 Cfg.HudBackground.Value = Theme.Hex(c);
                 UI.HudVersion++;
             }, "hud background");
+            // the pb bar's two colors: on pace for your best, and behind it
+            ui.Header("pb bar");
+            ui.ColorPicker("on pace", Theme.OnPace, c =>
+            {
+                Cfg.PbOnPace.Value = Theme.Hex(c);
+                UI.HudVersion++;
+            }, "pb bar on pace");
+            ui.ColorPicker("behind", Theme.Behind, c =>
+            {
+                Cfg.PbBehind.Value = Theme.Hex(c);
+                UI.HudVersion++;
+            }, "pb bar behind");
             ui.Unlisted = true;
             ui.Row("reset", "default colors", () => { Theme.Reset(); ui.Rebuild(); });
         }

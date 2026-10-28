@@ -23,7 +23,16 @@ namespace Strafth.AimTrainer
         // the stats box's height, and the room between it and the pb bar
         private const float StatsH = 68f, PbGap = 26f, CellW = 140f;
         private const float PbBarW = 240f, PbBarH = 22f, PbArrowW = 17f, PbArrowH = 13f;
-        private static readonly Color PbGreen = new Color(0.2f, 0.95f, 0.2f, 0.7f), PbRed = new Color(0.95f, 0.25f, 0.25f, 0.7f);
+        // the pb bar's colors (visuals, menu and hud, pb bar), a little see-through; read again when they change
+        private Color pbOnPace, pbBehind;
+        private int pbColorsAt = -1;
+        private void PbColors()
+        {
+            if (pbColorsAt == UI.HudVersion) return;
+            pbColorsAt = UI.HudVersion;
+            pbOnPace = Theme.OnPace; pbOnPace.a = 0.7f;
+            pbBehind = Theme.Behind; pbBehind.a = 0.7f;
+        }
 
         private void ShowHud(bool on)
         {
@@ -83,7 +92,8 @@ namespace Strafth.AimTrainer
             track.sprite = null;
             track.type = Image.Type.Simple;
             UI.At(track.rectTransform, 0f, 0f, PbBarW, PbBarH);
-            pbFillImg = UI.Panel(pb, PbGreen);
+            PbColors();
+            pbFillImg = UI.Panel(pb, pbOnPace);
             pbFill = UI.At(pbFillImg.rectTransform, 0f, 0f, 0f, PbBarH);
             var arrow = UI.Node("arrow", pb).gameObject.AddComponent<Image>();
             arrow.sprite = UpArrow();
@@ -170,7 +180,8 @@ namespace Strafth.AimTrainer
             float k = Mathf.Clamp01(score / high);
             float time = Mathf.Clamp01(1f - (runEnd - Clock) / Duration);
             pbArrow.anchoredPosition = new Vector2(PbBarW * time - PbArrowW / 2f, pbArrow.anchoredPosition.y);
-            pbFillImg.color = k >= time ? PbGreen : PbRed;
+            PbColors();
+            pbFillImg.color = k >= time ? pbOnPace : pbBehind;
             if (score == shownPb) return;
             shownPb = score;
             pbFill.sizeDelta = new Vector2(PbBarW * k, pbFill.sizeDelta.y);

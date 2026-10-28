@@ -1252,6 +1252,9 @@ namespace Strafth.AimTrainer
             // blend back to standing when they turn or slow down
             bool floater = cur != null && cur.Float;
             if (floater) b.AnimSpeed = 1f;
+            // only a head showing (yangtse float track, yangtse air switching): no running, the body stands still
+            // under it, so the head doesn't bob with a run
+            if (b.HeadOnly) b.AnimSpeed = 0f;
             Vector3 look = eye - (b.T.position + Vector3.up * 1.6f);
             float pitchUp = look.sqrMagnitude > 0.01f ? Mathf.Asin(Mathf.Clamp(look.normalized.y, -1f, 1f)) * Mathf.Rad2Deg : 0f;
             // in the air a bit lower than straight at you (about 14 degrees), so the arms stay under the head
@@ -1259,7 +1262,7 @@ namespace Strafth.AimTrainer
             // upright: the animator is told they're on the ground, so it plays the running legs at their speed (their
             // aim stays the air one, so the arms stay under the head)
             bool runInAir = floater;
-            float vertical = pitchUp / 90f + (air ? -0.15f : spd > 7f && !b.Crouch ? 0.3f : 0f);
+            float vertical = b.HeadOnly ? 0f : pitchUp / 90f + (air ? -0.15f : spd > 7f && !b.Crouch ? 0.3f : 0f);
             SetBool(b, "Grounded", b.Grounded || runInAir);
             SetBool(b, "Crouch", b.Crouch && !b.Sliding);
             SetBool(b, "Slide", b.Sliding);
