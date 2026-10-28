@@ -116,6 +116,9 @@ namespace Strafth.AimTrainer
         public Vector3 ClipFrom,ClipH,ClipS;
         // yangtse float track: only its head is drawn and can be hit (HeadOnly.cs); never kept for reuse
         public bool HeadOnly;
+        // its head bone, and what turns "looking along z" into that bone's rotation (so the head can look at you)
+        public Transform HeadBone;
+        public Quaternion HeadFix = Quaternion.identity;
         // its second jump has started (for the jump animation)
         public bool ClipJumped;
     }

@@ -68,6 +68,14 @@ namespace Strafth.AimTrainer
                     ball.transform.position = bounds.center;
                     if (look != null) ball.GetComponent<Renderer>().sharedMaterial = look;
                 }
+                // the way the head looks, against its bone, taken now while the body still stands in its first pose facing
+                // you: from then on it's turned to look straight at you every frame (AimHeads)
+                if (headBone != null)
+                {
+                    var inv = Quaternion.Inverse(headBone.rotation);
+                    b.HeadBone = headBone;
+                    b.HeadFix = Quaternion.Inverse(Quaternion.LookRotation(inv * b.T.forward, inv * Vector3.up));
+                }
                 // bigger: the head bone (the head, its hat and its hitbox with it), or the hitbox alone if it isn't under it
                 if (headBone != null) headBone.localScale *= HeadScale;
                 if (headBone == null || !headCol.transform.IsChildOf(headBone)) headCol.transform.localScale *= HeadScale;
@@ -80,5 +88,21 @@ namespace Strafth.AimTrainer
         }
 
         private static bool seenParts;
+
+        // after the animation each frame: every head-only player's head looks straight at you, level, whatever its
+        // body's animation does (a floating player's sprint pose had it looking down)
+        private void AimHeads()
+        {
+            var p = Game.LocalPlayer;
+            if (p == null) return;
+            Vector3 eye = p.playerCamera != null ? p.playerCamera.transform.position : p.transform.position + Vector3.up * 1.6f;
+            foreach (var b in bots)
+            {
+                if (b == null || !b.HeadOnly || b.Dead || b.HeadBone == null) continue;
+                Vector3 to = eye - b.HeadBone.position;
+                if (to.sqrMagnitude < 0.01f) continue;
+                b.HeadBone.rotation = Quaternion.LookRotation(to, Vector3.up) * b.HeadFix;
+            }
+        }
     }
 }

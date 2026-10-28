@@ -948,6 +948,8 @@ namespace Strafth.AimTrainer
                 // three players drifting up and down in the air like yangtse float track, each kill a switch
                 Id = ScenarioId.YangtseAirSwitch,
                 Title = "yangtse air switching",
+                // 2: only the heads, bigger (2.0.1)
+                Rules = 2,
                 Group = "switching",
                 Kind = ScoreKind.Clear,
                 Gun = GunKind.Yangtse,

@@ -663,6 +663,7 @@ namespace Strafth.AimTrainer
         {
             // after every Update: the arena never keeps the home screen's 90 fps cap
             ArenaPatches.FrameCap();
+            try { AimHeads(); } catch { }
             if (!Locked) return;
             var p = Game.LocalPlayer;
             if (p == null) return;
