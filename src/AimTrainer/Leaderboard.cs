@@ -438,6 +438,8 @@ namespace Strafth.AimTrainer
                 bool wasFirst = HeldFirst(id);
                 if (improved && rank == 1) Announcer.Say(Announcer.Line.NewRecord, 10, "record", 5f);
                 if ((rank == 1) != wasFirst) SetFirst(id, rank == 1);
+                // the panel beside the menu shows the new place now, not when its copy of the board runs out
+                if (improved) Boards.Stale(id);
             }
             else
             {

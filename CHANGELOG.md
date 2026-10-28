@@ -1,5 +1,8 @@
 # STRAFTH changelog
 
+## 2.0.1
+- A new best on strafth.com shows up on the leaderboard beside the menu right away. Before, it only showed after leaving the menu and coming back.
+
 ## 2.0.0
 - Players in the scenarios no longer crouch at random. They only crouch to slide (slide jumps, leaps).
 - The smith reloads 50% faster in every scenario (its reload takes two thirds of the time), with its reload animation sped up to match.

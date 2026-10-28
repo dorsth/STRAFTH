@@ -32,6 +32,8 @@ namespace Strafth.AimTrainer
         private const float Keep = 60f;
         private static readonly Dictionary<ScenarioId, Board> boards = new Dictionary<ScenarioId, Board>();
         private static readonly HashSet<ScenarioId> asking = new HashSet<ScenarioId>();
+        // boards that changed while they were being asked for: the answer on its way is already old
+        private static readonly HashSet<ScenarioId> again = new HashSet<ScenarioId>();
 
         // goes up when an answer comes in, so an open page builds again
         public static int Version { get; private set; }
@@ -46,6 +48,14 @@ namespace Strafth.AimTrainer
                 Plugin.I.StartCoroutine(Load(id, b));
             }
             return b;
+        }
+
+        // a run of yours just went on this board: it's asked for again the next time the panel builds, not a minute later
+        public static void Stale(ScenarioId id)
+        {
+            if (!boards.TryGetValue(id, out var b)) return;
+            b.At = -999f;
+            if (asking.Contains(id)) again.Add(id);
         }
 
         private static IEnumerator Load(ScenarioId id, Board b)
@@ -83,6 +93,7 @@ namespace Strafth.AimTrainer
                 catch (Exception e) { if (b.Rows.Count == 0) b.Failed = true; Plugin.Log.LogWarning("Board answer: " + e.Message); }
             }
             b.Loading = false;
+            if (again.Remove(id)) b.At = -999f;
             Version++;
         }
 
