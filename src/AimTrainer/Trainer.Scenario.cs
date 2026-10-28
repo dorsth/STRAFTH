@@ -51,39 +51,54 @@ namespace Strafth.AimTrainer
             return Mathf.Max(0.02f, y);
         }
         // kusma uneven far strafes: its own ground, far out. A low rise from about halfway to the players, many small
-        // hills of different sizes and heights (0.6 to 1.15 m) scattered over it, and round holes down to the floor
+        // hills of different sizes and heights (0.35 to 0.8 m) scattered over it, and round holes down to the floor
         // between them. Slopes stay under about 36 degrees like kusma uneven strafes
-        private const float FarRise = 0.8f, FarRiseFrom = 12f, FarRiseTo = 17f;
+        private const float FarRise = 0.6f, FarRiseFrom = 12f, FarRiseTo = 17f;
         private static readonly float[,] FarHills =
         {
-            { -20.5f, 24.7f, 3.8f, 3.3f, 0.64f },
-            { 2.4f, 29.9f, 3.3f, 3.5f, 0.91f },
-            { -18.5f, 32.7f, 2.9f, 3.0f, 1.09f },
-            { 14.4f, 18.3f, 3.3f, 2.8f, 0.79f },
-            { 20.5f, 35.0f, 2.8f, 3.7f, 0.6f },
-            { 5.1f, 20.9f, 2.9f, 2.9f, 0.74f },
-            { -4.2f, 25.5f, 2.3f, 4.4f, 1.04f },
-            { 9.5f, 35.4f, 3.0f, 4.1f, 0.57f },
-            { 13.0f, 27.0f, 2.6f, 2.9f, 0.86f },
-            { -11.7f, 25.7f, 3.5f, 2.7f, 0.86f },
-            { -13.5f, 30.5f, 3.4f, 3.6f, 0.88f },
-            { -0.8f, 35.2f, 2.7f, 3.1f, 1.13f },
-            { -10.9f, 18.2f, 2.6f, 2.6f, 0.76f },
-            { 0.2f, 18.4f, 2.7f, 3.2f, 1.15f },
-            { -7.9f, 30.5f, 3.3f, 3.4f, 0.6f },
-            { 14.9f, 33.0f, 3.5f, 4.2f, 0.83f },
+            { 0.5f, 25.2f, 2.7f, 3.3f, 0.47f },
+            { 17.5f, 27.1f, 2.0f, 3.2f, 0.61f },
+            { 17.6f, 36.2f, 2.3f, 2.7f, 0.46f },
+            { 2.1f, 17.8f, 2.8f, 2.7f, 0.71f },
+            { -21.5f, 26.9f, 3.1f, 2.2f, 0.65f },
+            { -13.3f, 28.3f, 1.9f, 3.4f, 0.74f },
+            { -18.0f, 23.6f, 2.2f, 3.0f, 0.55f },
+            { 8.9f, 27.9f, 2.9f, 2.7f, 0.6f },
+            { -13.4f, 21.0f, 2.9f, 2.1f, 0.48f },
+            { 11.1f, 34.2f, 2.5f, 2.9f, 0.39f },
+            { 21.3f, 34.9f, 2.4f, 3.5f, 0.65f },
+            { 5.6f, 33.6f, 3.2f, 1.7f, 0.57f },
+            { 12.7f, 23.8f, 2.6f, 2.2f, 0.45f },
+            { -19.9f, 17.9f, 2.1f, 2.8f, 0.79f },
+            { -17.2f, 36.3f, 2.4f, 1.9f, 0.37f },
+            { 18.0f, 20.7f, 2.2f, 2.1f, 0.73f },
+            { -6.1f, 35.5f, 2.9f, 2.2f, 0.48f },
+            { -3.7f, 29.9f, 2.9f, 2.5f, 0.52f },
+            { 5.9f, 24.7f, 1.9f, 1.8f, 0.46f },
+            { -13.4f, 36.5f, 2.6f, 2.7f, 0.72f },
+            { 13.9f, 27.5f, 2.4f, 1.9f, 0.35f },
+            { -9.5f, 36.1f, 2.0f, 1.8f, 0.74f },
+            { -9.7f, 26.1f, 2.8f, 2.0f, 0.39f },
+            { -7.2f, 32.5f, 2.4f, 2.2f, 0.42f },
+            { -4.2f, 23.7f, 1.9f, 1.9f, 0.38f },
+            { 7.3f, 21.3f, 2.1f, 3.5f, 0.57f },
+            { -7.3f, 20.6f, 1.7f, 2.2f, 0.7f },
+            { -18.7f, 33.8f, 1.8f, 1.9f, 0.46f },
         };
         private static readonly Vector3[] FarHoles =
         {
-            new Vector3(-10.3f, 35.5f, 2.0f),
-            new Vector3(-17.5f, 19.0f, 1.9f),
-            new Vector3(20.9f, 23.9f, 2.1f),
-            new Vector3(9.8f, 20.5f, 1.8f),
-            new Vector3(20.6f, 18.1f, 1.8f),
-            new Vector3(0.3f, 23.7f, 2.1f),
-            new Vector3(6.6f, 26.5f, 1.8f),
-            new Vector3(4.0f, 35.6f, 2.1f),
-            new Vector3(-5.8f, 19.6f, 1.9f),
+            new Vector3(-1.3f, 20.4f, 1.6f),
+            new Vector3(0.8f, 32.4f, 2.1f),
+            new Vector3(-21.4f, 30.8f, 1.7f),
+            new Vector3(14.2f, 18.2f, 2.1f),
+            new Vector3(17.3f, 31.9f, 1.8f),
+            new Vector3(21.3f, 22.9f, 2.0f),
+            new Vector3(-21.3f, 36.4f, 1.7f),
+            new Vector3(21.3f, 29.2f, 1.8f),
+            new Vector3(-16.5f, 30.2f, 1.7f),
+            new Vector3(-10.4f, 17.9f, 2.1f),
+            new Vector3(-11.3f, 32.3f, 1.7f),
+            new Vector3(4.4f, 28.6f, 1.8f),
         };
         private static float UnevenFarHeight(float x, float z)
         {
