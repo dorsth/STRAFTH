@@ -81,6 +81,8 @@ namespace Strafth
             string built = "";
             try { built = " (build " + System.IO.File.GetLastWriteTime(typeof(Plugin).Assembly.Location).ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture) + ")"; } catch { }
             Log.LogInfo("STRAFTH " + Version + built + " loaded. Dorsth was here.");
+            // BepInEx's manager object (every plugin's home) is a plain object the game destroys on the way into a lobby, unless something hides it (Mod Menu does): hidden here too, so STRAFTH works without Mod Menu.
+            gameObject.hideFlags = HideFlags.HideAndDontSave;
         }
 
         private void OnApplicationQuit()

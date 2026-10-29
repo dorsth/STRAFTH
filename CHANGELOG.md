@@ -1,6 +1,7 @@
 # STRAFTH changelog
 
 ## 2.0.1
+- Works without Mod Menu. Without it the game removed the object mods live on when you went into a lobby, and parts of STRAFTH stopped.
 - New clicking scenario, fg double jump, in place of fg leap flicks. Two players strafing on the ground who now and then double jump: real double jumps recorded from a player and played back exactly, turned to fit and mirrored. A jump, the second jump near the top of it turning back the other way, about 4 m up and 1.3 s in the air.
 - New tracking scenario, kusma uneven far strafes. One player strafing side to side far away (20 to 32 m), over its own ground: hills of every size, from small bumps to big ones over 2 m high, with holes between them. Simpler movement than kusma uneven strafes: no circles, slides or jumps, now and then a long strafe.
 - Yangtse float track and yangtse air switching show only the players' heads (aboubi's head, with its outline), a little bigger than a player's (1.35 times), looking straight at you, without bobbing along with a run. Only the head can be hit. Both start a new leaderboard.
