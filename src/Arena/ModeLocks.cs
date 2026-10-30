@@ -22,6 +22,8 @@ namespace Strafth
         private static readonly Type T = typeof(ModeLocks);
 
         public static bool InStrafth { get { return Trainer.Active || DuelSession.Active || HomeBox.InBox; } }
+        // no chat commands and no flying on a route trainer map either (they'd skip the route)
+        private static bool Locked { get { return InStrafth || Routes.RouteTrainer.OnMapNow; } }
 
         public static void Apply()
         {
@@ -127,7 +129,7 @@ namespace Strafth
                     flyDropped = false;
                     ___flymode = false;
                 }
-                else if (___flymode && InStrafth)
+                else if (___flymode && Locked)
                 {
                     ___flymode = false;
                 }
@@ -150,7 +152,7 @@ namespace Strafth
 
         private static bool NoCommands()
         {
-            if (!InStrafth) return true;
+            if (!Locked) return true;
             Game.Notify("chat commands are off in STRAFTH modes");
             return false;
         }

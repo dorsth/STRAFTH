@@ -152,26 +152,47 @@ namespace Strafth.Routes
             Props.Reset();
         }
 
+        // in your hands right now (the game's isTaken stays on once a weapon was ever picked up, so it can't tell)
+        private static readonly HashSet<GameObject> inHands = new HashSet<GameObject>();
+        private static void NoteHands()
+        {
+            inHands.Clear();
+            try
+            {
+                var p = Game.LocalPlayer;
+                var pk = p != null ? p.GetComponent<PlayerPickup>() : null;
+                if (pk == null) return;
+                var r = pk.sync___get_value_objInHand();
+                var l = pk.sync___get_value_objInLeftHand();
+                if (r != null) inHands.Add(r);
+                if (l != null) inHands.Add(l);
+            }
+            catch { }
+        }
+
         private static void ResetItems(bool all)
         {
             if (!InstanceFinder.IsServer || SpawnerItem == null) return;
+            NoteHands();
             var keep = new HashSet<ItemBehaviour>();
             foreach (var s in FindObjectsOfType<ItemSpawner>())
             {
                 if (s == null) continue;
                 var ib = SpawnerItem.GetValue(s) as ItemBehaviour;
                 // still sitting on its spawner: stays (unless the swaps changed)
-                if (!all && ib != null && !ib.isTaken && (ib.transform.position - s.transform.position).sqrMagnitude < 4f) { keep.Add(ib); continue; }
-                if (ib != null && !ib.isTaken) Remove(ib);
+                bool held = ib != null && inHands.Contains(ib.gameObject);
+                if (!all && ib != null && !held && (ib.transform.position - s.transform.position).sqrMagnitude < 0.25f) { keep.Add(ib); continue; }
+                if (ib != null && !held) Remove(ib);
                 SpawnerItem.SetValue(s, null);
                 try { s.Spawn(); } catch (Exception ex) { Plugin.Log.LogInfo("Routes: a spawner didn't spawn (" + ex.Message + ")"); }
                 var nb = SpawnerItem.GetValue(s) as ItemBehaviour;
                 if (nb != null) keep.Add(nb);
             }
-            // weapons dropped on an earlier try go, so none is closer than its spawner (only spawned ones, not the map's own props)
+            // every other weapon lying around goes (dropped on an earlier try, anywhere on the map), so the only weapons
+            // are the ones on their spawners (only spawned ones, not the map's own props)
             foreach (var ib in FindObjectsOfType<ItemBehaviour>())
             {
-                if (ib == null || keep.Contains(ib) || ib.isTaken || !ib.name.Contains("(Clone)")) continue;
+                if (ib == null || keep.Contains(ib) || inHands.Contains(ib.gameObject) || !ib.name.Contains("(Clone)")) continue;
                 Remove(ib);
             }
         }
@@ -239,7 +260,10 @@ namespace Strafth.Routes
             if (Spawn < 0 || Spawn >= spawns.Length || string.IsNullOrEmpty(Weapon)) { Game.Notify("pick a route in the menu first"); return; }
             if (Shell.IsOpen) Shell.I.Close(byUser: false);
             Gear.DropHeld(p);
-            Prepare(e, appliedFor != e.Pool + "|" + e.Map);
+            // the map is set back a moment later, once the drop went through (else the weapon still counts as held)
+            prepareAt = Time.realtimeSinceStartup + 0.15f;
+            prepareSwaps = appliedFor != e.Pool + "|" + e.Map;
+            dropTries = 0;
             appliedFor = e.Pool + "|" + e.Map;
             var sp = spawns[Spawn].transform;
             spawnPos = sp.position;
@@ -349,10 +373,25 @@ namespace Strafth.Routes
             UpdateHud();
         }
 
+        private float prepareAt = -1f;
+        private bool prepareSwaps;
+        private int dropTries;
+
         private void Countdown(FirstPersonController p)
         {
             // held at the spawn (you can look around)
             Hold(p, spawnPos);
+            if (prepareAt > 0f)
+            {
+                if (Time.realtimeSinceStartup < prepareAt) return;
+                prepareAt = -1f;
+                string why;
+                var e = Here(out why);
+                if (e != null) Prepare(e, prepareSwaps);
+                // anything still in your hands now (a drop that didn't go through) goes too
+                NoteHands();
+                if (inHands.Count > 0 && dropTries++ < 5) { Gear.DropHeld(p); prepareAt = Time.realtimeSinceStartup + 0.15f; return; }
+            }
             // like the aim trainer: the count starts once a loading screen is gone
             if (Cover.Up) return;
             if (countEnd < 0f) { countEnd = Time.realtimeSinceStartup + Mathf.Max(0, Cfg.CountdownSeconds); lastTick = Cfg.CountdownSeconds + 1; }
