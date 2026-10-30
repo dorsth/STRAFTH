@@ -86,20 +86,28 @@ namespace Strafth.AimTrainer
             return d;
         }
 
-        // A sharp snap: bright noise that dies in a few milliseconds over a short high ping.
+        // A sharp snap: a burst of noise that's gone in a few milliseconds over a short high ping. The noise is
+        // smoothed a little and dies fast, and the end fades out, so no hiss is left under the ping and it doesn't
+        // pop when it stops.
         private static float[] Snap(float ping, float dur, int seed)
         {
             int n = (int)(dur * Rate);
             var d = new float[n];
             var rng = new System.Random(seed);
-            float prev = 0f, hp = 0f;
+            int fade = (int)(0.02f * Rate);
+            float prev = 0f, hp = 0f, lp = 0f;
             for (int i = 0; i < n; i++)
             {
                 float t = i / (float)Rate;
                 float nz = (float)(rng.NextDouble() * 2.0 - 1.0);
                 hp = 0.85f * (hp + nz - prev);
                 prev = nz;
-                d[i] = hp * Mathf.Exp(-t * 160f) * 0.9f + Mathf.Sin(2f * Mathf.PI * ping * t) * Mathf.Exp(-t * 45f) * 0.6f;
+                lp += (hp - lp) * 0.55f;
+                float att = Mathf.Min(1f, t / 0.0008f);
+                float s = lp * Mathf.Exp(-t * 420f) * 1.1f * att
+                    + (Mathf.Sin(2f * Mathf.PI * ping * t) * 0.6f + Mathf.Sin(2f * Mathf.PI * ping * 2.01f * t) * 0.12f) * Mathf.Exp(-t * 45f) * att;
+                if (i > n - fade) s *= 0.5f - 0.5f * Mathf.Cos(Mathf.PI * (n - i) / fade);
+                d[i] = s;
             }
             return d;
         }
@@ -112,14 +120,14 @@ namespace Strafth.AimTrainer
             return d;
         }
 
-        private static AudioClip Clip(string name, float[] d)
+        // a bit of soft saturation makes them sound louder at the same peak, they got lost under the guns (less of
+        // it on a sound made of noise, which it turns into static)
+        private static AudioClip Clip(string name, float[] d, float drive = 2.5f)
         {
             float peak = 0.0001f;
             foreach (var x in d) peak = Mathf.Max(peak, Mathf.Abs(x));
-            // a bit of soft saturation makes them sound louder at the same peak, they got lost under the guns
-            const float Drive = 2.5f;
-            float norm = 0.95f / (float)Math.Tanh(Drive);
-            for (int i = 0; i < d.Length; i++) d[i] = (float)Math.Tanh(d[i] / peak * Drive) * norm;
+            float norm = 0.95f / (float)Math.Tanh(drive);
+            for (int i = 0; i < d.Length; i++) d[i] = (float)Math.Tanh(d[i] / peak * drive) * norm;
             var c = AudioClip.Create(name, d.Length, 1, Rate, false);
             c.SetData(d, 0);
             return c;
@@ -178,7 +186,7 @@ namespace Strafth.AimTrainer
                 // chime: two bright notes together, a fifth apart
                 Clip("AT_Head6", Mix(Wood(1318f, new[] { 1f, 2f }, new[] { 1f, 0.2f }, new[] { 14f, 24f }, 0.3f, 0.3f, 27), 0.8f, Wood(1975f, new[] { 1f, 2f }, new[] { 1f, 0.15f }, new[] { 18f, 30f }, 0.26f, 0.2f, 28), 0.55f, (int)(0.012f * Rate))),
                 // crack: a sharp snap with a high ping
-                Clip("AT_Head7", Snap(2100f, 0.12f, 29)),
+                Clip("AT_Head7", Snap(2100f, 0.12f, 29), 1.4f),
                 // marble: a glassy click with a short ring
                 Clip("AT_Head8", Mix(Wood(2300f, new[] { 1f, 2.71f, 5.2f }, new[] { 1f, 0.35f, 0.12f }, new[] { 90f, 144f, 234f }, 0.14f, 0.25f, 53), 1f, Wood(2737f, new[] { 1f, 2.71f }, new[] { 1f, 0.3f }, new[] { 117f, 189f }, 0.1f, 0.2f, 54), 0.55f, 705)),
             };
