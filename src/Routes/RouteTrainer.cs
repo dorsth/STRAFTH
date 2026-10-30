@@ -28,8 +28,11 @@ namespace Strafth.Routes
         public static ConfigEntry<KeyboardShortcut> SaveKey, LoadKey;
 
         // the route picked (pool, map, spawn, weapon)
-        public static string Pool, Map, Weapon;
+        public static string Pool = "2v2", Map, Weapon;
         public static int Spawn = -1;
+        // a route picked in the menu while not on its map: started as soon as the map is ready
+        public static bool PendingStart;
+        private float pendingAt;
 
         private enum St { Idle, Countdown, Running, Done }
         private St st;
@@ -146,6 +149,7 @@ namespace Strafth.Routes
             }
             catch (Exception ex) { Plugin.Log.LogWarning("Routes: couldn't set the cup's weapon swaps (" + ex.Message + ")"); }
             ResetItems(all: swapsChanged);
+            Props.Reset();
         }
 
         private static void ResetItems(bool all)
@@ -184,6 +188,33 @@ namespace Strafth.Routes
         }
 
         // ---------------------------------------------------------- a run
+
+        // Picked in the menu: straight into the route, opening its map first when you're not on it.
+        public static void Go(RoutePool.Route r)
+        {
+            Pool = r.Pool; Map = r.Map; Spawn = r.Spawn; Weapon = r.Weapon;
+            string scene = SceneManager.GetActiveScene().name;
+            if (!Game.InMainMenu && Game.InExploration && scene == r.Map)
+            {
+                if (Shell.IsOpen) Shell.I.Close(byUser: false);
+                if (I != null) I.StartRun();
+                return;
+            }
+            string why;
+            if (Game.InMainMenu)
+            {
+                if (!Game.CanEnterExplore(out why)) { Game.Notify(why); return; }
+                if (!Game.EnterExplore(r.Map)) return;
+            }
+            else if (Game.InExploration && InstanceFinder.IsServer && !Duels.DuelSession.Active && !Trainer.Active)
+            {
+                if (!Game.SwitchExplore(r.Map)) return;
+            }
+            else { Game.Notify("go back to the main menu to start a route"); return; }
+            PendingStart = true;
+            if (I != null) I.pendingAt = Time.realtimeSinceStartup;
+            if (Shell.IsOpen) Shell.I.Close(byUser: false);
+        }
 
         public void StartRun()
         {
@@ -235,6 +266,7 @@ namespace Strafth.Routes
                 hasSpot = false;
                 ShowHud(false);
             }
+            if (PendingStart && Time.realtimeSinceStartup - pendingAt > 90f) PendingStart = false;
             if (!OnRouteMap()) { if (canvas != null && canvas.gameObject.activeSelf) ShowHud(false); return; }
             var p = Game.LocalPlayer;
             // the cup's weapons as soon as you're on the map, before the first run
@@ -242,7 +274,14 @@ namespace Strafth.Routes
             {
                 string why;
                 var e = Here(out why);
-                if (e != null) { Prepare(e, true); appliedFor = e.Pool + "|" + e.Map; ShowHud(true); }
+                if (e != null) { Props.Snapshot(); Prepare(e, true); appliedFor = e.Pool + "|" + e.Map; ShowHud(true); }
+            }
+            // picked in the menu before the map was open: go once it's set up
+            if (PendingStart && appliedFor != null && p != null && st == St.Idle)
+            {
+                PendingStart = false;
+                StartRun();
+                return;
             }
             if (p == null) { if (st != St.Idle) Stop(); return; }
             if (!Game.Typing && !Shell.IsOpen)
@@ -390,11 +429,79 @@ namespace Strafth.Routes
         private void UpdateHud()
         {
             if (canvas == null || !canvas.gameObject.activeSelf) return;
-            string route = Spawn >= 0 && Weapon != null ? "spawn " + (Spawn + 1) + " to " + Pretty(Weapon) : "pick a route in the menu: play, routes";
+            string route = Spawn >= 0 && Weapon != null ? "spawn " + (Spawn + 1) + " to " + Pretty(Weapon) : "pick a route in the menu: play, route trainer";
             if (st == St.Countdown) { big.text = Mathf.CeilToInt(Mathf.Max(0f, countEnd - Time.realtimeSinceStartup)).ToString(CultureInfo.InvariantCulture); line.text = route; }
             else if (st == St.Running) { big.text = (Time.realtimeSinceStartup - goAt).ToString("0.00", CultureInfo.InvariantCulture); line.text = route; }
             else { big.text = Result != null ? Result.Split(' ')[0] : ""; line.text = Result != null ? (Result.Length > big.text.Length ? Result.Substring(big.text.Length).Trim() + "  ·  " : "") + (RoutePost.Line ?? route) : route; }
             keys.text = (Spawn >= 0 && Weapon != null ? K(Cfg.RestartKey) + " start  ·  " : "") + K(SaveKey) + " save spot  ·  " + K(LoadKey) + " back to spot";
+        }
+    }
+
+    // The map's movable things back where they were when the map opened, on every start: barrels (dropped if held,
+    // still), doors (open or shut as they were). Kept once per map visit, a few transforms, nothing reloaded.
+    // Broken glass stays broken until the map is opened again.
+    internal static class Props
+    {
+        private struct Barrel { public PhysicsProp P; public Vector3 Pos; public Quaternion Rot; }
+        private struct DoorState { public Door D; public bool Open; public Quaternion Rot; }
+        private static readonly List<Barrel> barrels = new List<Barrel>();
+        private static readonly List<DoorState> doors = new List<DoorState>();
+        private static readonly FieldInfo Impact = AccessTools.Field(typeof(PhysicsProp), "impact");
+        private static readonly FieldInfo Push = AccessTools.Field(typeof(PhysicsProp), "customForceFinal");
+        private static readonly FieldInfo DoorTween = AccessTools.Field(typeof(Door), "tween");
+
+        public static void Snapshot()
+        {
+            barrels.Clear();
+            doors.Clear();
+            foreach (var p in UnityEngine.Object.FindObjectsOfType<PhysicsProp>())
+                if (p != null) barrels.Add(new Barrel { P = p, Pos = p.transform.position, Rot = p.transform.rotation });
+            foreach (var d in UnityEngine.Object.FindObjectsOfType<Door>())
+                if (d != null) doors.Add(new DoorState { D = d, Open = d.sync___get_value_isOpen(), Rot = d.transform.localRotation });
+        }
+
+        public static void Reset()
+        {
+            if (!InstanceFinder.IsServer) return;
+            var me = Game.LocalPlayer;
+            var pickup = me != null ? me.GetComponent<PlayerPickup>() : null;
+            foreach (var b in barrels)
+            {
+                var p = b.P;
+                if (p == null) continue;
+                try
+                {
+                    if (p.sync___get_value_grabbed())
+                    {
+                        p.sync___set_value_grabbed(false, true);
+                        p.sync___set_value_playerThatHasGrabbedBarrel(null, true);
+                    }
+                    if (pickup != null && pickup.heldEnvironmentInteractable == p) pickup.heldEnvironmentInteractable = null;
+                    var cc = p.GetComponent<CharacterController>();
+                    bool was = cc != null && cc.enabled;
+                    if (cc != null) cc.enabled = false;
+                    p.transform.SetPositionAndRotation(b.Pos, b.Rot);
+                    if (cc != null) cc.enabled = was;
+                    p.moveDirection = Vector3.zero;
+                    if (Impact != null) Impact.SetValue(p, Vector3.zero);
+                    if (Push != null) Push.SetValue(p, Vector3.zero);
+                }
+                catch (Exception ex) { Plugin.Log.LogInfo("Routes: a barrel didn't reset (" + ex.Message + ")"); }
+            }
+            foreach (var d in doors)
+            {
+                if (d.D == null) continue;
+                try
+                {
+                    if (d.D.sync___get_value_isOpen() == d.Open) continue;
+                    var tw = DoorTween != null ? DoorTween.GetValue(d.D) as DG.Tweening.Tween : null;
+                    if (tw != null) DG.Tweening.TweenExtensions.Kill(tw);
+                    d.D.sync___set_value_previousIsOpen(!d.Open, true);
+                    d.D.sync___set_value_isOpen(d.Open, true);
+                    d.D.transform.localRotation = d.Rot;
+                }
+                catch (Exception ex) { Plugin.Log.LogInfo("Routes: a door didn't reset (" + ex.Message + ")"); }
+            }
         }
     }
 }

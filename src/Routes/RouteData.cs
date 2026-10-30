@@ -21,8 +21,18 @@ namespace Strafth.Routes
             public readonly Dictionary<string, string> Swaps = new Dictionary<string, string>();
         }
 
+        // a route on the picked list: a spawn to a weapon on one map
+        internal sealed class Route
+        {
+            public string Pool, Map, Weapon, Label;
+            public int Spawn;
+            public string Key { get { return RouteBoards.Key(Pool, Map, Spawn, Weapon); } }
+        }
+
         public static readonly string[] Pools = { "1v1", "2v2" };
         public static readonly Dictionary<string, List<MapEntry>> Maps = new Dictionary<string, List<MapEntry>>();
+        // the picked routes from strafth.com (the high value ones only), by pool
+        public static readonly List<Route> Picked = new List<Route>();
         public static readonly Dictionary<string, string> Names = new Dictionary<string, string>();
         public static bool Loading, Failed;
         public static int Version;
@@ -49,6 +59,16 @@ namespace Strafth.Routes
             return null;
         }
 
+        // the picked routes on a map (the curator also sees the ones picked on this pc, not on strafth.com yet)
+        public static List<Route> RoutesOn(string pool, string map)
+        {
+            var list = new List<Route>();
+            var seen = new HashSet<string>();
+            foreach (var r in Picked) if (r.Pool == pool && r.Map == map && seen.Add(r.Key)) list.Add(r);
+            if (RoutePicks.Curator) foreach (var r in RoutePicks.All()) if (r.Pool == pool && r.Map == map && seen.Add(r.Key)) list.Add(r);
+            return list;
+        }
+
         private static IEnumerator Load()
         {
             Loading = true;
@@ -68,10 +88,15 @@ namespace Strafth.Routes
                 }
                 Maps.Clear();
                 Names.Clear();
+                Picked.Clear();
                 foreach (string raw in req.downloadHandler.text.Split('\n'))
                 {
                     var f = raw.Trim().Split('|');
                     if (f.Length >= 3 && f[0] == "P") Names[f[1]] = f[2];
+                    // "R|pool|map|spawn|weapon|label": a picked route
+                    int sp;
+                    if (f.Length >= 5 && f[0] == "R" && int.TryParse(f[3], out sp))
+                        Picked.Add(new Route { Pool = f[1], Map = f[2], Spawn = sp, Weapon = f[4], Label = f.Length >= 6 && f[5].Length > 0 ? f[5] : null });
                     if (f.Length < 4 || f[0] != "M") continue;
                     var e = new MapEntry { Pool = f[1], Map = f[2] };
                     foreach (string s in f[3].Split(';'))
@@ -170,6 +195,57 @@ namespace Strafth.Routes
                 Version++;
                 if (Shell.IsOpen) Shell.I.Rebuild();
             }
+        }
+    }
+
+    // The curator's picks (Dorsth only): routes marked in the menu, kept in the config folder as "pool|map|spawn|weapon"
+    // a line, then put on strafth.com's list by hand.
+    internal static class RoutePicks
+    {
+        public const ulong CuratorSteam = 76561198121410669UL;
+        public static bool Curator { get { return Net.Me == CuratorSteam; } }
+        private static List<RoutePool.Route> picks;
+        private static string PathOf() { return System.IO.Path.Combine(Paths.ConfigPath, Plugin.Guid + ".route-picks.txt"); }
+
+        public static List<RoutePool.Route> All()
+        {
+            if (picks != null) return picks;
+            picks = new List<RoutePool.Route>();
+            try
+            {
+                if (File.Exists(PathOf()))
+                    foreach (string raw in File.ReadAllLines(PathOf()))
+                    {
+                        var f = raw.Split('|');
+                        int sp;
+                        if (f.Length >= 4 && int.TryParse(f[2], out sp)) picks.Add(new RoutePool.Route { Pool = f[0], Map = f[1], Spawn = sp, Weapon = f[3] });
+                    }
+            }
+            catch (Exception e) { Plugin.Log.LogWarning("Routes: couldn't read your picks (" + e.Message + ")"); }
+            return picks;
+        }
+
+        public static bool Has(string pool, string map, int spawn, string weapon)
+        {
+            string k = RouteBoards.Key(pool, map, spawn, weapon);
+            foreach (var r in All()) if (r.Key == k) return true;
+            return false;
+        }
+
+        public static void Toggle(string pool, string map, int spawn, string weapon)
+        {
+            string k = RouteBoards.Key(pool, map, spawn, weapon);
+            var list = All();
+            int at = list.FindIndex(r => r.Key == k);
+            if (at >= 0) list.RemoveAt(at);
+            else list.Add(new RoutePool.Route { Pool = pool, Map = map, Spawn = spawn, Weapon = weapon });
+            try
+            {
+                var lines = new List<string>();
+                foreach (var r in list) lines.Add(r.Pool + "|" + r.Map + "|" + r.Spawn.ToString(CultureInfo.InvariantCulture) + "|" + r.Weapon);
+                File.WriteAllLines(PathOf(), lines.ToArray());
+            }
+            catch (Exception e) { Plugin.Log.LogWarning("Routes: couldn't save your picks (" + e.Message + ")"); }
         }
     }
 

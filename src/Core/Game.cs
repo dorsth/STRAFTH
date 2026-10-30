@@ -256,6 +256,21 @@ namespace Strafth
             return true;
         }
 
+        // From one explore map straight to another (the host alone): the same scene load the map list starts, without
+        // going back to the main menu first.
+        public static bool SwitchExplore(string map)
+        {
+            if (SceneMotor.Instance == null || !InstanceFinder.IsServer) { Notify("go back to the main menu to open the map"); return false; }
+            if (OthersPresent) { Notify("only works when you're alone in the lobby"); return false; }
+            try
+            {
+                SceneMotor.Instance.EnterScene(map);
+                Plugin.Log.LogInfo("Switching to " + map);
+                return true;
+            }
+            catch (Exception e) { Notify("couldn't open the map (" + e.Message + ")"); return false; }
+        }
+
         public static GameObject CharacterPrefab()
         {
             var ci = ClientInstance.Instance;
