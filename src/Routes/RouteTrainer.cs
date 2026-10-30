@@ -268,6 +268,7 @@ namespace Strafth.Routes
             var sp = spawns[Spawn].transform;
             spawnPos = sp.position;
             Gear.Teleport(p, spawnPos, sp.eulerAngles.y);
+            Hold(p, spawnPos);
             held.Clear();
             path.Length = 0;
             lastMs = -1;
@@ -408,14 +409,21 @@ namespace Strafth.Routes
             Held(p, null);
         }
 
+        // Held at the spawn, standing on the floor: put just above it, then moved down onto it, so the start is from the
+        // ground and not from a small drop (a spawn point can sit a little above the floor).
         private static void Hold(FirstPersonController p, Vector3 at)
         {
             var cc = p.characterController != null ? p.characterController : p.GetComponent<CharacterController>();
             bool was = cc != null && cc.enabled;
             if (cc != null) cc.enabled = false;
-            p.transform.position = at + Vector3.up * 0.1f;
+            p.transform.position = at + Vector3.up * 0.05f;
             p.moveDirection = Vector3.zero;
-            if (cc != null) cc.enabled = was;
+            if (cc != null)
+            {
+                cc.enabled = true;
+                try { cc.Move(Vector3.down * 0.6f); } catch { }
+                cc.enabled = was;
+            }
         }
 
         private void Run(FirstPersonController p)
