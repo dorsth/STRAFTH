@@ -1,6 +1,7 @@
 # STRAFTH changelog
 
 ## 2.0.1
+- New: route trainer (play, routes). On the cup maps (the 1v1 and 2v2 map pools on strafth.com, with their weapon swaps), alone in explore mode, it times how fast you get from a spawn to a weapon. Pick a spawn and a weapon, start (F8): every weapon goes back on its spawner, a countdown at the spawn, and the timer stops when you pick that weapon up. Anything picked up on the way is fine. Your best per route is kept, and the time goes on strafth.com/routes with the path you took. F3 saves where you stand and F4 puts you back there, to practice a stretch (it ends a timed run).
 - Works without Mod Menu. Without it the game removed the object mods live on when you went into a lobby, and parts of STRAFTH stopped.
 - The crack head hit sound had static under it and could pop at the end. It's clean now, and the punch kill sound (which uses the same snap) is too.
 - New clicking scenario, fg double jump, in place of fg leap flicks. Two players strafing on the ground who now and then double jump: real double jumps recorded from a player and played back exactly, turned to fit and mirrored. A jump, the second jump near the top of it turning back the other way, about 4 m up and 1.3 s in the air.
