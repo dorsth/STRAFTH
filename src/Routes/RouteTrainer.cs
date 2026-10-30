@@ -4,28 +4,25 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Reflection;
 using System.Text;
-using BepInEx.Configuration;
 using FishNet;
 using FishNet.Object;
 using HarmonyLib;
 using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 using Strafth.AimTrainer;
 
 namespace Strafth.Routes
 {
-    // The route trainer: on a cup map in explore mode, alone, it times how fast you get from a spawn to a weapon.
-    // The map gets the cup's weapon swaps, every weapon goes back on its spawner and you start at the spawn after a
-    // countdown. The timer stops the moment you pick up the route's weapon (any spawner's); anything else picked up on
-    // the way (a katana for wall jumps, a barrel) is fine. Your path is kept every 50 ms and posted with the time.
-    //
-    // Saved spot: one key keeps where you stand, another puts you back there, any time on a route map, to practice a
-    // stretch. Using it during a timed run ends the run without a time.
+    // The route trainer: on a 2v2 cup map in explore mode, alone, it times how fast you get from a spawn to a weapon.
+    // The map gets the cup's weapon swaps, every weapon goes back on its spawner, barrels and doors go back where they
+    // were, and you start at the spawn after the aim trainer's countdown. The timer stops the moment you pick up the
+    // route's weapon (any spawner's); anything else picked up on the way (a katana for wall jumps, a barrel) is fine.
+    // Dying starts the route again. Your path is kept every 50 ms and posted with the time.
     internal sealed class RouteTrainer : MonoBehaviour
     {
         public static RouteTrainer I;
-        public static ConfigEntry<KeyboardShortcut> SaveKey, LoadKey;
 
         // the route picked (pool, map, spawn, weapon)
         public static string Pool = "2v2", Map, Weapon;
@@ -33,33 +30,28 @@ namespace Strafth.Routes
         // a route picked in the menu while not on its map: started as soon as the map is ready
         public static bool PendingStart;
         private float pendingAt;
+        // the 2v2 maps still to read for the curator's scan, one after the other
+        public static readonly List<string> ScanQueue = new List<string>();
+        private float scanNextAt = -1f;
 
         private enum St { Idle, Countdown, Running, Done }
         private St st;
         private float countEnd, goAt, nextSample;
         private int lastTick;
         private Vector3 spawnPos;
-        private float spawnYaw;
         private readonly StringBuilder path = new StringBuilder();
         private readonly HashSet<int> held = new HashSet<int>();
         private string appliedFor;
         private int sceneHandle = int.MinValue;
+        private bool wasDead, againOnSpawn;
+        private int doneMs = -1;
+        private bool donePb;
 
-        private bool hasSpot;
-        private Vector3 spotPos;
-        private float spotYaw, spotPitch;
-
-        private Canvas canvas;
-        private TextMeshProUGUI big, line, keys;
         public static string Result;
 
         public static bool Running { get { return I != null && (I.st == St.Countdown || I.st == St.Running); } }
 
-        public static void BindConfig(ConfigFile c)
-        {
-            SaveKey = c.Bind("Keys", "Route: save spot", new KeyboardShortcut(KeyCode.F3), "On a route map: keeps where you stand.");
-            LoadKey = c.Bind("Keys", "Route: back to spot", new KeyboardShortcut(KeyCode.F4), "On a route map: puts you back where you saved.");
-        }
+        public static void BindConfig(BepInEx.Configuration.ConfigFile c) { }
 
         private void Awake() { I = this; }
 
@@ -101,14 +93,22 @@ namespace Strafth.Routes
             return list ?? new SpawnPoint[0];
         }
 
-        // The weapons on the map's spawners, after the cup's swaps, by the game's names.
-        public static List<string> Weapons(RoutePool.MapEntry e)
+        // what the map's spawners hold, by the game's names (before the cup's swaps)
+        public static List<string> SpawnerItems()
+        {
+            var list = new List<string>();
+            foreach (var s in FindObjectsOfType<ItemSpawner>())
+                if (s != null && s.itemToSpawn != null) list.Add(s.itemToSpawn.name);
+            return list;
+        }
+
+        // The weapons on a map after the cup's swaps, by the game's names.
+        public static List<string> Weapons(RoutePool.MapEntry e, IEnumerable<string> items)
         {
             var set = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (var s in FindObjectsOfType<ItemSpawner>())
+            foreach (string raw in items)
             {
-                if (s == null || s.itemToSpawn == null) continue;
-                string n = s.itemToSpawn.name, to;
+                string n = raw, to;
                 if (e != null && e.Swaps.TryGetValue(n, out to)) n = to;
                 if (!string.IsNullOrEmpty(n)) set.Add(n);
             }
@@ -134,7 +134,7 @@ namespace Strafth.Routes
 
         private static readonly FieldInfo SpawnerItem = AccessTools.Field(typeof(Spawner), "ItemBehaviour");
 
-        // the cup's swaps on this map (as the host), and every weapon back on its spawner
+        // the cup's swaps on this map (as the host), and every weapon, barrel and door back where it started
         private void Prepare(RoutePool.MapEntry e, bool swapsChanged)
         {
             try
@@ -193,27 +193,38 @@ namespace Strafth.Routes
         public static void Go(RoutePool.Route r)
         {
             Pool = r.Pool; Map = r.Map; Spawn = r.Spawn; Weapon = r.Weapon;
-            string scene = SceneManager.GetActiveScene().name;
-            if (!Game.InMainMenu && Game.InExploration && scene == r.Map)
-            {
-                if (Shell.IsOpen) Shell.I.Close(byUser: false);
-                if (I != null) I.StartRun();
-                return;
-            }
+            if (OpenMap(r.Map, start: true) && I != null && OnRouteMap()) I.StartRun();
+        }
+
+        // On the map already: true. Otherwise opens it (from the main menu, or straight from another explore map).
+        public static bool OpenMap(string map, bool start)
+        {
+            if (Shell.IsOpen) Shell.I.Close(byUser: false);
+            if (!Game.InMainMenu && Game.InExploration && SceneManager.GetActiveScene().name == map) return true;
             string why;
             if (Game.InMainMenu)
             {
-                if (!Game.CanEnterExplore(out why)) { Game.Notify(why); return; }
-                if (!Game.EnterExplore(r.Map)) return;
+                if (!Game.CanEnterExplore(out why)) { Game.Notify(why); return false; }
+                if (!Game.EnterExplore(map)) return false;
             }
             else if (Game.InExploration && InstanceFinder.IsServer && !Duels.DuelSession.Active && !Trainer.Active)
             {
-                if (!Game.SwitchExplore(r.Map)) return;
+                if (!Game.SwitchExplore(map)) return false;
             }
-            else { Game.Notify("go back to the main menu to start a route"); return; }
-            PendingStart = true;
+            else { Game.Notify("go back to the main menu to start a route"); return false; }
+            PendingStart = start;
             if (I != null) I.pendingAt = Time.realtimeSinceStartup;
-            if (Shell.IsOpen) Shell.I.Close(byUser: false);
+            return false;
+        }
+
+        // the curator's scan: every 2v2 map not read yet, opened one after the other
+        public static void Scan(List<string> maps)
+        {
+            ScanQueue.Clear();
+            ScanQueue.AddRange(maps);
+            if (ScanQueue.Count == 0) return;
+            Game.Notify("reading " + ScanQueue.Count + " maps, one after the other");
+            if (OpenMap(ScanQueue[0], start: false) && I != null) I.scanNextAt = Time.realtimeSinceStartup;
         }
 
         public void StartRun()
@@ -223,23 +234,24 @@ namespace Strafth.Routes
             if (e == null) { Game.Notify(why); return; }
             if (Map != e.Map) { Pool = e.Pool; Map = e.Map; }
             var p = Game.LocalPlayer;
-            if (p == null) { Game.Notify("spawn in first"); return; }
+            if (p == null) { againOnSpawn = true; return; }
             var spawns = Spawns(Pool);
-            if (Spawn < 0 || Spawn >= spawns.Length || string.IsNullOrEmpty(Weapon)) { Game.Notify("pick a spawn and a weapon first"); return; }
+            if (Spawn < 0 || Spawn >= spawns.Length || string.IsNullOrEmpty(Weapon)) { Game.Notify("pick a route in the menu first"); return; }
             if (Shell.IsOpen) Shell.I.Close(byUser: false);
             Gear.DropHeld(p);
             Prepare(e, appliedFor != e.Pool + "|" + e.Map);
             appliedFor = e.Pool + "|" + e.Map;
             var sp = spawns[Spawn].transform;
             spawnPos = sp.position;
-            spawnYaw = sp.eulerAngles.y;
-            Gear.Teleport(p, spawnPos, spawnYaw);
+            Gear.Teleport(p, spawnPos, sp.eulerAngles.y);
             held.Clear();
             path.Length = 0;
             lastMs = -1;
             Result = null;
+            doneMs = -1;
+            againOnSpawn = false;
             st = St.Countdown;
-            countEnd = Time.realtimeSinceStartup + Mathf.Max(1, Cfg.CountdownSeconds);
+            countEnd = -1f;
             lastTick = -1;
             ShowHud(true);
         }
@@ -250,9 +262,31 @@ namespace Strafth.Routes
             ShowHud(Map != null && OnRouteMap());
         }
 
+        public static bool OnMapNow { get { return OnRouteMap(); } }
+
+        // the open scene's name, read again only when the scene changes (its name is a new string each time it's asked)
+        private static int nameHandle = int.MinValue;
+        private static string sceneName;
+        public static string SceneName
+        {
+            get
+            {
+                var sc = SceneManager.GetActiveScene();
+                if (sc.handle != nameHandle) { nameHandle = sc.handle; sceneName = sc.name; }
+                return sceneName;
+            }
+        }
+
         private static bool OnRouteMap()
         {
-            return Map != null && !Game.InMainMenu && Game.InExploration && SceneManager.GetActiveScene().name == Map;
+            return Map != null && !Game.InMainMenu && Game.InExploration && SceneName == Map;
+        }
+
+        private static bool Dead(FirstPersonController p)
+        {
+            if (p == null) return true;
+            try { var h = p.GetComponent<PlayerHealth>(); return h != null && h.sync___get_value_isKilled(); }
+            catch { return false; }
         }
 
         private void Update()
@@ -263,33 +297,53 @@ namespace Strafth.Routes
                 sceneHandle = s.handle;
                 st = St.Idle;
                 appliedFor = null;
-                hasSpot = false;
+                againOnSpawn = false;
                 ShowHud(false);
             }
             if (PendingStart && Time.realtimeSinceStartup - pendingAt > 90f) PendingStart = false;
-            if (!OnRouteMap()) { if (canvas != null && canvas.gameObject.activeSelf) ShowHud(false); return; }
             var p = Game.LocalPlayer;
+            // the curator's scan: read the map once it's up, then on to the next
+            if (ScanQueue.Count > 0 && !Game.InMainMenu && Game.InExploration && p != null && ScanQueue[0] == SceneName)
+            {
+                if (scanNextAt < 0f) scanNextAt = Time.realtimeSinceStartup + 1.5f;
+                else if (Time.realtimeSinceStartup >= scanNextAt)
+                {
+                    RouteMaps.Record(SceneName, Spawns("2v2").Length, SpawnerItems());
+                    ScanQueue.RemoveAt(0);
+                    scanNextAt = -1f;
+                    if (ScanQueue.Count > 0) Game.SwitchExplore(ScanQueue[0]);
+                    else Game.Notify("all 2v2 maps read, pick routes in the menu");
+                }
+            }
+            if (!OnRouteMap()) { if (hudCanvas != null && hudCanvas.gameObject.activeSelf) ShowHud(false); return; }
             // the cup's weapons as soon as you're on the map, before the first run
             if (appliedFor == null && p != null && InstanceFinder.IsServer && !Game.OthersPresent)
             {
                 string why;
                 var e = Here(out why);
-                if (e != null) { Props.Snapshot(); Prepare(e, true); appliedFor = e.Pool + "|" + e.Map; ShowHud(true); }
+                if (e != null)
+                {
+                    Props.Snapshot();
+                    RouteMaps.Record(SceneName, Spawns("2v2").Length, SpawnerItems());
+                    Prepare(e, true);
+                    appliedFor = e.Pool + "|" + e.Map;
+                    ShowHud(true);
+                }
             }
             // picked in the menu before the map was open: go once it's set up
-            if (PendingStart && appliedFor != null && p != null && st == St.Idle)
+            if (PendingStart && appliedFor != null && p != null && !Cover.Up && st == St.Idle)
             {
                 PendingStart = false;
                 StartRun();
                 return;
             }
-            if (p == null) { if (st != St.Idle) Stop(); return; }
-            if (!Game.Typing && !Shell.IsOpen)
-            {
-                if (Shell.KeyDown(Cfg.RestartKey.Value.MainKey) && Spawn >= 0 && Weapon != null) { StartRun(); return; }
-                if (Shell.KeyDown(SaveKey.Value.MainKey)) SaveSpot(p);
-                if (Shell.KeyDown(LoadKey.Value.MainKey)) LoadSpot(p);
-            }
+            // dying starts the route again, once you're back
+            bool dead = Dead(p);
+            if (dead && !wasDead && Spawn >= 0 && Weapon != null && st != St.Idle) { againOnSpawn = true; st = St.Idle; }
+            wasDead = dead;
+            if (dead) { UpdateHud(); return; }
+            if (againOnSpawn) { StartRun(); return; }
+            if (!Game.Typing && !Shell.IsOpen && Shell.KeyDown(Cfg.RestartKey.Value.MainKey) && Spawn >= 0 && Weapon != null) { StartRun(); return; }
             if (st == St.Countdown) Countdown(p);
             else if (st == St.Running) Run(p);
             UpdateHud();
@@ -297,11 +351,14 @@ namespace Strafth.Routes
 
         private void Countdown(FirstPersonController p)
         {
-            float left = countEnd - Time.realtimeSinceStartup;
             // held at the spawn (you can look around)
             Hold(p, spawnPos);
+            // like the aim trainer: the count starts once a loading screen is gone
+            if (Cover.Up) return;
+            if (countEnd < 0f) { countEnd = Time.realtimeSinceStartup + Mathf.Max(0, Cfg.CountdownSeconds); lastTick = Cfg.CountdownSeconds + 1; }
+            float left = countEnd - Time.realtimeSinceStartup;
             int n = Mathf.CeilToInt(left);
-            if (n != lastTick && n > 0) { lastTick = n; try { Sounds.Tick(); } catch { } }
+            if (n >= 1 && n < lastTick) { lastTick = n; try { Sounds.Tick(); } catch { } }
             if (left > 0f) return;
             try { Sounds.Go(); } catch { }
             st = St.Running;
@@ -375,65 +432,138 @@ namespace Strafth.Routes
             int ms = Mathf.RoundToInt(t * 1000f);
             int had = RouteRecords.Best(Pool, Map, Spawn, Weapon);
             bool pb = RouteRecords.Add(Pool, Map, Spawn, Weapon, ms);
-            Result = Secs(ms) + (pb ? (had > 0 ? "  new best, " + Secs(had - ms) + " faster" : "  first time") : "  best " + Secs(had));
+            doneMs = ms;
+            donePb = pb;
+            Result = pb ? (had > 0 ? "new best, " + Secs(had - ms) + " faster" : "first time") : "best " + Secs(had);
             try { if (pb) Sounds.Highscore(); else Sounds.Go(); } catch { }
             RoutePost.Post(Pool, Map, Spawn, Weapon, ms, path.ToString());
         }
 
-        private static string K(ConfigEntry<KeyboardShortcut> k) { return PageUI.KeyLabel(k.Value.MainKey); }
-
         public static string Secs(int ms) { return (ms / 1000f).ToString("0.00", CultureInfo.InvariantCulture) + "s"; }
 
-        // ---------------------------------------------------------- saved spot
+        // ---------------------------------------------------------- hud, like the aim trainer's
 
-        private void SaveSpot(FirstPersonController p)
-        {
-            hasSpot = true;
-            spotPos = p.transform.position;
-            spotYaw = p.transform.eulerAngles.y;
-            spotPitch = p.rotationX;
-            Game.Notify("spot saved");
-        }
-
-        private void LoadSpot(FirstPersonController p)
-        {
-            if (!hasSpot) { Game.Notify("save a spot first (" + K(SaveKey) + ")"); return; }
-            if (st == St.Countdown || st == St.Running) { st = St.Idle; Result = "back to your spot, not timed"; }
-            Gear.Teleport(p, spotPos - Vector3.up * 0.1f, spotYaw);
-            p.rotationX = spotPitch;
-            if (p.playerCameraHolder != null) p.playerCameraHolder.transform.localRotation = Quaternion.Euler(spotPitch, 0f, 0f);
-        }
-
-        // ---------------------------------------------------------- hud
+        private Canvas hudCanvas;
+        private GameObject hudPanel;
+        private TextMeshProUGUI hudTime, hudBest, hudRecord, hudCount, hudHint, hudLine;
+        private int hudVer = -1, shownCount = int.MinValue, shownHund = int.MinValue, shownBest = int.MinValue, shownRec = int.MinValue;
+        private string shownHint, shownLine;
+        private const float StatsH = 68f, CellW = 140f;
 
         private void ShowHud(bool on)
         {
-            if (on && canvas == null)
-            {
-                canvas = UI.MakeCanvas("STRAFTH routes", 40);
-                var box = UI.Node("box", canvas.transform);
-                box.anchorMin = box.anchorMax = new Vector2(0.5f, 1f);
-                box.pivot = new Vector2(0.5f, 1f);
-                box.anchoredPosition = new Vector2(0f, -24f);
-                box.sizeDelta = new Vector2(620f, 120f);
-                big = UI.Label(box, "", 44f, UI.Txt, TextAlignmentOptions.Center, UI.HudFont);
-                UI.At(big.rectTransform, 0f, 0f, 620f, 56f);
-                line = UI.Label(box, "", 20f, UI.Txt, TextAlignmentOptions.Center);
-                UI.At(line.rectTransform, 0f, 56f, 620f, 28f);
-                keys = UI.Label(box, "", 15f, UI.Mix(0.6f), TextAlignmentOptions.Center);
-                UI.At(keys.rectTransform, 0f, 86f, 620f, 24f);
-            }
-            if (canvas != null) canvas.gameObject.SetActive(on);
+            if (on && (hudCanvas == null || hudVer != UI.HudVersion)) BuildHud();
+            if (hudCanvas != null) hudCanvas.gameObject.SetActive(on);
         }
+
+        private void BuildHud()
+        {
+            if (hudCanvas != null) Destroy(hudCanvas.gameObject);
+            using (Theme.Hud()) BuildHudIn();
+            hudVer = UI.HudVersion;
+            shownCount = shownHund = shownBest = shownRec = int.MinValue;
+            shownHint = shownLine = null;
+        }
+
+        private void BuildHudIn()
+        {
+            UI.Prepare();
+            hudCanvas = UI.MakeCanvas("ST_RouteHud", 400);
+            Destroy(hudCanvas.GetComponent<GraphicRaycaster>());
+            var root = (RectTransform)hudCanvas.transform;
+            var panel = UI.Glass(root, UI.HudGlassAlpha, edge: false);
+            var prt = panel.rectTransform;
+            prt.anchorMin = prt.anchorMax = new Vector2(0.5f, 1f);
+            prt.pivot = new Vector2(0.5f, 1f);
+            prt.anchoredPosition = new Vector2(0f, -18f);
+            prt.sizeDelta = new Vector2(CellW * 3f, StatsH);
+            hudPanel = panel.gameObject;
+            hudTime = Cell(panel.transform, 0f, "time");
+            hudBest = Cell(panel.transform, CellW, "your best");
+            hudRecord = Cell(panel.transform, CellW * 2f, "record");
+
+            hudLine = UI.Label(root, "", 20f, UI.Mix(0.75f), TextAlignmentOptions.Center);
+            UI.Secondary(hudLine);
+            var lrt = hudLine.rectTransform;
+            lrt.anchorMin = lrt.anchorMax = new Vector2(0.5f, 1f);
+            lrt.pivot = new Vector2(0.5f, 1f);
+            lrt.sizeDelta = new Vector2(800f, 32f);
+            lrt.anchoredPosition = new Vector2(0f, -18f - StatsH - 12f);
+
+            hudCount = UI.Label(root, "", 150f, UI.Txt, TextAlignmentOptions.Center);
+            var crt = hudCount.rectTransform;
+            crt.anchorMin = crt.anchorMax = new Vector2(0.5f, 0.5f);
+            crt.sizeDelta = new Vector2(400f, 220f);
+            crt.anchoredPosition = new Vector2(0f, 140f);
+
+            hudHint = UI.Label(root, "", 20f, UI.Mix(0.75f), TextAlignmentOptions.Center);
+            UI.Secondary(hudHint);
+            var hrt = hudHint.rectTransform;
+            hrt.anchorMin = hrt.anchorMax = new Vector2(0.5f, 0f);
+            hrt.pivot = new Vector2(0.5f, 0f);
+            hrt.sizeDelta = new Vector2(800f, 40f);
+            hrt.anchoredPosition = new Vector2(0f, 120f);
+        }
+
+        private TextMeshProUGUI Cell(Transform parent, float x, string caption)
+        {
+            var c = UI.Label(parent, caption, 13f, UI.Dim, TextAlignmentOptions.Center);
+            UI.At(c.rectTransform, x, 6f, CellW, 18f);
+            var v = UI.Label(parent, "", 30f, UI.Txt, TextAlignmentOptions.Center);
+            UI.At(v.rectTransform, x, 22f, CellW, 40f);
+            if (x > 0f) UI.At(UI.Panel(parent, UI.Tint(0.2f)).rectTransform, x, 12f, 1f, StatsH - 24f);
+            return v;
+        }
+
+        private static string Hund(int hund) { return hund < 0 ? "-" : (hund / 100f).ToString("0.00", CultureInfo.InvariantCulture); }
+
+        // the words and stats change rarely: worked out again only when something they show changed, or every quarter
+        // second for the record (nothing is made new each frame)
+        private St shownSt;
+        private string shownResult, shownPost, shownWeapon;
+        private int shownSpawn = int.MinValue;
+        private float statsAt;
 
         private void UpdateHud()
         {
-            if (canvas == null || !canvas.gameObject.activeSelf) return;
-            string route = Spawn >= 0 && Weapon != null ? "spawn " + (Spawn + 1) + " to " + Pretty(Weapon) : "pick a route in the menu: play, route trainer";
-            if (st == St.Countdown) { big.text = Mathf.CeilToInt(Mathf.Max(0f, countEnd - Time.realtimeSinceStartup)).ToString(CultureInfo.InvariantCulture); line.text = route; }
-            else if (st == St.Running) { big.text = (Time.realtimeSinceStartup - goAt).ToString("0.00", CultureInfo.InvariantCulture); line.text = route; }
-            else { big.text = Result != null ? Result.Split(' ')[0] : ""; line.text = Result != null ? (Result.Length > big.text.Length ? Result.Substring(big.text.Length).Trim() + "  ·  " : "") + (RoutePost.Line ?? route) : route; }
-            keys.text = (Spawn >= 0 && Weapon != null ? K(Cfg.RestartKey) + " start  ·  " : "") + K(SaveKey) + " save spot  ·  " + K(LoadKey) + " back to spot";
+            if (hudCanvas == null || !hudCanvas.gameObject.activeSelf) return;
+            bool changed = st != shownSt || !ReferenceEquals(Result, shownResult) || !ReferenceEquals(RoutePost.Line, shownPost) || Spawn != shownSpawn || !ReferenceEquals(Weapon, shownWeapon);
+            if (changed) { shownSt = st; shownResult = Result; shownPost = RoutePost.Line; shownSpawn = Spawn; shownWeapon = Weapon; }
+            if (hudVer != UI.HudVersion) { BuildHud(); hudCanvas.gameObject.SetActive(true); }
+            float now = Time.realtimeSinceStartup;
+            bool counting = st == St.Countdown && countEnd > 0f && countEnd > now;
+            hudCount.gameObject.SetActive(counting);
+            if (counting)
+            {
+                int n = Mathf.CeilToInt(countEnd - now);
+                if (n != shownCount) { shownCount = n; hudCount.text = n.ToString(CultureInfo.InvariantCulture); }
+            }
+            bool route = Spawn >= 0 && Weapon != null;
+            hudPanel.SetActive(route);
+            if (route)
+            {
+                int hund = st == St.Running ? Mathf.FloorToInt((now - goAt) * 100f) : st == St.Done && doneMs >= 0 ? doneMs / 10 : 0;
+                if (hund != shownHund) { shownHund = hund; hudTime.text = Hund(hund); }
+            }
+            if (route && (changed || Time.realtimeSinceStartup >= statsAt))
+            {
+                statsAt = Time.realtimeSinceStartup + 0.25f;
+                int best = RouteRecords.Best(Pool, Map, Spawn, Weapon);
+                if (best != shownBest) { shownBest = best; hudBest.text = Hund(best < 0 ? -1 : best / 10); }
+                int rec = -1;
+                var recs = RouteBoards.GetMap(Pool, Map);
+                foreach (var r in recs.Records) if (r.Spawn == Spawn && r.Weapon == Weapon) { rec = r.Ms; break; }
+                if (rec != shownRec) { shownRec = rec; hudRecord.text = Hund(rec < 0 ? -1 : rec / 10); }
+            }
+            if (!changed && shownLine != null) return;
+            string line = st == St.Done ? (Result ?? "") + (RoutePost.Line != null ? "  ·  " + RoutePost.Line : "")
+                : st == St.Idle && Result != null ? Result
+                : route && st != St.Idle ? "spawn " + (Spawn + 1) + " to " + Pretty(Weapon) : "";
+            if (line != shownLine) { shownLine = line; hudLine.text = line; }
+            string hint = st == St.Countdown || st == St.Running ? ""
+                : route ? "press " + PageUI.KeyLabel(Cfg.RestartKey.Value.MainKey) + " for spawn " + (Spawn + 1) + " to " + Pretty(Weapon) + "      " + PageUI.KeyLabel(CoreConfig.MenuKey.Value.MainKey) + " for the menu"
+                : "pick a route in the menu: play, route trainer";
+            if (hint != shownHint) { shownHint = hint; hudHint.text = hint; }
         }
     }
 

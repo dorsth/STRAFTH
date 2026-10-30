@@ -198,6 +198,61 @@ namespace Strafth.Routes
         }
     }
 
+    // What each map has, read the last time it was open (or by the curator's scan): its 2v2 spawns and what its
+    // spawners hold before the cup's swaps. So a map's routes can be picked before it's open. "map|spawns|item;item" a
+    // line in the config folder.
+    internal static class RouteMaps
+    {
+        internal sealed class Info { public int Spawns; public readonly List<string> Items = new List<string>(); }
+        private static Dictionary<string, Info> maps;
+        private static string PathOf() { return System.IO.Path.Combine(Paths.ConfigPath, Plugin.Guid + ".route-maps.txt"); }
+
+        private static void Load()
+        {
+            if (maps != null) return;
+            maps = new Dictionary<string, Info>();
+            try
+            {
+                if (!File.Exists(PathOf())) return;
+                foreach (string raw in File.ReadAllLines(PathOf()))
+                {
+                    var f = raw.Split('|');
+                    int n;
+                    if (f.Length < 3 || !int.TryParse(f[1], out n)) continue;
+                    var i = new Info { Spawns = n };
+                    foreach (string it in f[2].Split(';')) if (it.Length > 0) i.Items.Add(it);
+                    maps[f[0]] = i;
+                }
+            }
+            catch (Exception e) { Plugin.Log.LogWarning("Routes: couldn't read the map list (" + e.Message + ")"); }
+        }
+
+        public static Info Get(string map)
+        {
+            Load();
+            Info i;
+            return maps.TryGetValue(map, out i) ? i : null;
+        }
+
+        public static void Record(string map, int spawns, List<string> items)
+        {
+            Load();
+            items.Sort(StringComparer.Ordinal);
+            var had = Get(map);
+            if (had != null && had.Spawns == spawns && string.Join(";", had.Items.ToArray()) == string.Join(";", items.ToArray())) return;
+            var i = new Info { Spawns = spawns };
+            i.Items.AddRange(items);
+            maps[map] = i;
+            try
+            {
+                var lines = new List<string>();
+                foreach (var kv in maps) lines.Add(kv.Key + "|" + kv.Value.Spawns.ToString(CultureInfo.InvariantCulture) + "|" + string.Join(";", kv.Value.Items.ToArray()));
+                File.WriteAllLines(PathOf(), lines.ToArray());
+            }
+            catch (Exception e) { Plugin.Log.LogWarning("Routes: couldn't save the map list (" + e.Message + ")"); }
+        }
+    }
+
     // The curator's picks (Dorsth only): routes marked in the menu, kept in the config folder as "pool|map|spawn|weapon"
     // a line, then put on strafth.com's list by hand.
     internal static class RoutePicks

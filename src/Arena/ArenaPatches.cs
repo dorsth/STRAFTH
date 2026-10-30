@@ -343,7 +343,7 @@ namespace Strafth
             if (InArena && __instance != null) Object.Destroy(__instance.gameObject);
         }
 
-        // No "explore mode" text in the arena or the STRAFTH box, it comes back on the map.
+        // No "explore mode" text in the arena, the STRAFTH box or on a route trainer map; it comes back on the map.
         // Its graphics are switched off rather than the object, since the game turns the object back on every frame.
         private static readonly FieldInfo ExploreText = AccessTools.Field(typeof(SceneMotor), "explorationText");
         private static readonly List<UnityEngine.UI.Graphic> exploreHidden = new List<UnityEngine.UI.Graphic>();
@@ -365,7 +365,8 @@ namespace Strafth
             else Speedo.Show();
             HomeBox.Tick();
             NoSway.Tick(DuelSession.Active && DuelSession.I.Mode.Id == DuelMode.VampLg1v1);
-            if (InArena || inBox)
+            // (and on a route trainer map, like the trainer)
+            if (InArena || inBox || Routes.RouteTrainer.OnMapNow)
             {
                 if (ExploreText == null) return;
                 var go = ExploreText.GetValue(__instance) as GameObject;
