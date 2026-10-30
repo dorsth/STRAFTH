@@ -1,0 +1,224 @@
+// STRAFTH - a STRAFTAT mod (BepInEx 5). Dorsth was here.
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using BepInEx;
+using UnityEngine;
+using UnityEngine.Networking;
+using Strafth.AimTrainer;
+
+namespace Strafth.Routes
+{
+    // The cup map pools from strafth.com (set on /tournamentadmin, the same ones the tournament mod plays): each
+    // pool's maps and, per map, the weapon swaps of its swapper. Read once a game, again when it's an hour old.
+    internal static class RoutePool
+    {
+        internal sealed class MapEntry
+        {
+            public string Pool, Map;
+            public readonly Dictionary<string, string> Swaps = new Dictionary<string, string>();
+        }
+
+        public static readonly string[] Pools = { "1v1", "2v2" };
+        public static readonly Dictionary<string, List<MapEntry>> Maps = new Dictionary<string, List<MapEntry>>();
+        public static readonly Dictionary<string, string> Names = new Dictionary<string, string>();
+        public static bool Loading, Failed;
+        public static int Version;
+        private static float loadedAt = -10000f;
+
+        public static void Ask()
+        {
+            if (Loading || (Maps.Count > 0 && Time.realtimeSinceStartup - loadedAt < 3600f) || Plugin.I == null) return;
+            Plugin.I.StartCoroutine(Load());
+        }
+
+        public static MapEntry Find(string pool, string map)
+        {
+            List<MapEntry> list;
+            if (pool == null || !Maps.TryGetValue(pool, out list)) return null;
+            foreach (var m in list) if (m.Map == map) return m;
+            return null;
+        }
+
+        // the pool a map is in, 2v2 first (a map can be in both)
+        public static MapEntry ForScene(string scene)
+        {
+            for (int i = Pools.Length - 1; i >= 0; i--) { var m = Find(Pools[i], scene); if (m != null) return m; }
+            return null;
+        }
+
+        private static IEnumerator Load()
+        {
+            Loading = true;
+            Failed = false;
+            Version++;
+            using (var req = UnityWebRequest.Get(Leaderboard.Site + "/api/routes/pool"))
+            {
+                req.timeout = 15;
+                yield return req.SendWebRequest();
+                Loading = false;
+                if (req.result != UnityWebRequest.Result.Success)
+                {
+                    Failed = true;
+                    Version++;
+                    Plugin.Log.LogInfo("Routes: no map pool from strafth.com (" + req.error + ")");
+                    yield break;
+                }
+                Maps.Clear();
+                Names.Clear();
+                foreach (string raw in req.downloadHandler.text.Split('\n'))
+                {
+                    var f = raw.Trim().Split('|');
+                    if (f.Length >= 3 && f[0] == "P") Names[f[1]] = f[2];
+                    if (f.Length < 4 || f[0] != "M") continue;
+                    var e = new MapEntry { Pool = f[1], Map = f[2] };
+                    foreach (string s in f[3].Split(';'))
+                    {
+                        int k = s.IndexOf('>');
+                        if (k > 0) e.Swaps[s.Substring(0, k)] = s.Substring(k + 1);
+                    }
+                    List<MapEntry> list;
+                    if (!Maps.TryGetValue(e.Pool, out list)) Maps[e.Pool] = list = new List<MapEntry>();
+                    list.Add(e);
+                }
+                loadedAt = Time.realtimeSinceStartup;
+                Version++;
+            }
+        }
+    }
+
+    // Times from strafth.com: one route's board, and a map's records (with yours).
+    internal static class RouteBoards
+    {
+        internal sealed class Row { public ulong Steam; public int Ms; public string Name; }
+        internal sealed class Record { public int Spawn; public string Weapon; public int Ms; public string Name; public int Players; }
+        internal sealed class MapRecords { public readonly List<Record> Records = new List<Record>(); public readonly Dictionary<string, int> Mine = new Dictionary<string, int>(); public bool Loading, Failed; public float At = -10000f; }
+        internal sealed class Board { public readonly List<Row> Rows = new List<Row>(); public bool Loading, Failed; public float At = -10000f; }
+
+        public static int Version;
+        private static readonly Dictionary<string, Board> boards = new Dictionary<string, Board>();
+        private static readonly Dictionary<string, MapRecords> maps = new Dictionary<string, MapRecords>();
+
+        public static string Key(string pool, string map, int spawn, string weapon) { return pool + "|" + map + "|" + spawn + "|" + weapon; }
+
+        public static Board Get(string pool, string map, int spawn, string weapon, bool fresh = false)
+        {
+            string k = Key(pool, map, spawn, weapon);
+            Board b;
+            if (!boards.TryGetValue(k, out b)) boards[k] = b = new Board();
+            if (!b.Loading && (fresh || Time.realtimeSinceStartup - b.At > 60f) && Plugin.I != null)
+            {
+                b.Loading = true;
+                b.At = Time.realtimeSinceStartup;
+                string url = Leaderboard.Site + "/api/routes/board?fmt=txt&pool=" + pool + "&map=" + Uri.EscapeDataString(map) + "&spawn=" + spawn + "&weapon=" + Uri.EscapeDataString(weapon);
+                Plugin.I.StartCoroutine(Fetch(url, (text) =>
+                {
+                    b.Loading = false;
+                    if (text == null) { b.Failed = true; return; }
+                    b.Failed = false;
+                    b.Rows.Clear();
+                    foreach (string raw in text.Split('\n'))
+                    {
+                        var f = raw.Trim().Split('|');
+                        ulong s; int ms;
+                        if (f.Length >= 3 && ulong.TryParse(f[0], out s) && int.TryParse(f[1], out ms)) b.Rows.Add(new Row { Steam = s, Ms = ms, Name = f[2] });
+                    }
+                }));
+            }
+            return b;
+        }
+
+        public static MapRecords GetMap(string pool, string map, bool fresh = false)
+        {
+            string k = pool + "|" + map;
+            MapRecords m;
+            if (!maps.TryGetValue(k, out m)) maps[k] = m = new MapRecords();
+            if (!m.Loading && (fresh || Time.realtimeSinceStartup - m.At > 60f) && Plugin.I != null)
+            {
+                m.Loading = true;
+                m.At = Time.realtimeSinceStartup;
+                string url = Leaderboard.Site + "/api/routes/map?fmt=txt&pool=" + pool + "&map=" + Uri.EscapeDataString(map) + "&steam=" + Net.Me.ToString(CultureInfo.InvariantCulture);
+                Plugin.I.StartCoroutine(Fetch(url, (text) =>
+                {
+                    m.Loading = false;
+                    if (text == null) { m.Failed = true; return; }
+                    m.Failed = false;
+                    m.Records.Clear();
+                    m.Mine.Clear();
+                    foreach (string raw in text.Split('\n'))
+                    {
+                        var f = raw.Trim().Split('|');
+                        int a, b, c;
+                        if (f.Length >= 4 && f[0] == "Y" && int.TryParse(f[1], out a) && int.TryParse(f[3], out b)) m.Mine[a + "|" + f[2]] = b;
+                        else if (f.Length >= 5 && int.TryParse(f[0], out a) && int.TryParse(f[2], out b) && int.TryParse(f[4], out c))
+                            m.Records.Add(new Record { Spawn = a, Weapon = f[1], Ms = b, Name = f[3], Players = c });
+                    }
+                }));
+            }
+            return m;
+        }
+
+        private static IEnumerator Fetch(string url, Action<string> done)
+        {
+            using (var req = UnityWebRequest.Get(url))
+            {
+                req.timeout = 15;
+                yield return req.SendWebRequest();
+                done(req.result == UnityWebRequest.Result.Success ? req.downloadHandler.text : null);
+                Version++;
+                if (Shell.IsOpen) Shell.I.Rebuild();
+            }
+        }
+    }
+
+    // Your own best per route on this pc, kept in the config folder: "pool|map|spawn|weapon|ms" a line.
+    internal static class RouteRecords
+    {
+        private static Dictionary<string, int> best;
+        private static string PathOf() { return System.IO.Path.Combine(Paths.ConfigPath, Plugin.Guid + ".routes.txt"); }
+
+        private static void Load()
+        {
+            if (best != null) return;
+            best = new Dictionary<string, int>();
+            try
+            {
+                if (!File.Exists(PathOf())) return;
+                foreach (string raw in File.ReadAllLines(PathOf()))
+                {
+                    var f = raw.Split('|');
+                    int sp, ms;
+                    if (f.Length == 5 && int.TryParse(f[2], out sp) && int.TryParse(f[4], out ms)) best[RouteBoards.Key(f[0], f[1], sp, f[3])] = ms;
+                }
+            }
+            catch (Exception e) { Plugin.Log.LogWarning("Routes: couldn't read your times (" + e.Message + ")"); }
+        }
+
+        public static int Best(string pool, string map, int spawn, string weapon)
+        {
+            Load();
+            int ms;
+            return best.TryGetValue(RouteBoards.Key(pool, map, spawn, weapon), out ms) ? ms : -1;
+        }
+
+        // true when it's a new best
+        public static bool Add(string pool, string map, int spawn, string weapon, int ms)
+        {
+            Load();
+            string k = RouteBoards.Key(pool, map, spawn, weapon);
+            int had;
+            if (best.TryGetValue(k, out had) && had <= ms) return false;
+            best[k] = ms;
+            try
+            {
+                var lines = new List<string>();
+                foreach (var kv in best) lines.Add(kv.Key + "|" + kv.Value.ToString(CultureInfo.InvariantCulture));
+                File.WriteAllLines(PathOf(), lines.ToArray());
+            }
+            catch (Exception e) { Plugin.Log.LogWarning("Routes: couldn't save your time (" + e.Message + ")"); }
+            return true;
+        }
+    }
+}

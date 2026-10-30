@@ -216,7 +216,8 @@ namespace Strafth
         }
 
         // Opens a map in explore mode, the way the map list does. The arena is far above it, so any map will do.
-        public static bool EnterExplore()
+        // (the route trainer opens a map of the cup pool instead: map)
+        public static bool EnterExplore(string map = null)
         {
             if (!CanEnterExplore(out var why))
             {
@@ -233,19 +234,24 @@ namespace Strafth
                 Notify("the game isn't ready yet");
                 return false;
             }
-            string strafthMap = StrafthMap;
+            string strafthMap = map ?? StrafthMap;
             if (strafthMap == null)
             {
                 Notify("no map to open");
                 return false;
             }
             enteringUntil = Time.unscaledTime + 20f;
+            enterMap = map;
             EnteringMap = strafthMap;
             EnterSceneSent = false;
             if (!reopening) { enterStartedAt = Time.unscaledTime; reopened = false; }
             Lobby.MakeRoom();
-            HookVisit();
-            visitAskedAt = Time.unscaledTime;
+            // (a route map is a visit of its own, not STRAFTH's box map, even when it's the same map)
+            if (map == null)
+            {
+                HookVisit();
+                visitAskedAt = Time.unscaledTime;
+            }
             SteamLobby.Instance.EnterExplorationMap(strafthMap);
             return true;
         }
@@ -434,6 +440,9 @@ namespace Strafth
         private static bool reopened,reopening;
         private const float StuckAfter = 12f;
 
+        // the map asked for last (null: STRAFTH's own), opened again when the first try got stuck
+        private static string enterMap;
+
         private static void TickStuck()
         {
             if (!InMainMenu) { enterStartedAt = -1f; reopenAt = -1f; return; }
@@ -444,7 +453,7 @@ namespace Strafth
                 reopenAt = -1f;
                 enteringUntil = 0f;
                 reopening = true;
-                try { if (!EnterExplore()) enterStartedAt = -1f; }
+                try { if (!EnterExplore(enterMap)) enterStartedAt = -1f; }
                 finally { reopening = false; }
                 return;
             }

@@ -34,6 +34,8 @@ namespace Strafth
             host.AddComponent<Announcer>();
             host.AddComponent<Trainer>();
             host.AddComponent<DuelSession>();
+            Routes.RouteTrainer.BindConfig(config);
+            host.AddComponent<Routes.RouteTrainer>();
         }
 
         private static string StatsPath()
@@ -113,6 +115,7 @@ namespace Strafth
             ui.Crumb();
             ui.Link("aim trainer", Scenarios.All.Length + " scenarios", () => Child(new SinglePlayerPage()));
             ui.Link("multiplayer", DuelSession.Active ? "playing " + DuelSession.I.Mode.Name : ModeDef.All.Length + " modes", () => Child(new MultiplayerPage()));
+            ui.Link("routes", "spawn to a weapon on the cup maps", () => Child(new Routes.RoutesPage()));
         }
     }
 

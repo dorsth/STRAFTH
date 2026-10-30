@@ -331,6 +331,18 @@ namespace Strafth.AimTrainer
         private const float MinGap = 46.5f;
         private static float lastPostAt = -999f;
 
+        // for the route trainer's posts (Routes/RoutePost.cs): the same install id, Steam ticket, gzip and JSON fields
+        internal static string PcToken() { return Token(); }
+        internal static string Zip(string text) { return Gzip(text); }
+        internal static void JsonField(StringBuilder sb, string key, string value, bool quote) { Field(sb, key, value, quote); }
+        internal static IEnumerator WebTicket(Action<string, HAuthTicket> done) { return SteamTicket(done); }
+        internal static void DoneWithTicket(HAuthTicket h)
+        {
+            if (h == HAuthTicket.Invalid) return;
+            openTickets.Remove(h);
+            try { SteamUser.CancelAuthTicket(h); } catch { }
+        }
+
         private static string Gzip(string text)
         {
             try
