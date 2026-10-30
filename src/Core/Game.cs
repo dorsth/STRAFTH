@@ -256,15 +256,21 @@ namespace Strafth
             return true;
         }
 
-        // From one explore map straight to another (the host alone): the same scene load the map list starts, without
-        // going back to the main menu first.
+        // From one explore map straight to another (the host alone): the scene load the map list starts, without going
+        // back to the main menu first. (Not through SceneMotor.EnterScene: that unloads the main menu first, which
+        // isn't loaded on a map, and the error stops it.)
         public static bool SwitchExplore(string map)
         {
             if (SceneMotor.Instance == null || !InstanceFinder.IsServer) { Notify("go back to the main menu to open the map"); return false; }
             if (OthersPresent) { Notify("only works when you're alone in the lobby"); return false; }
             try
             {
-                SceneMotor.Instance.EnterScene(map);
+                var owner = LobbyController.Instance != null && LobbyController.Instance.LocalPlayerController != null ? LobbyController.Instance.LocalPlayerController.Owner : null;
+                if (owner == null) { Notify("go back to the main menu to open the map"); return false; }
+                var data = new FishNet.Managing.Scened.SceneLoadData(map);
+                data.PreferredActiveScene = new FishNet.Managing.Scened.SceneLookupData { Name = map };
+                data.ReplaceScenes = FishNet.Managing.Scened.ReplaceOption.All;
+                InstanceFinder.SceneManager.LoadConnectionScenes(owner, data);
                 Plugin.Log.LogInfo("Switching to " + map);
                 return true;
             }

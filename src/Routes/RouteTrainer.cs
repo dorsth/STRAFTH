@@ -30,9 +30,6 @@ namespace Strafth.Routes
         // a route picked in the menu while not on its map: started as soon as the map is ready
         public static bool PendingStart;
         private float pendingAt;
-        // the 2v2 maps still to read for the curator's scan, one after the other
-        public static readonly List<string> ScanQueue = new List<string>();
-        private float scanNextAt = -1f;
 
         private enum St { Idle, Countdown, Running, Done }
         private St st;
@@ -238,14 +235,11 @@ namespace Strafth.Routes
             return false;
         }
 
-        // the curator's scan: every 2v2 map not read yet, opened one after the other
-        public static void Scan(List<string> maps)
+        // the curator: a map not read yet is opened to read its spawns and weapons (once, kept on this pc)
+        public static void Read(string map)
         {
-            ScanQueue.Clear();
-            ScanQueue.AddRange(maps);
-            if (ScanQueue.Count == 0) return;
-            Game.Notify("reading " + ScanQueue.Count + " maps, one after the other");
-            if (OpenMap(ScanQueue[0], start: false) && I != null) I.scanNextAt = Time.realtimeSinceStartup;
+            Map = map;
+            if (OpenMap(map, start: false)) Game.Notify("this map is read, pick routes in the menu");
         }
 
         public void StartRun()
@@ -327,19 +321,6 @@ namespace Strafth.Routes
             }
             if (PendingStart && Time.realtimeSinceStartup - pendingAt > 90f) PendingStart = false;
             var p = Game.LocalPlayer;
-            // the curator's scan: read the map once it's up, then on to the next
-            if (ScanQueue.Count > 0 && !Game.InMainMenu && Game.InExploration && p != null && ScanQueue[0] == SceneName)
-            {
-                if (scanNextAt < 0f) scanNextAt = Time.realtimeSinceStartup + 1.5f;
-                else if (Time.realtimeSinceStartup >= scanNextAt)
-                {
-                    RouteMaps.Record(SceneName, Spawns("2v2").Length, SpawnerItems());
-                    ScanQueue.RemoveAt(0);
-                    scanNextAt = -1f;
-                    if (ScanQueue.Count > 0) Game.SwitchExplore(ScanQueue[0]);
-                    else Game.Notify("all 2v2 maps read, pick routes in the menu");
-                }
-            }
             if (!OnRouteMap()) { if (hudCanvas != null && hudCanvas.gameObject.activeSelf) ShowHud(false); return; }
             // the cup's weapons as soon as you're on the map, before the first run
             if (appliedFor == null && p != null && InstanceFinder.IsServer && !Game.OthersPresent)
@@ -349,7 +330,9 @@ namespace Strafth.Routes
                 if (e != null)
                 {
                     Props.Snapshot();
+                    bool known = RouteMaps.Get(SceneName) != null;
                     RouteMaps.Record(SceneName, Spawns("2v2").Length, SpawnerItems());
+                    if (!known && RoutePicks.Curator && !PendingStart) Game.Notify("map read, pick its routes in the menu");
                     Prepare(e, true);
                     appliedFor = e.Pool + "|" + e.Map;
                     ShowHud(true);

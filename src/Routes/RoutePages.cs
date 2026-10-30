@@ -112,7 +112,7 @@ namespace Strafth.Routes
         public override string[] Path { get { return new[] { "play", "route trainer" }; } }
         public override bool InSearch { get { return false; } }
         public override bool HasSide { get { return true; } }
-        public override string Live() { return RoutePool.Version + "|" + RouteTrainer.ScanQueue.Count; }
+        public override string Live() { return RoutePool.Version.ToString(CultureInfo.InvariantCulture); }
 
         public const string Pool = "2v2";
 
@@ -137,13 +137,6 @@ namespace Strafth.Routes
                 ui.Text(RoutePool.Loading ? "loading" : "no routes picked yet", 18f, UI.Mix(0.5f), PageUI.Pad, ui.Y, PageUI.CW, 30f);
                 return;
             }
-            if (RoutePicks.Curator)
-            {
-                int unread = 0;
-                foreach (var m in maps) if (RouteMaps.Get(m.Map) == null) unread++;
-                if (RouteTrainer.ScanQueue.Count > 0) { ui.Text("reading the maps, " + RouteTrainer.ScanQueue.Count + " to go", 16f, UI.Mix(0.6f), PageUI.Pad, ui.Y, PageUI.CW, 26f); ui.Y += 34f; }
-                else if (unread > 0) { ui.Button("read the " + unread + " unread 2v2 maps (only you see this)", 0f, 520f, () => ScanUnread(), filled: true); ui.Y += 8f; }
-            }
             string scene = SceneManager.GetActiveScene().name;
             var list = ui.List();
             ui.FillList(list, () =>
@@ -153,23 +146,16 @@ namespace Strafth.Routes
                     var e = m;
                     int n = RoutePool.RoutesOn(Pool, e.Map).Count;
                     string right = (Game.InExploration && scene == e.Map ? "you're here  ·  " : "") + (n == 0 ? "no routes yet" : n + (n == 1 ? " route" : " routes"));
-                    ui.Link(MapName(e.Map), right, () => Child(new RouteMapPage(Pool, e.Map)), RouteTrainer.Map == e.Map);
+                    if (RoutePicks.Curator && RouteMaps.Get(e.Map) == null && n == 0) right = "not read yet, opens the map";
+                    // the curator, on a map not read yet: a click opens it to read its spawns and weapons, then you pick
+                    if (RoutePicks.Curator && RouteMaps.Get(e.Map) == null) ui.Row(MapName(e.Map), right, () => RouteTrainer.Read(e.Map), RouteTrainer.Map == e.Map);
+                    else ui.Link(MapName(e.Map), right, () => Child(new RouteMapPage(Pool, e.Map)), RouteTrainer.Map == e.Map);
                     var row = ui.Root.GetChild(ui.Root.childCount - 1);
                     row.gameObject.AddComponent<MapHover>().Map = e.Map;
                 }
             });
             if (picFor == null || !shown.Exists(m => m.Map == picFor)) picFor = shown.Exists(m => m.Map == RouteTrainer.Map) ? RouteTrainer.Map : shown[0].Map;
             ShowPic(picFor);
-        }
-
-        // the curator's scan of every 2v2 map not read yet
-        public static void ScanUnread()
-        {
-            List<RoutePool.MapEntry> maps;
-            if (!RoutePool.Maps.TryGetValue(Pool, out maps)) return;
-            var todo = new List<string>();
-            foreach (var m in maps) if (RouteMaps.Get(m.Map) == null) todo.Add(m.Map);
-            RouteTrainer.Scan(todo);
         }
 
         // ---- the picture on the side
@@ -251,7 +237,7 @@ namespace Strafth.Routes
         public override string[] Path { get { return new[] { "play", "route trainer", RoutesPage.MapName(map) }; } }
         public override bool InSearch { get { return false; } }
         public override bool HasSide { get { return true; } }
-        public override string Live() { return RouteBoards.Version + "|" + RoutePool.Version + "|" + (RoutePost.Line ?? "") + "|" + RouteTrainer.Spawn + RouteTrainer.Weapon + "|" + RouteTrainer.ScanQueue.Count; }
+        public override string Live() { return RouteBoards.Version + "|" + RoutePool.Version + "|" + (RoutePost.Line ?? "") + "|" + RouteTrainer.Spawn + RouteTrainer.Weapon + "|" + (RouteMaps.Get(map) != null); }
 
         public static string Label(RoutePool.Route r)
         {
@@ -288,10 +274,9 @@ namespace Strafth.Routes
             if (spawns.Count == 0)
             {
                 if (!curate) { ui.Text("no routes picked on this map yet", 18f, UI.Mix(0.5f), PageUI.Pad, ui.Y, PageUI.CW, 30f); return; }
-                ui.Text(RouteTrainer.ScanQueue.Count > 0 ? "reading the maps, " + RouteTrainer.ScanQueue.Count + " to go" : "this map hasn't been read yet: its spawns and weapons are read once, then you can pick routes without opening it",
-                    16f, UI.Mix(0.5f), PageUI.Pad, ui.Y, PageUI.CW - PageUI.Pad, 50f);
-                ui.Y += 58f;
-                if (RouteTrainer.ScanQueue.Count == 0) ui.Button("read the 2v2 maps", 0f, 320f, () => RoutesPage.ScanUnread(), filled: true);
+                ui.Text("this map hasn't been read yet: open it once and its spawns and weapons are kept", 16f, UI.Mix(0.5f), PageUI.Pad, ui.Y, PageUI.CW - PageUI.Pad, 26f);
+                ui.Y += 34f;
+                ui.Button("open " + RoutesPage.MapName(map), 0f, 320f, () => RouteTrainer.Read(map), filled: true);
                 return;
             }
             int sel = Selected(spawns);
