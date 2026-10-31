@@ -300,9 +300,10 @@ namespace Strafth.Routes
             }
         }
 
+        // on the route's map, and not in the aim trainer, a duel or the STRAFTH box there (those open on the same map)
         private static bool OnRouteMap()
         {
-            return Map != null && !Game.InMainMenu && Game.InExploration && SceneName == Map;
+            return Map != null && !Game.InMainMenu && Game.InExploration && SceneName == Map && !ModeLocks.InStrafth;
         }
 
         private static bool Dead(FirstPersonController p)
@@ -325,8 +326,17 @@ namespace Strafth.Routes
             }
             if (PendingStart && Time.realtimeSinceStartup - pendingAt > 90f) PendingStart = false;
             var p = Game.LocalPlayer;
-            if (!OnRouteMap()) { if (hudCanvas != null && hudCanvas.gameObject.activeSelf) ShowHud(false); GameHud.Restore(); return; }
+            if (!OnRouteMap())
+            {
+                if (hudCanvas != null && hudCanvas.gameObject.activeSelf) ShowHud(false);
+                GameHud.Restore();
+                // left for the aim trainer or a duel: the run ends there
+                if (st != St.Idle) { st = St.Idle; againOnSpawn = false; }
+                return;
+            }
             if (p != null) GameHud.Apply(p);
+            // back from the aim trainer or a duel on this map: the route hud again
+            if (appliedFor != null && (hudCanvas == null || !hudCanvas.gameObject.activeSelf)) ShowHud(true);
             // the cup's weapons as soon as you're on the map, before the first run
             if (appliedFor == null && p != null && InstanceFinder.IsServer && !Game.OthersPresent)
             {
