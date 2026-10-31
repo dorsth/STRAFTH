@@ -21,6 +21,8 @@ namespace Strafth.Routes
         // what strafth.com said about the last run, for the hud and the menu
         public static string Line;
         private static float lastAt = -100f;
+        private static bool sending;
+        private static float sendingAt;
 
         // the ticket strafth.com gave when the run started (its clock, to tell a slowed game), and when it was asked for
         private static string ticket;
@@ -54,6 +56,10 @@ namespace Strafth.Routes
         private static IEnumerator Send(string pool, string map, int spawn, string weapon, int ms, string pathText, string log, string runTicket)
         {
             Line = "posting to strafth.com";
+            // one at a time: two quick runs in a row used to post together, and strafth.com turned the second away
+            while (sending && Time.realtimeSinceStartup - sendingAt < 40f) yield return null;
+            sending = true;
+            sendingAt = Time.realtimeSinceStartup;
             // strafth.com takes one every 2 seconds
             float wait = 2.2f - (Time.realtimeSinceStartup - lastAt);
             if (wait > 0f) yield return new WaitForSecondsRealtime(wait);
@@ -90,16 +96,24 @@ namespace Strafth.Routes
             sb.Length--;
             sb.Append('}');
             string reply = null;
-            using (var req = new UnityWebRequest(Leaderboard.Site + "/api/routes/run", "POST"))
+            byte[] body = Encoding.UTF8.GetBytes(sb.ToString());
+            for (int tries = 0; tries < 2; tries++)
             {
-                req.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(sb.ToString()));
-                req.downloadHandler = new DownloadHandlerBuffer();
-                req.SetRequestHeader("Content-Type", "application/json");
-                req.timeout = 15;
-                lastAt = Time.realtimeSinceStartup;
-                yield return req.SendWebRequest();
-                reply = req.downloadHandler != null ? req.downloadHandler.text : null;
+                // too soon after the last one: once more, after the wait
+                if (tries > 0) yield return new WaitForSecondsRealtime(2.5f);
+                using (var req = new UnityWebRequest(Leaderboard.Site + "/api/routes/run", "POST"))
+                {
+                    req.uploadHandler = new UploadHandlerRaw(body);
+                    req.downloadHandler = new DownloadHandlerBuffer();
+                    req.SetRequestHeader("Content-Type", "application/json");
+                    req.timeout = 15;
+                    lastAt = Time.realtimeSinceStartup;
+                    yield return req.SendWebRequest();
+                    reply = req.downloadHandler != null ? req.downloadHandler.text : null;
+                }
+                if (reply == null || !reply.Contains("slow down")) break;
             }
+            sending = false;
             if (handle != HAuthTicket.Invalid) Leaderboard.DoneWithTicket(handle);
             int rank = Num(reply, "rank"), total = Num(reply, "total");
             bool improved = reply != null && reply.Contains("\"improved\":true");

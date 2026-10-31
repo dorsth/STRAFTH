@@ -3,6 +3,7 @@
 ## 2.0.3
 - Route times are never held anymore. Every time goes on strafth.com right away.
 - A posted route time that wasn't a new #1 said "strafth.com can't be reached". It says your place now.
+- Two quick route times in a row could post at the same moment, and strafth.com turned the second away ("slow down a little"), so a new best could go missing. They're sent one after the other now, and one turned away for being too quick is sent again.
 - The route trainer's cheat log no longer flags deceleration (the game changes it itself), lists each movement value once, and lists other mods that hook into the player's movement.
 
 ## 2.0.2
