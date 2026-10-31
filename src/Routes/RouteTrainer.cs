@@ -457,7 +457,8 @@ namespace Strafth.Routes
             doneMs = ms;
             donePb = pb;
             Result = pb ? (had > 0 ? "new best, " + Secs(had - ms) + " faster" : "first time") : "best " + Secs(had);
-            try { if (pb) Sounds.Highscore(); else Sounds.Go(); } catch { }
+            // a new personal best: the aim trainer's sound (not on the first time, like there)
+            if (pb && had > 0) { try { Sounds.Highscore(); } catch { } }
             RoutePost.Post(Pool, Map, Spawn, Weapon, ms, path.ToString());
         }
 
