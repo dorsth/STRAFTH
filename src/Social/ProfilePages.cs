@@ -82,7 +82,7 @@ namespace Strafth.Social
             if (Me)
             {
                 if (!share)
-                    ui.Toggle("share my aim scores", "post finished aim trainer runs to strafth.com", false, v => Cfg.ShareScores.Value = v);
+                    ui.Toggle("share my aim scores", "off hides your scores on strafth.com, on again brings them back", false, v => { Cfg.ShareScores.Value = v; ShareSync.Changed(); });
                 ui.Link("friends", Summary(Friends.Online()), () => Child(new FriendsPage()));
                 ui.Link("find a player", null, () => Child(new FindPage()));
             }

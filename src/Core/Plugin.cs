@@ -53,6 +53,7 @@ namespace Strafth
             base.gameObject.AddComponent<Shell>();
             base.gameObject.AddComponent<Net>();
             base.gameObject.AddComponent<Ban>();
+            base.gameObject.AddComponent<ShareSync>();
             Features.Add(new ArenaFeature());
             Features.Add(new Social.SocialFeature());
             foreach (Feature item in Features.All)

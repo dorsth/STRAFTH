@@ -1426,8 +1426,8 @@ namespace Strafth
             // (both trainers restart on it, so it lives here)
             ui.Key("restart key", "restarts the aim trainer scenario or the route", Cfg.RestartKey);
             ui.Header("strafth.com");
-            ui.Toggle("share my aim scores", "post finished aim trainer runs to strafth.com", Cfg.ShareScores.Value, v => Cfg.ShareScores.Value = v);
-            ui.Toggle("share my route times", "post route trainer times to strafth.com", Routes.RouteTrainer.ShareTimes.Value, v => Routes.RouteTrainer.ShareTimes.Value = v);
+            ui.Toggle("share my aim scores", "off hides your scores on strafth.com, on again brings them back", Cfg.ShareScores.Value, v => { Cfg.ShareScores.Value = v; ShareSync.Changed(); });
+            ui.Toggle("share my route times", "off hides your times on strafth.com, on again brings them back", Routes.RouteTrainer.ShareTimes.Value, v => { Routes.RouteTrainer.ShareTimes.Value = v; ShareSync.Changed(); });
         }
     }
 
