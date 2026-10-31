@@ -31,8 +31,104 @@ namespace Strafth.Routes
 
         public static readonly string[] Pools = { "1v1", "2v2" };
         public static readonly Dictionary<string, List<MapEntry>> Maps = new Dictionary<string, List<MapEntry>>();
-        // the picked routes from strafth.com (the high value ones only), by pool
+        // the picked routes (the high value ones only): the ones shipped with the mod, plus any strafth.com adds
         public static readonly List<Route> Picked = new List<Route>();
+
+        // the routes picked for this release, "pool|map|spawn|weapon" (spawn from 0)
+        private static readonly string[] Shipped =
+        {
+            "2v2|Chateaux_05|1|Flamberge",
+            "2v2|Chateaux_05|2|Flamberge",
+            "2v2|Arena_04_Alt|0|SMG",
+            "2v2|Arena_04_Alt|1|SMG",
+            "2v2|Canliferous_fluorspar|0|Flamberge",
+            "2v2|Canliferous_fluorspar|0|Revolver",
+            "2v2|Canliferous_fluorspar|0|SawedOff",
+            "2v2|Canliferous_fluorspar|0|HandGrenade",
+            "2v2|Canliferous_fluorspar|1|Flamberge",
+            "2v2|Canliferous_fluorspar|1|HandGrenade",
+            "2v2|Canliferous_fluorspar|1|SawedOff",
+            "2v2|Canliferous_fluorspar|1|Revolver",
+            "2v2|Canliferous_fluorspar|2|Flamberge",
+            "2v2|Canliferous_fluorspar|2|HandGrenade",
+            "2v2|Canliferous_fluorspar|2|Revolver",
+            "2v2|Canliferous_fluorspar|2|SawedOff",
+            "2v2|Canliferous_fluorspar|3|Flamberge",
+            "2v2|Canliferous_fluorspar|3|HandGrenade",
+            "2v2|Canliferous_fluorspar|3|Revolver",
+            "2v2|Canliferous_fluorspar|3|SawedOff",
+            "2v2|Arena_13|0|Havoc",
+            "2v2|Arena_13|0|AK-K",
+            "2v2|Arena_13|0|Dispenser",
+            "2v2|Arena_13|1|AK-K",
+            "2v2|Arena_13|1|Dispenser",
+            "2v2|Arena_13|1|Havoc",
+            "2v2|Arena_13|2|AK-K",
+            "2v2|Arena_13|2|Dispenser",
+            "2v2|Arena_13|2|Havoc",
+            "2v2|Arena_13|3|AK-K",
+            "2v2|Arena_13|3|Dispenser",
+            "2v2|Arena_13|3|Havoc",
+            "2v2|Chateaux_05|0|Flamberge",
+            "2v2|Chateaux_05|3|Flamberge",
+            "2v2|Arena_24|0|Havoc",
+            "2v2|Arena_24|1|Havoc",
+            "2v2|Arena_24|2|Havoc",
+            "2v2|Arena_24|3|Havoc",
+            "2v2|Hushardzan_Ikiz|0|Katana",
+            "2v2|Hushardzan_Ikiz|1|Katana",
+            "2v2|Hushardzan_Ikiz|2|Katana",
+            "2v2|Hushardzan_Ikiz|3|Katana",
+            "2v2|Adobe_00|1|AK-K",
+            "2v2|Adobe_00|2|Havoc",
+            "2v2|Adobe_00|3|AK-K",
+            "2v2|Dragonfly_Space|0|Flamberge",
+            "2v2|Dragonfly_Space|0|Elephant",
+            "2v2|Dragonfly_Space|1|Elephant",
+            "2v2|Dragonfly_Space|1|Flamberge",
+            "2v2|Dragonfly_Space|2|Elephant",
+            "2v2|Dragonfly_Space|2|Flamberge",
+            "2v2|Dragonfly_Space|3|Flamberge",
+            "2v2|Dragonfly_Space|3|Elephant",
+            "2v2|Aquatic_01|0|Havoc",
+            "2v2|Aquatic_01|1|Havoc",
+            "2v2|Aquatic_01|2|Havoc",
+            "2v2|Aquatic_01|3|Havoc",
+            "2v2|Basket_Crosshair_Alt|0|Flamberge",
+            "2v2|Basket_Crosshair_Alt|1|Flamberge",
+            "2v2|Basket_Crosshair_Alt|2|Flamberge",
+            "2v2|Basket_Crosshair_Alt|3|Flamberge",
+            "2v2|Sonova_TheDome|0|Dispenser",
+            "2v2|Sonova_TheDome|0|Revolver",
+            "2v2|Sonova_TheDome|0|SmithCarbine",
+            "2v2|Sonova_TheDome|1|Dispenser",
+            "2v2|Sonova_TheDome|1|Revolver",
+            "2v2|Sonova_TheDome|1|SmithCarbine",
+            "2v2|Sonova_TheDome|2|Dispenser",
+            "2v2|Sonova_TheDome|2|Revolver",
+            "2v2|Sonova_TheDome|2|SmithCarbine",
+            "2v2|Sonova_TheDome|3|Dispenser",
+            "2v2|Sonova_TheDome|3|Revolver",
+            "2v2|Sonova_TheDome|3|SmithCarbine",
+            "2v2|Arena_06|0|Shotgun",
+            "2v2|Arena_06|1|Shotgun",
+            "2v2|Arena_06|2|Shotgun",
+            "2v2|Arena_06|3|Shotgun",
+            "2v2|Arena_29|1|Havoc",
+            "2v2|Arena_29|2|Havoc",
+        };
+
+        static RoutePool() { AddShipped(); }
+
+        private static void AddShipped()
+        {
+            foreach (string line in Shipped)
+            {
+                var f = line.Split('|');
+                int sp;
+                if (f.Length == 4 && int.TryParse(f[2], out sp)) Picked.Add(new Route { Pool = f[0], Map = f[1], Spawn = sp, Weapon = f[3] });
+            }
+        }
         // what each pool map's spawners hold, from strafth.com, so a map's weapons show before it's open
         public static readonly Dictionary<string, List<string>> MapItems = new Dictionary<string, List<string>>();
         public static readonly Dictionary<string, string> Names = new Dictionary<string, string>();
@@ -91,6 +187,7 @@ namespace Strafth.Routes
                 Maps.Clear();
                 Names.Clear();
                 Picked.Clear();
+                AddShipped();
                 MapItems.Clear();
                 foreach (string raw in req.downloadHandler.text.Split('\n'))
                 {

@@ -187,6 +187,19 @@ namespace Strafth.Routes
             {
                 if (s == null) continue;
                 var ib = SpawnerItem.GetValue(s) as ItemBehaviour;
+                // a spawner that put out something that isn't a weapon (a dispenser) keeps it, ready again: spawning
+                // it again would stack a new one on the old one every restart (when the swaps change it's replaced)
+                GameObject thing;
+                if (ib == null && Spawned(s, out thing))
+                {
+                    if (!all)
+                    {
+                        var disp = thing.GetComponent<ItemDispenser>();
+                        if (disp != null) { try { disp.sync___set_value_timer(0f, true); } catch { } }
+                        continue;
+                    }
+                    try { InstanceFinder.ServerManager.Despawn(thing); } catch { Destroy(thing); }
+                }
                 // still sitting on its spawner: stays (unless the swaps changed)
                 bool held = ib != null && inHands.Contains(ib.gameObject);
                 if (!all && ib != null && !held && (ib.transform.position - s.transform.position).sqrMagnitude < 0.25f) { keep.Add(ib); continue; }
@@ -203,6 +216,19 @@ namespace Strafth.Routes
                 if (ib == null || keep.Contains(ib) || inHands.Contains(ib.gameObject) || !ib.name.Contains("(Clone)")) continue;
                 Remove(ib);
             }
+        }
+
+        // what a spawner put out, still there (it's spawned as the spawner's child)
+        private static bool Spawned(ItemSpawner s, out GameObject thing)
+        {
+            thing = null;
+            var t = s.transform;
+            for (int i = 0; i < t.childCount; i++)
+            {
+                var c = t.GetChild(i);
+                if (c.name.EndsWith("(Clone)", StringComparison.Ordinal) && c.GetComponent<NetworkObject>() != null) { thing = c.gameObject; return true; }
+            }
+            return false;
         }
 
         private static void Remove(ItemBehaviour ib)
@@ -403,6 +429,9 @@ namespace Strafth.Routes
             Sample(p, 0f);
             // what's in your hands when it starts doesn't count as picked up
             Held(p, null);
+            // a route to a dispenser ends when you use one: the ones on the map, read once at the start
+            dispensers.Clear();
+            if (Weapon == DispenserName) dispensers.AddRange(FindObjectsOfType<ItemDispenser>());
         }
 
         // Held at the spawn, standing on the floor: put just above it, then moved down onto it, so the start is from the
@@ -427,10 +456,24 @@ namespace Strafth.Routes
             float t = Time.realtimeSinceStartup - goAt;
             if (t > 120f) { Result = "over two minutes, not timed"; Stop(); return; }
             while (t >= nextSample) { Sample(p, nextSample); nextSample += 0.05f; }
-            if (Held(p, Weapon)) Finish(p, t);
+            if (Weapon == DispenserName ? Dispensed() : Held(p, Weapon)) Finish(p, t);
         }
 
         private int lastMs = -1;
+
+        // a dispenser isn't held, it hands out a weapon when you use it
+        private const string DispenserName = "Dispenser";
+        private readonly List<ItemDispenser> dispensers = new List<ItemDispenser>();
+
+        private bool Dispensed()
+        {
+            foreach (var d in dispensers)
+            {
+                if (d == null) continue;
+                try { if (d.sync___get_value_timer() > 0f) return true; } catch { }
+            }
+            return false;
+        }
 
         private void Sample(FirstPersonController p, float t)
         {
