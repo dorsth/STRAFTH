@@ -22,15 +22,36 @@ namespace Strafth.Routes
         public static string Line;
         private static float lastAt = -100f;
 
-        public static void Post(string pool, string map, int spawn, string weapon, int ms, string pathText)
+        // the ticket strafth.com gave when the run started (its clock, to tell a slowed game), and when it was asked for
+        private static string ticket;
+        public static void AskTicket()
+        {
+            ticket = null;
+            if (Plugin.I == null || (RouteTrainer.ShareTimes != null && !RouteTrainer.ShareTimes.Value)) return;
+            Plugin.I.StartCoroutine(GetTicket());
+        }
+
+        private static IEnumerator GetTicket()
+        {
+            using (var req = UnityWebRequest.Get(Leaderboard.Site + "/api/routes/ticket"))
+            {
+                req.timeout = 10;
+                yield return req.SendWebRequest();
+                if (req.result == UnityWebRequest.Result.Success) ticket = req.downloadHandler.text.Trim();
+            }
+        }
+
+        public static void Post(string pool, string map, int spawn, string weapon, int ms, string pathText, string log)
         {
             if (Plugin.I == null || Net.Me == 0) return;
             // shared on its own setting, apart from the aim trainer's scores
             if (RouteTrainer.ShareTimes != null && !RouteTrainer.ShareTimes.Value) { Line = "not posted: sharing route times is off"; return; }
-            Plugin.I.StartCoroutine(Send(pool, map, spawn, weapon, ms, pathText));
+            string t = ticket;
+            ticket = null;
+            Plugin.I.StartCoroutine(Send(pool, map, spawn, weapon, ms, pathText, log, t));
         }
 
-        private static IEnumerator Send(string pool, string map, int spawn, string weapon, int ms, string pathText)
+        private static IEnumerator Send(string pool, string map, int spawn, string weapon, int ms, string pathText, string log, string runTicket)
         {
             Line = "posting to strafth.com";
             // strafth.com takes one every 2 seconds
@@ -54,6 +75,8 @@ namespace Strafth.Routes
             Leaderboard.JsonField(sb, "weapon", weapon, true);
             Leaderboard.JsonField(sb, "ms", ms.ToString(CultureInfo.InvariantCulture), false);
             Leaderboard.JsonField(sb, "pathz", Leaderboard.Zip(pathText) ?? "", true);
+            Leaderboard.JsonField(sb, "log", log ?? "", true);
+            if (!string.IsNullOrEmpty(runTicket)) Leaderboard.JsonField(sb, "ticket", runTicket, true);
             if (ticket != null)
             {
                 Leaderboard.JsonField(sb, "steamticket", ticket, true);
@@ -61,7 +84,8 @@ namespace Strafth.Routes
                 try { app = SteamUtils.GetAppID().m_AppId; } catch { }
                 Leaderboard.JsonField(sb, "appid", app.ToString(CultureInfo.InvariantCulture), false);
             }
-            string what = string.Join("|", me, pool, map, spawn.ToString(CultureInfo.InvariantCulture), weapon, ms.ToString(CultureInfo.InvariantCulture), RunLog.Sha(pathText));
+            // (the log signed too, so it's the one this run made)
+            string what = string.Join("|", me, pool, map, spawn.ToString(CultureInfo.InvariantCulture), weapon, ms.ToString(CultureInfo.InvariantCulture), RunLog.Sha(pathText), RunLog.Sha(log ?? ""));
             Leaderboard.JsonField(sb, "sig", RunLog.Sign(token, what), true);
             sb.Length--;
             sb.Append('}');
@@ -79,7 +103,8 @@ namespace Strafth.Routes
             if (handle != HAuthTicket.Invalid) Leaderboard.DoneWithTicket(handle);
             int rank = Num(reply, "rank"), total = Num(reply, "total");
             bool improved = reply != null && reply.Contains("\"improved\":true");
-            if (rank > 0 && total > 0) Line = (improved ? "new best on strafth.com: #" : "strafth.com: still #") + rank + " of " + total;
+            if (reply != null && reply.Contains("\"held\":true")) Line = "strafth.com: held for a look before it goes on the board";
+            else if (rank > 0 && total > 0) Line = (improved ? "new best on strafth.com: #" : "strafth.com: still #") + rank + " of " + total;
             // a new #1: the announcer's new record, like the aim trainer
             if (improved && rank == 1) { try { Announcer.Say(Announcer.Line.NewRecord, 10, "record", 5f); } catch { } }
             else
@@ -139,6 +164,8 @@ namespace Strafth.Routes
             // the maps with routes; the rest only for picking (Dorsth), behind a link at the bottom
             var shown = new List<RoutePool.MapEntry>();
             foreach (var m in maps) if ((RoutePool.RoutesOn(Pool, m.Map).Count > 0) != others) shown.Add(m);
+            // A to Z by the name shown
+            shown.Sort((x, y) => string.CompareOrdinal(MapName(x.Map), MapName(y.Map)));
             if (shown.Count == 0) { ui.Text(others ? "every map has routes" : "no routes yet", 20f, UI.Dim, PageUI.Pad, ui.Y, PageUI.CW, 30f); return; }
             var list = ui.List();
             ui.FillList(list, () =>

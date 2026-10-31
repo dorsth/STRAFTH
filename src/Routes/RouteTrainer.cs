@@ -402,6 +402,8 @@ namespace Strafth.Routes
             goAt = Time.realtimeSinceStartup;
             nextSample = 0f;
             Sample(p, 0f);
+            RouteCheck.Begin(p);
+            RoutePost.AskTicket();
             // what's in your hands when it starts doesn't count as picked up
             Held(p, null);
         }
@@ -427,6 +429,7 @@ namespace Strafth.Routes
         {
             float t = Time.realtimeSinceStartup - goAt;
             if (t > 120f) { Result = "over two minutes, not timed"; Stop(); return; }
+            RouteCheck.Frame(p);
             while (t >= nextSample) { Sample(p, nextSample); nextSample += 0.05f; }
             if (Held(p, Weapon)) Finish(p, t);
         }
@@ -482,7 +485,7 @@ namespace Strafth.Routes
             Result = pb ? (had > 0 ? "new best, " + Secs(had - ms) + " faster" : "first time") : "best " + Secs(had);
             // a new personal best: the aim trainer's sound (not on the first time, like there)
             if (pb && had > 0) { try { Sounds.Highscore(); } catch { } }
-            RoutePost.Post(Pool, Map, Spawn, Weapon, ms, path.ToString());
+            RoutePost.Post(Pool, Map, Spawn, Weapon, ms, path.ToString(), RouteCheck.Finish(p));
         }
 
         public static string Secs(int ms) { return (ms / 1000f).ToString("0.00", CultureInfo.InvariantCulture) + "s"; }
@@ -834,6 +837,127 @@ namespace Strafth.Routes
                 RouteTrainer.CountdownCfg.Value = (RouteTrainer.CountdownSeconds + st + 4) % 4;
                 ui.Rebuild();
             });
+        }
+    }
+
+    // What a route run did that a speedrun cheat would show, sent with the time for strafth.com to check: game time
+    // against real time and the game's speed (a slowed or sped up game), flying or the player's collision off
+    // (noclip), and the player's movement values against the game's own (more speed, higher jumps, less gravity).
+    // Plus the mods that were on. Read every frame of a run from a few fields, nothing made new each frame.
+    internal static class RouteCheck
+    {
+        private static double real, game;
+        private static int frames, flyFrames, offFrames;
+        private static float worst, minScale, maxScale, nextCompare;
+        private static readonly List<string> changed = new List<string>();
+        private static readonly AccessTools.FieldRef<FirstPersonController, bool> Fly = Field<bool>("flymode");
+        // the movement values a cheat would change (the weapon factors aren't here: weapons change those)
+        private static readonly string[] Tuning = { "walkSpeed", "sprintSpeed", "crouchSpeed", "slopeSpeed", "airSpeed", "sprintAirSpeed", "globalAcceleration",
+            "walkAcceleration", "sprintAcceleration", "crouchAcceleration", "airAcceleration", "sprintAirAcceleration", "jumpForce", "jumpSlopeForce", "gravity",
+            "crouchGravity", "jumpGravity", "walkSlideImpulsion", "sprintSlideImpulsion", "walkSlideDuration", "sprintSlideDuration", "deceleration" };
+        private static FieldInfo[] tuning;
+        private static float[] stock;
+
+        private static AccessTools.FieldRef<FirstPersonController, T> Field<T>(string name)
+        {
+            try { return AccessTools.FieldRefAccess<FirstPersonController, T>(name); } catch { return null; }
+        }
+
+        // the game's own values, off the player prefab, once
+        private static void Stock()
+        {
+            if (stock != null) return;
+            var list = new List<FieldInfo>();
+            foreach (string n in Tuning) { var f = AccessTools.Field(typeof(FirstPersonController), n); if (f != null && f.FieldType == typeof(float)) list.Add(f); }
+            tuning = list.ToArray();
+            var prefab = Game.CharacterPrefab();
+            var src = prefab != null ? prefab.GetComponentInChildren<FirstPersonController>(true) : null;
+            if (src == null) return;
+            stock = new float[tuning.Length];
+            for (int i = 0; i < tuning.Length; i++) stock[i] = (float)tuning[i].GetValue(src);
+        }
+
+        public static void Begin(FirstPersonController p)
+        {
+            real = game = 0;
+            frames = flyFrames = offFrames = 0;
+            worst = 0f;
+            minScale = maxScale = Time.timeScale;
+            changed.Clear();
+            nextCompare = 0f;
+            try { Stock(); } catch { }
+            Compare(p);
+        }
+
+        public static void Frame(FirstPersonController p)
+        {
+            real += Time.unscaledDeltaTime;
+            game += Time.deltaTime;
+            frames++;
+            if (Time.unscaledDeltaTime > worst) worst = Time.unscaledDeltaTime;
+            float sc = Time.timeScale;
+            if (sc < minScale) minScale = sc;
+            if (sc > maxScale) maxScale = sc;
+            if (p == null) return;
+            try { if (Fly != null && Fly(p)) flyFrames++; } catch { }
+            var cc = p.characterController;
+            if (cc != null && !cc.enabled) offFrames++;
+            if (Time.unscaledTime >= nextCompare) { nextCompare = Time.unscaledTime + 0.25f; Compare(p); }
+        }
+
+        private static void Compare(FirstPersonController p)
+        {
+            if (p == null || stock == null) return;
+            for (int i = 0; i < tuning.Length; i++)
+            {
+                float v;
+                try { v = (float)tuning[i].GetValue(p); } catch { continue; }
+                if (Mathf.Abs(v - stock[i]) > 0.001f && !changed.Contains(tuning[i].Name))
+                    changed.Add(tuning[i].Name + " " + v.ToString("0.###", CultureInfo.InvariantCulture) + " (game " + stock[i].ToString("0.###", CultureInfo.InvariantCulture) + ")");
+            }
+        }
+
+        private static void Str(StringBuilder sb, string s)
+        {
+            sb.Append('"');
+            foreach (char c in s ?? "")
+            {
+                if (c == '"' || c == '\\') sb.Append('\\').Append(c);
+                else if (c >= 0x20) sb.Append(c);
+            }
+            sb.Append('"');
+        }
+
+        public static string Finish(FirstPersonController p)
+        {
+            Compare(p);
+            var ic = CultureInfo.InvariantCulture;
+            var sb = new StringBuilder(512);
+            sb.Append("{\"v\":1");
+            sb.Append(",\"real\":").Append(real.ToString("0.###", ic));
+            sb.Append(",\"game\":").Append(game.ToString("0.###", ic));
+            sb.Append(",\"frames\":").Append(frames);
+            sb.Append(",\"worst\":").Append(worst.ToString("0.####", ic));
+            sb.Append(",\"scale\":[").Append(minScale.ToString("0.###", ic)).Append(',').Append(maxScale.ToString("0.###", ic)).Append(']');
+            sb.Append(",\"fly\":").Append(flyFrames);
+            sb.Append(",\"noclip\":").Append(offFrames);
+            sb.Append(",\"stock\":").Append(stock != null ? "true" : "false");
+            sb.Append(",\"changed\":[");
+            for (int i = 0; i < changed.Count; i++) { if (i > 0) sb.Append(','); Str(sb, changed[i]); }
+            sb.Append("],\"mods\":[");
+            bool first = true;
+            try
+            {
+                foreach (var kv in BepInEx.Bootstrap.Chainloader.PluginInfos)
+                {
+                    if (!first) sb.Append(',');
+                    first = false;
+                    Str(sb, kv.Key + "@" + (kv.Value != null && kv.Value.Metadata != null ? kv.Value.Metadata.Version.ToString() : "?"));
+                }
+            }
+            catch { }
+            sb.Append("]}");
+            return sb.ToString();
         }
     }
 }

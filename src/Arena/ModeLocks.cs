@@ -52,11 +52,12 @@ namespace Strafth
 
         private static bool presenceInStrafth;
 
-        // Your steam status says "In Match: STRAFTH (2/2)" instead of the map's name while you're in a STRAFTH mode.
+        // Your steam status says "In Match: STRAFTH (2/2)" instead of the map's name while you're in a STRAFTH mode
+        // (the route trainer too).
         private static void StatusPrefix(ref string status)
         {
             const string Head = "In Match: ";
-            if (status == null || !status.StartsWith(Head, StringComparison.Ordinal) || !InStrafth) return;
+            if (status == null || !status.StartsWith(Head, StringComparison.Ordinal) || !Locked) return;
             int rest = status.IndexOf(" (", Head.Length, StringComparison.Ordinal);
             status = Head + "STRAFTH" + (rest >= 0 ? status.Substring(rest) : "");
         }
@@ -64,7 +65,7 @@ namespace Strafth
         // Called every frame on a map: the status is written again whenever you go in or out of a STRAFTH mode.
         public static void TickPresence()
         {
-            bool now = InStrafth;
+            bool now = Locked;
             if (now == presenceInStrafth) return;
             presenceInStrafth = now;
             try { if (RichPresenceManager.Instance != null) RichPresenceManager.Instance.UpdateStatusFromGameState(); }
