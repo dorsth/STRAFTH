@@ -33,6 +33,8 @@ namespace Strafth.Routes
         public static readonly Dictionary<string, List<MapEntry>> Maps = new Dictionary<string, List<MapEntry>>();
         // the picked routes from strafth.com (the high value ones only), by pool
         public static readonly List<Route> Picked = new List<Route>();
+        // what each pool map's spawners hold, from strafth.com, so a map's weapons show before it's open
+        public static readonly Dictionary<string, List<string>> MapItems = new Dictionary<string, List<string>>();
         public static readonly Dictionary<string, string> Names = new Dictionary<string, string>();
         public static bool Loading, Failed;
         public static int Version;
@@ -89,10 +91,18 @@ namespace Strafth.Routes
                 Maps.Clear();
                 Names.Clear();
                 Picked.Clear();
+                MapItems.Clear();
                 foreach (string raw in req.downloadHandler.text.Split('\n'))
                 {
                     var f = raw.Trim().Split('|');
                     if (f.Length >= 3 && f[0] == "P") Names[f[1]] = f[2];
+                    // "W|map|item;item": what the map's spawners hold
+                    if (f.Length >= 3 && f[0] == "W")
+                    {
+                        var items = new List<string>();
+                        foreach (string it in f[2].Split(';')) if (it.Length > 0) items.Add(it);
+                        MapItems[f[1]] = items;
+                    }
                     // "R|pool|map|spawn|weapon|label": a picked route
                     int sp;
                     if (f.Length >= 5 && f[0] == "R" && int.TryParse(f[3], out sp))
@@ -227,18 +237,27 @@ namespace Strafth.Routes
             catch (Exception e) { Plugin.Log.LogWarning("Routes: couldn't read the map list (" + e.Message + ")"); }
         }
 
+        // what the map was read as on this pc, else strafth.com's list with a 2v2 map's 4 spawns
         public static Info Get(string map)
         {
             Load();
             Info i;
-            return maps.TryGetValue(map, out i) ? i : null;
+            if (maps.TryGetValue(map, out i)) return i;
+            List<string> items;
+            if (!RoutePool.MapItems.TryGetValue(map, out items)) return null;
+            i = new Info { Spawns = 4 };
+            i.Items.AddRange(items);
+            return i;
         }
+
+        public static bool Read(string map) { Load(); return maps.ContainsKey(map); }
 
         public static void Record(string map, int spawns, List<string> items)
         {
             Load();
             items.Sort(StringComparer.Ordinal);
-            var had = Get(map);
+            Info had;
+            maps.TryGetValue(map, out had);
             if (had != null && had.Spawns == spawns && string.Join(";", had.Items.ToArray()) == string.Join(";", items.ToArray())) return;
             var i = new Info { Spawns = spawns };
             i.Items.AddRange(items);

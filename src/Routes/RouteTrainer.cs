@@ -235,13 +235,6 @@ namespace Strafth.Routes
             return false;
         }
 
-        // the curator: a map not read yet is opened to read its spawns and weapons (once, kept on this pc)
-        public static void Read(string map)
-        {
-            Map = map;
-            if (OpenMap(map, start: false)) Game.Notify("this map is read, pick routes in the menu");
-        }
-
         public void StartRun()
         {
             string why;
@@ -321,7 +314,8 @@ namespace Strafth.Routes
             }
             if (PendingStart && Time.realtimeSinceStartup - pendingAt > 90f) PendingStart = false;
             var p = Game.LocalPlayer;
-            if (!OnRouteMap()) { if (hudCanvas != null && hudCanvas.gameObject.activeSelf) ShowHud(false); return; }
+            if (!OnRouteMap()) { if (hudCanvas != null && hudCanvas.gameObject.activeSelf) ShowHud(false); GameHud.Restore(); return; }
+            if (p != null) GameHud.Apply(p);
             // the cup's weapons as soon as you're on the map, before the first run
             if (appliedFor == null && p != null && InstanceFinder.IsServer && !Game.OthersPresent)
             {
@@ -330,9 +324,7 @@ namespace Strafth.Routes
                 if (e != null)
                 {
                     Props.Snapshot();
-                    bool known = RouteMaps.Get(SceneName) != null;
                     RouteMaps.Record(SceneName, Spawns("2v2").Length, SpawnerItems());
-                    if (!known && RoutePicks.Curator && !PendingStart) Game.Notify("map read, pick its routes in the menu");
                     Prepare(e, true);
                     appliedFor = e.Pool + "|" + e.Map;
                     ShowHud(true);
@@ -662,6 +654,64 @@ namespace Strafth.Routes
                 }
                 catch (Exception ex) { Plugin.Log.LogInfo("Routes: a door didn't reset (" + ex.Message + ")"); }
             }
+        }
+    }
+
+    // The game's own hud on a route map: no health or ammo (like the aim trainer), and the speedometer always on, in
+    // the health's place. Put back as it was when you leave.
+    internal static class GameHud
+    {
+        private static bool on, speedoWas;
+        private static TextMeshProUGUI speedo;
+        private static int speedoScene = int.MinValue;
+        private static Vector3 speedoPos;
+        private static bool moved;
+        private static float nextFind;
+
+        public static void Apply(FirstPersonController p)
+        {
+            HudLock.Force(p);
+            var set = Settings.Instance;
+            if (!on)
+            {
+                on = true;
+                speedoWas = set != null && set.showSpeedometer;
+            }
+            if (set != null && !set.showSpeedometer) set.showSpeedometer = true;
+            var sc = SceneManager.GetActiveScene().handle;
+            if (speedo == null || sc != speedoScene)
+            {
+                // looked for at most every 2 seconds until it's there (the player's hud comes a moment after the map)
+                if (sc == speedoScene && Time.unscaledTime < nextFind) return;
+                nextFind = Time.unscaledTime + 2f;
+                speedoScene = sc;
+                moved = false;
+                var go = GameObject.Find("Speedometer");
+                speedo = go != null ? go.GetComponent<TextMeshProUGUI>() : null;
+                if (speedo == null) return;
+            }
+            if (!speedo.enabled) speedo.enabled = true;
+            var pm = PauseManager.Instance;
+            if (!moved && pm != null && pm.minimalistHealthText != null)
+            {
+                moved = true;
+                speedoPos = speedo.rectTransform.position;
+                speedo.rectTransform.position = pm.minimalistHealthText.rectTransform.position;
+            }
+        }
+
+        public static void Restore()
+        {
+            if (!on) return;
+            on = false;
+            HudLock.Restore();
+            if (Settings.Instance != null) Settings.Instance.showSpeedometer = speedoWas;
+            if (speedo != null)
+            {
+                if (moved) speedo.rectTransform.position = speedoPos;
+                if (!speedoWas) speedo.text = "";
+            }
+            moved = false;
         }
     }
 }

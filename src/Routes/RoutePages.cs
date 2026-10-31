@@ -124,20 +124,12 @@ namespace Strafth.Routes
             List<RoutePool.MapEntry> maps;
             if (!RoutePool.Maps.TryGetValue(Pool, out maps) || maps.Count == 0)
             {
-                ui.Text(RoutePool.Loading ? "loading the map pool" : RoutePool.Failed ? "strafth.com can't be reached" : "there's no 2v2 map pool right now",
-                    18f, UI.Mix(0.5f), PageUI.Pad, ui.Y, PageUI.CW, 30f);
+                ui.Text(RoutePool.Loading ? "loading" : RoutePool.Failed ? "strafth.com can't be reached" : "no 2v2 map pool right now", 20f, UI.Dim, PageUI.Pad, ui.Y, PageUI.CW, 30f);
                 return;
             }
-            ui.Text("the routes that matter on the 2v2 cup maps: spawn to a weapon, against the clock. pick a map, then a route", 16f, UI.Mix(0.55f), PageUI.Pad, ui.Y, PageUI.CW - PageUI.Pad, 26f);
-            ui.Y += 34f;
             var shown = new List<RoutePool.MapEntry>();
             foreach (var m in maps) if (RoutePicks.Curator || RoutePool.RoutesOn(Pool, m.Map).Count > 0) shown.Add(m);
-            if (shown.Count == 0)
-            {
-                ui.Text(RoutePool.Loading ? "loading" : "no routes picked yet", 18f, UI.Mix(0.5f), PageUI.Pad, ui.Y, PageUI.CW, 30f);
-                return;
-            }
-            string scene = SceneManager.GetActiveScene().name;
+            if (shown.Count == 0) { ui.Text("no routes yet", 20f, UI.Dim, PageUI.Pad, ui.Y, PageUI.CW, 30f); return; }
             var list = ui.List();
             ui.FillList(list, () =>
             {
@@ -145,11 +137,7 @@ namespace Strafth.Routes
                 {
                     var e = m;
                     int n = RoutePool.RoutesOn(Pool, e.Map).Count;
-                    string right = (Game.InExploration && scene == e.Map ? "you're here  ·  " : "") + (n == 0 ? "no routes yet" : n + (n == 1 ? " route" : " routes"));
-                    if (RoutePicks.Curator && RouteMaps.Get(e.Map) == null && n == 0) right = "not read yet, opens the map";
-                    // the curator, on a map not read yet: a click opens it to read its spawns and weapons, then you pick
-                    if (RoutePicks.Curator && RouteMaps.Get(e.Map) == null) ui.Row(MapName(e.Map), right, () => RouteTrainer.Read(e.Map), RouteTrainer.Map == e.Map);
-                    else ui.Link(MapName(e.Map), right, () => Child(new RouteMapPage(Pool, e.Map)), RouteTrainer.Map == e.Map);
+                    ui.Link(MapName(e.Map), n == 0 ? null : n.ToString(CultureInfo.InvariantCulture), () => Child(new RouteMapPage(Pool, e.Map)), RouteTrainer.Map == e.Map);
                     var row = ui.Root.GetChild(ui.Root.childCount - 1);
                     row.gameObject.AddComponent<MapHover>().Map = e.Map;
                 }
@@ -182,7 +170,7 @@ namespace Strafth.Routes
             pic.raycastTarget = false;
             UI.At(pic.rectTransform, Pad, Pad, W - Pad * 2f, (W - Pad * 2f) * 9f / 16f);
             picName = ui.Text("", 22f, UI.Txt, Pad, Pad + (W - Pad * 2f) * 9f / 16f + 12f, W - Pad * 2f, 32f);
-            picInfo = ui.Text("", 16f, UI.Mix(0.55f), Pad, Pad + (W - Pad * 2f) * 9f / 16f + 46f, W - Pad * 2f, 26f);
+            picInfo = ui.Text("", 17f, UI.Dim, Pad, Pad + (W - Pad * 2f) * 9f / 16f + 46f, W - Pad * 2f, 26f);
             if (picFor != null) ShowPic(picFor);
         }
 
@@ -202,7 +190,7 @@ namespace Strafth.Routes
                 var routes = RoutePool.RoutesOn(Pool, map);
                 var sb = new StringBuilder();
                 foreach (var r in routes) { if (sb.Length > 0) sb.Append('\n'); sb.Append(RouteMapPage.Label(r)); }
-                picInfo.text = sb.Length > 0 ? sb.ToString() : "no routes yet";
+                picInfo.text = sb.ToString();
                 UI.At(picInfo.rectTransform, Pad, Pad + h + 46f, w, 26f * Mathf.Max(1, routes.Count));
             }
         }
@@ -237,7 +225,7 @@ namespace Strafth.Routes
         public override string[] Path { get { return new[] { "play", "route trainer", RoutesPage.MapName(map) }; } }
         public override bool InSearch { get { return false; } }
         public override bool HasSide { get { return true; } }
-        public override string Live() { return RouteBoards.Version + "|" + RoutePool.Version + "|" + (RoutePost.Line ?? "") + "|" + RouteTrainer.Spawn + RouteTrainer.Weapon + "|" + (RouteMaps.Get(map) != null); }
+        public override string Live() { return RouteBoards.Version + "|" + RoutePool.Version + "|" + (RoutePost.Line ?? "") + "|" + RouteTrainer.Spawn + RouteTrainer.Weapon + "|" + (RouteMaps.Get(map) != null) + "|" + RoutePicks.All().Count; }
 
         public static string Label(RoutePool.Route r)
         {
@@ -262,73 +250,55 @@ namespace Strafth.Routes
             RoutePool.Ask();
             var routes = RoutePool.RoutesOn(pool, map);
             var info = RouteMaps.Get(map);
-            bool curate = RoutePicks.Curator;
-            // the spawns to show: the ones with routes, or every spawn for the curator once the map is known
+            bool curate = RoutePicks.Curator && info != null;
+            // the spawns to show: the ones with routes, or every spawn for the curator
             var spawns = new List<int>();
-            if (curate && info != null) for (int i = 0; i < info.Spawns; i++) spawns.Add(i);
+            if (curate) for (int i = 0; i < info.Spawns; i++) spawns.Add(i);
             else foreach (var r in routes) if (!spawns.Contains(r.Spawn)) spawns.Add(r.Spawn);
             spawns.Sort();
-            ui.Text("click a route to go.  " + PageUI.KeyLabel(Cfg.RestartKey.Value.MainKey) + " restarts it, dying does too", 16f, UI.Mix(0.55f), PageUI.Pad, ui.Y, PageUI.CW - PageUI.Pad, 26f);
-            ui.Y += 34f;
-            if (!string.IsNullOrEmpty(RoutePost.Line) && RouteTrainer.Map == map) { ui.Text(RoutePost.Line, 16f, UI.Mix(0.6f), PageUI.Pad, ui.Y, PageUI.CW, 26f); ui.Y += 34f; }
-            if (spawns.Count == 0)
-            {
-                if (!curate) { ui.Text("no routes picked on this map yet", 18f, UI.Mix(0.5f), PageUI.Pad, ui.Y, PageUI.CW, 30f); return; }
-                ui.Text("this map hasn't been read yet: open it once and its spawns and weapons are kept", 16f, UI.Mix(0.5f), PageUI.Pad, ui.Y, PageUI.CW - PageUI.Pad, 26f);
-                ui.Y += 34f;
-                ui.Button("open " + RoutesPage.MapName(map), 0f, 320f, () => RouteTrainer.Read(map), filled: true);
-                return;
-            }
+            if (spawns.Count == 0) { ui.Text(RoutePool.Loading ? "loading" : "no routes yet", 20f, UI.Dim, PageUI.Pad, ui.Y, PageUI.CW, 30f); return; }
             int sel = Selected(spawns);
             // the spawns: one row of buttons
             {
                 const float gap = 6f;
                 int n = Mathf.Min(spawns.Count, 12);
-                float w = Mathf.Min(90f, (PageUI.CW - gap * (n - 1)) / n), x = 0f;
+                float w = Mathf.Min(120f, (PageUI.CW - gap * (n - 1)) / n), x = 0f;
                 for (int i = 0; i < n; i++)
                 {
                     int k = spawns[i];
-                    bool has = routes.Exists(r => r.Spawn == k);
-                    var b = UI.Btn(ui.Root, "spawn " + (k + 1), 18f, () => { picked[map] = k; ui.Rebuild(); }, filled: sel == k);
+                    var b = UI.Btn(ui.Root, "spawn " + (k + 1), 20f, () => { picked[map] = k; ui.Rebuild(); }, filled: sel == k);
                     UI.At((RectTransform)b.transform, x, ui.Y, w, PageUI.RowH);
                     UI.Center(b);
-                    if (curate && !has && sel != k) b.GetComponentInChildren<TextMeshProUGUI>().color = UI.Mix(0.45f);
                     x += w + gap;
                 }
                 ui.Y += PageUI.Step + 4f;
             }
             var recs = RouteBoards.GetMap(pool, map);
-            bool any = false;
             foreach (var route in routes)
             {
                 if (route.Spawn != sel) continue;
-                any = true;
                 var r = route;
                 int mine = RouteRecords.Best(pool, map, r.Spawn, r.Weapon);
                 int site;
                 if (recs.Mine.TryGetValue(r.Spawn + "|" + r.Weapon, out site) && (mine < 0 || site < mine)) mine = site;
-                RouteBoards.Record rec = null;
-                foreach (var x in recs.Records) if (x.Spawn == r.Spawn && x.Weapon == r.Weapon) { rec = x; break; }
-                string right = (mine > 0 ? "best " + RouteTrainer.Secs(mine) : "no time yet") + (rec != null ? "  ·  record " + RouteTrainer.Secs(rec.Ms) : "");
-                ui.Row(r.Label ?? RouteTrainer.Pretty(r.Weapon), right, () => RouteTrainer.Go(r), RouteTrainer.Map == map && RouteTrainer.Spawn == r.Spawn && RouteTrainer.Weapon == r.Weapon);
+                ui.Row(r.Label ?? RouteTrainer.Pretty(r.Weapon), mine > 0 ? RouteTrainer.Secs(mine) : null, () => RouteTrainer.Go(r),
+                    RouteTrainer.Map == map && RouteTrainer.Spawn == r.Spawn && RouteTrainer.Weapon == r.Weapon);
             }
-            if (!any) { ui.Text("no routes from this spawn yet", 16f, UI.Mix(0.5f), PageUI.Pad, ui.Y, PageUI.CW, 26f); ui.Y += 34f; }
-            if (curate && info != null) Curate(ui, info, sel);
+            if (curate) Curate(ui, info, sel);
         }
 
-        // Dorsth only: every weapon on the map (after the cup's swaps), a click puts the route from the picked spawn on
+        // Dorsth only: every weapon on the map (after the cup's swaps); a click puts the route from the picked spawn on
         // the list or takes it off. Kept on this pc and shown above right away; strafth.com's list is updated by hand.
         private void Curate(PageUI ui, RouteMaps.Info info, int sel)
         {
-            ui.Header("pick routes from spawn " + (sel + 1) + " (only you see this)");
+            ui.Header("add routes");
             var entry = RoutePool.Find(pool, map);
             foreach (string wpn in RouteTrainer.Weapons(entry, info.Items))
             {
                 string wp = wpn;
-                bool on = RoutePicks.Has(pool, map, sel, wp);
                 bool site = RoutePool.Picked.Exists(r => r.Pool == pool && r.Map == map && r.Spawn == sel && r.Weapon == wp);
-                string right = site ? "on strafth.com's list" : on ? "picked" : "add";
-                ui.Row(RouteTrainer.Pretty(wp), right, () => { if (!site) { RoutePicks.Toggle(pool, map, sel, wp); ui.Rebuild(); } }, on || site);
+                bool on = site || RoutePicks.Has(pool, map, sel, wp);
+                ui.Row(RouteTrainer.Pretty(wp), on ? "added" : null, () => { if (!site) { RoutePicks.Toggle(pool, map, sel, wp); ui.Rebuild(); } }, on);
             }
         }
 
@@ -361,13 +331,13 @@ namespace Strafth.Routes
             }
             ui.Text("leaderboard", 22f, UI.Txt, Pad, y, 200f, 34f);
             y += 40f;
-            if (route == null) { ui.Text("no routes here yet", 16f, UI.Mix(0.5f), Pad, y, W - Pad * 2f, 30f); return; }
-            ui.Text(Label(route), 16f, UI.Mix(0.6f), Pad, y, W - Pad * 2f, 26f);
+            if (route == null) { ui.Text("no routes yet", 17f, UI.Dim, Pad, y, W - Pad * 2f, 30f); return; }
+            ui.Text(Label(route), 17f, UI.Dim, Pad, y, W - Pad * 2f, 26f);
             y += 32f;
             var b = RouteBoards.Get(pool, map, route.Spawn, route.Weapon);
             if (b.Rows.Count == 0)
             {
-                ui.Text(b.Loading ? "loading" : b.Failed ? "strafth.com can't be reached" : "no times on this route yet", 16f, UI.Mix(0.5f), Pad, y, W - Pad * 2f, 30f);
+                ui.Text(b.Loading ? "loading" : b.Failed ? "strafth.com can't be reached" : "no times yet", 17f, UI.Dim, Pad, y, W - Pad * 2f, 30f);
                 return;
             }
             ulong me = Net.Me;
