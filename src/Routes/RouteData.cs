@@ -39,8 +39,6 @@ namespace Strafth.Routes
         {
             "2v2|Chateaux_05|1|Flamberge",
             "2v2|Chateaux_05|2|Flamberge",
-            "2v2|Arena_04_Alt|0|SMG",
-            "2v2|Arena_04_Alt|1|SMG",
             "2v2|Canliferous_fluorspar|0|Flamberge",
             "2v2|Canliferous_fluorspar|0|Revolver",
             "2v2|Canliferous_fluorspar|0|SawedOff",

@@ -332,7 +332,8 @@ namespace Strafth.Routes
                 string wp = wpn;
                 bool site = RoutePool.Picked.Exists(r => r.Pool == pool && r.Map == map && r.Spawn == sel && r.Weapon == wp);
                 bool on = site || RoutePicks.Has(pool, map, sel, wp);
-                ui.Row(RouteTrainer.Pretty(wp), on ? "added" : null, () => { if (!site) { RoutePicks.Toggle(pool, map, sel, wp); ui.Rebuild(); } }, on);
+                // (one that ships with the mod or is on strafth.com's list can't be taken off here: it's in the release)
+                ui.Row(RouteTrainer.Pretty(wp), site ? "in the release" : on ? "added" : null, () => { if (!site) { RoutePicks.Toggle(pool, map, sel, wp); ui.Rebuild(); } }, on);
             }
         }
 
