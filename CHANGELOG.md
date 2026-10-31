@@ -1,5 +1,16 @@
 # STRAFTH changelog
 
+## 2.0.2
+- Route trainer, reworked. It sits under the aim trainer on the play page and shows the picked 2v2 routes straight away, maps A to Z, with a picture of the map on hover. Click a route and you're in: the map loads and the run starts.
+- A restart puts everything back: every dropped weapon goes, weapons back on their spawners, barrels and doors reset, dispensers don't stack. Dying restarts the route too. F3 and F4 (saved spots) are gone.
+- You start standing on the floor at the spawn, not a little above it.
+- The route trainer hud is like the aim trainer's: time, your best and the record, a countdown, and key presses (w a s d, q e leans, crouch, jump) with your speed under them. Health and the game's speedometer are hidden. Timer, key presses, speed and the countdown can be set in settings, route trainer.
+- A new #1 plays the new record sound and the announcer, like the aim trainer.
+- No chat commands or flying on route maps, and STRAFTH shows in your Steam status there. The route trainer is off while the aim trainer or a duel runs.
+- Route times are sent with a cheat log (game speed, flying, noclip, changed movement values). A time that looks off is held for a look before it goes on the board.
+- Settings: the restart key moved to general (it restarts both trainers). Sharing aim scores and sharing route times are two separate switches, in general.
+- Turning a share switch off now also hides your old scores or route times on strafth.com. On again brings them back. strafth.com keeps the setting, so a reinstall doesn't undo it.
+
 ## 2.0.1
 - New: route trainer (play, routes). On the cup maps (the 1v1 and 2v2 map pools on strafth.com, with their weapon swaps), alone in explore mode, it times how fast you get from a spawn to a weapon. Pick a spawn and a weapon, start (F8): every weapon goes back on its spawner, a countdown at the spawn, and the timer stops when you pick that weapon up. Anything picked up on the way is fine. Your best per route is kept, and the time goes on strafth.com/routes with the path you took. F3 saves where you stand and F4 puts you back there, to practice a stretch (it ends a timed run).
 - Works without Mod Menu. Without it the game removed the object mods live on when you went into a lobby, and parts of STRAFTH stopped.
