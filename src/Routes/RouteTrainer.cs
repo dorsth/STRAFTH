@@ -467,9 +467,9 @@ namespace Strafth.Routes
 
         private Canvas hudCanvas;
         private GameObject hudPanel;
-        private TextMeshProUGUI hudTime, hudBest, hudRecord, hudCount, hudHint, hudLine;
+        private TextMeshProUGUI hudTime, hudBest, hudRecord, hudCount, hudLine;
         private int hudVer = -1, shownCount = int.MinValue, shownHund = int.MinValue, shownBest = int.MinValue, shownRec = int.MinValue;
-        private string shownHint, shownLine;
+        private string shownLine;
         private const float StatsH = 68f, CellW = 140f;
 
         private void ShowHud(bool on)
@@ -484,7 +484,7 @@ namespace Strafth.Routes
             using (Theme.Hud()) BuildHudIn();
             hudVer = UI.HudVersion;
             shownCount = shownHund = shownBest = shownRec = int.MinValue;
-            shownHint = shownLine = null;
+            shownLine = null;
         }
 
         private void BuildHudIn()
@@ -518,13 +518,80 @@ namespace Strafth.Routes
             crt.sizeDelta = new Vector2(400f, 220f);
             crt.anchoredPosition = new Vector2(0f, 140f);
 
-            hudHint = UI.Label(root, "", 20f, UI.Mix(0.75f), TextAlignmentOptions.Center);
-            UI.Secondary(hudHint);
-            var hrt = hudHint.rectTransform;
-            hrt.anchorMin = hrt.anchorMax = new Vector2(0.5f, 0f);
-            hrt.pivot = new Vector2(0.5f, 0f);
-            hrt.sizeDelta = new Vector2(800f, 40f);
-            hrt.anchoredPosition = new Vector2(0f, 120f);
+            BuildKeys(root);
+        }
+
+        // ---- the keys you press, above the speedometer, like the strafth keys overlay: w, a s d, crouch and jump, a
+        // see-through box with a light edge, filled in the hud's text color while held. Read from the game's own
+        // inputs (what the game takes as forward, crouch, jump), not from fixed keys.
+        private const float KeyS = 38f, KeyGap = 5f;
+        private Image[] keyBox;
+        private TextMeshProUGUI[] keyText;
+        private int shownKeys = -1;
+        // the hud's colors, kept when it's built (outside of building, UI's colors are the menu's)
+        private Color keyTxt, keyOff;
+
+        private void BuildKeys(RectTransform root)
+        {
+            var box = UI.Node("keys", root);
+            box.anchorMin = box.anchorMax = new Vector2(0.5f, 0f);
+            box.pivot = new Vector2(0.5f, 0f);
+            float w = KeyS * 3f + KeyGap * 2f, h = KeyS * 3f + KeyGap * 2f;
+            box.sizeDelta = new Vector2(w, h);
+            box.anchoredPosition = new Vector2(0f, 96f);
+            keyTxt = UI.Txt;
+            keyOff = UI.A(UI.Bg, UI.HudGlassAlpha);
+            keyBox = new Image[6];
+            keyText = new TextMeshProUGUI[6];
+            float half = (w - KeyGap) / 2f;
+            Key(box, 0, "w", KeyS + KeyGap, 0f, KeyS);
+            Key(box, 1, "a", 0f, KeyS + KeyGap, KeyS);
+            Key(box, 2, "s", KeyS + KeyGap, KeyS + KeyGap, KeyS);
+            Key(box, 3, "d", (KeyS + KeyGap) * 2f, KeyS + KeyGap, KeyS);
+            Key(box, 4, "crouch", 0f, (KeyS + KeyGap) * 2f, half);
+            Key(box, 5, "jump", half + KeyGap, (KeyS + KeyGap) * 2f, half);
+            shownKeys = -1;
+        }
+
+        private void Key(RectTransform parent, int i, string label, float x, float y, float w)
+        {
+            var img = UI.Panel(parent, UI.A(UI.Bg, UI.HudGlassAlpha), UI.RoundSmall);
+            UI.Edge(img, UI.A(UI.Txt, 0.55f));
+            UI.At(img.rectTransform, x, y, w, KeyS);
+            var t = UI.Label(img.transform, label, 15f, UI.Txt, TextAlignmentOptions.Center);
+            t.raycastTarget = false;
+            UI.Fill(t.rectTransform);
+            t.margin = Vector4.zero;
+            keyBox[i] = img;
+            keyText[i] = t;
+        }
+
+        private void UpdateKeys(FirstPersonController p)
+        {
+            if (keyBox == null) return;
+            int bits = 0;
+            try
+            {
+                if (p != null && p.move != null)
+                {
+                    var v = p.move.ReadValue<Vector2>();
+                    if (v.y > 0.1f) bits |= 1;
+                    if (v.x < -0.1f) bits |= 2;
+                    if (v.y < -0.1f) bits |= 4;
+                    if (v.x > 0.1f) bits |= 8;
+                    if (p.crouch != null && p.crouch.IsPressed()) bits |= 16;
+                    if (p.jump != null && p.jump.IsPressed()) bits |= 32;
+                }
+            }
+            catch { }
+            if (bits == shownKeys) return;
+            shownKeys = bits;
+            for (int i = 0; i < 6; i++)
+            {
+                bool on = (bits & (1 << i)) != 0;
+                keyBox[i].color = on ? keyTxt : keyOff;
+                keyText[i].color = on ? new Color(keyOff.r, keyOff.g, keyOff.b, 1f) : keyTxt;
+            }
         }
 
         private TextMeshProUGUI Cell(Transform parent, float x, string caption)
@@ -552,6 +619,7 @@ namespace Strafth.Routes
             bool changed = st != shownSt || !ReferenceEquals(Result, shownResult) || !ReferenceEquals(RoutePost.Line, shownPost) || Spawn != shownSpawn || !ReferenceEquals(Weapon, shownWeapon);
             if (changed) { shownSt = st; shownResult = Result; shownPost = RoutePost.Line; shownSpawn = Spawn; shownWeapon = Weapon; }
             if (hudVer != UI.HudVersion) { BuildHud(); hudCanvas.gameObject.SetActive(true); }
+            UpdateKeys(Game.LocalPlayer);
             float now = Time.realtimeSinceStartup;
             bool counting = st == St.Countdown && countEnd > 0f && countEnd > now;
             hudCount.gameObject.SetActive(counting);
@@ -582,10 +650,7 @@ namespace Strafth.Routes
                 : st == St.Idle && Result != null ? Result
                 : route && st != St.Idle ? "spawn " + (Spawn + 1) + " to " + Pretty(Weapon) : "";
             if (line != shownLine) { shownLine = line; hudLine.text = line; }
-            string hint = st == St.Countdown || st == St.Running ? ""
-                : route ? "press " + PageUI.KeyLabel(Cfg.RestartKey.Value.MainKey) + " for spawn " + (Spawn + 1) + " to " + Pretty(Weapon) + "      " + PageUI.KeyLabel(CoreConfig.MenuKey.Value.MainKey) + " for the menu"
-                : "pick a route in the menu: play, route trainer";
-            if (hint != shownHint) { shownHint = hint; hudHint.text = hint; }
+
         }
     }
 
@@ -665,6 +730,7 @@ namespace Strafth.Routes
         private static TextMeshProUGUI speedo;
         private static int speedoScene = int.MinValue;
         private static Vector3 speedoPos;
+        private static TextAlignmentOptions speedoAlign;
         private static bool moved;
         private static float nextFind;
 
@@ -696,7 +762,13 @@ namespace Strafth.Routes
             {
                 moved = true;
                 speedoPos = speedo.rectTransform.position;
-                speedo.rectTransform.position = pm.minimalistHealthText.rectTransform.position;
+                speedoAlign = speedo.alignment;
+                // centred on the screen, at the health's height (by the middle of each box, whatever their anchors)
+                var hr = pm.minimalistHealthText.rectTransform;
+                var sr = speedo.rectTransform;
+                Vector3 hc = hr.TransformPoint(hr.rect.center), sc2 = sr.TransformPoint(sr.rect.center);
+                sr.position += new Vector3(Screen.width * 0.5f - sc2.x, hc.y - sc2.y, 0f);
+                speedo.alignment = TextAlignmentOptions.Center;
             }
         }
 
@@ -708,7 +780,7 @@ namespace Strafth.Routes
             if (Settings.Instance != null) Settings.Instance.showSpeedometer = speedoWas;
             if (speedo != null)
             {
-                if (moved) speedo.rectTransform.position = speedoPos;
+                if (moved) { speedo.rectTransform.position = speedoPos; speedo.alignment = speedoAlign; }
                 if (!speedoWas) speedo.text = "";
             }
             moved = false;
