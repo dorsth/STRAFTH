@@ -112,7 +112,11 @@ namespace Strafth.Routes
     // The 2v2 cup maps that have picked routes. Hovering a map shows its picture on the side.
     internal sealed class RoutesPage : MenuPage
     {
-        public override string[] Path { get { return new[] { "play", "route trainer" }; } }
+        // the maps without routes yet, for picking (Dorsth only)
+        private readonly bool others;
+        public RoutesPage() { }
+        public RoutesPage(bool others) { this.others = others; }
+        public override string[] Path { get { return others ? new[] { "play", "route trainer", "other maps" } : new[] { "play", "route trainer" }; } }
         public override bool InSearch { get { return false; } }
         public override bool HasSide { get { return true; } }
         public override string Live() { return RoutePool.Version.ToString(CultureInfo.InvariantCulture); }
@@ -130,9 +134,10 @@ namespace Strafth.Routes
                 ui.Text(RoutePool.Loading ? "loading" : RoutePool.Failed ? "strafth.com can't be reached" : "no 2v2 map pool right now", 20f, UI.Dim, PageUI.Pad, ui.Y, PageUI.CW, 30f);
                 return;
             }
+            // the maps with routes; the rest only for picking (Dorsth), behind a link at the bottom
             var shown = new List<RoutePool.MapEntry>();
-            foreach (var m in maps) if (RoutePicks.Curator || RoutePool.RoutesOn(Pool, m.Map).Count > 0) shown.Add(m);
-            if (shown.Count == 0) { ui.Text("no routes yet", 20f, UI.Dim, PageUI.Pad, ui.Y, PageUI.CW, 30f); return; }
+            foreach (var m in maps) if ((RoutePool.RoutesOn(Pool, m.Map).Count > 0) != others) shown.Add(m);
+            if (shown.Count == 0) { ui.Text(others ? "every map has routes" : "no routes yet", 20f, UI.Dim, PageUI.Pad, ui.Y, PageUI.CW, 30f); return; }
             var list = ui.List();
             ui.FillList(list, () =>
             {
@@ -144,6 +149,7 @@ namespace Strafth.Routes
                     var row = ui.Root.GetChild(ui.Root.childCount - 1);
                     row.gameObject.AddComponent<MapHover>().Map = e.Map;
                 }
+                if (RoutePicks.Curator && !others) ui.Link("pick routes on other maps", null, () => Child(new RoutesPage(true)));
             });
             if (picFor == null || !shown.Exists(m => m.Map == picFor)) picFor = shown.Exists(m => m.Map == RouteTrainer.Map) ? RouteTrainer.Map : shown[0].Map;
             ShowPic(picFor);
