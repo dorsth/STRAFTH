@@ -1423,8 +1423,9 @@ namespace Strafth
             ui.Crumb();
             ui.Header("keys");
             ui.Key("menu key", "opens this menu", CoreConfig.MenuKey);
-            ui.Header("leaderboard");
-            ui.Toggle("share my scores", "post finished runs to strafth.com", Cfg.ShareScores.Value, v => Cfg.ShareScores.Value = v);
+            ui.Header("strafth.com");
+            ui.Toggle("share my aim scores", "post finished aim trainer runs to strafth.com", Cfg.ShareScores.Value, v => Cfg.ShareScores.Value = v);
+            ui.Toggle("share my route times", "post route trainer times to strafth.com", Routes.RouteTrainer.ShareTimes.Value, v => Routes.RouteTrainer.ShareTimes.Value = v);
         }
     }
 

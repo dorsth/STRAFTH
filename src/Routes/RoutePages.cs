@@ -25,6 +25,8 @@ namespace Strafth.Routes
         public static void Post(string pool, string map, int spawn, string weapon, int ms, string pathText)
         {
             if (Plugin.I == null || Net.Me == 0) return;
+            // shared on its own setting, apart from the aim trainer's scores
+            if (RouteTrainer.ShareTimes != null && !RouteTrainer.ShareTimes.Value) { Line = "not posted: sharing route times is off"; return; }
             Plugin.I.StartCoroutine(Send(pool, map, spawn, weapon, ms, pathText));
         }
 

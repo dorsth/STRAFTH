@@ -49,7 +49,7 @@ namespace Strafth.Routes
         public static bool Running { get { return I != null && (I.st == St.Countdown || I.st == St.Running); } }
 
         // settings, route trainer
-        public static BepInEx.Configuration.ConfigEntry<bool> TimerHud, KeysHud, SpeedHud;
+        public static BepInEx.Configuration.ConfigEntry<bool> TimerHud, KeysHud, SpeedHud, ShareTimes;
         public static BepInEx.Configuration.ConfigEntry<int> CountdownCfg;
         public static int CountdownSeconds { get { return Mathf.Clamp(CountdownCfg != null ? CountdownCfg.Value : 3, 0, 3); } }
 
@@ -58,6 +58,7 @@ namespace Strafth.Routes
             TimerHud = c.Bind("Route trainer", "Timer hud", true, "Time, your best and the record at the top on a route.");
             KeysHud = c.Bind("Route trainer", "Keys hud", true, "The keys you press at the bottom on a route.");
             SpeedHud = c.Bind("Route trainer", "Speed hud", true, "Your speed at the bottom on a route.");
+            ShareTimes = c.Bind("Route trainer", "Share times", true, "Post your route times to the route times on strafth.com, under your Steam name. Separate from sharing aim trainer scores.");
             CountdownCfg = c.Bind("Route trainer", "Countdown", 3, new BepInEx.Configuration.ConfigDescription("Seconds of countdown before a route starts, 1 to 3, or 0 to start right away.", new BepInEx.Configuration.AcceptableValueRange<int>(0, 3)));
         }
 
@@ -823,6 +824,8 @@ namespace Strafth.Routes
             ui.Toggle("timer", "time, your best and the record at the top", RouteTrainer.TimerHud.Value, v => RouteTrainer.TimerHud.Value = v);
             ui.Toggle("keys", "the keys you press at the bottom", RouteTrainer.KeysHud.Value, v => RouteTrainer.KeysHud.Value = v);
             ui.Toggle("speed", "your speed at the bottom", RouteTrainer.SpeedHud.Value, v => RouteTrainer.SpeedHud.Value = v);
+            ui.Header("strafth.com");
+            ui.Toggle("share my route times", "post your route times to strafth.com", RouteTrainer.ShareTimes.Value, v => RouteTrainer.ShareTimes.Value = v);
             ui.Header("runs");
             int secs = RouteTrainer.CountdownSeconds;
             ui.Pick("countdown", secs == 1 ? "1 second" : secs == 0 ? "off" : secs + " seconds", st =>
