@@ -104,9 +104,12 @@ namespace Strafth.Routes
             int rank = Num(reply, "rank"), total = Num(reply, "total");
             bool improved = reply != null && reply.Contains("\"improved\":true");
             if (reply != null && reply.Contains("\"held\":true")) Line = "strafth.com: held for a look before it goes on the board";
-            else if (rank > 0 && total > 0) Line = (improved ? "new best on strafth.com: #" : "strafth.com: still #") + rank + " of " + total;
-            // a new #1: the announcer's new record, like the aim trainer
-            if (improved && rank == 1) { try { Announcer.Say(Announcer.Line.NewRecord, 10, "record", 5f); } catch { } }
+            else if (rank > 0 && total > 0)
+            {
+                Line = (improved ? "new best on strafth.com: #" : "strafth.com: still #") + rank + " of " + total;
+                // a new #1: the announcer's new record, like the aim trainer
+                if (improved && rank == 1) { try { Announcer.Say(Announcer.Line.NewRecord, 10, "record", 5f); } catch { } }
+            }
             else
             {
                 string err = Err(reply);
