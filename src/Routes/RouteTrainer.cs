@@ -525,7 +525,9 @@ namespace Strafth.Routes
         // ---- the keys you press, above the speedometer, like the strafth keys overlay: w, a s d, crouch and jump, a
         // see-through box with a light edge, filled in the hud's text color while held. Read from the game's own
         // inputs (what the game takes as forward, crouch, jump), not from fixed keys.
-        private const float KeyS = 52f, KeyGap = 6f;
+        private const float KeyS = 52f, KeyGap = 6f, SpeedH = 56f;
+        private TextMeshProUGUI hudSpeed;
+        private int shownSpeed = int.MinValue;
         private Image[] keyBox;
         private TextMeshProUGUI[] keyText;
         private int shownKeys = -1;
@@ -537,9 +539,17 @@ namespace Strafth.Routes
             var box = UI.Node("keys", root);
             box.anchorMin = box.anchorMax = new Vector2(0.5f, 0f);
             box.pivot = new Vector2(0.5f, 0f);
-            float w = KeyS * 3f + KeyGap * 2f, h = KeyS * 3f + KeyGap * 2f;
+            float w = KeyS * 3f + KeyGap * 2f, keysH = KeyS * 3f + KeyGap * 2f, h = keysH + KeyGap + SpeedH;
             box.sizeDelta = new Vector2(w, h);
-            box.anchoredPosition = new Vector2(0f, 96f);
+            box.anchoredPosition = new Vector2(0f, 24f);
+            // under the keys, your speed in the hud's own box (the game's speedometer is hidden here)
+            var sp = UI.Glass(box, UI.HudGlassAlpha, edge: false);
+            UI.At(sp.rectTransform, 0f, keysH + KeyGap, w, SpeedH);
+            var cap = UI.Label(sp.transform, "speed", 13f, UI.Dim, TextAlignmentOptions.Center);
+            UI.At(cap.rectTransform, 0f, 4f, w, 16f);
+            hudSpeed = UI.Label(sp.transform, "", 28f, UI.Txt, TextAlignmentOptions.Center);
+            UI.At(hudSpeed.rectTransform, 0f, 18f, w, 34f);
+            shownSpeed = int.MinValue;
             keyTxt = UI.Txt;
             keyOff = UI.A(UI.Bg, UI.HudGlassAlpha);
             // the word on a held key: black on a light fill, white on a dark one
@@ -587,6 +597,12 @@ namespace Strafth.Routes
                 }
             }
             catch { }
+            // the speed the game works out, to two decimals (SetText with a number makes no new string)
+            if (hudSpeed != null && p != null)
+            {
+                int hund = Mathf.RoundToInt(p.playerSpeed * 100f);
+                if (hund != shownSpeed) { shownSpeed = hund; hudSpeed.SetText("{0:2}", hund / 100f); }
+            }
             if (bits == shownKeys) return;
             shownKeys = bits;
             for (int i = 0; i < 6; i++)
@@ -725,54 +741,16 @@ namespace Strafth.Routes
         }
     }
 
-    // The game's own hud on a route map: no health or ammo (like the aim trainer), and the speedometer always on, in
-    // the health's place. Put back as it was when you leave.
+    // The game's own hud on a route map: no health or ammo (like the aim trainer), and no speedometer of the game's
+    // (the route hud shows your speed under the keys). Put back as it was when you leave.
     internal static class GameHud
     {
-        private static bool on, speedoWas;
-        private static TextMeshProUGUI speedo;
-        private static int speedoScene = int.MinValue;
-        private static Vector3 speedoPos;
-        private static TextAlignmentOptions speedoAlign;
-        private static bool moved;
-        private static float nextFind;
+        private static bool on;
 
         public static void Apply(FirstPersonController p)
         {
+            on = true;
             HudLock.Force(p);
-            var set = Settings.Instance;
-            if (!on)
-            {
-                on = true;
-                speedoWas = set != null && set.showSpeedometer;
-            }
-            if (set != null && !set.showSpeedometer) set.showSpeedometer = true;
-            var sc = SceneManager.GetActiveScene().handle;
-            if (speedo == null || sc != speedoScene)
-            {
-                // looked for at most every 2 seconds until it's there (the player's hud comes a moment after the map)
-                if (sc == speedoScene && Time.unscaledTime < nextFind) return;
-                nextFind = Time.unscaledTime + 2f;
-                speedoScene = sc;
-                moved = false;
-                var go = GameObject.Find("Speedometer");
-                speedo = go != null ? go.GetComponent<TextMeshProUGUI>() : null;
-                if (speedo == null) return;
-            }
-            if (!speedo.enabled) speedo.enabled = true;
-            var pm = PauseManager.Instance;
-            if (!moved && pm != null && pm.minimalistHealthText != null)
-            {
-                moved = true;
-                speedoPos = speedo.rectTransform.position;
-                speedoAlign = speedo.alignment;
-                // centred on the screen, at the health's height (by the middle of each box, whatever their anchors)
-                var hr = pm.minimalistHealthText.rectTransform;
-                var sr = speedo.rectTransform;
-                Vector3 hc = hr.TransformPoint(hr.rect.center), sc2 = sr.TransformPoint(sr.rect.center);
-                sr.position += new Vector3(Screen.width * 0.5f - sc2.x, hc.y - sc2.y, 0f);
-                speedo.alignment = TextAlignmentOptions.Center;
-            }
         }
 
         public static void Restore()
@@ -780,13 +758,6 @@ namespace Strafth.Routes
             if (!on) return;
             on = false;
             HudLock.Restore();
-            if (Settings.Instance != null) Settings.Instance.showSpeedometer = speedoWas;
-            if (speedo != null)
-            {
-                if (moved) { speedo.rectTransform.position = speedoPos; speedo.alignment = speedoAlign; }
-                if (!speedoWas) speedo.text = "";
-            }
-            moved = false;
         }
     }
 }

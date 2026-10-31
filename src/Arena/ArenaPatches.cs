@@ -360,8 +360,9 @@ namespace Strafth
             if (inBox) { HudLock.Force(p); boxHud = true; }
             // out of the box: the health back (an arena that hides it hides it again right away)
             else if (boxHud) { boxHud = false; HudLock.Restore(); }
-            // no speedometer anywhere in STRAFTH: the trainer, every multiplayer mode and the box
-            if (inBox || InArena) Speedo.Hide();
+            // no game speedometer anywhere in STRAFTH: the trainer, every multiplayer mode, the box and route maps (the
+            // route hud has its own)
+            if (inBox || InArena || Routes.RouteTrainer.OnMapNow) Speedo.Hide();
             else Speedo.Show();
             HomeBox.Tick();
             NoSway.Tick(DuelSession.Active && DuelSession.I.Mode.Id == DuelMode.VampLg1v1);
