@@ -48,7 +48,18 @@ namespace Strafth.Routes
 
         public static bool Running { get { return I != null && (I.st == St.Countdown || I.st == St.Running); } }
 
-        public static void BindConfig(BepInEx.Configuration.ConfigFile c) { }
+        // settings, route trainer
+        public static BepInEx.Configuration.ConfigEntry<bool> TimerHud, KeysHud, SpeedHud;
+        public static BepInEx.Configuration.ConfigEntry<int> CountdownCfg;
+        public static int CountdownSeconds { get { return Mathf.Clamp(CountdownCfg != null ? CountdownCfg.Value : 3, 0, 3); } }
+
+        public static void BindConfig(BepInEx.Configuration.ConfigFile c)
+        {
+            TimerHud = c.Bind("Route trainer", "Timer hud", true, "Time, your best and the record at the top on a route.");
+            KeysHud = c.Bind("Route trainer", "Keys hud", true, "The keys you press at the bottom on a route.");
+            SpeedHud = c.Bind("Route trainer", "Speed hud", true, "Your speed at the bottom on a route.");
+            CountdownCfg = c.Bind("Route trainer", "Countdown", 3, new BepInEx.Configuration.ConfigDescription("Seconds of countdown before a route starts, 1 to 3, or 0 to start right away.", new BepInEx.Configuration.AcceptableValueRange<int>(0, 3)));
+        }
 
         private void Awake() { I = this; }
 
@@ -370,7 +381,7 @@ namespace Strafth.Routes
             }
             // like the aim trainer: the count starts once a loading screen is gone
             if (Cover.Up) return;
-            if (countEnd < 0f) { countEnd = Time.realtimeSinceStartup + Mathf.Max(0, Cfg.CountdownSeconds); lastTick = Cfg.CountdownSeconds + 1; }
+            if (countEnd < 0f) { countEnd = Time.realtimeSinceStartup + CountdownSeconds; lastTick = CountdownSeconds + 1; }
             float left = countEnd - Time.realtimeSinceStartup;
             int n = Mathf.CeilToInt(left);
             if (n >= 1 && n < lastTick) { lastTick = n; try { Sounds.Tick(); } catch { } }
@@ -527,6 +538,9 @@ namespace Strafth.Routes
         // from the game's own inputs (what it takes as forward, lean, crouch, jump), not from fixed keys.
         private const float KeyS = 50f, KeyGap = 4f, SpeedH = 34f;
         private Image[] keyBox;
+        private GameObject keysRoot;
+        private GameObject[] keyGroup;
+        private bool keysShown = true;
         private TextMeshProUGUI[] keyText;
         private TextMeshProUGUI hudSpeed;
         private int shownKeys = -1, shownSpeed = int.MinValue;
@@ -542,6 +556,7 @@ namespace Strafth.Routes
             float w = KeyS * 3f + KeyGap * 2f, keysH = KeyS * 3f + KeyGap * 2f;
             box.sizeDelta = new Vector2(w, keysH + SpeedH);
             box.anchoredPosition = new Vector2(0f, 20f);
+            keysRoot = box.gameObject;
             keyTxt = UI.Txt;
             keyOff = UI.A(UI.Bg, 0.6f);
             // the word on a held key: black on a light fill, white on a dark one
@@ -558,6 +573,8 @@ namespace Strafth.Routes
             Key(box, 6, "CROUCH", 0f, step * 2f, half);
             Key(box, 7, "JUMP", half + KeyGap, step * 2f, half);
             hudSpeed = UI.Label(box, "", 22f, UI.Txt, TextAlignmentOptions.Center);
+            keyGroup = new GameObject[8];
+            for (int k = 0; k < 8; k++) keyGroup[k] = keyBox[k].gameObject;
             UI.At(hudSpeed.rectTransform, 0f, keysH + 2f, w, SpeedH - 2f);
             shownKeys = -1;
             shownSpeed = int.MinValue;
@@ -578,6 +595,10 @@ namespace Strafth.Routes
         private void UpdateKeys(FirstPersonController p)
         {
             if (keyBox == null) return;
+            bool keys = KeysHud.Value, speed = SpeedHud.Value;
+            if (keysRoot.activeSelf != (keys || speed)) keysRoot.SetActive(keys || speed);
+            if (keys != keysShown) { keysShown = keys; foreach (var g in keyGroup) g.SetActive(keys); }
+            if (hudSpeed.gameObject.activeSelf != speed) hudSpeed.gameObject.SetActive(speed);
             int bits = 0;
             try
             {
@@ -664,7 +685,9 @@ namespace Strafth.Routes
                 if (n != shownCount) { shownCount = n; hudCount.text = n.ToString(CultureInfo.InvariantCulture); }
             }
             bool route = Spawn >= 0 && Weapon != null;
-            hudPanel.SetActive(route);
+            bool timer = route && TimerHud.Value;
+            if (hudPanel.activeSelf != timer) hudPanel.SetActive(timer);
+            if (hudLine.gameObject.activeSelf != TimerHud.Value) hudLine.gameObject.SetActive(TimerHud.Value);
             if (route)
             {
                 int hund = st == St.Running ? Mathf.FloorToInt((now - goAt) * 100f) : st == St.Done && doneMs >= 0 ? doneMs / 10 : 0;
@@ -774,6 +797,29 @@ namespace Strafth.Routes
             if (!on) return;
             on = false;
             HudLock.Restore();
+        }
+    }
+
+    // settings, route trainer: what the hud shows, and the countdown
+    internal sealed class RouteSettingsPage : MenuPage
+    {
+        public override string[] Path { get { return new[] { "settings", "route trainer" }; } }
+
+        public override void Build(PageUI ui)
+        {
+            ui.Crumb();
+            ui.Header("hud");
+            ui.Toggle("timer", "time, your best and the record at the top", RouteTrainer.TimerHud.Value, v => RouteTrainer.TimerHud.Value = v);
+            ui.Toggle("keys", "the keys you press at the bottom", RouteTrainer.KeysHud.Value, v => RouteTrainer.KeysHud.Value = v);
+            ui.Toggle("speed", "your speed at the bottom", RouteTrainer.SpeedHud.Value, v => RouteTrainer.SpeedHud.Value = v);
+            ui.Header("runs");
+            int secs = RouteTrainer.CountdownSeconds;
+            ui.Pick("countdown", secs == 1 ? "1 second" : secs == 0 ? "off" : secs + " seconds", st =>
+            {
+                // 3, 2, 1, off and round again
+                RouteTrainer.CountdownCfg.Value = (RouteTrainer.CountdownSeconds + st + 4) % 4;
+                ui.Rebuild();
+            });
         }
     }
 }

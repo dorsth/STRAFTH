@@ -70,6 +70,7 @@ namespace Strafth
         public override IEnumerable<SettingsLink> Settings()
         {
             yield return new SettingsLink("aim trainer", "stats hud, countdown, restart key", () => new TrainerSettingsPage());
+            yield return new SettingsLink("route trainer", "timer, keys, speed, countdown", () => new Routes.RouteSettingsPage());
             yield return new SettingsLink("multiplayer", "smash and gun game keys, smash hud", () => new SmashKeysPage());
         }
 
