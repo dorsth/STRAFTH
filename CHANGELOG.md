@@ -1,5 +1,10 @@
 # STRAFTH changelog
 
+## 2.0.3
+- Route times are never held anymore. Every time goes on strafth.com right away.
+- A posted route time that wasn't a new #1 said "strafth.com can't be reached". It says your place now.
+- The route trainer's cheat log no longer flags deceleration (the game changes it itself), lists each movement value once, and lists other mods that hook into the player's movement.
+
 ## 2.0.2
 - Route trainer, reworked. It sits under the aim trainer on the play page and shows the picked 2v2 routes straight away, maps A to Z, with a picture of the map on hover. Click a route and you're in: the map loads and the run starts.
 - A restart puts everything back: every dropped weapon goes, weapons back on their spawners, barrels and doors reset, dispensers don't stack. Dying restarts the route too. F3 and F4 (saved spots) are gone.
