@@ -217,6 +217,7 @@ namespace Strafth.Routes
                 }
                 loadedAt = Time.realtimeSinceStartup;
                 Version++;
+                RoutesPage.Preload();
             }
         }
     }

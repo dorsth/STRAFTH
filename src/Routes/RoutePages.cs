@@ -172,11 +172,36 @@ namespace Strafth.Routes
             return t;
         }
 
+        // the pictures of the maps with routes, loaded in the background once the list is known, so they're there
+        // before the page opens
+        private static bool preloading;
+        public static void Preload()
+        {
+            if (preloading || Plugin.I == null) return;
+            List<RoutePool.MapEntry> maps;
+            if (!RoutePool.Maps.TryGetValue(Pool, out maps) || maps.Count == 0) return;
+            preloading = true;
+            Plugin.I.StartCoroutine(PreloadAll(new List<RoutePool.MapEntry>(maps)));
+        }
+
+        private static System.Collections.IEnumerator PreloadAll(List<RoutePool.MapEntry> maps)
+        {
+            foreach (var m in maps)
+            {
+                if (pics.ContainsKey(m.Map) || RoutePool.RoutesOn(Pool, m.Map).Count == 0) continue;
+                var req = Resources.LoadAsync<Texture2D>("MapSprites/" + m.Map);
+                yield return req;
+                if (!pics.ContainsKey(m.Map)) pics[m.Map] = req.asset as Texture2D;
+            }
+        }
+
         public override void BuildSide(PageUI ui)
         {
             const float W = Shell.SideW, Pad = 18f;
             pic = UI.Node("map picture", ui.Root).gameObject.AddComponent<RawImage>();
             pic.raycastTarget = false;
+            // hidden until it has a picture (an empty one shows as a white box)
+            pic.enabled = false;
             UI.At(pic.rectTransform, Pad, Pad, W - Pad * 2f, (W - Pad * 2f) * 9f / 16f);
             picName = ui.Text("", 22f, UI.Txt, Pad, Pad + (W - Pad * 2f) * 9f / 16f + 12f, W - Pad * 2f, 32f);
             picInfo = ui.Text("", 17f, UI.Dim, Pad, Pad + (W - Pad * 2f) * 9f / 16f + 46f, W - Pad * 2f, 26f);
