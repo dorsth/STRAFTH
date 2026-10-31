@@ -522,15 +522,15 @@ namespace Strafth.Routes
             BuildKeys(root);
         }
 
-        // ---- the keys you press, above the speedometer, like the strafth keys overlay: w, a s d, crouch and jump, a
-        // see-through box with a light edge, filled in the hud's text color while held. Read from the game's own
-        // inputs (what the game takes as forward, crouch, jump), not from fixed keys.
-        private const float KeyS = 52f, KeyGap = 6f, SpeedH = 56f;
-        private TextMeshProUGUI hudSpeed;
-        private int shownSpeed = int.MinValue;
+        // ---- the keys you press, at the bottom: q w e, a s d, crouch and jump, solid squares that fill in the hud's text
+        // color while held, and your speed as a plain number under them (the game's speedometer is hidden here). Read
+        // from the game's own inputs (what it takes as forward, lean, crouch, jump), not from fixed keys.
+        private const float KeyS = 50f, KeyGap = 4f, SpeedH = 34f;
         private Image[] keyBox;
         private TextMeshProUGUI[] keyText;
-        private int shownKeys = -1;
+        private TextMeshProUGUI hudSpeed;
+        private int shownKeys = -1, shownSpeed = int.MinValue;
+        private readonly char[] speedChars = new char[12];
         // the hud's colors, kept when it's built (outside of building, UI's colors are the menu's)
         private Color keyTxt, keyOff, keyOn;
 
@@ -539,39 +539,35 @@ namespace Strafth.Routes
             var box = UI.Node("keys", root);
             box.anchorMin = box.anchorMax = new Vector2(0.5f, 0f);
             box.pivot = new Vector2(0.5f, 0f);
-            float w = KeyS * 3f + KeyGap * 2f, keysH = KeyS * 3f + KeyGap * 2f, h = keysH + KeyGap + SpeedH;
-            box.sizeDelta = new Vector2(w, h);
-            box.anchoredPosition = new Vector2(0f, 24f);
-            // under the keys, your speed in the hud's own box (the game's speedometer is hidden here)
-            var sp = UI.Glass(box, UI.HudGlassAlpha, edge: false);
-            UI.At(sp.rectTransform, 0f, keysH + KeyGap, w, SpeedH);
-            var cap = UI.Label(sp.transform, "speed", 13f, UI.Dim, TextAlignmentOptions.Center);
-            UI.At(cap.rectTransform, 0f, 4f, w, 16f);
-            hudSpeed = UI.Label(sp.transform, "", 28f, UI.Txt, TextAlignmentOptions.Center);
-            UI.At(hudSpeed.rectTransform, 0f, 18f, w, 34f);
-            shownSpeed = int.MinValue;
+            float w = KeyS * 3f + KeyGap * 2f, keysH = KeyS * 3f + KeyGap * 2f;
+            box.sizeDelta = new Vector2(w, keysH + SpeedH);
+            box.anchoredPosition = new Vector2(0f, 20f);
             keyTxt = UI.Txt;
-            keyOff = UI.A(UI.Bg, UI.HudGlassAlpha);
+            keyOff = UI.A(UI.Bg, 0.6f);
             // the word on a held key: black on a light fill, white on a dark one
             keyOn = (0.299f * keyTxt.r + 0.587f * keyTxt.g + 0.114f * keyTxt.b) > 0.5f ? Color.black : Color.white;
-            keyBox = new Image[6];
-            keyText = new TextMeshProUGUI[6];
-            float half = (w - KeyGap) / 2f;
-            Key(box, 0, "w", KeyS + KeyGap, 0f, KeyS);
-            Key(box, 1, "a", 0f, KeyS + KeyGap, KeyS);
-            Key(box, 2, "s", KeyS + KeyGap, KeyS + KeyGap, KeyS);
-            Key(box, 3, "d", (KeyS + KeyGap) * 2f, KeyS + KeyGap, KeyS);
-            Key(box, 4, "crouch", 0f, (KeyS + KeyGap) * 2f, half);
-            Key(box, 5, "jump", half + KeyGap, (KeyS + KeyGap) * 2f, half);
+            keyBox = new Image[8];
+            keyText = new TextMeshProUGUI[8];
+            float step = KeyS + KeyGap, half = (w - KeyGap) / 2f;
+            Key(box, 0, "Q", 0f, 0f, KeyS);
+            Key(box, 1, "W", step, 0f, KeyS);
+            Key(box, 2, "E", step * 2f, 0f, KeyS);
+            Key(box, 3, "A", 0f, step, KeyS);
+            Key(box, 4, "S", step, step, KeyS);
+            Key(box, 5, "D", step * 2f, step, KeyS);
+            Key(box, 6, "CROUCH", 0f, step * 2f, half);
+            Key(box, 7, "JUMP", half + KeyGap, step * 2f, half);
+            hudSpeed = UI.Label(box, "", 22f, UI.Txt, TextAlignmentOptions.Center);
+            UI.At(hudSpeed.rectTransform, 0f, keysH + 2f, w, SpeedH - 2f);
             shownKeys = -1;
+            shownSpeed = int.MinValue;
         }
 
         private void Key(RectTransform parent, int i, string label, float x, float y, float w)
         {
-            var img = UI.Panel(parent, UI.A(UI.Bg, UI.HudGlassAlpha), UI.RoundSmall);
-            UI.Edge(img, UI.A(UI.Txt, 0.55f));
+            var img = UI.Panel(parent, keyOff);
             UI.At(img.rectTransform, x, y, w, KeyS);
-            var t = UI.Label(img.transform, label, 19f, UI.Txt, TextAlignmentOptions.Center);
+            var t = UI.Label(img.transform, label, label.Length > 1 ? 15f : 20f, keyTxt, TextAlignmentOptions.Center);
             t.raycastTarget = false;
             UI.Fill(t.rectTransform);
             t.margin = Vector4.zero;
@@ -588,29 +584,49 @@ namespace Strafth.Routes
                 if (p != null && p.move != null)
                 {
                     var v = p.move.ReadValue<Vector2>();
-                    if (v.y > 0.1f) bits |= 1;
-                    if (v.x < -0.1f) bits |= 2;
-                    if (v.y < -0.1f) bits |= 4;
-                    if (v.x > 0.1f) bits |= 8;
-                    if (p.crouch != null && p.crouch.IsPressed()) bits |= 16;
-                    if (p.jump != null && p.jump.IsPressed()) bits |= 32;
+                    if (p.leanLeft != null && p.leanLeft.IsPressed()) bits |= 1;
+                    if (v.y > 0.1f) bits |= 2;
+                    if (p.leanRight != null && p.leanRight.IsPressed()) bits |= 4;
+                    if (v.x < -0.1f) bits |= 8;
+                    if (v.y < -0.1f) bits |= 16;
+                    if (v.x > 0.1f) bits |= 32;
+                    if (p.crouch != null && p.crouch.IsPressed()) bits |= 64;
+                    if (p.jump != null && p.jump.IsPressed()) bits |= 128;
                 }
             }
             catch { }
-            // the speed the game works out, to two decimals (SetText with a number makes no new string)
-            if (hudSpeed != null && p != null)
+            // the speed the game works out (what its speedometer shows), to two decimals, written without a new string
+            if (hudSpeed != null)
             {
-                int hund = Mathf.RoundToInt(p.playerSpeed * 100f);
-                if (hund != shownSpeed) { shownSpeed = hund; hudSpeed.SetText("{0:2}", hund / 100f); }
+                int hund = p != null ? Mathf.RoundToInt(p.playerSpeed * 100f) : 0;
+                if (hund != shownSpeed) { shownSpeed = hund; hudSpeed.SetCharArray(speedChars, 0, Hundredths(hund, speedChars)); }
             }
             if (bits == shownKeys) return;
             shownKeys = bits;
-            for (int i = 0; i < 6; i++)
+            for (int i = 0; i < 8; i++)
             {
                 bool on = (bits & (1 << i)) != 0;
                 keyBox[i].color = on ? keyTxt : keyOff;
                 keyText[i].color = on ? keyOn : keyTxt;
             }
+        }
+
+        // 1234 as "12.34" into the buffer; returns its length
+        private static int Hundredths(int hund, char[] buf)
+        {
+            if (hund < 0) hund = 0;
+            int whole = hund / 100, frac = hund % 100, n = 0;
+            if (whole == 0) buf[n++] = '0';
+            else
+            {
+                int start = n;
+                while (whole > 0 && n < buf.Length - 3) { buf[n++] = (char)('0' + whole % 10); whole /= 10; }
+                System.Array.Reverse(buf, start, n - start);
+            }
+            buf[n++] = '.';
+            buf[n++] = (char)('0' + frac / 10);
+            buf[n++] = (char)('0' + frac % 10);
+            return n;
         }
 
         private TextMeshProUGUI Cell(Transform parent, float x, string caption)
