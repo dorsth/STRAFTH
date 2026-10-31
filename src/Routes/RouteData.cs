@@ -12,7 +12,7 @@ using Strafth.AimTrainer;
 namespace Strafth.Routes
 {
     // The cup map pools from strafth.com (set on /tournamentadmin, the same ones the tournament mod plays): each
-    // pool's maps and, per map, the weapon swaps of its swapper. Read once a game, again when it's an hour old.
+    // pool's maps and, per map, the weapon swaps of its swapper. Read when needed, again when it's 5 minutes old.
     internal static class RoutePool
     {
         internal sealed class MapEntry
@@ -136,7 +136,8 @@ namespace Strafth.Routes
 
         public static void Ask()
         {
-            if (Loading || (Maps.Count > 0 && Time.realtimeSinceStartup - loadedAt < 3600f) || Plugin.I == null) return;
+            // read again after 5 minutes, so a change to the list on strafth.com shows without restarting the game
+            if (Loading || (Maps.Count > 0 && Time.realtimeSinceStartup - loadedAt < 300f) || Plugin.I == null) return;
             Plugin.I.StartCoroutine(Load());
         }
 
