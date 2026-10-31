@@ -825,10 +825,8 @@ namespace Strafth.Routes
             ui.Crumb();
             ui.Header("hud");
             ui.Toggle("timer", "time, your best and the record at the top", RouteTrainer.TimerHud.Value, v => RouteTrainer.TimerHud.Value = v);
-            ui.Toggle("keys", "the keys you press at the bottom", RouteTrainer.KeysHud.Value, v => RouteTrainer.KeysHud.Value = v);
+            ui.Toggle("key presses", "the keys you press, at the bottom", RouteTrainer.KeysHud.Value, v => RouteTrainer.KeysHud.Value = v);
             ui.Toggle("speed", "your speed at the bottom", RouteTrainer.SpeedHud.Value, v => RouteTrainer.SpeedHud.Value = v);
-            ui.Header("strafth.com");
-            ui.Toggle("share my route times", "post your route times to strafth.com", RouteTrainer.ShareTimes.Value, v => RouteTrainer.ShareTimes.Value = v);
             ui.Header("runs");
             int secs = RouteTrainer.CountdownSeconds;
             ui.Pick("countdown", secs == 1 ? "1 second" : secs == 0 ? "off" : secs + " seconds", st =>

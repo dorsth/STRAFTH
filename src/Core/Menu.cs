@@ -1399,7 +1399,7 @@ namespace Strafth
         public override void Build(PageUI ui)
         {
             ui.Crumb();
-            ui.Link("general", "menu key, leaderboard", () => Child(new GeneralSettingsPage()));
+            ui.Link("general", "menu key, restart key, strafth.com", () => Child(new GeneralSettingsPage()));
             foreach (var f in Features.All)
             {
                 IEnumerable<SettingsLink> links;
@@ -1423,6 +1423,8 @@ namespace Strafth
             ui.Crumb();
             ui.Header("keys");
             ui.Key("menu key", "opens this menu", CoreConfig.MenuKey);
+            // (both trainers restart on it, so it lives here)
+            ui.Key("restart key", "restarts the aim trainer scenario or the route", Cfg.RestartKey);
             ui.Header("strafth.com");
             ui.Toggle("share my aim scores", "post finished aim trainer runs to strafth.com", Cfg.ShareScores.Value, v => Cfg.ShareScores.Value = v);
             ui.Toggle("share my route times", "post route trainer times to strafth.com", Routes.RouteTrainer.ShareTimes.Value, v => Routes.RouteTrainer.ShareTimes.Value = v);

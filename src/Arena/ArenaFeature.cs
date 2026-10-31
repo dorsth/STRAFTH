@@ -69,8 +69,8 @@ namespace Strafth
         // Settings that belong to a mode live on that mode's page; here is only what the trainer has.
         public override IEnumerable<SettingsLink> Settings()
         {
-            yield return new SettingsLink("aim trainer", "stats hud, countdown, restart key", () => new TrainerSettingsPage());
-            yield return new SettingsLink("route trainer", "timer, keys, speed, countdown", () => new Routes.RouteSettingsPage());
+            yield return new SettingsLink("aim trainer", "stats hud, pb bar, countdown", () => new TrainerSettingsPage());
+            yield return new SettingsLink("route trainer", "timer, key presses, speed, countdown", () => new Routes.RouteSettingsPage());
             yield return new SettingsLink("multiplayer", "smash and gun game keys, smash hud", () => new SmashKeysPage());
         }
 
@@ -150,7 +150,7 @@ namespace Strafth
         {
             ui.Crumb();
             // what the maps look like
-            ui.Header("arena");
+            ui.Header("aim trainer arena");
             ui.Link("floor", Cfg.Floor.Texture.Value.ToLowerInvariant(), () => Child(new SurfacePage(Cfg.Floor, "floor")));
             ui.Link("walls", Cfg.Wall.Texture.Value.ToLowerInvariant(), () => Child(new SurfacePage(Cfg.Wall, "walls")));
             ui.Link("sky", Cfg.Sky.Value, () => Child(new SkyPage()));
@@ -374,9 +374,10 @@ namespace Strafth
         public override void Build(PageUI ui)
         {
             ui.Crumb();
-            ui.Header("runs");
+            ui.Header("hud");
             ui.Toggle("stats hud", "time, score and accuracy while you play", Cfg.StatsHud.Value, v => Cfg.StatsHud.Value = v);
             ui.Toggle("pb bar", "fills up to your best score while you play", Cfg.PbBar.Value, v => Cfg.PbBar.Value = v);
+            ui.Header("runs");
             int secs = Cfg.CountdownSeconds;
             ui.Pick("countdown", secs switch { 1 => "1 second", 0 => "off", _ => secs + " seconds" }, st =>
             {
@@ -384,8 +385,6 @@ namespace Strafth
                 Cfg.Countdown.Value = (Cfg.CountdownSeconds + st + 4) % 4;
                 ui.Rebuild();
             });
-            ui.Header("keys");
-            ui.Key("restart key", "restarts the scenario", Cfg.RestartKey);
         }
     }
 
