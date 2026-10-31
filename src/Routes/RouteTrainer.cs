@@ -850,9 +850,10 @@ namespace Strafth.Routes
         private static readonly List<string> changed = new List<string>();
         private static readonly AccessTools.FieldRef<FirstPersonController, bool> Fly = Field<bool>("flymode");
         // the movement values a cheat would change (the weapon factors aren't here: weapons change those)
+        // (deceleration isn't here: the game changes it itself while you play)
         private static readonly string[] Tuning = { "walkSpeed", "sprintSpeed", "crouchSpeed", "slopeSpeed", "airSpeed", "sprintAirSpeed", "globalAcceleration",
             "walkAcceleration", "sprintAcceleration", "crouchAcceleration", "airAcceleration", "sprintAirAcceleration", "jumpForce", "jumpSlopeForce", "gravity",
-            "crouchGravity", "jumpGravity", "walkSlideImpulsion", "sprintSlideImpulsion", "walkSlideDuration", "sprintSlideDuration", "deceleration" };
+            "crouchGravity", "jumpGravity", "walkSlideImpulsion", "sprintSlideImpulsion", "walkSlideDuration", "sprintSlideDuration" };
         private static FieldInfo[] tuning;
         private static float[] stock;
 
@@ -910,7 +911,7 @@ namespace Strafth.Routes
             {
                 float v;
                 try { v = (float)tuning[i].GetValue(p); } catch { continue; }
-                if (Mathf.Abs(v - stock[i]) > 0.001f && !changed.Contains(tuning[i].Name))
+                if (Mathf.Abs(v - stock[i]) > 0.001f && !changed.Exists(c => c.StartsWith(tuning[i].Name + " ", StringComparison.Ordinal)))
                     changed.Add(tuning[i].Name + " " + v.ToString("0.###", CultureInfo.InvariantCulture) + " (game " + stock[i].ToString("0.###", CultureInfo.InvariantCulture) + ")");
             }
         }
@@ -954,8 +955,33 @@ namespace Strafth.Routes
                 }
             }
             catch { }
+            // other mods with Harmony patches on the player's movement (anything patching FirstPersonController)
+            sb.Append("],\"hooks\":[");
+            first = true;
+            foreach (string h in Hooks()) { if (!first) sb.Append(','); first = false; Str(sb, h); }
             sb.Append("]}");
             return sb.ToString();
+        }
+
+        private static List<string> hooks;
+        private static List<string> Hooks()
+        {
+            if (hooks != null) return hooks;
+            var found = new List<string>();
+            try
+            {
+                foreach (MethodBase m in Harmony.GetAllPatchedMethods())
+                {
+                    if (m == null || m.DeclaringType != typeof(FirstPersonController)) continue;
+                    var info = Harmony.GetPatchInfo(m);
+                    if (info == null) continue;
+                    foreach (string owner in info.Owners)
+                        if (owner != "dorsth.straftat.strafth" && !found.Contains(owner)) found.Add(owner);
+                }
+            }
+            catch { }
+            hooks = found;
+            return hooks;
         }
     }
 }
