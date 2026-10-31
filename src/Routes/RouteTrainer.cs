@@ -524,12 +524,12 @@ namespace Strafth.Routes
         // ---- the keys you press, above the speedometer, like the strafth keys overlay: w, a s d, crouch and jump, a
         // see-through box with a light edge, filled in the hud's text color while held. Read from the game's own
         // inputs (what the game takes as forward, crouch, jump), not from fixed keys.
-        private const float KeyS = 38f, KeyGap = 5f;
+        private const float KeyS = 52f, KeyGap = 6f;
         private Image[] keyBox;
         private TextMeshProUGUI[] keyText;
         private int shownKeys = -1;
         // the hud's colors, kept when it's built (outside of building, UI's colors are the menu's)
-        private Color keyTxt, keyOff;
+        private Color keyTxt, keyOff, keyOn;
 
         private void BuildKeys(RectTransform root)
         {
@@ -541,6 +541,8 @@ namespace Strafth.Routes
             box.anchoredPosition = new Vector2(0f, 96f);
             keyTxt = UI.Txt;
             keyOff = UI.A(UI.Bg, UI.HudGlassAlpha);
+            // the word on a held key: black on a light fill, white on a dark one
+            keyOn = (0.299f * keyTxt.r + 0.587f * keyTxt.g + 0.114f * keyTxt.b) > 0.5f ? Color.black : Color.white;
             keyBox = new Image[6];
             keyText = new TextMeshProUGUI[6];
             float half = (w - KeyGap) / 2f;
@@ -558,7 +560,7 @@ namespace Strafth.Routes
             var img = UI.Panel(parent, UI.A(UI.Bg, UI.HudGlassAlpha), UI.RoundSmall);
             UI.Edge(img, UI.A(UI.Txt, 0.55f));
             UI.At(img.rectTransform, x, y, w, KeyS);
-            var t = UI.Label(img.transform, label, 15f, UI.Txt, TextAlignmentOptions.Center);
+            var t = UI.Label(img.transform, label, 19f, UI.Txt, TextAlignmentOptions.Center);
             t.raycastTarget = false;
             UI.Fill(t.rectTransform);
             t.margin = Vector4.zero;
@@ -590,7 +592,7 @@ namespace Strafth.Routes
             {
                 bool on = (bits & (1 << i)) != 0;
                 keyBox[i].color = on ? keyTxt : keyOff;
-                keyText[i].color = on ? new Color(keyOff.r, keyOff.g, keyOff.b, 1f) : keyTxt;
+                keyText[i].color = on ? keyOn : keyTxt;
             }
         }
 
