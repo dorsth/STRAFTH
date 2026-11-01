@@ -403,6 +403,7 @@ namespace Strafth.Routes
             nextSample = 0f;
             Sample(p, 0f);
             RouteCheck.Begin(p);
+            NoteRouteItems();
             RoutePost.AskTicket();
             // what's in your hands when it starts doesn't count as picked up
             Held(p, null);
@@ -449,6 +450,25 @@ namespace Strafth.Routes
                 .Append(Mathf.RoundToInt(v.z * 100f).ToString(CultureInfo.InvariantCulture)).Append(';');
         }
 
+        // the route's weapon as it sits on the map's spawners when the run starts, with each spawner's spot: only one of
+        // these stops the timer (a weapon spawned in some other way, by a mod or a command, doesn't count)
+        private static readonly Dictionary<GameObject, Vector3> routeItems = new Dictionary<GameObject, Vector3>();
+        private static void NoteRouteItems()
+        {
+            routeItems.Clear();
+            if (SpawnerItem == null || string.IsNullOrEmpty(Weapon)) return;
+            try
+            {
+                foreach (var s in FindObjectsOfType<ItemSpawner>())
+                {
+                    if (s == null) continue;
+                    var ib = SpawnerItem.GetValue(s) as ItemBehaviour;
+                    if (ib != null && BaseName(ib.name) == Weapon) routeItems[ib.gameObject] = s.transform.position;
+                }
+            }
+            catch (Exception ex) { Plugin.Log.LogInfo("Routes: couldn't read the spawners (" + ex.Message + ")"); }
+        }
+
         // true when something new in your hands is the weapon (null: just takes note of what you hold)
         private bool Held(FirstPersonController p, string weapon)
         {
@@ -460,7 +480,11 @@ namespace Strafth.Routes
                 foreach (var go in new[] { pk.sync___get_value_objInHand(), pk.sync___get_value_objInLeftHand() })
                 {
                     if (go == null || !held.Add(go.GetInstanceID())) continue;
-                    if (weapon != null && BaseName(go.name) == weapon) hit = true;
+                    if (weapon == null || BaseName(go.name) != weapon) continue;
+                    Vector3 at;
+                    if (routeItems.TryGetValue(go, out at)) { RouteCheck.Picked(at); hit = true; }
+                    // the route's weapon, but not one off a spawner: doesn't count, and the log says so
+                    else RouteCheck.NotFromSpawner();
                 }
             }
             catch { }
@@ -845,7 +869,10 @@ namespace Strafth.Routes
     internal static class RouteCheck
     {
         private static double real, game;
-        private static int frames, flyFrames, offFrames;
+        private static int frames, flyFrames, offFrames, odd;
+        private static Vector3? pickAt;
+        public static void Picked(Vector3 at) { pickAt = at; }
+        public static void NotFromSpawner() { odd++; }
         private static float worst, minScale, maxScale, nextCompare;
         private static readonly List<string> changed = new List<string>();
         private static readonly AccessTools.FieldRef<FirstPersonController, bool> Fly = Field<bool>("flymode");
@@ -879,7 +906,8 @@ namespace Strafth.Routes
         public static void Begin(FirstPersonController p)
         {
             real = game = 0;
-            frames = flyFrames = offFrames = 0;
+            frames = flyFrames = offFrames = odd = 0;
+            pickAt = null;
             worst = 0f;
             minScale = maxScale = Time.timeScale;
             changed.Clear();
@@ -940,6 +968,9 @@ namespace Strafth.Routes
             sb.Append(",\"scale\":[").Append(minScale.ToString("0.###", ic)).Append(',').Append(maxScale.ToString("0.###", ic)).Append(']');
             sb.Append(",\"fly\":").Append(flyFrames);
             sb.Append(",\"noclip\":").Append(offFrames);
+            // the spawner the weapon came off (metres), and route weapons picked up that weren't off a spawner
+            if (pickAt.HasValue) sb.Append(",\"pick\":[").Append(pickAt.Value.x.ToString("0.##", ic)).Append(',').Append(pickAt.Value.y.ToString("0.##", ic)).Append(',').Append(pickAt.Value.z.ToString("0.##", ic)).Append(']');
+            sb.Append(",\"odd\":").Append(odd);
             sb.Append(",\"stock\":").Append(stock != null ? "true" : "false");
             sb.Append(",\"changed\":[");
             for (int i = 0; i < changed.Count; i++) { if (i > 0) sb.Append(','); Str(sb, changed[i]); }

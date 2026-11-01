@@ -1,5 +1,9 @@
 # STRAFTH changelog
 
+## 2.0.4
+- Route trainer: only the route's weapon off one of the map's spawners stops the timer. A weapon spawned in any other way doesn't count.
+- The route trainer's cheat log says which spawner the weapon came off.
+
 ## 2.0.3
 - Route times are never held anymore. Every time goes on strafth.com right away.
 - A posted route time that wasn't a new #1 said "strafth.com can't be reached". It says your place now.
