@@ -18,8 +18,10 @@ namespace Strafth.Routes
     // The route trainer: on a 2v2 cup map in explore mode, alone, it times how fast you get from a spawn to a weapon.
     // The map gets the cup's weapon swaps, every weapon goes back on its spawner, barrels and doors go back where they
     // were, and you start at the spawn after the aim trainer's countdown. The timer stops the moment you pick up the
-    // route's weapon (any spawner's); anything else picked up on the way (a katana for wall jumps, a barrel) is fine.
-    // Dying starts the route again. Your path is kept every 50 ms and posted with the time.
+    // route's weapon (any spawner's), but the time only counts once you've held it for half a second (2.0.5): drop it or
+    // swap before then and the clock runs on. Anything else picked up on the way (a katana for wall jumps, a barrel) is
+    // fine. Dying starts the route again. Your path is kept every 50 ms and posted with the time; ghosts of your best
+    // and of other players' runs run beside you (Ghosts.cs).
     internal sealed class RouteTrainer : MonoBehaviour
     {
         public static RouteTrainer I;
@@ -43,6 +45,10 @@ namespace Strafth.Routes
         private bool wasDead, againOnSpawn;
         private int doneMs = -1;
         private bool donePb;
+        // the route's weapon picked up, and when: the time, once it's been held for HoldFor
+        private GameObject pickGo;
+        private float pickT;
+        public const float HoldFor = 0.5f;
 
         public static string Result;
 
@@ -59,6 +65,7 @@ namespace Strafth.Routes
             KeysHud = c.Bind("Route trainer", "Keys hud", true, "The keys you press at the bottom on a route.");
             SpeedHud = c.Bind("Route trainer", "Speed hud", true, "Your speed at the bottom on a route.");
             ShareTimes = c.Bind("Route trainer", "Share times", true, "Post your route times to the route times on strafth.com, under your Steam name. Separate from sharing aim trainer scores.");
+            Ghosts.BindConfig(c);
             CountdownCfg = c.Bind("Route trainer", "Countdown", 3, new BepInEx.Configuration.ConfigDescription("Seconds of countdown before a route starts, 1 to 3, or 0 to start right away.", new BepInEx.Configuration.AcceptableValueRange<int>(0, 3)));
         }
 
@@ -271,8 +278,10 @@ namespace Strafth.Routes
             held.Clear();
             path.Length = 0;
             lastMs = -1;
+            pickGo = null;
             Result = null;
             doneMs = -1;
+            Ghosts.Ready(Pool, Map, Spawn, Weapon, p);
             againOnSpawn = false;
             st = St.Countdown;
             countEnd = -1f;
@@ -283,6 +292,7 @@ namespace Strafth.Routes
         public void Stop()
         {
             st = St.Idle;
+            Ghosts.Clear();
             ShowHud(Map != null && OnRouteMap());
         }
 
@@ -333,6 +343,7 @@ namespace Strafth.Routes
                 GameHud.Restore();
                 // left for the aim trainer or a duel: the run ends there
                 if (st != St.Idle) { st = St.Idle; againOnSpawn = false; }
+                Ghosts.Clear();
                 return;
             }
             if (p != null) GameHud.Apply(p);
@@ -363,11 +374,13 @@ namespace Strafth.Routes
             bool dead = Dead(p);
             if (dead && !wasDead && Spawn >= 0 && Weapon != null && st != St.Idle) { againOnSpawn = true; st = St.Idle; }
             wasDead = dead;
-            if (dead) { UpdateHud(); return; }
+            if (dead) { Ghosts.Clear(); UpdateHud(); return; }
             if (againOnSpawn) { StartRun(); return; }
             if (!Game.Typing && !Shell.IsOpen && Shell.KeyDown(Cfg.RestartKey.Value.MainKey) && Spawn >= 0 && Weapon != null) { StartRun(); return; }
             if (st == St.Countdown) Countdown(p);
             else if (st == St.Running) Run(p);
+            // the ghosts: at the spawn through the countdown, then on the run's clock (and a moment past their end)
+            Ghosts.Frame(st == St.Countdown || st == St.Running || st == St.Done, st == St.Countdown ? 0f : Time.realtimeSinceStartup - goAt);
             UpdateHud();
         }
 
@@ -431,14 +444,34 @@ namespace Strafth.Routes
             float t = Time.realtimeSinceStartup - goAt;
             if (t > 120f) { Result = "over two minutes, not timed"; Stop(); return; }
             RouteCheck.Frame(p);
+            if (pickGo != null)
+            {
+                // holding the route's weapon: the time is the pickup, once it's been held long enough. The path stops at
+                // the pickup (so it matches the time); what's walked while holding is kept aside, for if it's dropped
+                if (!InHands(p, pickGo))
+                {
+                    held.Remove(pickGo.GetInstanceID());
+                    pickGo = null;
+                    path.Append(holdPath);
+                    holdPath.Length = 0;
+                    Game.Notify("hold the weapon for half a second");
+                }
+                else if (t - pickT >= HoldFor) { RouteCheck.Held(t - pickT); Finish(p, pickT); return; }
+                else { while (t >= nextSample) { Sample(holdPath, p, nextSample); nextSample += 0.05f; } return; }
+            }
             while (t >= nextSample) { Sample(p, nextSample); nextSample += 0.05f; }
-            if (Held(p, Weapon)) Finish(p, t);
+            GameObject got;
+            if (Held(p, Weapon, out got)) { pickGo = got; pickT = t; holdPath.Length = 0; Sample(p, t); }
         }
 
         private int lastMs = -1;
 
 
-        private void Sample(FirstPersonController p, float t)
+        private readonly StringBuilder holdPath = new StringBuilder();
+
+        private void Sample(FirstPersonController p, float t) { Sample(path, p, t); }
+
+        private void Sample(StringBuilder path, FirstPersonController p, float t)
         {
             int at = Mathf.RoundToInt(t * 1000f);
             if (at <= lastMs) return;
@@ -469,9 +502,22 @@ namespace Strafth.Routes
             catch (Exception ex) { Plugin.Log.LogInfo("Routes: couldn't read the spawners (" + ex.Message + ")"); }
         }
 
-        // true when something new in your hands is the weapon (null: just takes note of what you hold)
-        private bool Held(FirstPersonController p, string weapon)
+        private bool Held(FirstPersonController p, string weapon) { GameObject g; return Held(p, weapon, out g); }
+
+        private static bool InHands(FirstPersonController p, GameObject go)
         {
+            try
+            {
+                var pk = p.GetComponent<PlayerPickup>();
+                return pk != null && (pk.sync___get_value_objInHand() == go || pk.sync___get_value_objInLeftHand() == go);
+            }
+            catch { return false; }
+        }
+
+        // true when something new in your hands is the weapon (null: just takes note of what you hold)
+        private bool Held(FirstPersonController p, string weapon, out GameObject got)
+        {
+            got = null;
             bool hit = false;
             try
             {
@@ -482,7 +528,7 @@ namespace Strafth.Routes
                     if (go == null || !held.Add(go.GetInstanceID())) continue;
                     if (weapon == null || BaseName(go.name) != weapon) continue;
                     Vector3 at;
-                    if (routeItems.TryGetValue(go, out at)) { RouteCheck.Picked(at); hit = true; }
+                    if (routeItems.TryGetValue(go, out at)) { RouteCheck.Picked(at); hit = true; got = go; }
                     // the route's weapon, but not one off a spawner: doesn't count, and the log says so
                     else RouteCheck.NotFromSpawner();
                 }
@@ -504,6 +550,7 @@ namespace Strafth.Routes
             int ms = Mathf.RoundToInt(t * 1000f);
             int had = RouteRecords.Best(Pool, Map, Spawn, Weapon);
             bool pb = RouteRecords.Add(Pool, Map, Spawn, Weapon, ms);
+            if (pb) Ghosts.SaveMine(Pool, Map, Spawn, Weapon, ms, path.ToString());
             doneMs = ms;
             donePb = pb;
             Result = pb ? (had > 0 ? "new best, " + Secs(had - ms) + " faster" : "first time") : "best " + Secs(had);
@@ -729,7 +776,7 @@ namespace Strafth.Routes
             if (hudLine.gameObject.activeSelf != TimerHud.Value) hudLine.gameObject.SetActive(TimerHud.Value);
             if (route)
             {
-                int hund = st == St.Running ? Mathf.FloorToInt((now - goAt) * 100f) : st == St.Done && doneMs >= 0 ? doneMs / 10 : 0;
+                int hund = st == St.Running ? Mathf.FloorToInt((pickGo != null ? pickT : now - goAt) * 100f) : st == St.Done && doneMs >= 0 ? doneMs / 10 : 0;
                 if (hund != shownHund) { shownHund = hund; hudTime.text = Hund(hund); }
             }
             if (route && (changed || Time.realtimeSinceStartup >= statsAt))
@@ -851,6 +898,9 @@ namespace Strafth.Routes
             ui.Toggle("timer", "time, your best and the record at the top", RouteTrainer.TimerHud.Value, v => RouteTrainer.TimerHud.Value = v);
             ui.Toggle("key presses", "the keys you press, at the bottom", RouteTrainer.KeysHud.Value, v => RouteTrainer.KeysHud.Value = v);
             ui.Toggle("speed", "your speed at the bottom", RouteTrainer.SpeedHud.Value, v => RouteTrainer.SpeedHud.Value = v);
+            ui.Header("ghosts");
+            ui.Toggle("your best", "a ghost runs your best time beside you", Ghosts.Mine.Value, v => { Ghosts.Mine.Value = v; Ghosts.Refresh(); });
+            ui.Toggle("another player", "the record, or whoever you click on the route's leaderboard", Ghosts.Others.Value, v => { Ghosts.Others.Value = v; Ghosts.Refresh(); });
             ui.Header("runs");
             int secs = RouteTrainer.CountdownSeconds;
             ui.Pick("countdown", secs == 1 ? "1 second" : secs == 0 ? "off" : secs + " seconds", st =>
@@ -903,11 +953,15 @@ namespace Strafth.Routes
             for (int i = 0; i < tuning.Length; i++) stock[i] = (float)tuning[i].GetValue(src);
         }
 
+        private static float heldFor;
+        public static void Held(float secs) { heldFor = secs; }
+
         public static void Begin(FirstPersonController p)
         {
             real = game = 0;
             frames = flyFrames = offFrames = odd = 0;
             pickAt = null;
+            heldFor = 0f;
             worst = 0f;
             minScale = maxScale = Time.timeScale;
             changed.Clear();
@@ -970,6 +1024,8 @@ namespace Strafth.Routes
             sb.Append(",\"noclip\":").Append(offFrames);
             // the spawner the weapon came off (metres), and route weapons picked up that weren't off a spawner
             if (pickAt.HasValue) sb.Append(",\"pick\":[").Append(pickAt.Value.x.ToString("0.##", ic)).Append(',').Append(pickAt.Value.y.ToString("0.##", ic)).Append(',').Append(pickAt.Value.z.ToString("0.##", ic)).Append(']');
+            // (2.0.5) seconds the weapon was held after the pickup before the time counted: in real, not in the time
+            sb.Append(",\"hold\":").Append(heldFor.ToString("0.###", ic));
             sb.Append(",\"odd\":").Append(odd);
             sb.Append(",\"stock\":").Append(stock != null ? "true" : "false");
             sb.Append(",\"changed\":[");

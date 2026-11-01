@@ -148,6 +148,14 @@ namespace Strafth.AimTrainer
     {
         public static readonly string[] Groups = new string[3] { "clicking", "tracking", "switching" };
 
+        // the scenarios in strafth.com's benchmark (src/scenarios.js on the site, the ones with "bench")
+        public static readonly HashSet<ScenarioId> Benchmark = new HashSet<ScenarioId>
+        {
+            ScenarioId.GroundClicking, ScenarioId.PasuClicking, ScenarioId.FgTargets, ScenarioId.SmithClicking, ScenarioId.SmithPeek, ScenarioId.FgRandom,
+            ScenarioId.CloseStrafes, ScenarioId.Tracking, ScenarioId.KusmaStrafes, ScenarioId.EvolvedTracking, ScenarioId.LeapTracking, ScenarioId.GroundPlaza,
+            ScenarioId.Switching, ScenarioId.FrogKilla, ScenarioId.KusmaSwitch, ScenarioId.Switch360, ScenarioId.TwoTargets, ScenarioId.BounceHouse,
+        };
+
         // Speeds are capped at real ground strafing speed (Bot.GroundSpeed), so the movement tuning here is about
         // how often they change direction, jump and slide. Taps got longer and jumps rarer across the board, the
         // clicking, peek and tracking ones the most: they were too hard.

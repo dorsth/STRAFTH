@@ -422,18 +422,34 @@ namespace Strafth.Routes
                 return;
             }
             ulong me = Net.Me;
+            // the ghost you race: the record, or a name clicked here (click it again: back to the record)
+            ulong ghost = Ghosts.Others != null && Ghosts.Others.Value ? Ghosts.Other(pool, map, route.Spawn, route.Weapon) : 0UL;
             for (int i = 0; i < b.Rows.Count && i < 10; i++)
             {
                 var r = b.Rows[i];
                 Color c = r.Steam == me ? UI.Txt : UI.Mix(0.75f);
                 var place = PageUI.Podium(i + 1);
                 ui.Text("#" + (i + 1), 16f, place ?? UI.Mix(0.5f), Pad, y, 40f, RowH);
-                var n = ui.Text(r.Name ?? "", 17f, c, Pad + 44f, y, W - Pad * 2f - 44f - 80f, RowH);
+                bool racing = r.Steam == ghost && r.Steam != me;
+                var n = ui.Text((r.Name ?? "") + (racing ? "  <size=13><color=#ffd15a>ghost</color></size>" : ""), 17f, c, Pad + 44f, y, W - Pad * 2f - 44f - 80f, RowH);
                 n.enableWordWrapping = false;
                 n.overflowMode = TextOverflowModes.Ellipsis;
+                n.richText = true;
+                if (r.Steam != me && Ghosts.Others != null && Ghosts.Others.Value)
+                {
+                    n.raycastTarget = true;
+                    var btn = n.gameObject.AddComponent<Button>();
+                    btn.targetGraphic = n;
+                    btn.transition = Selectable.Transition.None;
+                    ulong who = r.Steam;
+                    var rt = route;
+                    btn.onClick.AddListener(() => { Ghosts.Pick(pool, map, rt.Spawn, rt.Weapon, who); ui.Rebuild(); });
+                }
                 ui.Text(RouteTrainer.Secs(r.Ms), 17f, c, W - Pad - 80f, y, 80f, RowH, TextAlignmentOptions.Right);
                 y += RowH;
             }
+            if (Ghosts.Others != null && Ghosts.Others.Value)
+                ui.Text("click a name to race their ghost", 14f, UI.Mix(0.45f), Pad, y + 6f, W - Pad * 2f, 22f);
         }
     }
 }

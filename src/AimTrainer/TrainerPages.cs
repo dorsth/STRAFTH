@@ -30,8 +30,23 @@ namespace Strafth.AimTrainer
         // the search lists the scenarios itself
         public override bool InSearch { get { return false; } }
 
-        // the filter picked, kept while the game runs (null shows them all)
+        // the filter picked, kept while the game runs (null shows them all); and only the benchmark's scenarios
         private static string filter;
+        private static bool benchOnly;
+
+        // the list as shown: A to Z by name, the benchmark's only when that's ticked
+        private static List<ScenarioDef> Shown(string group)
+        {
+            var l = new List<ScenarioDef>();
+            foreach (var d in Scenarios.All)
+            {
+                if (group != null && d.Group != group) continue;
+                if (benchOnly && !Scenarios.Benchmark.Contains(d.Id)) continue;
+                l.Add(d);
+            }
+            l.Sort((a, b) => string.Compare(a.Title, b.Title, System.StringComparison.OrdinalIgnoreCase));
+            return l;
+        }
 
         public override void Build(PageUI ui)
         {
@@ -46,19 +61,19 @@ namespace Strafth.AimTrainer
             foreach (string n in names)
             {
                 string pick = n;
-                int count = n == null ? Scenarios.All.Length : Scenarios.InGroup(n).Count;
+                int count = Shown(n).Count;
                 var b = UI.Btn(ui.Root, (n ?? "all") + "  " + count, 20f, () => { filter = pick; ui.Rebuild(); }, filled: filter == n);
                 UI.At((RectTransform)b.transform, x, ui.Y, w, PageUI.RowH);
                 UI.Center(b);
                 x += w + gap;
             }
             ui.Y += PageUI.Step + 4f;
+            ui.Toggle("benchmark only", "only the scenarios in the benchmark", benchOnly, v => { benchOnly = v; ui.Rebuild(); });
             var list = ui.List();
             ui.FillList(list, () =>
             {
-                foreach (var d in Scenarios.All)
+                foreach (var d in Shown(filter))
                 {
-                    if (filter != null && d.Group != filter) continue;
                     var id = d.Id;
                     ScenarioRow(ui, d, () => Child(new ScenarioPage(id)));
                 }

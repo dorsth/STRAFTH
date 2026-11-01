@@ -1,5 +1,10 @@
 # STRAFTH changelog
 
+## 2.0.5
+- Route trainer: a route only counts once you've held the weapon for half a second. The time is still the moment you picked it up. Drop it or swap before then and the clock keeps running.
+- Route trainer ghosts: a see-through body runs your best time beside you, and another one runs the record. Click a name on the route's leaderboard to race their ghost instead (click again for the record). Both can be turned off in settings, route trainer.
+- Aim trainer: the scenarios are listed A to Z, and a "benchmark only" checkbox shows just the scenarios in the benchmark.
+
 ## 2.0.4
 - Route trainer: only the route's weapon off one of the map's spawners stops the timer. A weapon spawned in any other way doesn't count.
 - The route trainer's cheat log says which spawner the weapon came off.
