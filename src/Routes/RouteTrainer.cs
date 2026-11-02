@@ -18,8 +18,8 @@ namespace Strafth.Routes
     // The route trainer: on a 2v2 cup map in explore mode, alone, it times how fast you get from a spawn to a weapon.
     // The map gets the cup's weapon swaps, every weapon goes back on its spawner, barrels and doors go back where they
     // were, and you start at the spawn after the aim trainer's countdown. The timer stops the moment you pick up the
-    // route's weapon (any spawner's), but the time only counts once you've held it for half a second (2.0.5): drop it or
-    // swap before then and the clock runs on. Anything else picked up on the way (a katana for wall jumps, a barrel) is
+    // route's weapon (any spawner's, or one spawner's for a route like "nearest ak"), but the time only counts once
+    // you've held it for a second, alive (2.0.5): drop it, swap or die before then and it doesn't count. Anything else picked up on the way (a katana for wall jumps, a barrel) is
     // fine. Dying starts the route again. Your path is kept every 30 ms and posted with the time; ghosts of your best
     // and of other players' runs run beside you (Ghosts.cs).
     internal sealed class RouteTrainer : MonoBehaviour
@@ -48,7 +48,7 @@ namespace Strafth.Routes
         // the route's weapon picked up, and when: the time, once it's been held for HoldFor
         private GameObject pickGo;
         private float pickT;
-        public const float HoldFor = 0.5f;
+        public const float HoldFor = 1f;
 
         public static string Result;
 
@@ -128,8 +128,8 @@ namespace Strafth.Routes
                 if (e != null && e.Swaps.TryGetValue(n, out to)) n = to;
                 if (!string.IsNullOrEmpty(n)) set.Add(n);
             }
-            var list = new List<string>(set);
-            // two of a weapon, one in each hand: only where the map has it on two spawners or more
+            // where the map has a weapon on two spawners or more: a route to each spawner of it (nearest to the spawn first),
+            // and one to two of it, one in each hand
             var count = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
             foreach (string raw in items)
             {
@@ -139,6 +139,12 @@ namespace Strafth.Routes
                 int c;
                 count.TryGetValue(n, out c);
                 count[n] = c + 1;
+            }
+            var list = new List<string>();
+            foreach (string w in set)
+            {
+                list.Add(w);
+                if (count.TryGetValue(w, out int k) && k >= 2) for (int i = 1; i <= Math.Min(k, 4); i++) list.Add(w + AtOne + i);
             }
             foreach (string w in set) if (count.TryGetValue(w, out int k) && k >= 2) list.Add(w + TwoOf);
             return list;
@@ -157,6 +163,8 @@ namespace Strafth.Routes
         {
             if (string.IsNullOrEmpty(weapon)) return weapon;
             if (Need(weapon) > 1) return "2x " + Pretty(Base(weapon));
+            int at = Spot(weapon);
+            if (at > 0) return (at == 1 ? "nearest " : at == 2 ? "2nd nearest " : at == 3 ? "3rd nearest " : at + "th nearest ") + Pretty(Base(weapon));
             string n;
             if (GunNames.TryGetValue(weapon, out n)) return n;
             return RoutesPage.MapName(weapon);
@@ -431,7 +439,7 @@ namespace Strafth.Routes
             nextSample = 0f;
             Sample(p, 0f);
             RouteCheck.Begin(p);
-            NoteRouteItems();
+            NoteRouteItems(spawnPos);
             RoutePost.AskTicket();
             // what's in your hands when it starts doesn't count as picked up
             Held(p, null);
@@ -472,9 +480,10 @@ namespace Strafth.Routes
                     pickGo = null;
                     path.Append(holdPath);
                     holdPath.Length = 0;
-                    Game.Notify(Need(Weapon) > 1 ? "hold both for half a second" : "hold the weapon for half a second");
+                    Game.Notify(Need(Weapon) > 1 ? "hold both for a second" : "hold the weapon for a second");
                 }
-                else if (t - pickT >= HoldFor) { RouteCheck.Held(t - pickT); Finish(p, pickT); return; }
+                // (alive the whole second: dying in it starts the route again, before this is reached)
+                else if (t - pickT >= HoldFor && !Dead(p)) { RouteCheck.Held(t - pickT); Finish(p, pickT); return; }
                 else { Tick(holdPath, p, t); return; }
             }
             Tick(path, p, t);
@@ -491,7 +500,24 @@ namespace Strafth.Routes
         // A route can ask for two of its weapon, one in each hand ("Glock_x2", shown as "2x glock"): it counts once
         // both are held, each off a spawner.
         public const string TwoOf = "_x2";
-        public static string Base(string weapon) { return weapon != null && weapon.EndsWith(TwoOf, StringComparison.Ordinal) ? weapon.Substring(0, weapon.Length - TwoOf.Length) : weapon; }
+        // or one spawner of it ("AK-K_at2", shown as "2nd nearest ak"): the spawners holding it, nearest to the route's
+        // spawn first, so a map with the weapon twice has a route (and a leaderboard) to each
+        public const string AtOne = "_at";
+        public static string Base(string weapon)
+        {
+            if (weapon == null) return null;
+            if (weapon.EndsWith(TwoOf, StringComparison.Ordinal)) return weapon.Substring(0, weapon.Length - TwoOf.Length);
+            if (Spot(weapon) > 0) return weapon.Substring(0, weapon.LastIndexOf(AtOne, StringComparison.Ordinal));
+            return weapon;
+        }
+        // which spawner a route asks for (1: the nearest), or 0: any
+        public static int Spot(string weapon)
+        {
+            if (weapon == null) return 0;
+            int k = weapon.LastIndexOf(AtOne, StringComparison.Ordinal);
+            int n;
+            return k > 0 && int.TryParse(weapon.Substring(k + AtOne.Length), NumberStyles.None, CultureInfo.InvariantCulture, out n) && n >= 1 && n <= 9 ? n : 0;
+        }
         public static int Need(string weapon) { return weapon != null && weapon.EndsWith(TwoOf, StringComparison.Ordinal) ? 2 : 1; }
         // the route's weapons picked up this run, still to be held
         private readonly List<GameObject> gotItems = new List<GameObject>();
@@ -539,18 +565,34 @@ namespace Strafth.Routes
         // the route's weapon as it sits on the map's spawners when the run starts, with each spawner's spot: only one of
         // these stops the timer (a weapon spawned in some other way, by a mod or a command, doesn't count)
         private static readonly Dictionary<GameObject, Vector3> routeItems = new Dictionary<GameObject, Vector3>();
-        private static void NoteRouteItems()
+        private static void NoteRouteItems(Vector3 from)
         {
             routeItems.Clear();
             if (SpawnerItem == null || string.IsNullOrEmpty(Weapon)) return;
             try
             {
+                var found = new List<KeyValuePair<GameObject, Vector3>>();
                 foreach (var s in FindObjectsOfType<ItemSpawner>())
                 {
                     if (s == null) continue;
                     var ib = SpawnerItem.GetValue(s) as ItemBehaviour;
-                    if (ib != null && BaseName(ib.name) == Base(Weapon)) routeItems[ib.gameObject] = s.transform.position;
+                    if (ib != null && BaseName(ib.name) == Base(Weapon)) found.Add(new KeyValuePair<GameObject, Vector3>(ib.gameObject, s.transform.position));
                 }
+                // one spawner's route: only that spawner's counts (nearest to the spawn first, ties by place, so it's always the same one)
+                int at = Spot(Weapon);
+                if (at > 0)
+                {
+                    found.Sort((a, b) =>
+                    {
+                        int c = (a.Value - from).sqrMagnitude.CompareTo((b.Value - from).sqrMagnitude);
+                        if (c != 0) return c;
+                        c = a.Value.x.CompareTo(b.Value.x);
+                        return c != 0 ? c : a.Value.z.CompareTo(b.Value.z);
+                    });
+                    if (at > found.Count) { found.Clear(); Plugin.Log.LogInfo("Routes: the map doesn't have " + Pretty(Weapon)); }
+                    else found = new List<KeyValuePair<GameObject, Vector3>> { found[at - 1] };
+                }
+                foreach (var f in found) routeItems[f.Key] = f.Value;
             }
             catch (Exception ex) { Plugin.Log.LogInfo("Routes: couldn't read the spawners (" + ex.Message + ")"); }
         }
@@ -669,7 +711,7 @@ namespace Strafth.Routes
             crt.sizeDelta = new Vector2(400f, 220f);
             crt.anchoredPosition = new Vector2(0f, 140f);
 
-            // the half second's hold of the weapon: a thin bar under the crosshair that fills up
+            // the second's hold of the weapon: a thin bar under the crosshair that fills up
             var track = UI.Panel(root, UI.Tint(0.22f), UI.RoundSmall);
             var trt = track.rectTransform;
             trt.anchorMin = trt.anchorMax = trt.pivot = new Vector2(0.5f, 0.5f);
@@ -832,7 +874,7 @@ namespace Strafth.Routes
             if (hudVer != UI.HudVersion) { BuildHud(); hudCanvas.gameObject.SetActive(true); }
             UpdateKeys(Game.LocalPlayer);
             float now = Time.realtimeSinceStartup;
-            // holding the route's weapon: how much of the half second is done
+            // holding the route's weapon: how much of the second is done
             bool holding = st == St.Running && pickGo != null;
             if (hudHold != null)
             {

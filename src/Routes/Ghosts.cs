@@ -14,7 +14,7 @@ namespace Strafth.Routes
 {
     // Ghosts on a route (2.0.5): a see-through body running a best run beside you, from the same spawn, on the same clock.
     // Two at most: your own best (kept on this pc with its path when you set it, else read from strafth.com) and another
-    // player's (the record by default; a name on the route's leaderboard in the menu picks theirs instead). Only on your
+    // player's (none by default; a name on the route's leaderboard in the menu picks theirs, again: none). Only on your
     // screen, nothing in the game is touched: no collision, nobody else sees them.
     internal static class Ghosts
     {
@@ -23,7 +23,7 @@ namespace Strafth.Routes
         public static void BindConfig(BepInEx.Configuration.ConfigFile c)
         {
             Mine = c.Bind("Route trainer", "Ghost of your best", true, "A ghost runs your best time on the route beside you.");
-            Others = c.Bind("Route trainer", "Ghost of another player", true, "A ghost runs beside you: the record, or whoever you pick on the route's leaderboard (you too).");
+            Others = c.Bind("Route trainer", "Ghost of another player", true, "A ghost runs beside you: whoever you pick on the route's leaderboard (you too). None until you pick one.");
         }
 
         // a run: its time, and where it was every few hundredths (metres). Runs from 2.0.5 on also have which way the
@@ -197,7 +197,7 @@ namespace Strafth.Routes
 
         // ---------------------------------------------------------- from strafth.com
 
-        // the player picked on each route's leaderboard (none: the record)
+        // the player picked on each route's leaderboard (none: no ghost)
         private static readonly Dictionary<string, ulong> picked = new Dictionary<string, ulong>();
         private static readonly Dictionary<string, Run> fetched = new Dictionary<string, Run>();
         private static readonly HashSet<string> asking = new HashSet<string>();
@@ -208,27 +208,28 @@ namespace Strafth.Routes
             return picked.TryGetValue(RouteBoards.Key(pool, map, spawn, weapon), out s) ? s : 0UL;
         }
 
-        // picked on a route: no ghost at all
-        private const ulong None = ulong.MaxValue;
-
-        // a name clicked on the leaderboard: their ghost (the one already running, clicked again: no ghost)
+        // a name clicked on the leaderboard: their ghost (the one already running, clicked again: no ghost). Their run is
+        // asked for right away, so it's there for the next run (not only the one after)
         public static void Pick(string pool, string map, int spawn, string weapon, ulong steam)
         {
             string k = RouteBoards.Key(pool, map, spawn, weapon);
-            picked[k] = Other(pool, map, spawn, weapon) == steam ? None : steam;
+            bool off = Other(pool, map, spawn, weapon) == steam;
+            if (off) picked.Remove(k); else picked[k] = steam;
+            if (!off)
+            {
+                // (a run that wasn't there before is asked for again)
+                string fk = k + "|" + steam;
+                Run had;
+                if (fetched.TryGetValue(fk, out had) && had == null) fetched.Remove(fk);
+                if (steam != Net.Me || LoadMine(pool, map, spawn, weapon) == null) Fetched(pool, map, spawn, weapon, steam);
+            }
             if (RouteTrainer.Map == map && RouteTrainer.Spawn == spawn && RouteTrainer.Weapon == weapon) Refresh();
         }
 
-        // the player whose ghost you race: the one picked (you too: your best), else the record holder (not you: yours
-        // already runs as your own ghost)
+        // the player whose ghost runs: the one picked (you too: your best), or nobody
         public static ulong Other(string pool, string map, int spawn, string weapon)
         {
-            ulong s = Picked(pool, map, spawn, weapon);
-            if (s == None) return 0;
-            if (s != 0) return s;
-            var b = RouteBoards.Get(pool, map, spawn, weapon);
-            foreach (var r in b.Rows) if (r.Steam != Net.Me) return r.Steam;
-            return 0;
+            return Picked(pool, map, spawn, weapon);
         }
 
         private static Run Fetched(string pool, string map, int spawn, string weapon, ulong steam)
@@ -325,7 +326,7 @@ namespace Strafth.Routes
             // racing yourself: the raced ghost is your best, and your own ghost doesn't run twice
             Run other = self ? mineAny : vs != 0 ? Fetched(pool, map, spawn, weapon, vs) : null;
             otherRun = other;
-            // one ghost at a time: the one picked (you, someone else) or the record; yours doesn't run beside it
+            // one ghost at a time: the one picked (you, someone else); yours doesn't run beside it
             Run mine = null;
             mineShown = false;
             Show(ref mineBody, mine, false);
@@ -496,7 +497,7 @@ namespace Strafth.Routes
                 root = new GameObject("ST_RouteGhost");
                 UnityEngine.Object.DontDestroyOnLoad(root);
                 // (both white and faint; the name over it says whose it is)
-                model = Model.Make(new Color(1f, 1f, 1f, 0.28f), out anim);
+                model = Model.Make(new Color(1f, 1f, 1f, 0.16f), out anim);
                 if (model != null)
                 {
                     model.transform.SetParent(root.transform, false);
@@ -512,7 +513,7 @@ namespace Strafth.Routes
                     if (col != null) UnityEngine.Object.Destroy(col);
                     capsule.transform.SetParent(root.transform, false);
                     var mr = capsule.GetComponent<MeshRenderer>();
-                    mr.sharedMaterial = new Material(Duels.Shields.LineMaterial()) { color = new Color(1f, 1f, 1f, 0.2f), renderQueue = 3100 };
+                    mr.sharedMaterial = new Material(Duels.Shields.LineMaterial()) { color = new Color(1f, 1f, 1f, 0.12f), renderQueue = 3100 };
                     mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                     mr.receiveShadows = false;
                 }
