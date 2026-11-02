@@ -5,7 +5,7 @@
 - Route trainer ghost: a see-through aboubi runs a best time beside you, one at a time: the record, or whoever you click on the route's leaderboard, yourself too. Click the one you have again for no ghost. It can be turned off in settings, route trainer.
 - The ghosts move like the player did: runs set from 2.0.5 on keep which way the body faced and its animations (crouching, sliding, leaning, jumping, sprinting). Older runs only have the path, so their ghost guesses those.
 - Runs are kept every 30 ms instead of 50, at the exact moment of each frame, and the ghost follows a smooth curve through them, so it sits closer to where the player really was.
-- Aim trainer: the scenarios are listed A to Z, and a "benchmark only" checkbox shows just the scenarios in the benchmark.
+- Aim trainer: the scenarios are listed A to Z, and a "benchmark" checkbox next to the filters shows just the scenarios in the benchmark.
 
 ## 2.0.4
 - Route trainer: only the route's weapon off one of the map's spawners stops the timer. A weapon spawned in any other way doesn't count.

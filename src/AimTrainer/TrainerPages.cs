@@ -56,8 +56,9 @@ namespace Strafth.AimTrainer
             var names = new string[Scenarios.Groups.Length + 1];
             names[0] = null;
             for (int i = 0; i < Scenarios.Groups.Length; i++) names[i + 1] = Scenarios.Groups[i];
-            const float gap = 8f;
-            float w = (PageUI.CW - gap * (names.Length - 1)) / names.Length, x = 0f;
+            // (narrower, with the benchmark checkbox at the end of the row)
+            const float gap = 8f, boxW = 170f;
+            float w = (PageUI.CW - boxW - gap * names.Length) / names.Length, x = 0f;
             foreach (string n in names)
             {
                 string pick = n;
@@ -67,8 +68,29 @@ namespace Strafth.AimTrainer
                 UI.Center(b);
                 x += w + gap;
             }
+            // benchmark only: a checkbox, a box with a filled square in it when ticked
+            {
+                var b = UI.Btn(ui.Root, "benchmark", 20f, () => { benchOnly = !benchOnly; ui.Rebuild(); });
+                UI.At((RectTransform)b.transform, x, ui.Y, boxW, PageUI.RowH);
+                var label = b.GetComponentInChildren<TMPro.TextMeshProUGUI>();
+                if (label != null) { label.alignment = TMPro.TextAlignmentOptions.MidlineLeft; label.margin = new Vector4(44f, 0f, 8f, 0f); }
+                var box = UI.Panel(b.transform, UI.Tint(0.06f), UI.RoundSmall);
+                UI.Edge(box, UI.Tint(benchOnly ? 0.9f : 0.45f));
+                var bt = box.rectTransform;
+                bt.anchorMin = bt.anchorMax = new Vector2(0f, 0.5f);
+                bt.pivot = new Vector2(0f, 0.5f);
+                bt.sizeDelta = new Vector2(20f, 20f);
+                bt.anchoredPosition = new Vector2(14f, 0f);
+                if (benchOnly)
+                {
+                    var dot = UI.Panel(box.transform, UI.Txt, UI.RoundSmall);
+                    var dt = dot.rectTransform;
+                    dt.anchorMin = dt.anchorMax = dt.pivot = new Vector2(0.5f, 0.5f);
+                    dt.sizeDelta = new Vector2(10f, 10f);
+                    dt.anchoredPosition = Vector2.zero;
+                }
+            }
             ui.Y += PageUI.Step + 4f;
-            ui.Toggle("benchmark only", "only the scenarios in the benchmark", benchOnly, v => { benchOnly = v; ui.Rebuild(); });
             var list = ui.List();
             ui.FillList(list, () =>
             {
