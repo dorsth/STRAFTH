@@ -5,6 +5,7 @@ using System.Text;
 using Steamworks;
 using UnityEngine;
 using Strafth.AimTrainer;
+using Routes_ = Strafth.Routes;
 
 namespace Strafth.Social
 {
@@ -76,7 +77,10 @@ namespace Strafth.Social
             // your own scores from strafth.com only while you share them, otherwise the ones on this pc
             var p = Me && !share ? null : Profiles.Get(id);
             string line = RankLine(p, share, out string rank, out Color rankColor);
-            ui.Head(Friends.Face(id, true), DisplayName(), line, Buttons(), rank, rankColor);
+            // the picture opens their page on strafth.com (the one they made, else their scores)
+            var site = p != null && p.State == Profiles.State.Ready ? p : Profiles.Get(id);
+            string url = site.State == Profiles.State.Ready && !string.IsNullOrEmpty(site.Handle) ? Leaderboard.Site + "/" + site.Handle : Leaderboard.PlayerUrl(id);
+            ui.Head(Friends.Face(id, true), DisplayName(), line, Buttons(), rank, rankColor, () => Application.OpenURL(url));
             ui.Tiles(Tiles(p));
 
             if (Me)
@@ -87,6 +91,7 @@ namespace Strafth.Social
                 ui.Link("find a player", null, () => Child(new FindPage()));
             }
             Scores(ui, p);
+            Routes(ui, p);
             if (p != null && p.State == Profiles.State.Ready)
                 ui.Row("strafth.com", "open in browser", () => Application.OpenURL(Leaderboard.PlayerUrl(id)));
         }
@@ -184,6 +189,28 @@ namespace Strafth.Social
                 new KeyValuePair<string, string>("top 10s", boards > 0 ? top10.ToString(CultureInfo.InvariantCulture) : none),
                 new KeyValuePair<string, string>("time trained", time),
             };
+        }
+
+        // their times on the route trainer's routes (the picked ones), best place first, each opening its map
+        private void Routes(PageUI ui, Profiles.Player p)
+        {
+            if (p == null || p.State != Profiles.State.Ready || p.Routes.Count == 0) return;
+            var picked = new HashSet<string>();
+            foreach (var r in Routes_.RoutePool.Picked) picked.Add(r.Pool + "|" + r.Map + "|" + r.Spawn + "|" + r.Weapon);
+            var list = new List<Profiles.RouteTime>();
+            foreach (var r in p.Routes) if (picked.Contains(r.Pool + "|" + r.Map + "|" + r.Spawn + "|" + r.Weapon)) list.Add(r);
+            if (list.Count == 0) return;
+            list.Sort((a, b) => a.Rank != b.Rank ? a.Rank.CompareTo(b.Rank) : b.Total.CompareTo(a.Total));
+            int firsts = 0;
+            foreach (var r in list) if (r.Rank == 1) firsts++;
+            ui.Header("routes", firsts > 0 ? "#1 on " + firsts : null, PageUI.Podium(1) ?? UI.Txt);
+            foreach (var r in list)
+            {
+                var rt = r;
+                string left = Routes_.RoutesPage.MapName(r.Map) + ", spawn " + (r.Spawn + 1) + " to " + Routes_.RouteTrainer.Pretty(r.Weapon);
+                string place = "#" + r.Rank.ToString(CultureInfo.InvariantCulture) + " of " + r.Total.ToString(CultureInfo.InvariantCulture);
+                ui.Row2(left, Routes_.RouteTrainer.Secs(r.Ms), place, () => Child(new Routes_.RouteMapPage(rt.Pool, rt.Map)), false, r.Rank);
+            }
         }
 
         // best scores by group: from strafth.com with the place on each board, or your own from this pc

@@ -48,18 +48,21 @@ namespace Strafth.AimTrainer
             catch { }
         }
 
-        // every frame from the trainer: counts while a run is going, saves once it stops
+        // every frame from the aim trainer and the route trainer: counts while a run is going, saves once neither has one
+        private static int lastRun = -10;
         public static void Tick(bool running)
         {
             if (running)
             {
+                if (lastRun == Time.frameCount) return;
+                lastRun = Time.frameCount;
                 // a long hitch (alt-tab, loading) isn't counted past half a second
                 double dt = Math.Min(Time.unscaledDeltaTime, 0.5f);
                 total += dt;
                 unsent += dt;
                 dirty = true;
             }
-            else if (dirty) Save();
+            else if (dirty && Time.frameCount - lastRun > 2) Save();
         }
 
         // strafth.com took this many seconds with a run

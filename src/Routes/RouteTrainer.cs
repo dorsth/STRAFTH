@@ -162,6 +162,9 @@ namespace Strafth.Routes
             { "DF_Torrent", "torrent" }, { "DualLauncher", "dual launcher" }, { "HK_G11", "g11" }, { "Yangtse", "yangtse" },
         };
 
+        // for lists by name: by the weapon's own name, its plain route before its 2x and spawner ones
+        public static string SortKey(string weapon) { return Pretty(Base(weapon)) + "\u0001" + (weapon == Base(weapon) ? "" : Pretty(weapon)); }
+
         public static string Pretty(string weapon)
         {
             if (string.IsNullOrEmpty(weapon)) return weapon;
@@ -405,6 +408,8 @@ namespace Strafth.Routes
             if (!Game.Typing && !Shell.IsOpen && Shell.KeyDown(Cfg.RestartKey.Value.MainKey) && Spawn >= 0 && Weapon != null) { StartRun(); return; }
             if (st == St.Countdown) Countdown(p);
             else if (st == St.Running) Run(p);
+            // the time trained counts route runs too
+            AimTrainer.Trained.Tick(st == St.Countdown || st == St.Running);
             // the ghosts: from the go, on the run's clock (and a moment past their end); not through the countdown, where
             // they'd stand right where you are
             Ghosts.Frame(st == St.Running || st == St.Done, Time.realtimeSinceStartup - goAt);

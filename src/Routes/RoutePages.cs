@@ -90,6 +90,9 @@ namespace Strafth.Routes
             Leaderboard.JsonField(sb, "ms", ms.ToString(CultureInfo.InvariantCulture), false);
             Leaderboard.JsonField(sb, "pathz", Leaderboard.Zip(pathText) ?? "", true);
             Leaderboard.JsonField(sb, "log", log ?? "", true);
+            // the training time counted since the last post (aim trainer and route trainer together), for the profile
+            int trained = Trained.Unsent;
+            Leaderboard.JsonField(sb, "trained", trained.ToString(CultureInfo.InvariantCulture), false);
             if (!string.IsNullOrEmpty(runTicket)) Leaderboard.JsonField(sb, "ticket", runTicket, true);
             if (ticket != null)
             {
@@ -125,6 +128,7 @@ namespace Strafth.Routes
             if (handle != HAuthTicket.Invalid) Leaderboard.DoneWithTicket(handle);
             int rank = Num(reply, "rank"), total = Num(reply, "total");
             bool improved = reply != null && reply.Contains("\"improved\":true");
+            if (reply != null && (reply.Contains("\"held\":true") || (rank > 0 && total > 0))) Trained.Sent(trained);
             if (reply != null && reply.Contains("\"held\":true")) Line = "strafth.com: held for a look before it goes on the leaderboard";
             else if (rank > 0 && total > 0)
             {
@@ -383,6 +387,9 @@ namespace Strafth.Routes
                 ui.Y += PageUI.Step + 4f;
             }
             var recs = RouteBoards.GetMap(pool, map);
+            // by name, not in the order they were picked (the weapon's own name first: revolver, then 2x revolver)
+            routes = new List<RoutePool.Route>(routes);
+            routes.Sort((a, b) => string.Compare(a.Label ?? RouteTrainer.SortKey(a.Weapon), b.Label ?? RouteTrainer.SortKey(b.Weapon), StringComparison.OrdinalIgnoreCase));
             foreach (var route in routes)
             {
                 if (route.Spawn != sel) continue;
@@ -402,7 +409,9 @@ namespace Strafth.Routes
         {
             ui.Header("add routes");
             var entry = RoutePool.Find(pool, map);
-            foreach (string wpn in RouteTrainer.Weapons(entry, info.Items))
+            var offer = RouteTrainer.Weapons(entry, info.Items);
+            offer.Sort((a, b) => string.Compare(RouteTrainer.SortKey(a), RouteTrainer.SortKey(b), StringComparison.OrdinalIgnoreCase));
+            foreach (string wpn in offer)
             {
                 string wp = wpn;
                 bool site = RoutePool.Picked.Exists(r => r.Pool == pool && r.Map == map && r.Spawn == sel && r.Weapon == wp);

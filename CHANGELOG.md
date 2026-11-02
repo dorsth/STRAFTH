@@ -1,6 +1,9 @@
 # STRAFTH changelog
 
 ## 2.0.5
+- Profile: click the picture to open their page on strafth.com (the one they made, else their scores).
+- Profile: time trained counts the route trainer too, and a routes section lists their times on the routes with their place on each, best place first. Click one to open its map.
+- Route trainer: the routes on a map are sorted by name, a weapon's own route before its 2x one.
 - "New record!" plays the moment a run ends when it beats the #1 on the leaderboard as last read, in the aim trainer and the route trainer, instead of after strafth.com answers.
 - Route trainer: a route only counts once you've held the weapon for a second. The time is still the moment you picked it up. Drop it or swap before then and the clock keeps running; die in it and the route starts again. A thin bar under the crosshair fills up while you hold it.
 - Route trainer ghost: a see-through aboubi runs a best time beside you, one at a time: whoever you click on the route's leaderboard, yourself too. None until you pick one; click them again for none. It's faint white with their name over it, shows from the go (not through the countdown), and isn't drawn while you're standing in it. It can be turned off in settings, route trainer.

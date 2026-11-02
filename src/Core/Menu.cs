@@ -1320,10 +1320,12 @@ namespace Strafth
 
         // The top of a profile: a big picture, the name, one line under it, and buttons on the right.
         // rank: a word in its own small box in its color in front of the line (a benchmark rank), or null
-        public void Head(Texture2D face, string title, string line, IList<RowButton> buttons = null, string rank = null, Color rankColor = default(Color))
+        public void Head(Texture2D face, string title, string line, IList<RowButton> buttons = null, string rank = null, Color rankColor = default(Color), UnityAction onFace = null)
         {
             const float H = 80f;
             UI.At(UI.Panel(Root, UI.MenuRow, UI.RoundSmall).rectTransform, 0f, Y, CW, H);
+            // the picture as a button (a profile: their page on strafth.com), lit around it on hover
+            if (onFace != null) UI.At((RectTransform)UI.Btn(Root, null, 16f, onFace).transform, 6f, Y + 6f, 68f, 68f);
             Face(face, 10f, Y + 10f, 60f);
             float bx = RowButtons(buttons, Y, H);
             var t = Text(title ?? "", 26f, UI.Txt, 86f, Y + 12f, bx - 86f - 12f, 32f);

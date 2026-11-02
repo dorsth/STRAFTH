@@ -22,6 +22,7 @@ namespace Strafth.Social
         // what strafth.com sends
 #pragma warning disable CS0649
         [Serializable] public sealed class Best { public string scenario; public float score; public int rank; public int total; public int plays; }
+        public sealed class RouteTime { public string Pool, Map, Weapon; public int Spawn, Ms, Rank, Total; }
         [Serializable] public sealed class BenchRow { public string steam; public int place; public float level; }
         [Serializable] public sealed class Hit { public string steam; public string name; }
 #pragma warning restore CS0649
@@ -34,6 +35,9 @@ namespace Strafth.Social
             // seconds trained, -1 when strafth.com didn't say (before 2.0.0's site)
             public int Trained = -1;
             public readonly Dictionary<string, Best> Best = new Dictionary<string, Best>();
+            // their page on strafth.com when they made one ("/name"), and their route times with the place on each
+            public string Handle;
+            public readonly List<RouteTime> Routes = new List<RouteTime>();
             public float At;
         }
 
@@ -66,7 +70,7 @@ namespace Strafth.Social
         {
             string body = null;
             long code = 0;
-            using (var req = UnityWebRequest.Get(AimTrainer.Leaderboard.Site + "/api/player?steam=" + steam.ToString(CultureInfo.InvariantCulture)))
+            using (var req = UnityWebRequest.Get(AimTrainer.Leaderboard.Site + "/api/player?routes=1&steam=" + steam.ToString(CultureInfo.InvariantCulture)))
             {
                 req.timeout = 10;
                 yield return req.SendWebRequest();
@@ -86,6 +90,14 @@ namespace Strafth.Social
                     p.Name = (string)j["name"];
                     p.Banned = (bool?)j["banned"] ?? false;
                     p.Trained = (int?)j["trained"] ?? -1;
+                    p.Handle = (string)j["handle"];
+                    p.Routes.Clear();
+                    if (j["routes"] is JArray rts)
+                        foreach (var t in rts)
+                        {
+                            var r = new RouteTime { Pool = (string)t["pool"], Map = (string)t["map"], Weapon = (string)t["weapon"], Spawn = (int?)t["spawn"] ?? -1, Ms = (int?)t["ms"] ?? 0, Rank = (int?)t["rank"] ?? 0, Total = (int?)t["total"] ?? 0 };
+                            if (r.Pool != null && r.Map != null && r.Weapon != null && r.Spawn >= 0 && r.Ms > 0) p.Routes.Add(r);
+                        }
                     p.Best.Clear();
                     if (j["best"] is JArray arr)
                         foreach (var t in arr)
