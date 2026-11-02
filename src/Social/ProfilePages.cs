@@ -82,6 +82,9 @@ namespace Strafth.Social
             string url = site.State == Profiles.State.Ready && !string.IsNullOrEmpty(site.Handle) ? Leaderboard.Site + "/" + site.Handle : Leaderboard.PlayerUrl(id);
             ui.Head(Friends.Face(id, true), DisplayName(), line, Buttons(), rank, rankColor, () => Application.OpenURL(url));
             ui.Tiles(Tiles(p));
+            // the route trainer at a glance, under the aim trainer's
+            var routes = RouteTimes(p);
+            if (routes.Count > 0) ui.Tiles(RouteTiles(routes));
 
             if (Me)
             {
@@ -192,18 +195,45 @@ namespace Strafth.Social
         }
 
         // their times on the route trainer's routes (the picked ones), best place first, each opening its map
-        private void Routes(PageUI ui, Profiles.Player p)
+        // their times on the routes the route trainer has (the picked ones), best place first
+        private static List<Profiles.RouteTime> RouteTimes(Profiles.Player p)
         {
-            if (p == null || p.State != Profiles.State.Ready || p.Routes.Count == 0) return;
+            var list = new List<Profiles.RouteTime>();
+            if (p == null || p.State != Profiles.State.Ready || p.Routes.Count == 0) return list;
             var picked = new HashSet<string>();
             foreach (var r in Routes_.RoutePool.Picked) picked.Add(r.Pool + "|" + r.Map + "|" + r.Spawn + "|" + r.Weapon);
-            var list = new List<Profiles.RouteTime>();
             foreach (var r in p.Routes) if (picked.Contains(r.Pool + "|" + r.Map + "|" + r.Spawn + "|" + r.Weapon)) list.Add(r);
-            if (list.Count == 0) return;
             list.Sort((a, b) => a.Rank != b.Rank ? a.Rank.CompareTo(b.Rank) : b.Total.CompareTo(a.Total));
-            int firsts = 0;
-            foreach (var r in list) if (r.Rank == 1) firsts++;
-            ui.Header("routes", firsts > 0 ? "#1 on " + firsts : null, PageUI.Podium(1) ?? UI.Txt);
+            return list;
+        }
+
+        // like the aim trainer's tiles: the average place, the best, the records, how many routes
+        private static List<KeyValuePair<string, string>> RouteTiles(List<Profiles.RouteTime> list)
+        {
+            float share = 0f;
+            int firsts = 0, best = 0;
+            foreach (var r in list)
+            {
+                if (r.Total > 0) share += (float)r.Rank / r.Total;
+                if (r.Rank == 1) firsts++;
+                if (best == 0 || r.Rank < best) best = r.Rank;
+            }
+            int pct = Mathf.Clamp(Mathf.CeilToInt(share / list.Count * 100f), 1, 100);
+            return new List<KeyValuePair<string, string>>
+            {
+                new KeyValuePair<string, string>("route average", "top " + pct.ToString(CultureInfo.InvariantCulture) + "%"),
+                new KeyValuePair<string, string>("best route place", "#" + best.ToString(CultureInfo.InvariantCulture)),
+                new KeyValuePair<string, string>("route records", firsts.ToString(CultureInfo.InvariantCulture)),
+                new KeyValuePair<string, string>("routes run", list.Count.ToString(CultureInfo.InvariantCulture)),
+            };
+        }
+
+        // the route times as rows, each opening its map
+        private void Routes(PageUI ui, Profiles.Player p)
+        {
+            var list = RouteTimes(p);
+            if (list.Count == 0) return;
+            ui.Header("routes");
             foreach (var r in list)
             {
                 var rt = r;
