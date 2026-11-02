@@ -461,8 +461,6 @@ namespace Strafth.Routes
                 ui.Text(RouteTrainer.Secs(r.Ms), 17f, c, W - Pad - 80f, y, 80f, RowH, TextAlignmentOptions.Right).raycastTarget = false;
                 y += RowH;
             }
-            if (Ghosts.Others != null && Ghosts.Others.Value)
-                ui.Text(ghost == 0 ? "no ghost. click a name to race theirs, yours too" : "click a name for their ghost, the same one again for none", 14f, UI.Mix(0.45f), Pad, y + 6f, W - Pad * 2f, 22f);
         }
     }
 }
