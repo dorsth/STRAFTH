@@ -2,7 +2,7 @@
 
 ## 2.0.5
 - Profile: click the picture to open their page on strafth.com (the one they made, else their scores).
-- Profile: time trained counts the route trainer too, and route tiles under the aim ones (route average, best route place, route records, routes run), and a routes section lists their times with their place on each, best place first. Click one to open its map.
+- Profile: time trained counts the route trainer too, and the tiles at the top are now aim trainer (the average place, "top 27%"), route trainer (the same on the routes), #1s (both together) and time trained, and a routes section lists their times with their place on each, best place first. Click one to open its map.
 - Route trainer: the routes on a map are sorted by name, a weapon's own route before its 2x one.
 - "New record!" plays the moment a run ends when it beats the #1 on the leaderboard as last read, in the aim trainer and the route trainer, instead of after strafth.com answers.
 - Route trainer: a route only counts once you've held the weapon for a second. The time is still the moment you picked it up. Drop it or swap before then and the clock keeps running; die in it and the route starts again. A thin bar under the crosshair fills up while you hold it.

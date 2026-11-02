@@ -81,10 +81,7 @@ namespace Strafth.Social
             var site = p != null && p.State == Profiles.State.Ready ? p : Profiles.Get(id);
             string url = site.State == Profiles.State.Ready && !string.IsNullOrEmpty(site.Handle) ? Leaderboard.Site + "/" + site.Handle : Leaderboard.PlayerUrl(id);
             ui.Head(Friends.Face(id, true), DisplayName(), line, Buttons(), rank, rankColor, () => Application.OpenURL(url));
-            ui.Tiles(Tiles(p));
-            // the route trainer at a glance, under the aim trainer's
-            var routes = RouteTimes(p);
-            if (routes.Count > 0) ui.Tiles(RouteTiles(routes));
+            ui.Tiles(Tiles(p, RouteTimes(p)));
 
             if (Me)
             {
@@ -147,12 +144,12 @@ namespace Strafth.Social
         }
 
         // a few numbers at a glance: from strafth.com, or what this pc knows while it can't say
-        private List<KeyValuePair<string, string>> Tiles(Profiles.Player p)
+        private List<KeyValuePair<string, string>> Tiles(Profiles.Player p, List<Profiles.RouteTime> routes)
         {
-            // how good: the average place as a share of each board, the best place, the top 10s; how much: the time
-            // trained. From strafth.com; "-" for what isn't there yet
+            // at a glance, how good: the average place as a share of each board, in the aim trainer and on the routes, and
+            // the #1s of both; how much: the time trained. From strafth.com; "-" for what isn't there yet
             const string none = "-";
-            int boards = 0, best = 0, top10 = 0, runs = 0;
+            int boards = 0, best = 0, top10 = 0, runs = 0, firsts = 0;
             float share = 0f;
             if (p != null && p.State == Profiles.State.Ready)
             {
@@ -164,6 +161,7 @@ namespace Strafth.Social
                     runs += b.plays;
                     if (best == 0 || b.rank < best) best = b.rank;
                     if (b.rank <= 10) top10++;
+                    if (b.rank == 1) firsts++;
                 }
             }
             string average = none;
@@ -187,9 +185,9 @@ namespace Strafth.Social
             }
             return new List<KeyValuePair<string, string>>
             {
-                new KeyValuePair<string, string>("average", average),
-                new KeyValuePair<string, string>("best place", best > 0 ? "#" + best : none),
-                new KeyValuePair<string, string>("top 10s", boards > 0 ? top10.ToString(CultureInfo.InvariantCulture) : none),
+                new KeyValuePair<string, string>("aim trainer", average),
+                new KeyValuePair<string, string>("route trainer", RouteAverage(routes) ?? none),
+                new KeyValuePair<string, string>("#1s", boards > 0 || routes.Count > 0 ? (firsts + RouteFirsts(routes)).ToString(CultureInfo.InvariantCulture) : none),
                 new KeyValuePair<string, string>("time trained", time),
             };
         }
@@ -207,25 +205,21 @@ namespace Strafth.Social
             return list;
         }
 
-        // like the aim trainer's tiles: the average place, the best, the records, how many routes
-        private static List<KeyValuePair<string, string>> RouteTiles(List<Profiles.RouteTime> list)
+        // the average place on their routes as a share of each board ("top 30%"), like the aim trainer's
+        private static string RouteAverage(List<Profiles.RouteTime> list)
         {
             float share = 0f;
-            int firsts = 0, best = 0;
-            foreach (var r in list)
-            {
-                if (r.Total > 0) share += (float)r.Rank / r.Total;
-                if (r.Rank == 1) firsts++;
-                if (best == 0 || r.Rank < best) best = r.Rank;
-            }
-            int pct = Mathf.Clamp(Mathf.CeilToInt(share / list.Count * 100f), 1, 100);
-            return new List<KeyValuePair<string, string>>
-            {
-                new KeyValuePair<string, string>("route average", "top " + pct.ToString(CultureInfo.InvariantCulture) + "%"),
-                new KeyValuePair<string, string>("best route place", "#" + best.ToString(CultureInfo.InvariantCulture)),
-                new KeyValuePair<string, string>("route records", firsts.ToString(CultureInfo.InvariantCulture)),
-                new KeyValuePair<string, string>("routes run", list.Count.ToString(CultureInfo.InvariantCulture)),
-            };
+            int n = 0;
+            foreach (var r in list) if (r.Total > 0) { share += (float)r.Rank / r.Total; n++; }
+            if (n == 0) return null;
+            return "top " + Mathf.Clamp(Mathf.CeilToInt(share / n * 100f), 1, 100).ToString(CultureInfo.InvariantCulture) + "%";
+        }
+
+        private static int RouteFirsts(List<Profiles.RouteTime> list)
+        {
+            int n = 0;
+            foreach (var r in list) if (r.Rank == 1) n++;
+            return n;
         }
 
         // the route times as rows, each opening its map
