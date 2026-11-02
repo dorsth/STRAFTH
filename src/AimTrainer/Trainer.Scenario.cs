@@ -643,7 +643,7 @@ namespace Strafth.AimTrainer
             bool tracking = d.Kind == ScoreKind.Track;
             // (a player that jumps away instead of dying never really dies: lots of health, a kill is a body's
             // worth of damage, see UpdateBots)
-            float health = tracking || d.Teleport ? 1000f : d.OneShot ? 0.01f : realHealth;
+            float health = tracking || d.Teleport ? 1000f : d.OneShot ? 0.01f : realHealth * d.HealthMult;
             Vector3 pos = arena.Ground(l.x, l.z) + Vector3.up * 0.05f;
             var b = SpawnBot(pos, health, tracking);
             if (b == null) return null;

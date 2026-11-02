@@ -133,6 +133,8 @@ namespace Strafth.AimTrainer
         // a kill doesn't take the player away: it jumps straight to a new spot (fg random flicks)
         public bool Teleport;
         public float HeadMult = 1f;
+        // the players take this many times a player's health: with two guns (Dual) at 2, each gun does half damage
+        public float HealthMult = 1f;
         // goes up when the scenario changes enough that old scores don't compare: the leaderboard starts a new
         // board for it (keep in step with the site's scenarios.js)
         public int Rules = 1;
@@ -168,6 +170,9 @@ namespace Strafth.AimTrainer
                 Group = "clicking",
                 Kind = ScoreKind.Kills,
                 Gun = GunKind.Click,
+                // two silenzzios, each at half damage (2.0.5)
+                Dual = true,
+                HealthMult = 2f,
                 Rules = 2,
                 HalfW = 22f,
                 Back = 6f,
@@ -196,6 +201,9 @@ namespace Strafth.AimTrainer
                 Group = "clicking",
                 Kind = ScoreKind.Kills,
                 Gun = GunKind.Click,
+                // two silenzzios, each at half damage (2.0.5)
+                Dual = true,
+                HealthMult = 2f,
                 HalfW = 17f,
                 Back = 6f,
                 Front = 25f,
