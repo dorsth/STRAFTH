@@ -494,7 +494,8 @@ namespace Strafth.Routes
                 color = other ? new Color(1f, 0.82f, 0.35f, 0.32f) : new Color(1f, 1f, 1f, 0.26f);
                 root = new GameObject("ST_RouteGhost");
                 UnityEngine.Object.DontDestroyOnLoad(root);
-                model = Model.Make(other ? new Color(1f, 0.86f, 0.5f, 0.55f) : new Color(1f, 1f, 1f, 0.45f), out anim);
+                // (both white and faint; the name over it says whose it is)
+                model = Model.Make(new Color(1f, 1f, 1f, 0.28f), out anim);
                 if (model != null)
                 {
                     model.transform.SetParent(root.transform, false);
@@ -510,7 +511,7 @@ namespace Strafth.Routes
                     if (col != null) UnityEngine.Object.Destroy(col);
                     capsule.transform.SetParent(root.transform, false);
                     var mr = capsule.GetComponent<MeshRenderer>();
-                    mr.sharedMaterial = new Material(Duels.Shields.LineMaterial()) { color = color, renderQueue = 3100 };
+                    mr.sharedMaterial = new Material(Duels.Shields.LineMaterial()) { color = new Color(1f, 1f, 1f, 0.2f), renderQueue = 3100 };
                     mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                     mr.receiveShadows = false;
                 }
