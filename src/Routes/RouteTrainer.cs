@@ -630,8 +630,24 @@ namespace Strafth.Routes
             crt.sizeDelta = new Vector2(400f, 220f);
             crt.anchoredPosition = new Vector2(0f, 140f);
 
+            // the half second's hold of the weapon: a thin bar under the crosshair that fills up
+            var track = UI.Panel(root, UI.Tint(0.22f), UI.RoundSmall);
+            var trt = track.rectTransform;
+            trt.anchorMin = trt.anchorMax = trt.pivot = new Vector2(0.5f, 0.5f);
+            trt.sizeDelta = new Vector2(90f, 6f);
+            trt.anchoredPosition = new Vector2(0f, -42f);
+            hudHold = track.gameObject;
+            var fill = UI.Panel(track.transform, UI.Txt, UI.RoundSmall);
+            hudHoldFill = fill.rectTransform;
+            hudHoldFill.anchorMin = Vector2.zero;
+            hudHoldFill.anchorMax = new Vector2(0f, 1f);
+            hudHoldFill.offsetMin = hudHoldFill.offsetMax = Vector2.zero;
+            hudHold.SetActive(false);
+
             BuildKeys(root);
         }
+        private GameObject hudHold;
+        private RectTransform hudHoldFill;
 
         // ---- the keys you press, at the bottom: q w e, a s d, crouch and jump, solid squares that fill in the hud's text
         // color while held, and your speed as a plain number under them (the game's speedometer is hidden here). Read
@@ -777,6 +793,13 @@ namespace Strafth.Routes
             if (hudVer != UI.HudVersion) { BuildHud(); hudCanvas.gameObject.SetActive(true); }
             UpdateKeys(Game.LocalPlayer);
             float now = Time.realtimeSinceStartup;
+            // holding the route's weapon: how much of the half second is done
+            bool holding = st == St.Running && pickGo != null;
+            if (hudHold != null)
+            {
+                if (hudHold.activeSelf != holding) hudHold.SetActive(holding);
+                if (holding) hudHoldFill.anchorMax = new Vector2(Mathf.Clamp01((now - goAt - pickT) / HoldFor), 1f);
+            }
             bool counting = st == St.Countdown && countEnd > 0f && countEnd > now;
             hudCount.gameObject.SetActive(counting);
             if (counting)
