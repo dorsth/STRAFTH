@@ -161,8 +161,10 @@ namespace Strafth.Routes
         {
             var list = new List<Route>();
             var seen = new HashSet<string>();
-            foreach (var r in Picked) if (r.Pool == pool && r.Map == map && seen.Add(r.Key)) list.Add(r);
-            if (RoutePicks.Curator) foreach (var r in RoutePicks.All()) if (r.Pool == pool && r.Map == map && seen.Add(r.Key)) list.Add(r);
+            // (a weapon a map splits by spawner, like adobe 00's balcony and ground ak: not the plain one too, from strafth.com
+            // or an older pick)
+            foreach (var r in Picked) if (r.Pool == pool && r.Map == map && !RouteTrainer.Split(map, r.Weapon) && seen.Add(r.Key)) list.Add(r);
+            if (RoutePicks.Curator) foreach (var r in RoutePicks.All()) if (r.Pool == pool && r.Map == map && !RouteTrainer.Split(map, r.Weapon) && seen.Add(r.Key)) list.Add(r);
             return list;
         }
 

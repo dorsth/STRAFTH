@@ -512,6 +512,12 @@ namespace Strafth.Routes
             new Spot { Map = "Adobe_00", Weapon = "AK-K", Name = "balcony", High = true },
             new Spot { Map = "Adobe_00", Weapon = "AK-K", Name = "ground", High = false },
         };
+        // the plain weapon on a map that has spots for it (adobe 00's ak): not a route there
+        public static bool Split(string map, string weapon)
+        {
+            foreach (var sp in Spots) if (sp.Map == map && sp.Weapon == weapon) return true;
+            return false;
+        }
         private static Spot SpotOf(string weapon)
         {
             if (weapon == null) return null;
