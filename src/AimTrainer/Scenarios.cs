@@ -642,7 +642,7 @@ namespace Strafth.AimTrainer
             new ScenarioDef
             {
                 Id = ScenarioId.Switching,
-                Title = "dual smg speed switching",
+                Title = "smg speed switching",
                 Group = "switching",
                 Kind = ScoreKind.Clear,
                 Gun = GunKind.Track,
