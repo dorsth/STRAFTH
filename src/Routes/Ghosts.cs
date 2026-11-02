@@ -592,7 +592,7 @@ namespace Strafth.Routes
                 root = new GameObject("ST_RouteGhost");
                 UnityEngine.Object.DontDestroyOnLoad(root);
                 // (both white and faint; the name over it says whose it is)
-                model = Model.Make(new Color(1f, 1f, 1f, 0.16f), out anim);
+                model = Model.Make(new Color(1f, 1f, 1f, 0.22f), out anim);
                 if (model != null)
                 {
                     model.transform.SetParent(root.transform, false);
