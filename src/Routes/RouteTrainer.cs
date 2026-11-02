@@ -128,7 +128,20 @@ namespace Strafth.Routes
                 if (e != null && e.Swaps.TryGetValue(n, out to)) n = to;
                 if (!string.IsNullOrEmpty(n)) set.Add(n);
             }
-            return new List<string>(set);
+            var list = new List<string>(set);
+            // two of a weapon, one in each hand: only where the map has it on two spawners or more
+            var count = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            foreach (string raw in items)
+            {
+                string n = raw, to;
+                if (e != null && e.Swaps.TryGetValue(n, out to)) n = to;
+                if (string.IsNullOrEmpty(n)) continue;
+                int c;
+                count.TryGetValue(n, out c);
+                count[n] = c + 1;
+            }
+            foreach (string w in set) if (count.TryGetValue(w, out int k) && k >= 2) list.Add(w + TwoOf);
+            return list;
         }
 
         // the names strafth.com uses (the map pool page)
@@ -143,6 +156,7 @@ namespace Strafth.Routes
         public static string Pretty(string weapon)
         {
             if (string.IsNullOrEmpty(weapon)) return weapon;
+            if (Need(weapon) > 1) return "2x " + Pretty(Base(weapon));
             string n;
             if (GunNames.TryGetValue(weapon, out n)) return n;
             return RoutesPage.MapName(weapon);
@@ -276,6 +290,7 @@ namespace Strafth.Routes
             Gear.Teleport(p, spawnPos, sp.eulerAngles.y);
             Hold(p, spawnPos);
             held.Clear();
+            gotItems.Clear();
             path.Length = 0;
             lastMs = -1;
             pickGo = null;
@@ -448,20 +463,44 @@ namespace Strafth.Routes
             {
                 // holding the route's weapon: the time is the pickup, once it's been held long enough. The path stops at
                 // the pickup (so it matches the time); what's walked while holding is kept aside, for if it's dropped
-                if (!InHands(p, pickGo))
+                if (!HoldingAll(p))
                 {
+                    // what was let go of can be picked up again and count
+                    foreach (var g in gotItems) if (g == null || !InHands(p, g)) held.Remove(g != null ? g.GetInstanceID() : 0);
+                    gotItems.RemoveAll(g => g == null || !InHands(p, g));
                     held.Remove(pickGo.GetInstanceID());
                     pickGo = null;
                     path.Append(holdPath);
                     holdPath.Length = 0;
-                    Game.Notify("hold the weapon for half a second");
+                    Game.Notify(Need(Weapon) > 1 ? "hold both for half a second" : "hold the weapon for half a second");
                 }
                 else if (t - pickT >= HoldFor) { RouteCheck.Held(t - pickT); Finish(p, pickT); return; }
                 else { Tick(holdPath, p, t); return; }
             }
             Tick(path, p, t);
             GameObject got;
-            if (Held(p, Weapon, out got)) { pickGo = got; pickT = t; holdPath.Length = 0; Sample(p, t); }
+            if (Held(p, Base(Weapon), out got))
+            {
+                if (!gotItems.Contains(got)) gotItems.Add(got);
+                gotItems.RemoveAll(g => g == null || !InHands(p, g));
+                // the route's weapon in as many hands as it asks for (2x: one in each hand)
+                if (gotItems.Count >= Need(Weapon)) { pickGo = got; pickT = t; holdPath.Length = 0; Sample(p, t); }
+            }
+        }
+
+        // A route can ask for two of its weapon, one in each hand ("Glock_x2", shown as "2x glock"): it counts once
+        // both are held, each off a spawner.
+        public const string TwoOf = "_x2";
+        public static string Base(string weapon) { return weapon != null && weapon.EndsWith(TwoOf, StringComparison.Ordinal) ? weapon.Substring(0, weapon.Length - TwoOf.Length) : weapon; }
+        public static int Need(string weapon) { return weapon != null && weapon.EndsWith(TwoOf, StringComparison.Ordinal) ? 2 : 1; }
+        // the route's weapons picked up this run, still to be held
+        private readonly List<GameObject> gotItems = new List<GameObject>();
+        private bool HoldingAll(FirstPersonController p)
+        {
+            if (Need(Weapon) <= 1) return InHands(p, pickGo);
+            int n = 0;
+            foreach (var g in gotItems) if (g != null && InHands(p, g)) n++;
+            return n >= Need(Weapon);
         }
 
         private int lastMs = -1;
@@ -510,7 +549,7 @@ namespace Strafth.Routes
                 {
                     if (s == null) continue;
                     var ib = SpawnerItem.GetValue(s) as ItemBehaviour;
-                    if (ib != null && BaseName(ib.name) == Weapon) routeItems[ib.gameObject] = s.transform.position;
+                    if (ib != null && BaseName(ib.name) == Base(Weapon)) routeItems[ib.gameObject] = s.transform.position;
                 }
             }
             catch (Exception ex) { Plugin.Log.LogInfo("Routes: couldn't read the spawners (" + ex.Message + ")"); }
