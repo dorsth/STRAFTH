@@ -143,9 +143,11 @@ namespace Strafth.Routes
             var list = new List<string>();
             foreach (string w in set)
             {
-                list.Add(w);
+                // (a map with spots for the weapon has only those: on adobe 00 it's the balcony ak or the ground ak, not either)
+                bool spots = false;
                 if (e != null && count.TryGetValue(w, out int k) && k >= 2)
-                    foreach (var sp in Spots) if (sp.Map == e.Map && sp.Weapon == w) list.Add(w + "_" + sp.Name);
+                    foreach (var sp in Spots) if (sp.Map == e.Map && sp.Weapon == w) { list.Add(w + "_" + sp.Name); spots = true; }
+                if (!spots) list.Add(w);
             }
             foreach (string w in set) if (count.TryGetValue(w, out int k) && k >= 2) list.Add(w + TwoOf);
             return list;

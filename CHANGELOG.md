@@ -7,7 +7,7 @@
 - The ghosts move like the player did: runs set from 2.0.5 on keep which way the body faced and its animations (crouching, sliding, leaning, jumping, sprinting). Older runs only have the path, so their ghost guesses those.
 - Runs are kept every 30 ms instead of 50, at the exact moment of each frame, and the ghost follows a smooth curve through them, so it sits closer to where the player really was.
 - Route trainer: a route can ask for two of a weapon, one in each hand ("2x glock"). It counts once both are held, each off a spawner, for a second. Offered where a map has that weapon on two spawners or more.
-- Route trainer: on adobe 00 each ak spawner gets its own route and leaderboard too, "balcony ak" and "ground ak". The plain "ak" route still takes either.
+- Route trainer: on adobe 00 each ak spawner gets its own route and leaderboard too, "balcony ak" and "ground ak", in place of "ak". The release's spawn 2 and spawn 4 ak routes are ground ak.
 - Route trainer: the 1v1 cup map pool is back, next to 2v2 (a switch at the top of the route trainer).
 - Aim trainer: the scenarios are listed A to Z, and a "benchmark" checkbox next to the filters shows just the scenarios in the benchmark.
 - Aim trainer: "dual smg speed switching" is now "smg speed switching".
