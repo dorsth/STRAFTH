@@ -217,7 +217,8 @@ namespace Strafth.Routes
             if (RouteTrainer.Map == map && RouteTrainer.Spawn == spawn && RouteTrainer.Weapon == weapon) Refresh();
         }
 
-        // the player whose ghost runs: the one picked, else the record holder (not you: yours is the other ghost)
+        // the player whose ghost you race: the one picked (you too: your best), else the record holder (not you: yours
+        // already runs as your own ghost)
         public static ulong Other(string pool, string map, int spawn, string weapon)
         {
             ulong s = Picked(pool, map, spawn, weapon);
@@ -268,6 +269,7 @@ namespace Strafth.Routes
         // ---------------------------------------------------------- on the map
 
         private static Run mineRun, otherRun;
+        private static bool mineShown;
         private static string mineKey;
         private static string pool, map, weapon;
         private static int spawn = -1;
@@ -312,11 +314,16 @@ namespace Strafth.Routes
             if (map == null) return;
             string key = RouteBoards.Key(pool, map, spawn, weapon);
             if (mineKey != key) { mineKey = key; mineRun = LoadMine(pool, map, spawn, weapon); }
-            Run mine = Mine != null && Mine.Value ? (mineRun ?? Fetched(pool, map, spawn, weapon, Net.Me)) : null;
-            Run other = Others != null && Others.Value ? Fetched(pool, map, spawn, weapon, Other(pool, map, spawn, weapon)) : null;
+            ulong vs = Others != null && Others.Value ? Other(pool, map, spawn, weapon) : 0UL;
+            bool self = vs != 0 && vs == Net.Me;
+            // your own best: the one kept on this pc (it has your newest path), else strafth.com's
+            Run mineAny = (Mine != null && Mine.Value) || self ? (mineRun ?? Fetched(pool, map, spawn, weapon, Net.Me)) : null;
+            if (mineAny != null && mineRun == null) mineRun = mineAny;
+            // racing yourself: the raced ghost is your best, and your own ghost doesn't run twice
+            Run other = self ? mineAny : vs != 0 ? Fetched(pool, map, spawn, weapon, vs) : null;
             otherRun = other;
-            if (mine != null && mineRun == null) mineRun = mine;
-            if (Mine == null || !Mine.Value) mine = null;
+            Run mine = Mine != null && Mine.Value && !self ? mineAny : null;
+            mineShown = mine != null;
             Show(ref mineBody, mine, false);
             Show(ref otherBody, other, true);
         }
@@ -331,7 +338,7 @@ namespace Strafth.Routes
         // every frame on the route: where the ghosts are at the run's time (0 through the countdown, at the spawn), or gone
         public static void Frame(bool on, float t)
         {
-            Run mine = Mine != null && Mine.Value ? mineRun : null;
+            Run mine = mineShown ? mineRun : null;
             Run other = Others != null && Others.Value ? otherRun : null;
             if (mineBody != null) mineBody.Place(on && mine != null ? mine : null, t, offset);
             if (otherBody != null) otherBody.Place(on && other != null ? other : null, t, offset);
