@@ -524,17 +524,28 @@ namespace Strafth
             float meW = Mathf.Max(140f, 76f + nameW + 14f - 12f);
             UI.At((RectTransform)meButton.transform, 12f, 8f, meW, 56f);
             if (meLit != null) UI.At(meLit.rectTransform, 12f, 8f, meW, 56f);
-            // your page on strafth.com, next to your name (when the name leaves room before the search)
-            float siteX = 12f + meW + 8f;
-            if (siteX + 140f <= 650f && Net.Me != 0)
+            // your page on strafth.com: a box like the search's, just left of it (when your name leaves room)
+            const float siteW = 116f, siteX = 660f - 8f - siteW;
+            if (12f + meW + 12f <= siteX && Net.Me != 0)
             {
-                var site = UI.Btn(rectTransform2, "strafth.com", 18f, () =>
+                var site = UI.Btn(rectTransform2, "website", 17f, () =>
                 {
                     var me = Social.Profiles.Get(Net.Me);
                     Application.OpenURL(me.State == Social.Profiles.State.Ready && !string.IsNullOrEmpty(me.Handle) ? AimTrainer.Leaderboard.Site + "/" + me.Handle : AimTrainer.Leaderboard.PlayerUrl(Net.Me));
                 });
-                UI.At((RectTransform)site.transform, siteX, 16f, 140f, 40f);
+                var img = site.GetComponent<Image>();
+                img.color = FieldStyle.Fill;
+                // (shown like the search box, a little lighter on hover)
+                var cb = site.colors;
+                cb.normalColor = cb.selectedColor = new Color(1f, 1f, 1f, 1f);
+                cb.highlightedColor = new Color(1.6f, 1.6f, 1.6f, 1.6f);
+                cb.pressedColor = new Color(0.8f, 0.8f, 0.8f, 1f);
+                cb.colorMultiplier = 1.6f;
+                site.colors = cb;
+                UI.Edge(img, FieldStyle.EdgeIdle).raycastTarget = false;
+                UI.At((RectTransform)site.transform, siteX, 17f, siteW, 38f);
                 UI.Center(site);
+                foreach (var t in site.GetComponentsInChildren<TextMeshProUGUI>(true)) t.color = UI.Mix(0.7f);
             }
             // search everything in the menu: scenarios, modes, settings. The same text field as every other one
             TextBox.Make(rectTransform2, 660f, 17f, 340f, 38f, new TextBox.Options

@@ -1,7 +1,7 @@
 # STRAFTH changelog
 
 ## 2.0.5
-- Menu: a strafth.com button next to your name at the top opens your page there. On a profile, click the picture to open theirs (the one they made, else their scores); the strafth.com row at the bottom is gone.
+- Menu: a "website" box next to the search at the top opens your page on strafth.com. On a profile, click the picture to open theirs (the one they made, else their scores); the strafth.com row at the bottom is gone.
 - Profile: time trained counts the route trainer too, and the tiles at the top are now aim trainer (the average place, "top 27%"), aim #1s, route trainer (the same on the routes), route #1s and time trained, and a routes section lists their times with their place on each, best place first. Click one to open its map.
 - Route trainer: the routes on a map are sorted by name, a weapon's own route before its 2x one.
 - "New record!" plays the moment a run ends when it beats the #1 on the leaderboard as last read, in the aim trainer and the route trainer, instead of after strafth.com answers.
