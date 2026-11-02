@@ -20,7 +20,7 @@ namespace Strafth.Routes
     // were, and you start at the spawn after the aim trainer's countdown. The timer stops the moment you pick up the
     // route's weapon (any spawner's), but the time only counts once you've held it for half a second (2.0.5): drop it or
     // swap before then and the clock runs on. Anything else picked up on the way (a katana for wall jumps, a barrel) is
-    // fine. Dying starts the route again. Your path is kept every 50 ms and posted with the time; ghosts of your best
+    // fine. Dying starts the route again. Your path is kept every 30 ms and posted with the time; ghosts of your best
     // and of other players' runs run beside you (Ghosts.cs).
     internal sealed class RouteTrainer : MonoBehaviour
     {
@@ -457,9 +457,9 @@ namespace Strafth.Routes
                     Game.Notify("hold the weapon for half a second");
                 }
                 else if (t - pickT >= HoldFor) { RouteCheck.Held(t - pickT); Finish(p, pickT); return; }
-                else { while (t >= nextSample) { Sample(holdPath, p, nextSample); nextSample += 0.05f; } return; }
+                else { Tick(holdPath, p, t); return; }
             }
-            while (t >= nextSample) { Sample(p, nextSample); nextSample += 0.05f; }
+            Tick(path, p, t);
             GameObject got;
             if (Held(p, Weapon, out got)) { pickGo = got; pickT = t; holdPath.Length = 0; Sample(p, t); }
         }
@@ -471,6 +471,17 @@ namespace Strafth.Routes
 
         private void Sample(FirstPersonController p, float t) { Sample(path, p, t); }
 
+        // a sample every SampleEvery, taken at the moment of the frame it falls in (so where you were and when match;
+        // a long stall is filled in at the steps it skipped, so the path has no gap the site turns away)
+        private const float SampleEvery = 0.03f;
+        private void Tick(StringBuilder sb, FirstPersonController p, float t)
+        {
+            if (t < nextSample) return;
+            while (t - nextSample > 0.2f) { Sample(sb, p, nextSample); nextSample += SampleEvery; }
+            Sample(sb, p, t);
+            nextSample = Mathf.Max(nextSample + SampleEvery, t + SampleEvery * 0.5f);
+        }
+
         private void Sample(StringBuilder path, FirstPersonController p, float t)
         {
             int at = Mathf.RoundToInt(t * 1000f);
@@ -480,7 +491,10 @@ namespace Strafth.Routes
             path.Append(at.ToString(CultureInfo.InvariantCulture)).Append(',')
                 .Append(Mathf.RoundToInt(v.x * 100f).ToString(CultureInfo.InvariantCulture)).Append(',')
                 .Append(Mathf.RoundToInt(v.y * 100f).ToString(CultureInfo.InvariantCulture)).Append(',')
-                .Append(Mathf.RoundToInt(v.z * 100f).ToString(CultureInfo.InvariantCulture)).Append(';');
+                .Append(Mathf.RoundToInt(v.z * 100f).ToString(CultureInfo.InvariantCulture));
+            // the body's facing and animations, for the ghost (2.0.5 on)
+            Ghosts.AppendState(path, p);
+            path.Append(';');
         }
 
         // the route's weapon as it sits on the map's spawners when the run starts, with each spawner's spot: only one of

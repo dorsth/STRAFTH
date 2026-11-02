@@ -2,7 +2,9 @@
 
 ## 2.0.5
 - Route trainer: a route only counts once you've held the weapon for half a second. The time is still the moment you picked it up. Drop it or swap before then and the clock keeps running.
-- Route trainer ghosts: a see-through body runs your best time beside you, and another one runs the record. Click a name on the route's leaderboard to race their ghost instead (click again for the record). Both can be turned off in settings, route trainer.
+- Route trainer ghosts: a see-through aboubi runs your best time beside you, and another one runs the record. Click anyone on the route's leaderboard to race their ghost instead (click again for the record). Both can be turned off in settings, route trainer.
+- The ghosts move like the player did: runs set from 2.0.5 on keep which way the body faced and its animations (crouching, sliding, leaning, jumping, sprinting). Older runs only have the path, so their ghost guesses those.
+- Runs are kept every 30 ms instead of 50, at the exact moment of each frame, and the ghost follows a smooth curve through them, so it sits closer to where the player really was.
 - Aim trainer: the scenarios are listed A to Z, and a "benchmark only" checkbox shows just the scenarios in the benchmark.
 
 ## 2.0.4
