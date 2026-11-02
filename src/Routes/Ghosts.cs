@@ -373,6 +373,7 @@ namespace Strafth.Routes
                     holder.SetActive(false);
                     UnityEngine.Object.DontDestroyOnLoad(holder);
                     var copy = UnityEngine.Object.Instantiate(gfx, holder.transform, false);
+                    Bake(gfx, copy);
                     copy.name = "body";
                     var root = p.transform;
                     copy.transform.localPosition = root.InverseTransformPoint(gfx.transform.position);
@@ -403,6 +404,58 @@ namespace Strafth.Routes
                     return holder;
                 }
                 catch (Exception e) { Plugin.Log.LogInfo("Routes: couldn't make the ghost's body (" + e.Message + "), it's plain"); return null; }
+            }
+
+            // The skin's pictures: on the material, or set on the renderer apart from it (a property block, which a copy
+            // doesn't get). Baked into copies of the materials, so the ghost has aboubi's textures and not a plain white.
+            private static void Bake(GameObject from, GameObject to)
+            {
+                var a = from.GetComponentsInChildren<Renderer>(true);
+                var b = to.GetComponentsInChildren<Renderer>(true);
+                var block = new MaterialPropertyBlock();
+                bool told = false;
+                for (int i = 0; i < a.Length && i < b.Length; i++)
+                {
+                    try
+                    {
+                        block.Clear();
+                        if (a[i].HasPropertyBlock()) a[i].GetPropertyBlock(block);
+                        var mats = b[i].sharedMaterials;
+                        for (int k = 0; k < mats.Length; k++)
+                        {
+                            if (mats[k] == null) continue;
+                            var tex = Tex(mats[k], block);
+                            if (!told) { told = true; Plugin.Log.LogInfo("Routes: ghost body shader " + mats[k].shader.name + ", texture " + (tex != null ? tex.name : "none")); }
+                            if (tex == null) continue;
+                            mats[k] = new Material(mats[k]);
+                            if (mats[k].HasProperty("_MainTex")) mats[k].mainTexture = tex;
+                            baked[mats[k]] = tex;
+                        }
+                        b[i].sharedMaterials = mats;
+                    }
+                    catch { }
+                }
+            }
+            private static readonly Dictionary<Material, Texture> baked = new Dictionary<Material, Texture>();
+
+            // the main picture of a material: the usual names first, then any picture it has (the block's over the material's)
+            private static Texture Tex(Material m, MaterialPropertyBlock block)
+            {
+                Texture t;
+                if (baked.TryGetValue(m, out t) && t != null) return t;
+                var names = new List<string> { "_MainTex", "_BaseMap", "_Albedo", "_AlbedoMap", "_BaseColorMap", "_Diffuse", "_Texture" };
+                try { foreach (string n in m.GetTexturePropertyNames()) if (!names.Contains(n)) names.Add(n); } catch { }
+                foreach (string n in names)
+                {
+                    if (n.IndexOf("Normal", StringComparison.OrdinalIgnoreCase) >= 0 || n.IndexOf("Bump", StringComparison.OrdinalIgnoreCase) >= 0 || n.IndexOf("Mask", StringComparison.OrdinalIgnoreCase) >= 0) continue;
+                    try
+                    {
+                        if (block != null && !block.isEmpty) { t = block.GetTexture(n); if (t != null) return t; }
+                        if (m.HasProperty(n)) { t = m.GetTexture(n); if (t != null) return t; }
+                    }
+                    catch { }
+                }
+                return null;
             }
 
             private static string PathUnder(Transform top, Transform t)
@@ -466,7 +519,7 @@ namespace Strafth.Routes
                     for (int i = 0; i < src.Length; i++)
                     {
                         Texture tex = null;
-                        try { if (src[i] != null) tex = src[i].HasProperty("_MainTex") ? src[i].mainTexture : src[i].HasProperty("_BaseMap") ? src[i].GetTexture("_BaseMap") : null; } catch { }
+                        if (src[i] != null) tex = Tex(src[i], null);
                         mats[i] = sh != null ? new Material(sh) { mainTexture = tex, color = tint, renderQueue = 3100 } : new Material(Duels.Shields.LineMaterial()) { color = tint, renderQueue = 3100 };
                     }
                     r.sharedMaterials = mats;
