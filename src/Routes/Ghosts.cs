@@ -549,6 +549,13 @@ namespace Strafth.Routes
                 t = Mathf.Max(0f, t);
                 root.transform.position = r.At(t);
                 root.transform.rotation = Quaternion.Euler(0f, r.YawAt(t), 0f);
+                // your view inside it (the first moments of a run, from the same spawn): not drawn, else it's a white fog
+                var eye = Camera.main;
+                if (eye != null)
+                {
+                    Vector3 d = eye.transform.position - root.transform.position;
+                    if (new Vector2(d.x, d.z).sqrMagnitude < 0.9f * 0.9f && d.y > -0.3f && d.y < 2.3f) { if (root.activeSelf) root.SetActive(false); return; }
+                }
                 if (!root.activeSelf) { root.SetActive(true); wasGrounded = true; }
                 Animate(r, t);
                 var cam = Camera.main;

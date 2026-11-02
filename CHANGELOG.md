@@ -3,11 +3,11 @@
 ## 2.0.5
 - "New record!" plays the moment a run ends when it beats the #1 on the leaderboard as last read, in the aim trainer and the route trainer, instead of after strafth.com answers.
 - Route trainer: a route only counts once you've held the weapon for a second. The time is still the moment you picked it up. Drop it or swap before then and the clock keeps running; die in it and the route starts again. A thin bar under the crosshair fills up while you hold it.
-- Route trainer ghost: a see-through aboubi runs a best time beside you, one at a time: whoever you click on the route's leaderboard, yourself too. None until you pick one; click them again for none. It's faint white with their name over it. It can be turned off in settings, route trainer.
+- Route trainer ghost: a see-through aboubi runs a best time beside you, one at a time: whoever you click on the route's leaderboard, yourself too. None until you pick one; click them again for none. It's faint white with their name over it, shows from the go (not through the countdown), and isn't drawn while you're standing in it. It can be turned off in settings, route trainer.
 - The ghosts move like the player did: runs set from 2.0.5 on keep which way the body faced and its animations (crouching, sliding, leaning, jumping, sprinting). Older runs only have the path, so their ghost guesses those.
 - Runs are kept every 30 ms instead of 50, at the exact moment of each frame, and the ghost follows a smooth curve through them, so it sits closer to where the player really was.
 - Route trainer: a route can ask for two of a weapon, one in each hand ("2x glock"). It counts once both are held, each off a spawner, for a second. Offered where a map has that weapon on two spawners or more.
-- Route trainer: where a map has a weapon on two spawners or more, each spawner gets its own route and leaderboard too ("nearest ak", "2nd nearest ak", nearest to the spawn first). The plain "ak" route still takes either.
+- Route trainer: on adobe 00 each ak spawner gets its own route and leaderboard too, "balcony ak" and "ground ak". The plain "ak" route still takes either.
 - Route trainer: the 1v1 cup map pool is back, next to 2v2 (a switch at the top of the route trainer).
 - Aim trainer: the scenarios are listed A to Z, and a "benchmark" checkbox next to the filters shows just the scenarios in the benchmark.
 - Aim trainer: "dual smg speed switching" is now "smg speed switching".
