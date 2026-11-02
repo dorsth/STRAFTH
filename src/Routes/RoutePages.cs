@@ -50,11 +50,19 @@ namespace Strafth.Routes
             if (RouteTrainer.ShareTimes != null && !RouteTrainer.ShareTimes.Value) { Line = "not posted: sharing route times is off"; return; }
             string t = ticket;
             ticket = null;
+            // under the #1 time as last read: "new record!" now, not when strafth.com answers (that can take a while)
+            int top = RouteBoards.KnownTop(pool, map, spawn, weapon);
+            saidRecord = top >= 0 && (top == 0 || ms < top);
+            if (saidRecord) { try { Announcer.Say(Announcer.Line.NewRecord, 10, "record", 5f); } catch { } }
             Plugin.I.StartCoroutine(Send(pool, map, spawn, weapon, ms, pathText, log, t));
         }
 
+        // the run's "new record!" already played when it ended
+        private static bool saidRecord;
+
         private static IEnumerator Send(string pool, string map, int spawn, string weapon, int ms, string pathText, string log, string runTicket)
         {
+            bool said = saidRecord;
             Line = "posting to strafth.com";
             // one at a time: two quick runs in a row used to post together, and strafth.com turned the second away
             while (sending && Time.realtimeSinceStartup - sendingAt < 40f) yield return null;
@@ -122,7 +130,7 @@ namespace Strafth.Routes
             {
                 Line = (improved ? "new best on strafth.com: #" : "strafth.com: still #") + rank + " of " + total;
                 // a new #1: the announcer's new record, like the aim trainer
-                if (improved && rank == 1) { try { Announcer.Say(Announcer.Line.NewRecord, 10, "record", 5f); } catch { } }
+                if (improved && rank == 1 && !said) { try { Announcer.Say(Announcer.Line.NewRecord, 10, "record", 5f); } catch { } }
             }
             else
             {

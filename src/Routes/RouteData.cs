@@ -262,6 +262,21 @@ namespace Strafth.Routes
             return b;
         }
 
+        // the route's #1 time as last read, without asking (-1: not read yet, 0: nobody on it)
+        public static int KnownTop(string pool, string map, int spawn, string weapon)
+        {
+            Board b;
+            if (boards.TryGetValue(Key(pool, map, spawn, weapon), out b) && !b.Failed && b.At > -10000f && (!b.Loading || b.Rows.Count > 0))
+                return b.Rows.Count > 0 ? b.Rows[0].Ms : 0;
+            MapRecords m;
+            if (maps.TryGetValue(pool + "|" + map, out m) && !m.Failed && m.At > -10000f && (!m.Loading || m.Records.Count > 0))
+            {
+                foreach (var r in m.Records) if (r.Spawn == spawn && r.Weapon == weapon) return r.Ms;
+                return 0;
+            }
+            return -1;
+        }
+
         public static MapRecords GetMap(string pool, string map, bool fresh = false)
         {
             string k = pool + "|" + map;

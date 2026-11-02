@@ -102,6 +102,9 @@ namespace Strafth.AimTrainer
         // a lower field of view makes players bigger on screen, which makes some scenarios easier
         public const float MinFov = 90f;
 
+        // runs whose "new record!" already played when they ended
+        private static readonly HashSet<ScenarioId> saidRecord = new HashSet<ScenarioId>();
+
         public static void Post(MonoBehaviour host, ScenarioDef d, float score, float acc, int kills, string log)
         {
             if (host == null || d == null || !Cfg.ShareScores.Value || Ban.Banned)
@@ -117,6 +120,14 @@ namespace Strafth.AimTrainer
             string text = Token();
             if (me != 0L && text != null)
             {
+                // over the #1 on the board as last read: "new record!" now, not when strafth.com answers (that can take a while)
+                var known = Boards.Known(d.Id);
+                if (known != null && (known.Rows.Count == 0 || score > known.Rows[0].Score))
+                {
+                    Announcer.Say(Announcer.Line.NewRecord, 10, "record", 5f);
+                    saidRecord.Add(d.Id);
+                }
+                else saidRecord.Remove(d.Id);
                 string value = "";
                 try
                 {
@@ -448,7 +459,8 @@ namespace Strafth.AimTrainer
                 line = (improved ? "new best on strafth.com: #" : "strafth.com: still #") + rank + " of " + total;
                 // a new first place score: "new record!", also when it beats your own
                 bool wasFirst = HeldFirst(id);
-                if (improved && rank == 1) Announcer.Say(Announcer.Line.NewRecord, 10, "record", 5f);
+                if (improved && rank == 1 && !saidRecord.Contains(id)) Announcer.Say(Announcer.Line.NewRecord, 10, "record", 5f);
+                saidRecord.Remove(id);
                 if ((rank == 1) != wasFirst) SetFirst(id, rank == 1);
                 // the panel beside the menu shows the new place now, not when its copy of the board runs out
                 if (improved) Boards.Stale(id);

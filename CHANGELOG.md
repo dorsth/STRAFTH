@@ -1,6 +1,7 @@
 # STRAFTH changelog
 
 ## 2.0.5
+- "New record!" plays the moment a run ends when it beats the #1 on the leaderboard as last read, in the aim trainer and the route trainer, instead of after strafth.com answers.
 - Route trainer: a route only counts once you've held the weapon for a second. The time is still the moment you picked it up. Drop it or swap before then and the clock keeps running; die in it and the route starts again. A thin bar under the crosshair fills up while you hold it.
 - Route trainer ghost: a see-through aboubi runs a best time beside you, one at a time: whoever you click on the route's leaderboard, yourself too. None until you pick one; click them again for none. It's faint white with their name over it. It can be turned off in settings, route trainer.
 - The ghosts move like the player did: runs set from 2.0.5 on keep which way the body faced and its animations (crouching, sliding, leaning, jumping, sprinting). Older runs only have the path, so their ghost guesses those.

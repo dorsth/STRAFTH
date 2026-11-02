@@ -50,6 +50,13 @@ namespace Strafth.AimTrainer
             return b;
         }
 
+        // the board as last read, without asking for it (null: never read, or the read failed)
+        public static Board Known(ScenarioId id)
+        {
+            Board b;
+            return boards.TryGetValue(id, out b) && !b.Failed && b.At > -999f && (!b.Loading || b.Rows.Count > 0) ? b : null;
+        }
+
         // a run of yours just went on this board: it's asked for again the next time the panel builds, not a minute later
         public static void Stale(ScenarioId id)
         {
