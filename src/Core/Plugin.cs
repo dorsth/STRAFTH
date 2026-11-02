@@ -20,8 +20,8 @@ using System.Globalization;
 
 [assembly: AssemblyTitle("STRAFTH")]
 [assembly: AssemblyDescription("STRAFTH for STRAFTAT. Dorsth was here.")]
-[assembly: AssemblyVersion("2.0.4.0")]
-[assembly: AssemblyFileVersion("2.0.4.0")]
+[assembly: AssemblyVersion("2.0.5.0")]
+[assembly: AssemblyFileVersion("2.0.5.0")]
 [assembly: StraftatMod(isVanillaCompatible: true)]
 
 namespace Strafth
