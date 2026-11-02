@@ -430,7 +430,7 @@ namespace Strafth.Routes
                 Color c = r.Steam == me ? UI.Txt : UI.Mix(0.75f);
                 var place = PageUI.Podium(i + 1);
                 bool racing = r.Steam == ghost;
-                // the ghost you race: marked like a picked row anywhere in the menu
+                // the ghost you race: marked like a picked row anywhere in the menu (0: none)
                 if (racing) UI.At(UI.Accent(ui.Root).rectTransform, Pad - 8f, y + 2f, W - Pad * 2f + 16f, RowH - 4f);
                 // the whole row is the button, yours too: a faint fill on hover
                 if (Ghosts.Others != null && Ghosts.Others.Value)
@@ -453,7 +453,7 @@ namespace Strafth.Routes
                     btn.onClick.AddListener(() => { Ghosts.Pick(pool, map, rt.Spawn, rt.Weapon, who); ui.Rebuild(); });
                 }
                 ui.Text("#" + (i + 1), 16f, place ?? UI.Mix(0.5f), Pad, y, 40f, RowH).raycastTarget = false;
-                var n = ui.Text((r.Name ?? "") + (racing ? "  <size=13><color=#" + ColorUtility.ToHtmlStringRGB(UI.Dim) + ">racing</color></size>" : ""), 17f, c, Pad + 44f, y, W - Pad * 2f - 44f - 80f, RowH);
+                var n = ui.Text((r.Name ?? "") + (racing ? "  <size=13><color=#" + ColorUtility.ToHtmlStringRGB(UI.Dim) + ">ghost</color></size>" : ""), 17f, c, Pad + 44f, y, W - Pad * 2f - 44f - 80f, RowH);
                 n.enableWordWrapping = false;
                 n.overflowMode = TextOverflowModes.Ellipsis;
                 n.richText = true;
@@ -462,7 +462,7 @@ namespace Strafth.Routes
                 y += RowH;
             }
             if (Ghosts.Others != null && Ghosts.Others.Value)
-                ui.Text("click a name to race their ghost, yours too", 14f, UI.Mix(0.45f), Pad, y + 6f, W - Pad * 2f, 22f);
+                ui.Text(ghost == 0 ? "no ghost. click a name to race theirs, yours too" : "click a name for their ghost, the same one again for none", 14f, UI.Mix(0.45f), Pad, y + 6f, W - Pad * 2f, 22f);
         }
     }
 }

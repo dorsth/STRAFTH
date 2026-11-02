@@ -208,12 +208,14 @@ namespace Strafth.Routes
             return picked.TryGetValue(RouteBoards.Key(pool, map, spawn, weapon), out s) ? s : 0UL;
         }
 
-        // a name clicked on the leaderboard: race them (again: back to the record)
+        // picked on a route: no ghost at all
+        private const ulong None = ulong.MaxValue;
+
+        // a name clicked on the leaderboard: their ghost (the one already running, clicked again: no ghost)
         public static void Pick(string pool, string map, int spawn, string weapon, ulong steam)
         {
             string k = RouteBoards.Key(pool, map, spawn, weapon);
-            if (picked.ContainsKey(k) && picked[k] == steam) picked.Remove(k);
-            else picked[k] = steam;
+            picked[k] = Other(pool, map, spawn, weapon) == steam ? None : steam;
             if (RouteTrainer.Map == map && RouteTrainer.Spawn == spawn && RouteTrainer.Weapon == weapon) Refresh();
         }
 
@@ -222,6 +224,7 @@ namespace Strafth.Routes
         public static ulong Other(string pool, string map, int spawn, string weapon)
         {
             ulong s = Picked(pool, map, spawn, weapon);
+            if (s == None) return 0;
             if (s != 0) return s;
             var b = RouteBoards.Get(pool, map, spawn, weapon);
             foreach (var r in b.Rows) if (r.Steam != Net.Me) return r.Steam;
