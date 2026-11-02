@@ -438,6 +438,48 @@ namespace Strafth.Routes
             }
             private static readonly Dictionary<Material, Texture> baked = new Dictionary<Material, Texture>();
 
+            // A ghost's copy of a picture: grey and lightened toward white, so aboubi is white with his details still
+            // there. Read through the graphics card (the game's own pictures can't be read directly), at most 512 px.
+            private static readonly Dictionary<Texture, Texture2D> pale = new Dictionary<Texture, Texture2D>();
+            private static Texture Pale(Texture src)
+            {
+                if (src == null) return null;
+                Texture2D got;
+                if (pale.TryGetValue(src, out got)) return got != null ? got : src;
+                got = null;
+                RenderTexture rt = null, was = RenderTexture.active;
+                try
+                {
+                    int w = src.width, h = src.height;
+                    while (w > 512 || h > 512) { w = Mathf.Max(1, w / 2); h = Mathf.Max(1, h / 2); }
+                    rt = RenderTexture.GetTemporary(w, h, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+                    Graphics.Blit(src, rt);
+                    RenderTexture.active = rt;
+                    got = new Texture2D(w, h, TextureFormat.RGBA32, true) { name = "ST_GhostPale", wrapMode = src.wrapMode, filterMode = FilterMode.Bilinear };
+                    got.ReadPixels(new Rect(0, 0, w, h), 0, 0);
+                    var px = got.GetPixels32();
+                    for (int i = 0; i < px.Length; i++)
+                    {
+                        var c = px[i];
+                        // its brightness, lifted most of the way to white (the dark parts stay a little darker)
+                        float g = (0.299f * c.r + 0.587f * c.g + 0.114f * c.b) / 255f;
+                        byte v = (byte)Mathf.RoundToInt(Mathf.Lerp(0.62f, 1f, g) * 255f);
+                        px[i] = new Color32(v, v, v, 255);
+                    }
+                    got.SetPixels32(px);
+                    got.Apply(true, true);
+                    UnityEngine.Object.DontDestroyOnLoad(got);
+                }
+                catch (Exception e) { Plugin.Log.LogInfo("Routes: couldn't make the ghost's picture pale (" + e.Message + ")"); got = null; }
+                finally
+                {
+                    RenderTexture.active = was;
+                    if (rt != null) RenderTexture.ReleaseTemporary(rt);
+                }
+                pale[src] = got;
+                return got != null ? got : src;
+            }
+
             // the main picture of a material: the usual names first, then any picture it has (the block's over the material's)
             private static Texture Tex(Material m, MaterialPropertyBlock block)
             {
@@ -519,7 +561,7 @@ namespace Strafth.Routes
                     for (int i = 0; i < src.Length; i++)
                     {
                         Texture tex = null;
-                        if (src[i] != null) tex = Tex(src[i], null);
+                        if (src[i] != null) tex = Pale(Tex(src[i], null));
                         mats[i] = sh != null ? new Material(sh) { mainTexture = tex, color = tint, renderQueue = 3100 } : new Material(Duels.Shields.LineMaterial()) { color = tint, renderQueue = 3100 };
                     }
                     r.sharedMaterials = mats;
