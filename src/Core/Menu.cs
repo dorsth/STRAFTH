@@ -524,6 +524,18 @@ namespace Strafth
             float meW = Mathf.Max(140f, 76f + nameW + 14f - 12f);
             UI.At((RectTransform)meButton.transform, 12f, 8f, meW, 56f);
             if (meLit != null) UI.At(meLit.rectTransform, 12f, 8f, meW, 56f);
+            // your page on strafth.com, next to your name (when the name leaves room before the search)
+            float siteX = 12f + meW + 8f;
+            if (siteX + 140f <= 650f && Net.Me != 0)
+            {
+                var site = UI.Btn(rectTransform2, "strafth.com", 18f, () =>
+                {
+                    var me = Social.Profiles.Get(Net.Me);
+                    Application.OpenURL(me.State == Social.Profiles.State.Ready && !string.IsNullOrEmpty(me.Handle) ? AimTrainer.Leaderboard.Site + "/" + me.Handle : AimTrainer.Leaderboard.PlayerUrl(Net.Me));
+                });
+                UI.At((RectTransform)site.transform, siteX, 16f, 140f, 40f);
+                UI.Center(site);
+            }
             // search everything in the menu: scenarios, modes, settings. The same text field as every other one
             TextBox.Make(rectTransform2, 660f, 17f, 340f, 38f, new TextBox.Options
             {

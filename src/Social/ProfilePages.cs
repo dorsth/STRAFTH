@@ -92,8 +92,6 @@ namespace Strafth.Social
             }
             Scores(ui, p);
             Routes(ui, p);
-            if (p != null && p.State == Profiles.State.Ready)
-                ui.Row("strafth.com", "open in browser", () => Application.OpenURL(Leaderboard.PlayerUrl(id)));
         }
 
         // the line under the name; a benchmark rank comes apart, for its colored box
