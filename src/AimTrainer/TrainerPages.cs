@@ -154,7 +154,7 @@ namespace Strafth.AimTrainer
             openedRow = null;
             var b = Boards.Get(id);
             string empty = null;
-            if (b.Rows.Count == 0) empty = b.Loading ? "loading" : b.Failed ? "strafth.com can't be reached" : "no runs on this board yet";
+            if (b.Rows.Count == 0) empty = b.Loading ? "loading" : b.Failed ? "strafth.com can't be reached" : "no runs on this leaderboard yet";
             ulong me = Net.Me;
             var rows = new List<Boards.Row>();
             Boards.Row mine = null;
@@ -163,7 +163,7 @@ namespace Strafth.AimTrainer
             if (friendsOnly)
             {
                 foreach (var r in b.Rows) if (r.Steam == me || Social.Friends.IsFriend(r.Steam)) rows.Add(r);
-                if (empty == null && rows.Count == 0) empty = "none of your friends are on this board";
+                if (empty == null && rows.Count == 0) empty = "none of your friends are on this leaderboard";
             }
             else
             {
@@ -195,7 +195,7 @@ namespace Strafth.AimTrainer
             if (!friendsOnly && mine == null && b.Total > 0)
             {
                 // not on it yet: said under the list when there's room
-                if (y + 30f < listH) { var t = UI.Label(list, "you're not on this board yet", 15f, UI.Mix(0.45f)); UI.At(t.rectTransform, 4f, y + 6f, rw, 24f); }
+                if (y + 30f < listH) { var t = UI.Label(list, "you're not on this leaderboard yet", 15f, UI.Mix(0.45f)); UI.At(t.rectTransform, 4f, y + 6f, rw, 24f); }
             }
         }
 

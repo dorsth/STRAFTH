@@ -117,7 +117,7 @@ namespace Strafth.Routes
             if (handle != HAuthTicket.Invalid) Leaderboard.DoneWithTicket(handle);
             int rank = Num(reply, "rank"), total = Num(reply, "total");
             bool improved = reply != null && reply.Contains("\"improved\":true");
-            if (reply != null && reply.Contains("\"held\":true")) Line = "strafth.com: held for a look before it goes on the board";
+            if (reply != null && reply.Contains("\"held\":true")) Line = "strafth.com: held for a look before it goes on the leaderboard";
             else if (rank > 0 && total > 0)
             {
                 Line = (improved ? "new best on strafth.com: #" : "strafth.com: still #") + rank + " of " + total;

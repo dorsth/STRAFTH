@@ -439,7 +439,7 @@ namespace Strafth.AimTrainer
             if (reply != null && reply.Contains("\"held\":true"))
             {
                 Trained.Sent(trained);
-                line = "strafth.com: held for a look before it goes on the board";
+                line = "strafth.com: held for a look before it goes on the leaderboard";
             }
             else if (Num(reply, "rank", out rank) && Num(reply, "total", out total))
             {

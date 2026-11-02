@@ -84,7 +84,7 @@ namespace Strafth.Routes
             string scene = SceneManager.GetActiveScene().name;
             var e = Pool != null ? RoutePool.Find(Pool, scene) : null;
             if (e == null) e = RoutePool.ForScene(scene);
-            if (e == null) why = "this map isn't in the cup map pool";
+            if (e == null) why = "this map isn't in the tournament map pool";
             return e;
         }
 

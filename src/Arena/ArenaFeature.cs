@@ -115,7 +115,7 @@ namespace Strafth
         {
             ui.Crumb();
             ui.Link("aim trainer", Scenarios.All.Length + " scenarios", () => Child(new SinglePlayerPage()));
-            ui.Link("route trainer", "spawn to a weapon on the 2v2 cup maps", () => Child(new Routes.RoutesPage()));
+            ui.Link("route trainer", "spawn to a weapon on the tournament maps", () => Child(new Routes.RoutesPage()));
             ui.Link("multiplayer", DuelSession.Active ? "playing " + DuelSession.I.Mode.Name : ModeDef.All.Length + " modes", () => Child(new MultiplayerPage()));
         }
     }
