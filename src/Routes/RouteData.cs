@@ -305,12 +305,12 @@ namespace Strafth.Routes
         }
     }
 
-    // What each map has, read the last time it was open (or by the curator's scan): its 2v2 spawns and what its
+    // What each map has, read the last time it was open (or by the curator's scan): its 2v2 and 1v1 spawns and what its
     // spawners hold before the cup's swaps. So a map's routes can be picked before it's open. "map|spawns|item;item" a
     // line in the config folder.
     internal static class RouteMaps
     {
-        internal sealed class Info { public int Spawns; public readonly List<string> Items = new List<string>(); }
+        internal sealed class Info { public int Spawns, Spawns1 = 2; public readonly List<string> Items = new List<string>(); }
         private static Dictionary<string, Info> maps;
         private static string PathOf() { return System.IO.Path.Combine(Paths.ConfigPath, Plugin.Guid + ".route-maps.txt"); }
 
@@ -328,6 +328,9 @@ namespace Strafth.Routes
                     if (f.Length < 3 || !int.TryParse(f[1], out n)) continue;
                     var i = new Info { Spawns = n };
                     foreach (string it in f[2].Split(';')) if (it.Length > 0) i.Items.Add(it);
+                    // (the 1v1 spawns, from 2.0.5)
+                    int n1;
+                    if (f.Length >= 4 && int.TryParse(f[3], out n1)) i.Spawns1 = n1;
                     maps[f[0]] = i;
                 }
             }
@@ -349,20 +352,20 @@ namespace Strafth.Routes
 
         public static bool Read(string map) { Load(); return maps.ContainsKey(map); }
 
-        public static void Record(string map, int spawns, List<string> items)
+        public static void Record(string map, int spawns, int spawns1, List<string> items)
         {
             Load();
             items.Sort(StringComparer.Ordinal);
             Info had;
             maps.TryGetValue(map, out had);
-            if (had != null && had.Spawns == spawns && string.Join(";", had.Items.ToArray()) == string.Join(";", items.ToArray())) return;
-            var i = new Info { Spawns = spawns };
+            if (had != null && had.Spawns == spawns && had.Spawns1 == spawns1 && string.Join(";", had.Items.ToArray()) == string.Join(";", items.ToArray())) return;
+            var i = new Info { Spawns = spawns, Spawns1 = spawns1 };
             i.Items.AddRange(items);
             maps[map] = i;
             try
             {
                 var lines = new List<string>();
-                foreach (var kv in maps) lines.Add(kv.Key + "|" + kv.Value.Spawns.ToString(CultureInfo.InvariantCulture) + "|" + string.Join(";", kv.Value.Items.ToArray()));
+                foreach (var kv in maps) lines.Add(kv.Key + "|" + kv.Value.Spawns.ToString(CultureInfo.InvariantCulture) + "|" + string.Join(";", kv.Value.Items.ToArray()) + "|" + kv.Value.Spawns1.ToString(CultureInfo.InvariantCulture));
                 File.WriteAllLines(PathOf(), lines.ToArray());
             }
             catch (Exception e) { Plugin.Log.LogWarning("Routes: couldn't save the map list (" + e.Message + ")"); }

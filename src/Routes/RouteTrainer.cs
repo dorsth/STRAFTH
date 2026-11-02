@@ -357,7 +357,7 @@ namespace Strafth.Routes
                 if (e != null)
                 {
                     Props.Snapshot();
-                    RouteMaps.Record(SceneName, Spawns("2v2").Length, SpawnerItems());
+                    RouteMaps.Record(SceneName, Spawns("2v2").Length, Spawns("1v1").Length, SpawnerItems());
                     Prepare(e, true);
                     appliedFor = e.Pool + "|" + e.Map;
                     ShowHud(true);

@@ -153,7 +153,7 @@ namespace Strafth.Routes
 
     // ---------------------------------------------------------- menu: play, route trainer
 
-    // The 2v2 cup maps that have picked routes. Hovering a map shows its picture on the side.
+    // The cup maps that have picked routes, 2v2 or 1v1 (a switch at the top). Hovering a map shows its picture on the side.
     internal sealed class RoutesPage : MenuPage
     {
         // the maps without routes yet, for picking (Dorsth only)
@@ -165,17 +165,32 @@ namespace Strafth.Routes
         public override bool HasSide { get { return true; } }
         public override string Live() { return RoutePool.Version.ToString(CultureInfo.InvariantCulture); }
 
-        public const string Pool = "2v2";
+        // the cup pool shown, 2v2 or 1v1 (kept while the game runs)
+        public static string Pool = "2v2";
 
         public override void Build(PageUI ui)
         {
             ui.Crumb();
             if (ui.Reading) return;
             RoutePool.Ask();
+            // the two cup pools, side by side
+            {
+                const float gap = 6f, w = 120f;
+                float x = 0f;
+                foreach (string p in new[] { "2v2", "1v1" })
+                {
+                    string pick = p;
+                    var b = UI.Btn(ui.Root, p, 20f, () => { Pool = pick; picFor = null; ui.Rebuild(); }, filled: Pool == p);
+                    UI.At((RectTransform)b.transform, x, ui.Y, w, PageUI.RowH);
+                    UI.Center(b);
+                    x += w + gap;
+                }
+                ui.Y += PageUI.Step + 4f;
+            }
             List<RoutePool.MapEntry> maps;
             if (!RoutePool.Maps.TryGetValue(Pool, out maps) || maps.Count == 0)
             {
-                ui.Text(RoutePool.Loading ? "loading" : RoutePool.Failed ? "strafth.com can't be reached" : "no 2v2 map pool right now", 20f, UI.Dim, PageUI.Pad, ui.Y, PageUI.CW, 30f);
+                ui.Text(RoutePool.Loading ? "loading" : RoutePool.Failed ? "strafth.com can't be reached" : "no " + Pool + " map pool right now", 20f, UI.Dim, PageUI.Pad, ui.Y, PageUI.CW, 30f);
                 return;
             }
             // the maps with routes; the rest only for picking (Dorsth), behind a link at the bottom
@@ -183,7 +198,13 @@ namespace Strafth.Routes
             foreach (var m in maps) if ((RoutePool.RoutesOn(Pool, m.Map).Count > 0) != others) shown.Add(m);
             // A to Z by the name shown
             shown.Sort((x, y) => string.CompareOrdinal(MapName(x.Map), MapName(y.Map)));
-            if (shown.Count == 0) { ui.Text(others ? "every map has routes" : "no routes yet", 20f, UI.Dim, PageUI.Pad, ui.Y, PageUI.CW, 30f); return; }
+            if (shown.Count == 0)
+            {
+                ui.Text(others ? "every map has routes" : "no routes yet", 20f, UI.Dim, PageUI.Pad, ui.Y, PageUI.CW, 30f);
+                // (the curator can still pick some on this pool's maps)
+                if (RoutePicks.Curator && !others) { ui.Y += 40f; ui.Link("pick routes on other maps", null, () => Child(new RoutesPage(true))); }
+                return;
+            }
             var list = ui.List();
             ui.FillList(list, () =>
             {
@@ -333,7 +354,7 @@ namespace Strafth.Routes
             bool curate = RoutePicks.Curator && info != null;
             // the spawns to show: the ones with routes, or every spawn for the curator
             var spawns = new List<int>();
-            if (curate) for (int i = 0; i < info.Spawns; i++) spawns.Add(i);
+            if (curate) for (int i = 0, n = pool == "1v1" ? info.Spawns1 : info.Spawns; i < n; i++) spawns.Add(i);
             else foreach (var r in routes) if (!spawns.Contains(r.Spawn)) spawns.Add(r.Spawn);
             spawns.Sort();
             if (spawns.Count == 0) { ui.Text(RoutePool.Loading ? "loading" : "no routes yet", 20f, UI.Dim, PageUI.Pad, ui.Y, PageUI.CW, 30f); return; }
