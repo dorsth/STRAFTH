@@ -535,14 +535,18 @@ namespace Strafth
                 });
                 var img = site.GetComponent<Image>();
                 img.color = FieldStyle.Fill;
-                // (shown like the search box, a little lighter on hover)
-                var cb = site.colors;
-                cb.normalColor = cb.selectedColor = new Color(1f, 1f, 1f, 1f);
-                cb.highlightedColor = new Color(1.6f, 1.6f, 1.6f, 1.6f);
-                cb.pressedColor = new Color(0.8f, 0.8f, 0.8f, 1f);
-                cb.colorMultiplier = 1.6f;
-                site.colors = cb;
-                UI.Edge(img, FieldStyle.EdgeIdle).raycastTarget = false;
+                // drawn like the search box, its edge lit on hover. No colour fade on the button: the menu builds again on
+                // every page, and a fade from the button's first colour made it flash each time
+                site.transition = Selectable.Transition.None;
+                var edge = UI.Edge(img, FieldStyle.EdgeIdle);
+                edge.raycastTarget = false;
+                var hover = site.gameObject.AddComponent<UnityEngine.EventSystems.EventTrigger>();
+                var enter = new UnityEngine.EventSystems.EventTrigger.Entry { eventID = UnityEngine.EventSystems.EventTriggerType.PointerEnter };
+                enter.callback.AddListener(_ => edge.color = FieldStyle.EdgeTyping);
+                var exit = new UnityEngine.EventSystems.EventTrigger.Entry { eventID = UnityEngine.EventSystems.EventTriggerType.PointerExit };
+                exit.callback.AddListener(_ => edge.color = FieldStyle.EdgeIdle);
+                hover.triggers.Add(enter);
+                hover.triggers.Add(exit);
                 UI.At((RectTransform)site.transform, siteX, 17f, siteW, 38f);
                 UI.Center(site);
                 foreach (var t in site.GetComponentsInChildren<TextMeshProUGUI>(true)) t.color = UI.Mix(0.7f);
