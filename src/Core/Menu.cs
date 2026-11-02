@@ -524,15 +524,11 @@ namespace Strafth
             float meW = Mathf.Max(140f, 76f + nameW + 14f - 12f);
             UI.At((RectTransform)meButton.transform, 12f, 8f, meW, 56f);
             if (meLit != null) UI.At(meLit.rectTransform, 12f, 8f, meW, 56f);
-            // your page on strafth.com: a box like the search's, just left of it (when your name leaves room)
+            // strafth.com's homepage: a box like the search's, just left of it (when your name leaves room)
             const float siteW = 116f, siteX = 660f - 8f - siteW;
-            if (12f + meW + 12f <= siteX && Net.Me != 0)
+            if (12f + meW + 12f <= siteX)
             {
-                var site = UI.Btn(rectTransform2, "website", 17f, () =>
-                {
-                    var me = Social.Profiles.Get(Net.Me);
-                    Application.OpenURL(me.State == Social.Profiles.State.Ready && !string.IsNullOrEmpty(me.Handle) ? AimTrainer.Leaderboard.Site + "/" + me.Handle : AimTrainer.Leaderboard.PlayerUrl(Net.Me));
-                });
+                var site = UI.Btn(rectTransform2, "website", 17f, () => Application.OpenURL(AimTrainer.Leaderboard.Site));
                 var img = site.GetComponent<Image>();
                 img.color = FieldStyle.Fill;
                 // drawn like the search box, its edge lit on hover. No colour fade on the button: the menu builds again on
