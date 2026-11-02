@@ -23,7 +23,7 @@ namespace Strafth.Routes
         public static void BindConfig(BepInEx.Configuration.ConfigFile c)
         {
             Mine = c.Bind("Route trainer", "Ghost of your best", true, "A ghost runs your best time on the route beside you.");
-            Others = c.Bind("Route trainer", "Ghost of another player", true, "A ghost runs another player's time beside you: the record, or whoever you pick on the route's leaderboard.");
+            Others = c.Bind("Route trainer", "Ghost of another player", true, "A ghost runs beside you: the record, or whoever you pick on the route's leaderboard (you too).");
         }
 
         // a run: its time, and where it was every few hundredths (metres). Runs from 2.0.5 on also have which way the
@@ -320,13 +320,14 @@ namespace Strafth.Routes
             ulong vs = Others != null && Others.Value ? Other(pool, map, spawn, weapon) : 0UL;
             bool self = vs != 0 && vs == Net.Me;
             // your own best: the one kept on this pc (it has your newest path), else strafth.com's
-            Run mineAny = (Mine != null && Mine.Value) || self ? (mineRun ?? Fetched(pool, map, spawn, weapon, Net.Me)) : null;
+            Run mineAny = self ? (mineRun ?? Fetched(pool, map, spawn, weapon, Net.Me)) : null;
             if (mineAny != null && mineRun == null) mineRun = mineAny;
             // racing yourself: the raced ghost is your best, and your own ghost doesn't run twice
             Run other = self ? mineAny : vs != 0 ? Fetched(pool, map, spawn, weapon, vs) : null;
             otherRun = other;
-            Run mine = Mine != null && Mine.Value && !self ? mineAny : null;
-            mineShown = mine != null;
+            // one ghost at a time: the one picked (you, someone else) or the record; yours doesn't run beside it
+            Run mine = null;
+            mineShown = false;
             Show(ref mineBody, mine, false);
             Show(ref otherBody, other, true);
         }

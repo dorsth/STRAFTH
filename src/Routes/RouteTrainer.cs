@@ -913,8 +913,7 @@ namespace Strafth.Routes
             ui.Toggle("key presses", "the keys you press, at the bottom", RouteTrainer.KeysHud.Value, v => RouteTrainer.KeysHud.Value = v);
             ui.Toggle("speed", "your speed at the bottom", RouteTrainer.SpeedHud.Value, v => RouteTrainer.SpeedHud.Value = v);
             ui.Header("ghosts");
-            ui.Toggle("your best", "a ghost runs your best time beside you", Ghosts.Mine.Value, v => { Ghosts.Mine.Value = v; Ghosts.Refresh(); });
-            ui.Toggle("another player", "the record, or whoever you click on the route's leaderboard", Ghosts.Others.Value, v => { Ghosts.Others.Value = v; Ghosts.Refresh(); });
+            ui.Toggle("ghost", "the record, or whoever you click on the route's leaderboard (you too)", Ghosts.Others.Value, v => { Ghosts.Others.Value = v; Ghosts.Refresh(); });
             ui.Header("runs");
             int secs = RouteTrainer.CountdownSeconds;
             ui.Pick("countdown", secs == 1 ? "1 second" : secs == 0 ? "off" : secs + " seconds", st =>
