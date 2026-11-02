@@ -145,7 +145,7 @@ namespace Strafth.Social
         private List<KeyValuePair<string, string>> Tiles(Profiles.Player p, List<Profiles.RouteTime> routes)
         {
             // at a glance, how good: the average place as a share of each board, in the aim trainer and on the routes, and
-            // the #1s of both; how much: the time trained. From strafth.com; "-" for what isn't there yet
+            // the #1s of each, apart; how much: the time trained. From strafth.com; "-" for what isn't there yet
             const string none = "-";
             int boards = 0, best = 0, top10 = 0, runs = 0, firsts = 0;
             float share = 0f;
@@ -183,9 +183,11 @@ namespace Strafth.Social
             }
             return new List<KeyValuePair<string, string>>
             {
+                // (the aim trainer and the route trainer kept apart: their own place and their own #1s)
                 new KeyValuePair<string, string>("aim trainer", average),
+                new KeyValuePair<string, string>("aim #1s", boards > 0 ? firsts.ToString(CultureInfo.InvariantCulture) : none),
                 new KeyValuePair<string, string>("route trainer", RouteAverage(routes) ?? none),
-                new KeyValuePair<string, string>("#1s", boards > 0 || routes.Count > 0 ? (firsts + RouteFirsts(routes)).ToString(CultureInfo.InvariantCulture) : none),
+                new KeyValuePair<string, string>("route #1s", routes.Count > 0 ? RouteFirsts(routes).ToString(CultureInfo.InvariantCulture) : none),
                 new KeyValuePair<string, string>("time trained", time),
             };
         }
