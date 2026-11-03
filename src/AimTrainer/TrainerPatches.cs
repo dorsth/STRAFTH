@@ -111,6 +111,9 @@ namespace Strafth.AimTrainer
 
             Patcher.Pre(typeof(PauseManager), "WriteLog", T, nameof(WriteLogPrefix));
             Patcher.Pre(typeof(Weapon), "TriggerEnvironment", T, nameof(HatHitPrefix));
+            // bots never take the stunned look (the game's own script on them turns the body white while it can't move)
+            foreach (var m in Patcher.Find((t, m) => t == typeof(PlayerSetup) && m.Name.StartsWith("RpcLogic___StunMatObservers", System.StringComparison.Ordinal)))
+                Patcher.Patch(m, T, nameof(StunLookPrefix), null);
             // the kill flash (screen desaturates and warps)
             Patcher.Pre(typeof(Weapon), "KillShockWave", T, nameof(SkipWhileTraining));
             Patcher.Pre(typeof(FirstPersonController), "KillShockWave", T, nameof(SkipWhileTraining));
@@ -369,6 +372,14 @@ namespace Strafth.AimTrainer
         }
 
         // Hats stay on when shot in the arena instead of flying off and lying around.
+        private static bool stunToldOnce;
+        private static void StunLookPrefix(PlayerSetup __instance, ref int __0)
+        {
+            if (__0 == 0 || !Game.IsBot(__instance)) return;
+            if (!stunToldOnce) { stunToldOnce = true; Plugin.Log.LogInfo("A bot was about to turn white (the game's stunned look), kept it off"); }
+            __0 = 0;
+        }
+
         private static bool HatHitPrefix(GameObject __0) { return !(Trainer.Active && __0 != null && __0.CompareTag("Hat")); }
 
         private static readonly FieldInfo PauseMenuField = AccessTools.Field(typeof(PauseManager), "pauseMenu");
