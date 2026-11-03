@@ -1,6 +1,6 @@
 #!/bin/sh
 # builds STRAFTH.dll from src (Roslyn straight against the game's dlls)
-cd $HOME/strafth12
+cd "$(dirname "$0")"
 M=$HOME/game/STRAFTAT
 CSC=$(ls /usr/lib/dotnet/sdk/*/Roslyn/bincore/csc.dll | head -1)
 refs=$(ls $M/STRAFTAT_Data/Managed/*.dll $M/BepInEx/core/*.dll $M/BepInEx/plugins/ModMenu/ModMenu.dll | grep -v Mono.Cecil | sed 's/^/-r:/')
