@@ -919,7 +919,7 @@ namespace Strafth.Routes
                 if (rec != shownRec) { shownRec = rec; hudRecord.text = Hund(rec < 0 ? -1 : rec / 10); }
             }
             if (!changed && shownLine != null) return;
-            string line = st == St.Done ? (Result ?? "") + (RoutePost.Line != null ? "  ·  " + RoutePost.Line : "")
+            string line = st == St.Done ? (Result ?? "") + (RoutePost.Line != null ? ", " + RoutePost.Line : "")
                 : st == St.Idle && Result != null ? Result
                 : route && st != St.Idle ? "spawn " + (Spawn + 1) + " to " + Pretty(Weapon) : "";
             if (line != shownLine) { shownLine = line; hudLine.text = line; }

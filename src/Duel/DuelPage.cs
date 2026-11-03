@@ -186,7 +186,7 @@ namespace Strafth.Duels
         {
             bool picking = mode.Spectators && host && !DuelSession.Active && duel != null;
             bool teams = mode.Smash && Cfg.SmashTeams.Value && host && !DuelSession.Active && duel != null;
-            ui.Header(picking ? "players  ·  click to pick" : (teams ? "players  ·  click to set teams" : "players"));
+            ui.Header(picking ? "players: click to pick" : (teams ? "players: click to set teams" : "players"));
             List<ulong> plays = new List<ulong>();
             List<ulong> watches = new List<ulong>();
             if (host && duel != null && !DuelSession.Active)

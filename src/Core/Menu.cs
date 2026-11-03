@@ -355,7 +355,7 @@ namespace Strafth
             foreach (var d in Scenarios.All)
             {
                 var id = d.Id;
-                Add(d.Title, "aim trainer  ·  " + d.Group, Scenarios.WeaponName(d.Gun) + (d.Dual ? " dual double" : "") + " aim trainer scenario", () => TrainerPages.ScenarioPageFor(id));
+                Add(d.Title, "aim trainer, " + d.Group, Scenarios.WeaponName(d.Gun) + (d.Dual ? " dual double" : "") + " aim trainer scenario", () => TrainerPages.ScenarioPageFor(id));
             }
             // multiplayer modes
             var play = Tab("play");

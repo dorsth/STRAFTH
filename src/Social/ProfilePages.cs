@@ -55,7 +55,7 @@ namespace Strafth.Social
             foreach (var f in all) if (f.InGame) inGame++;
             if (all.Count == 0) return "no one online";
             if (inGame == 0) return all.Count + " online";
-            return inGame + " in straftat  ·  " + all.Count + " online";
+            return inGame + " in straftat, " + all.Count + " online";
         }
 
         public override void Build(PageUI ui)

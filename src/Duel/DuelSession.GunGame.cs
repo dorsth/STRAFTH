@@ -311,7 +311,7 @@ namespace Strafth.Duels
                 }
                 if (num == Net.Me)
                 {
-                    hud.Say("demoted" + ((num3 != 0L) ? (" by " + Game.NameOf(num3)) : "") + ": " + GunGame.NameAt(num2) + "  ·  " + (num2 + 1) + "/" + GunGame.Count);
+                    hud.Say("demoted" + ((num3 != 0L) ? (" by " + Game.NameOf(num3)) : "") + ": " + GunGame.NameAt(num2) + " (" + (num2 + 1) + "/" + GunGame.Count + ")");
                 }
                 else if (num3 == Net.Me)
                 {
@@ -331,7 +331,7 @@ namespace Strafth.Duels
                     hud.Say("golden impetus! one hit kills, get a kill with it to win");
                     return;
                 }
-                hud.Say(((text == "assists") ? "two assists: " : "") + GunGame.NameAt(num2) + "  ·  " + (num2 + 1) + "/" + GunGame.Count);
+                hud.Say(((text == "assists") ? "two assists: " : "") + GunGame.NameAt(num2) + " (" + (num2 + 1) + "/" + GunGame.Count + ")");
             }
             else if (num2 >= GunGame.Last && text != "assist")
             {

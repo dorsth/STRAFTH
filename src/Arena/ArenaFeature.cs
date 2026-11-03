@@ -134,7 +134,7 @@ namespace Strafth
                 var def = m;
                 bool on = DuelSession.Active && DuelSession.I.Mode == def;
                 string info = def.Spectators ? "1v1, others spectate" : "up to " + def.MaxPlayers + " players";
-                if (def.PickMap) info += "  ·  " + def.Stages.Length + " maps";
+                if (def.PickMap) info += ", " + def.Stages.Length + " maps";
                 ui.Link(def.Name, on ? "playing" : info, () => Child(new DuelPage(def)), on);
             }
         }
@@ -396,13 +396,13 @@ namespace Strafth
         public override void Build(PageUI ui)
         {
             ui.Crumb();
-            ui.Header("smash  ·  weapon keys");
+            ui.Header("smash: weapon keys");
             string[] guns = new string[4] { "kusma", "smith", "shotgun", "rocket launcher" };
             for (int i = 0; i < Cfg.SmashKeys.Length && i < guns.Length; i++)
             {
                 ui.Key(guns[i], "takes out the " + guns[i], Cfg.SmashKeys[i]);
             }
-            ui.Header("smash  ·  hud");
+            ui.Header("smash: hud");
             ui.Toggle("knockback numbers", "how hard each hit launches", Cfg.HitNumbers.Value, delegate(bool v)
             {
                 Cfg.HitNumbers.Value = v;
@@ -411,7 +411,7 @@ namespace Strafth
             {
                 Cfg.SmashDetailed.Value = v;
             });
-            ui.Header("gun game  ·  keys with melee demotion on");
+            ui.Header("gun game: keys with melee demotion on");
             ui.Key("main weapon", "takes out your gun", Cfg.GunGameKeys[0]);
             ui.Key("melee", "takes out your stylus", Cfg.GunGameKeys[1]);
         }

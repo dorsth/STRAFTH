@@ -150,7 +150,7 @@ namespace Strafth.Duels
                         lines.Add(Game.PlainName(id));
                     }
                 }
-                SetText(winnerTag, (duel.TeamOf(Net.Me) == team) ? ("your team wins  ·  " + string.Join(", ", lines)) : string.Join(", ", lines));
+                SetText(winnerTag, (duel.TeamOf(Net.Me) == team) ? ("your team wins: " + string.Join(", ", lines)) : string.Join(", ", lines));
                 SetText(winnerName, DuelSession.TeamName(team) + " team");
                 winnerName.color = DuelSession.TeamColor(team);
             }
@@ -595,7 +595,7 @@ namespace Strafth.Duels
             CultureInfo inv = CultureInfo.InvariantCulture;
 
             SetText(title, results ?? duel.Mode.Name);
-            SetText(sub, results != null ? duel.Mode.Name + "  ·  " + duel.Stage.Name : duel.Stage.Name);
+            SetText(sub, results != null ? duel.Mode.Name + ", " + duel.Stage.Name : duel.Stage.Name);
             LayoutPills();
 
             float y = BoardTop;
