@@ -692,6 +692,17 @@ namespace Strafth
             BuildTip(rectTransform);
         }
 
+        // the side panel's contents, kept to build them again on their own
+        private RectTransform sideRoot;
+
+        public void RebuildSide()
+        {
+            if (!open || sideRoot == null || page == null || !page.HasSide) return;
+            for (int i = sideRoot.childCount - 1; i >= 0; i--) Destroy(sideRoot.GetChild(i).gameObject);
+            try { page.BuildSide(new PageUI(this, sideRoot, page)); }
+            catch (Exception ex) { Plugin.Log.LogError("Menu side panel failed: " + ex); }
+        }
+
         // the page's own panel to the right of the window, moved with it
         private RectTransform BuildSide(RectTransform win)
         {
@@ -700,6 +711,7 @@ namespace Strafth
             UI.At(glass.rectTransform, W + SideGap, 0f, SideW, H);
             var root = UI.Node("side", glass.rectTransform);
             UI.Fill(root);
+            sideRoot = root;
             try { page.BuildSide(new PageUI(this, root, page)); }
             catch (Exception ex)
             {
@@ -815,6 +827,8 @@ namespace Strafth
 
         public void Show(MenuPage p) { shell.Show(p); }
         public void Rebuild() { shell.Rebuild(); }
+        // just the side panel, built again where it is (a hover that changes what it shows)
+        public void RebuildSide() { shell.RebuildSide(); }
         public Texture2D Own(Texture2D t) { return shell.Own(t); }
 
         public static string Pct(float v) { return Mathf.RoundToInt(v * 100f).ToString(CultureInfo.InvariantCulture) + "%"; }
@@ -975,7 +989,7 @@ namespace Strafth
         private const float ControlX = 250f,RightEdge = 794f;
 
         // A full width clickable row with an optional value on the right, and an optional tip on hover.
-        public void Row(string left, string right, UnityAction onClick, bool selected = false, string tip = null, Color? rightColor = null)
+        public Button Row(string left, string right, UnityAction onClick, bool selected = false, string tip = null, Color? rightColor = null)
         {
             if (Recorded != null && !Unlisted) Recorded.Add(left + (tip != null ? "\n" + tip : ""));
             if (selected) UI.At(UI.Accent(Root).rectTransform, 0f, Y, CW, RowHeight);
@@ -991,6 +1005,7 @@ namespace Strafth
             }
             // no tips on the rows: the labels say enough, only the leave and end buttons explain themselves
             Y += RowStep;
+            return b;
         }
 
         // A small word in a color, in a box of the same color (a see-through fill and a brighter edge), so it reads on

@@ -347,6 +347,21 @@ namespace Strafth.Routes
 
         // the spawn picked on each map
         private static readonly Dictionary<string, int> picked = new Dictionary<string, int>();
+        // the route last hovered on each map ("spawn|weapon"): its board is the one on the side
+        private static readonly Dictionary<string, string> hovered = new Dictionary<string, string>();
+
+        internal sealed class RouteHover : MonoBehaviour, IPointerEnterHandler
+        {
+            public string Map, Key;
+            public PageUI Ui;
+            public void OnPointerEnter(PointerEventData e)
+            {
+                string was;
+                if (hovered.TryGetValue(Map, out was) && was == Key) return;
+                hovered[Map] = Key;
+                Ui.RebuildSide();
+            }
+        }
 
         private int Selected(List<int> spawns)
         {
@@ -397,8 +412,11 @@ namespace Strafth.Routes
                 int mine = RouteRecords.Best(pool, map, r.Spawn, r.Weapon);
                 int site;
                 if (recs.Mine.TryGetValue(r.Spawn + "|" + r.Weapon, out site) && (mine < 0 || site < mine)) mine = site;
-                ui.Row(r.Label ?? RouteTrainer.Pretty(r.Weapon), mine > 0 ? RouteTrainer.Secs(mine) : null, () => RouteTrainer.Go(r),
+                var row = ui.Row(r.Label ?? RouteTrainer.Pretty(r.Weapon), mine > 0 ? RouteTrainer.Secs(mine) : null, () => RouteTrainer.Go(r),
                     RouteTrainer.Map == map && RouteTrainer.Spawn == r.Spawn && RouteTrainer.Weapon == r.Weapon);
+                // hovering a route shows its leaderboard on the side, without opening it
+                var hover = row.gameObject.AddComponent<RouteHover>();
+                hover.Map = map; hover.Key = r.Spawn + "|" + r.Weapon; hover.Ui = ui;
             }
             if (curate) Curate(ui, info, sel);
         }
@@ -435,19 +453,24 @@ namespace Strafth.Routes
                 UI.At(img.rectTransform, Pad, y, W - Pad * 2f, h);
                 y += h + 14f;
             }
-            // the route you're on, else the first one from the picked spawn
+            // the route hovered last, else the one you're on, else the first one from the picked spawn
             var routes = RoutePool.RoutesOn(pool, map);
             var spawns = new List<int>();
             foreach (var r in routes) if (!spawns.Contains(r.Spawn)) spawns.Add(r.Spawn);
             spawns.Sort();
             int sel = Selected(spawns);
             RoutePool.Route route = null;
+            string hov;
+            hovered.TryGetValue(map, out hov);
+            RoutePool.Route first = null, on = null, over = null;
             foreach (var r in routes)
             {
                 if (r.Spawn != sel) continue;
-                if (route == null) route = r;
-                if (RouteTrainer.Map == map && r.Spawn == RouteTrainer.Spawn && r.Weapon == RouteTrainer.Weapon) { route = r; break; }
+                if (first == null) first = r;
+                if (hov != null && r.Spawn + "|" + r.Weapon == hov) over = r;
+                if (RouteTrainer.Map == map && r.Spawn == RouteTrainer.Spawn && r.Weapon == RouteTrainer.Weapon) on = r;
             }
+            route = over ?? on ?? first;
             ui.Text("leaderboard", 22f, UI.Txt, Pad, y, 200f, 34f);
             y += 40f;
             if (route == null) { ui.Text("no routes yet", 17f, UI.Dim, Pad, y, W - Pad * 2f, 30f); return; }
