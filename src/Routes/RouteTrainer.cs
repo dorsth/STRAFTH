@@ -192,7 +192,8 @@ namespace Strafth.Routes
                 }
             }
             catch (Exception ex) { Plugin.Log.LogWarning("Routes: couldn't set the cup's weapon swaps (" + ex.Message + ")"); }
-            ResetItems(all: swapsChanged);
+            // every try: all weapons fresh from their spawners, like at the start of a round
+            ResetItems(all: true);
             Props.Reset();
         }
 
@@ -445,6 +446,7 @@ namespace Strafth.Routes
             try { Sounds.Go(); } catch { }
             st = St.Running;
             goAt = Time.realtimeSinceStartup;
+            Spin(true);
             nextSample = 0f;
             Sample(p, 0f);
             RouteCheck.Begin(p);
@@ -452,6 +454,36 @@ namespace Strafth.Routes
             RoutePost.AskTicket();
             // what's in your hands when it starts doesn't count as picked up
             Held(p, null);
+        }
+
+        // The weapons on their spawners spin and bob: through the countdown they're held still in the pose a spawner gives
+        // them, and set going on the go, so they turn the same way every try whatever the countdown (no picking a better
+        // angle by timing the start).
+        private static readonly FieldInfo StartPos = AccessTools.Field(typeof(ItemBehaviour), "initialLocalPosition");
+        private void LateUpdate()
+        {
+            if (st == St.Countdown && prepareAt < 0f) Spin(false);
+        }
+
+        private static void Spin(bool go)
+        {
+            if (SpawnerItem == null) return;
+            try
+            {
+                foreach (var s in FindObjectsOfType<ItemSpawner>())
+                {
+                    var ib = s != null ? SpawnerItem.GetValue(s) as ItemBehaviour : null;
+                    if (ib == null || ib.isTaken || ib.rootObject != null || ib.transform.parent != s.transform) continue;
+                    var t = ib.transform;
+                    if (go) { DG.Tweening.ShortcutExtensions.DORestart(t, true); continue; }
+                    DG.Tweening.ShortcutExtensions.DOPause(t);
+                    // (only once the weapon has set itself up: before that it has no start pose yet)
+                    var home = StartPos != null ? (Vector3)StartPos.GetValue(ib) : Vector3.zero;
+                    if (home != Vector3.zero) t.localPosition = home;
+                    t.rotation = Quaternion.LookRotation(s.transform.right);
+                }
+            }
+            catch (Exception ex) { Plugin.Log.LogInfo("Routes: spin " + ex.Message); }
         }
 
         // Held at the spawn, standing on the floor: put just above it, then moved down onto it, so the start is from the
