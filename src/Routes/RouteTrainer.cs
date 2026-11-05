@@ -446,7 +446,9 @@ namespace Strafth.Routes
             try { Sounds.Go(); } catch { }
             st = St.Running;
             goAt = Time.realtimeSinceStartup;
-            Spin(true);
+            // every weapon made new on the go, the way a round starts: each one is its spawner's first, turning from the
+            // same pose every try whatever the countdown was
+            ResetItems(all: true);
             nextSample = 0f;
             Sample(p, 0f);
             RouteCheck.Begin(p);
@@ -456,34 +458,22 @@ namespace Strafth.Routes
             Held(p, null);
         }
 
-        // The weapons on their spawners spin and bob: through the countdown they're held still in the pose a spawner gives
-        // them, and set going on the go, so they turn the same way every try whatever the countdown (no picking a better
-        // angle by timing the start).
-        private static readonly FieldInfo StartPos = AccessTools.Field(typeof(ItemBehaviour), "initialLocalPosition");
+        // Through the countdown the weapons on their spawners stand still in the pose a spawner gives them (their own
+        // script, which turns and bobs them, held off). On the go they're all made new anyway.
         private void LateUpdate()
         {
-            if (st == St.Countdown && prepareAt < 0f) Spin(false);
-        }
-
-        private static void Spin(bool go)
-        {
-            if (SpawnerItem == null) return;
+            if (st != St.Countdown || prepareAt >= 0f || SpawnerItem == null) return;
             try
             {
                 foreach (var s in FindObjectsOfType<ItemSpawner>())
                 {
                     var ib = s != null ? SpawnerItem.GetValue(s) as ItemBehaviour : null;
                     if (ib == null || ib.isTaken || ib.rootObject != null || ib.transform.parent != s.transform) continue;
-                    var t = ib.transform;
-                    if (go) { DG.Tweening.ShortcutExtensions.DORestart(t, true); continue; }
-                    DG.Tweening.ShortcutExtensions.DOPause(t);
-                    // (only once the weapon has set itself up: before that it has no start pose yet)
-                    var home = StartPos != null ? (Vector3)StartPos.GetValue(ib) : Vector3.zero;
-                    if (home != Vector3.zero) t.localPosition = home;
-                    t.rotation = Quaternion.LookRotation(s.transform.right);
+                    if (ib.enabled) ib.enabled = false;
+                    ib.transform.rotation = Quaternion.LookRotation(s.transform.right);
                 }
             }
-            catch (Exception ex) { Plugin.Log.LogInfo("Routes: spin " + ex.Message); }
+            catch (Exception ex) { Plugin.Log.LogInfo("Routes: still " + ex.Message); }
         }
 
         // Held at the spawn, standing on the floor: put just above it, then moved down onto it, so the start is from the
