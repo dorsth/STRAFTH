@@ -50,7 +50,6 @@ namespace Strafth
             Harmony = new Harmony("dorsth.straftat.strafth");
             CorePatches.Apply();
             Lobby.Apply();
-            Routes.FirstMelee.Apply();
             base.gameObject.AddComponent<Shell>();
             base.gameObject.AddComponent<Net>();
             base.gameObject.AddComponent<Ban>();

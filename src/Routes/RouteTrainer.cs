@@ -227,9 +227,7 @@ namespace Strafth.Routes
                 // still sitting on its spawner: stays (unless the swaps changed)
                 bool held = ib != null && inHands.Contains(ib.gameObject);
                 if (!all && ib != null && !held && (ib.transform.position - s.transform.position).sqrMagnitude < 0.25f) { keep.Add(ib); continue; }
-                if (ib != null && !held && !FirstMelee.IsFirst(ib)) Remove(ib);
-                // a melee spawner gets its very first melee back (a new one never acts like the first)
-                if (FirstMelee.PutBack(s)) { keep.Add(SpawnerItem.GetValue(s) as ItemBehaviour); continue; }
+                if (ib != null && !held) Remove(ib);
                 SpawnerItem.SetValue(s, null);
                 try { s.Spawn(); } catch (Exception ex) { Plugin.Log.LogInfo("Routes: a spawner didn't spawn (" + ex.Message + ")"); }
                 var nb = SpawnerItem.GetValue(s) as ItemBehaviour;
@@ -239,7 +237,7 @@ namespace Strafth.Routes
             // are the ones on their spawners (only spawned ones, not the map's own props)
             foreach (var ib in FindObjectsOfType<ItemBehaviour>())
             {
-                if (ib == null || keep.Contains(ib) || inHands.Contains(ib.gameObject) || FirstMelee.IsFirst(ib) || !ib.name.Contains("(Clone)")) continue;
+                if (ib == null || keep.Contains(ib) || inHands.Contains(ib.gameObject) || !ib.name.Contains("(Clone)")) continue;
                 Remove(ib);
             }
         }
