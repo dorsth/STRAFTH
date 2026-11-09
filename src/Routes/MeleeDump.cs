@@ -53,6 +53,23 @@ namespace Strafth.Routes
         {
             var sb = new StringBuilder();
             sb.Append("MeleeDump (" + why + ") " + ib.name + " #" + ib.GetInstanceID() + " frame " + Time.frameCount + "\n");
+            var go = ib.gameObject;
+            sb.Append(" scene " + go.scene.name + " (handle " + go.scene.handle + ", loaded " + go.scene.isLoaded + ") physics scene " + go.scene.GetPhysicsScene().GetHashCode() + ", active scene " + UnityEngine.SceneManagement.SceneManager.GetActiveScene().name + "\n");
+            // up the parents: what it hangs from, and any rigidbody or character controller above it
+            for (var up = ib.transform.parent; up != null; up = up.parent)
+            {
+                sb.Append(" parent " + up.name + " layer " + up.gameObject.layer + " scene " + up.gameObject.scene.name);
+                var rb = up.GetComponent<Rigidbody>(); if (rb != null) sb.Append(" rigidbody kinematic " + rb.isKinematic + " detect " + rb.detectCollisions);
+                var cc = up.GetComponent<CharacterController>(); if (cc != null) sb.Append(" charactercontroller");
+                sb.Append("\n");
+            }
+            // what each collider of it ignores or hits, by layer (the physics settings for its layers)
+            foreach (var col in ib.GetComponentsInChildren<Collider>(true))
+            {
+                sb.Append(" collider " + col.name + " layer " + col.gameObject.layer + " attached rigidbody " + (col.attachedRigidbody != null ? col.attachedRigidbody.name + "#" + col.attachedRigidbody.GetInstanceID() : "-") + " hits layers:");
+                for (int l = 0; l < 32; l++) if (!Physics.GetIgnoreLayerCollision(col.gameObject.layer, l)) sb.Append(" " + l);
+                sb.Append("\n");
+            }
             // held: from the hand's root, so the player's side shows too (only the weapon's own objects are walked)
             Walk(ib.transform, "", sb);
             // its own file next to the game's log (BepInEx/strafth-melee-dump.txt): too long for the log
