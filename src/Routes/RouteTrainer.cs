@@ -229,10 +229,16 @@ namespace Strafth.Routes
             if (!InstanceFinder.IsServer || SpawnerItem == null) return;
             NoteHands();
             var keep = new HashSet<ItemBehaviour>();
-            foreach (var s in FindObjectsOfType<ItemSpawner>())
+            // the map's own melees: noted the first time, put back where they were every time after, never made new
+            Melees.Note();
+            var spawners = FindObjectsOfType<ItemSpawner>();
+            foreach (var m in Melees.Back(inHands)) keep.Add(m);
+            foreach (var s in spawners)
             {
                 if (s == null) continue;
                 var ib = SpawnerItem.GetValue(s) as ItemBehaviour;
+                // a spawner whose melee is one of the map's own (back on it now, or still in your hands): left as it is
+                if (Melees.Owns(s)) { if (ib != null) keep.Add(ib); continue; }
                 // still sitting on its spawner: stays (unless the swaps changed)
                 bool held = ib != null && inHands.Contains(ib.gameObject);
                 // (a weapon floats above its pad and bobs half a metre: within two metres counts as on it)
@@ -250,7 +256,8 @@ namespace Strafth.Routes
             // are the ones on their spawners (only spawned ones, not the map's own props)
             foreach (var ib in FindObjectsOfType<ItemBehaviour>())
             {
-                if (ib == null || keep.Contains(ib) || inHands.Contains(ib.gameObject) || !ib.name.Contains("(Clone)")) continue;
+                if (ib == null || keep.Contains(ib) || inHands.Contains(ib.gameObject) || Melees.IsOwn(ib) || !ib.name.Contains("(Clone)")) continue;
+                if (ib.GetComponent<MeleeWeapon>() != null) Plugin.Log.LogInfo("Melee: removed " + ib.name + " #" + ib.GetInstanceID());
                 Remove(ib);
             }
         }
