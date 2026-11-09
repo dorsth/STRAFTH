@@ -900,12 +900,18 @@ namespace Strafth.Routes
             var c = UI.Label(parent, caption, 13f, UI.Dim, TextAlignmentOptions.Center);
             UI.At(c.rectTransform, x, 6f, CellW, 18f);
             var v = UI.Label(parent, "", 30f, UI.Txt, TextAlignmentOptions.Center);
+            v.richText = true;
             UI.At(v.rectTransform, x, 22f, CellW, 40f);
             if (x > 0f) UI.At(UI.Panel(parent, UI.Tint(0.2f)).rectTransform, x, 12f, 1f, StatsH - 24f);
             return v;
         }
 
-        private static string Hund(int hund) { return hund < 0 ? "-" : (hund / 100f).ToString("0.00", CultureInfo.InvariantCulture); }
+        // every digit as wide as the others (the dot keeps its own width), so a centred time that's counting doesn't shake
+        private static string Hund(int hund)
+        {
+            if (hund < 0) return "-";
+            return "<mspace=0.6em>" + (hund / 100).ToString(CultureInfo.InvariantCulture) + "</mspace>.<mspace=0.6em>" + (hund % 100).ToString("00", CultureInfo.InvariantCulture) + "</mspace>";
+        }
 
         // the words and stats change rarely: worked out again only when something they show changed, or every quarter
         // second for the record (nothing is made new each frame)
