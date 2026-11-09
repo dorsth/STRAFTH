@@ -613,7 +613,7 @@ namespace Strafth.Routes
         private void LateUpdate()
         {
             LockKeys(st == St.Countdown && OnRouteMap() ? Game.LocalPlayer : null);
-            if (st != St.Countdown || prepareAt >= 0f || SpawnerItem == null) { if (stillAt.Count > 0) stillAt.Clear(); return; }
+            if (st != St.Countdown || prepareAt >= 0f || SpawnerItem == null) { if (stillAt.Count > 0) LetGo(); return; }
             try
             {
                 foreach (var s in FindObjectsOfType<ItemSpawner>())
@@ -641,6 +641,25 @@ namespace Strafth.Routes
                 }
             }
             catch (Exception ex) { Plugin.Log.LogInfo("Routes: still " + ex.Message); }
+        }
+
+        // the countdown is over (or cut short): every weapon held still bobs and turns again, as on a normal map
+        private static void LetGo()
+        {
+            foreach (var kv in stillAt)
+            {
+                var ib = kv.Key;
+                if (ib == null) continue;
+                try
+                {
+                    if (ib.GetComponent<MeleeWeapon>() == null && !ib.isTaken && ib.rootObject == null) ib.enabled = true;
+                    DG.Tweening.ShortcutExtensions.DOPlay(ib.transform);
+                    var bob = BobTween != null ? BobTween.GetValue(ib) as DG.Tweening.Tween : null;
+                    if (bob != null && DG.Tweening.TweenExtensions.IsActive(bob)) DG.Tweening.TweenExtensions.Play(bob);
+                }
+                catch { }
+            }
+            stillAt.Clear();
         }
 
         // Held at the spawn, standing on the floor: put just above it, then moved down onto it, so the start is from the
