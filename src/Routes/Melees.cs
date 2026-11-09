@@ -51,23 +51,36 @@ namespace Strafth.Routes
             }
         }
 
-        // the map's own melee for a spawner, or null
+        // the cup swaps this weapon for another (its spawner makes the other one instead)
+        public static bool Swapped(ItemBehaviour ib)
+        {
+            try
+            {
+                var sm = SpawnerManager.Instance;
+                if (ib == null || sm == null || sm.Swaps == null || !sm.sync___get_value_swapGuns()) return false;
+                string n = ib.name.Replace("(Clone)", "").Trim();
+                return sm.Swaps.ContainsKey(n);
+            }
+            catch { return false; }
+        }
+
+        // the map's own melee for a spawner, or null (none when the cup swaps it for another weapon)
         public static ItemBehaviour Of(ItemSpawner s)
         {
-            foreach (var h in homes) if (h.Spawner == s && h.Ib != null) return h.Ib;
+            foreach (var h in homes) if (h.Spawner == s && h.Ib != null && !Swapped(h.Ib)) return h.Ib;
             return null;
         }
 
         public static bool IsOwn(ItemBehaviour ib)
         {
-            foreach (var h in homes) if (h.Ib == ib) return true;
+            foreach (var h in homes) if (h.Ib == ib) return !Swapped(ib);
             return false;
         }
 
         // a spawner one of the map's own melees belongs to (while that melee is still around)
         public static bool Owns(ItemSpawner s)
         {
-            foreach (var h in homes) if (h.Spawner == s && h.Ib != null) return true;
+            foreach (var h in homes) if (h.Spawner == s && h.Ib != null && !Swapped(h.Ib)) return true;
             return false;
         }
 
@@ -78,7 +91,7 @@ namespace Strafth.Routes
             foreach (var h in homes)
             {
                 var ib = h.Ib;
-                if (ib == null || inHands.Contains(ib.gameObject) || ib.rootObject != null) continue;
+                if (ib == null || inHands.Contains(ib.gameObject) || ib.rootObject != null || Swapped(ib)) continue;
                 back.Add(ib);
                 var t = ib.transform;
                 // (still on its spawner, bobbing as it does: left completely alone)

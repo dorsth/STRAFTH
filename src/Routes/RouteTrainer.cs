@@ -251,7 +251,8 @@ namespace Strafth.Routes
                 bool held = ib != null && inHands.Contains(ib.gameObject);
                 // (a weapon floats above its pad and bobs half a metre: within two metres counts as on it)
                 bool onSpawner = ib != null && !held && !ib.isTaken && ib.rootObject == null && (ib.transform.position - s.transform.position).sqrMagnitude < 4f;
-                if (onSpawner && (!all || (keepMelee && ib.GetComponent<MeleeWeapon>() != null))) { keep.Add(ib); continue; }
+                // (one the cup swaps for another weapon goes, so the spawner makes the swapped one)
+                if (onSpawner && !Melees.Swapped(ib) && (!all || (keepMelee && ib.GetComponent<MeleeWeapon>() != null))) { keep.Add(ib); continue; }
                 if (ib != null && !held) Remove(ib);
                 SpawnerItem.SetValue(s, null);
                 try { s.Spawn(); } catch (Exception ex) { Plugin.Log.LogInfo("Routes: a spawner didn't spawn (" + ex.Message + ")"); }
@@ -621,10 +622,10 @@ namespace Strafth.Routes
                     // still on its spawner (not taken, not in anyone's hands, near the pad: some sit under the
                     // spawner, some above it on their own)
                     if (ib == null || ib.isTaken || ib.rootObject != null || (ib.transform.position - s.transform.position).sqrMagnitude > 4f) continue;
-                    // a melee is left alone: it's kept from try to try (not made new), and one held off like this
-                    // stays off, so it wouldn't act like the map's own (the light/heavy cancel, no shove when dropped)
-                    if (ib.GetComponent<MeleeWeapon>() != null) continue;
-                    if (ib.enabled) ib.enabled = false;
+                    // a melee is kept from try to try (not made new), and one switched off like this stays off, so it
+                    // wouldn't act like the map's own (the light/heavy cancel, no shove when dropped): it stays on and
+                    // is only held still
+                    if (ib.GetComponent<MeleeWeapon>() == null && ib.enabled) ib.enabled = false;
                     // the up and down bob is a tween on the weapon: paused, and the weapon held where it was first seen
                     var t = ib.transform;
                     try
