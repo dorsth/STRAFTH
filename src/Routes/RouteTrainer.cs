@@ -377,12 +377,6 @@ namespace Strafth.Routes
         public static void PatchCountdown()
         {
             Patcher.Post(typeof(ItemSpawner), "Spawn", typeof(RouteTrainer), nameof(SpawnedLog));
-            // (the client side takes a new object on in this one; NetworkObject.Initialize itself is inlined)
-            var cache = AccessTools.TypeByName("FishNet.Managing.Client.ClientObjectCache");
-            MethodInfo process = null;
-            if (cache != null) foreach (var m in AccessTools.GetDeclaredMethods(cache)) if (m.Name.Contains("ProcessObject")) process = m;
-            if (process != null) Patcher.Patch(process, typeof(RouteTrainer), nameof(MeleeClientSpawn), null);
-            else Plugin.Log.LogWarning("Routes: no ClientObjectCache.ProcessObject, melees made later keep their collision");
             var tr = new HarmonyMethod(AccessTools.Method(typeof(RouteTrainer), nameof(CanMoveTranspiler)));
             var targets = new List<MethodBase>();
             // (not the player's own Update: it keeps running so a crouch stands back up and the camera follows; the
@@ -401,33 +395,6 @@ namespace Strafth.Routes
                 catch (Exception ex) { Plugin.Log.LogWarning("Countdown lock: " + m.DeclaringType?.Name + "." + m.Name + " " + ex.Message); }
             }
             foreach (var n in new[] { "SetCrouch", "Slide" }) Patcher.Pre(typeof(FirstPersonController), n, typeof(RouteTrainer), nameof(NoCrouchPrefix));
-        }
-
-        // What makes a map's own melee act right (no collision, the light/heavy cancel works): you're the host, and it
-        // was made while the map loaded, so your own game (the "client" side of the host) never set it up as a networked
-        // object; only the server side did. One made later gets set up on your side too, and that's the one with the
-        // collision. So on a route trainer map, a melee made later skips that client side set up as well, the same as
-        // the map's own. (The comparison of both, field by field, showed nothing else different.)
-        private static FieldInfo cachedNob, cachedId;
-        private static bool MeleeClientSpawn(object cnob, bool spawn)
-        {
-            try
-            {
-                if (!spawn || cnob == null || !OnRouteMap() || !InstanceFinder.IsServer) return true;
-                if (cachedNob == null) cachedNob = AccessTools.Field(cnob.GetType(), "NetworkObject");
-                var nob = cachedNob != null ? cachedNob.GetValue(cnob) as FishNet.Object.NetworkObject : null;
-                // (as the host the object is the server's own, found by its id)
-                if (nob == null)
-                {
-                    if (cachedId == null) cachedId = AccessTools.Field(cnob.GetType(), "ObjectId");
-                    int id = cachedId != null ? (int)cachedId.GetValue(cnob) : -1;
-                    if (id >= 0) InstanceFinder.ServerManager.Objects.Spawned.TryGetValue(id, out nob);
-                }
-                if (nob == null || nob.GetComponent<MeleeWeapon>() == null) return true;
-                Plugin.Log.LogInfo("Melee: " + nob.name + " #" + nob.GetInstanceID() + " not set up on the client side, like the map's own");
-                return false;
-            }
-            catch (Exception ex) { Plugin.Log.LogInfo("Melee: client spawn " + ex.Message); return true; }
         }
 
         // (for finding what happens to a melee: every melee a spawner makes, with where it came from)
