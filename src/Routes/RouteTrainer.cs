@@ -941,8 +941,8 @@ namespace Strafth.Routes
             {
                 // the seconds big, the hundredths after them smaller ("2.47"), every digit as wide as the others so the
                 // number stays put while it counts down (a "1" is narrower than a "2", which shook the centred text)
-                int n = Mathf.CeilToInt((countEnd - now) * 100f);
-                if (n != shownCount) { shownCount = n; hudCount.text = "<mspace=0.6em>" + (n / 100).ToString(CultureInfo.InvariantCulture) + "</mspace><size=45%>.<mspace=0.6em>" + (n % 100).ToString("00", CultureInfo.InvariantCulture) + "</mspace></size>"; }
+                int n = CountText.Units(countEnd - now);
+                if (n != shownCount) { shownCount = n; hudCount.text = CountText.Of(n); }
             }
             bool route = Spawn >= 0 && Weapon != null;
             bool timer = route && TimerHud.Value;
@@ -1080,6 +1080,7 @@ namespace Strafth.Routes
                 RouteTrainer.CountdownCfg.Value = (RouteTrainer.CountdownSeconds + st + 4) % 4;
                 ui.Rebuild();
             });
+            ui.Toggle("countdown hundredths", "the countdown as \"2.47\" instead of whole seconds, here and in the aim trainer", Cfg.CountdownHundredths.Value, v => Cfg.CountdownHundredths.Value = v);
         }
     }
 

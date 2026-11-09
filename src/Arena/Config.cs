@@ -15,6 +15,7 @@ namespace Strafth
         public static ConfigEntry<bool> Outlines,Viewmodel,Trails,Hitmarker,BloodSparks,StatsHud,PbBar;
         // seconds of countdown before a trainer run, 0 to 3 (0: none)
         public static ConfigEntry<int> Countdown;
+        public static ConfigEntry<bool> CountdownHundredths;
         public static ConfigEntry<float> Volume,GunVolume;
         public static ConfigEntry<string> BotSuit,BotHat,Sky,HitSound,HeadSound,KillSound,Event,InstagibMap,SmashMap;
         // smash: the key for each of the four guns
@@ -34,6 +35,7 @@ namespace Strafth
             Viewmodel = c.Bind("Settings", "Viewmodel", defaultValue: true, "Show your gun in the arena. The Smith and M2000 always show.");
             Trails = c.Bind("Settings", "Bullet trails", defaultValue: true, "Show your bullet trails in the arena, faded. Other players' trails always show.");
             Countdown = c.Bind("Settings", "Countdown", 3, new ConfigDescription("Seconds of countdown before a run starts, 1 to 3, or 0 to start right away.", new AcceptableValueRange<int>(0, 3)));
+            CountdownHundredths = c.Bind("Settings", "Countdown hundredths", defaultValue: false, "Show the countdown with hundredths (\"2.47\") instead of whole seconds, in the aim trainer and the route trainer.");
             ConfigEntry<bool> configEntry = c.Bind("Settings", "Skip countdown", defaultValue: false, "Replaced by Countdown, leave it.");
             if (configEntry.Value)
             {

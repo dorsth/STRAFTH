@@ -385,6 +385,7 @@ namespace Strafth
                 Cfg.Countdown.Value = (Cfg.CountdownSeconds + st + 4) % 4;
                 ui.Rebuild();
             });
+            ui.Toggle("countdown hundredths", "the countdown as \"2.47\" instead of whole seconds, here and in the route trainer", Cfg.CountdownHundredths.Value, v => Cfg.CountdownHundredths.Value = v);
         }
     }
 

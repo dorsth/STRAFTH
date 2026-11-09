@@ -103,6 +103,8 @@ namespace Strafth.AimTrainer
             pbPanel.SetActive(false);
 
             hudCount = UI.Label(root, "", 150f, UI.Txt, TextAlignmentOptions.Center);
+            hudCount.enableWordWrapping = false;
+            hudCount.richText = true;
             var crt = hudCount.rectTransform;
             crt.anchorMin = crt.anchorMax = new Vector2(0.5f, 0.5f);
             crt.sizeDelta = new Vector2(400f, 220f);

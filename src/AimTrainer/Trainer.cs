@@ -793,7 +793,8 @@ namespace Strafth.AimTrainer
             }
             if (state == RunState.Countdown)
             {
-                SetNum(hudCount, ref shownCount, Mathf.CeilToInt(countdownEnd - t), null);
+                int n = CountText.Units(countdownEnd - t);
+                if (n != shownCount) { shownCount = n; hudCount.text = CountText.Of(n); }
             }
             if (running)
             {

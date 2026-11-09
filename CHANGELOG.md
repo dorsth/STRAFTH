@@ -2,6 +2,7 @@
 
 ## 2.0.7
 - New icon.
+- The countdown shows whole seconds again by default, in the aim trainer and the route trainer. "countdown hundredths" in settings (aim trainer or route trainer, it's one setting) shows it as "2.47" instead.
 - Route trainer: the countdown and the times at the top (time, your best, record) no longer shake while they count. Every digit takes the same width, so the numbers stay in place.
 
 ## 2.0.6
