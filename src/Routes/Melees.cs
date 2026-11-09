@@ -83,7 +83,8 @@ namespace Strafth.Routes
                 if (ib == null || inHands.Contains(ib.gameObject) || ib.rootObject != null) continue;
                 back.Add(ib);
                 var t = ib.transform;
-                bool moved = t.parent != h.Parent || (t.localPosition - h.Pos).sqrMagnitude > 0.0001f || ib.isTaken || (TempRb != null && TempRb.GetValue(ib) != null) || ib.GetComponent<Rigidbody>() != null;
+                // (still on its spawner, bobbing as it does: left completely alone)
+                bool moved = t.parent != h.Parent || (t.localPosition - h.Pos).sqrMagnitude > 1.5f || ib.isTaken || (TempRb != null && TempRb.GetValue(ib) != null) || ib.GetComponent<Rigidbody>() != null;
                 if (!moved) continue;
                 try
                 {
