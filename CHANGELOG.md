@@ -2,6 +2,7 @@
 
 ## 2.0.7
 - New icon.
+- Route trainer: the countdown no longer shakes as it counts down. Every digit takes the same width, so the number stays in place.
 
 ## 2.0.6
 - Public release. Everyone starts fresh: the beta's scores, run history, time trained, route times and ghosts are moved into a "beta" folder next to the config (nothing is deleted), and strafth.com's aim, benchmark and route boards start empty.

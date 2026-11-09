@@ -933,9 +933,10 @@ namespace Strafth.Routes
             hudCount.gameObject.SetActive(counting);
             if (counting)
             {
-                // the seconds big, the hundredths after them smaller ("2.47")
+                // the seconds big, the hundredths after them smaller ("2.47"), every digit as wide as the others so the
+                // number stays put while it counts down (a "1" is narrower than a "2", which shook the centred text)
                 int n = Mathf.CeilToInt((countEnd - now) * 100f);
-                if (n != shownCount) { shownCount = n; hudCount.text = (n / 100).ToString(CultureInfo.InvariantCulture) + "<size=45%>." + (n % 100).ToString("00", CultureInfo.InvariantCulture) + "</size>"; }
+                if (n != shownCount) { shownCount = n; hudCount.text = "<mspace=0.6em>" + (n / 100).ToString(CultureInfo.InvariantCulture) + "</mspace><size=45%>.<mspace=0.6em>" + (n % 100).ToString("00", CultureInfo.InvariantCulture) + "</mspace></size>"; }
             }
             bool route = Spawn >= 0 && Weapon != null;
             bool timer = route && TimerHud.Value;
