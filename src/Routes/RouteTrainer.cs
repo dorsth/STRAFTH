@@ -589,6 +589,7 @@ namespace Strafth.Routes
 
         // Through the countdown the weapons on their spawners stand still in the pose a spawner gives them (their own
         // script, which turns and bobs them, held off). On the go they're all made new anyway.
+        private static readonly FieldInfo BobHome = AccessTools.Field(typeof(ItemBehaviour), "initialLocalPosition");
         private void LateUpdate()
         {
             LockKeys(st == St.Countdown && OnRouteMap() ? Game.LocalPlayer : null);
@@ -603,7 +604,12 @@ namespace Strafth.Routes
                     // stays off, so it wouldn't act like the map's own (the light/heavy cancel, no shove when dropped)
                     if (ib.GetComponent<MeleeWeapon>() != null) continue;
                     if (ib.enabled) ib.enabled = false;
-                    ib.transform.rotation = Quaternion.LookRotation(s.transform.right);
+                    // the up and down bob is a tween on the weapon: held at its start height too
+                    var t = ib.transform;
+                    try { DG.Tweening.ShortcutExtensions.DOPause(t); } catch { }
+                    var home = BobHome != null ? (Vector3)BobHome.GetValue(ib) : Vector3.zero;
+                    if (home != Vector3.zero) t.localPosition = home;
+                    t.rotation = Quaternion.LookRotation(s.transform.right);
                 }
             }
             catch (Exception ex) { Plugin.Log.LogInfo("Routes: still " + ex.Message); }
