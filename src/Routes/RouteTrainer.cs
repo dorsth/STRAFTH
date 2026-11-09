@@ -711,6 +711,7 @@ namespace Strafth.Routes
             if (cc != null) cc.enabled = false;
             p.transform.position = at + Vector3.up * 0.05f;
             p.moveDirection = Vector3.zero;
+            p.playerSpeed = 0f;
             if (cc != null)
             {
                 cc.enabled = true;
@@ -1077,7 +1078,8 @@ namespace Strafth.Routes
             // the speed the game works out (what its speedometer shows), to two decimals, written without a new string
             if (hudSpeed != null)
             {
-                int hund = p != null ? Mathf.RoundToInt(p.playerSpeed * 100f) : 0;
+                // (0 through the countdown: held at the spawn you're standing still, whatever you were doing before)
+                int hund = p != null && st != St.Countdown ? Mathf.RoundToInt(p.playerSpeed * 100f) : 0;
                 if (hund != shownSpeed) { shownSpeed = hund; hudSpeed.SetCharArray(speedChars, 0, Hundredths(hund, speedChars)); }
             }
             if (bits == shownKeys) return;
