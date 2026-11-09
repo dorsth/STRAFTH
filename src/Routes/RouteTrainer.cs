@@ -589,26 +589,35 @@ namespace Strafth.Routes
 
         // Through the countdown the weapons on their spawners stand still in the pose a spawner gives them (their own
         // script, which turns and bobs them, held off). On the go they're all made new anyway.
-        private static readonly FieldInfo BobHome = AccessTools.Field(typeof(ItemBehaviour), "initialLocalPosition");
+        private static readonly FieldInfo BobTween = AccessTools.Field(typeof(ItemBehaviour), "groundMov");
+        private static readonly Dictionary<ItemBehaviour, Vector3> stillAt = new Dictionary<ItemBehaviour, Vector3>();
         private void LateUpdate()
         {
             LockKeys(st == St.Countdown && OnRouteMap() ? Game.LocalPlayer : null);
-            if (st != St.Countdown || prepareAt >= 0f || SpawnerItem == null) return;
+            if (st != St.Countdown || prepareAt >= 0f || SpawnerItem == null) { if (stillAt.Count > 0) stillAt.Clear(); return; }
             try
             {
                 foreach (var s in FindObjectsOfType<ItemSpawner>())
                 {
                     var ib = s != null ? SpawnerItem.GetValue(s) as ItemBehaviour : null;
-                    if (ib == null || ib.isTaken || ib.rootObject != null || ib.transform.parent != s.transform) continue;
+                    // still on its spawner (not taken, not in anyone's hands, near the pad: some sit under the
+                    // spawner, some above it on their own)
+                    if (ib == null || ib.isTaken || ib.rootObject != null || (ib.transform.position - s.transform.position).sqrMagnitude > 4f) continue;
                     // a melee is left alone: it's kept from try to try (not made new), and one held off like this
                     // stays off, so it wouldn't act like the map's own (the light/heavy cancel, no shove when dropped)
                     if (ib.GetComponent<MeleeWeapon>() != null) continue;
                     if (ib.enabled) ib.enabled = false;
-                    // the up and down bob is a tween on the weapon: held at its start height too
+                    // the up and down bob is a tween on the weapon: paused, and the weapon held where it was first seen
                     var t = ib.transform;
-                    try { DG.Tweening.ShortcutExtensions.DOPause(t); } catch { }
-                    var home = BobHome != null ? (Vector3)BobHome.GetValue(ib) : Vector3.zero;
-                    if (home != Vector3.zero) t.localPosition = home;
+                    try
+                    {
+                        DG.Tweening.ShortcutExtensions.DOPause(t);
+                        var bob = BobTween != null ? BobTween.GetValue(ib) as DG.Tweening.Tween : null;
+                        if (bob != null && DG.Tweening.TweenExtensions.IsActive(bob)) DG.Tweening.TweenExtensions.Pause(bob);
+                    }
+                    catch { }
+                    if (!stillAt.TryGetValue(ib, out var home)) stillAt[ib] = home = t.position;
+                    t.position = home;
                     t.rotation = Quaternion.LookRotation(s.transform.right);
                 }
             }
