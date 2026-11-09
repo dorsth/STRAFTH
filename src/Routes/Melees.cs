@@ -40,17 +40,24 @@ namespace Strafth.Routes
             scene = h;
             homes.Clear();
             var spawners = UnityEngine.Object.FindObjectsOfType<ItemSpawner>();
-            foreach (var mw in UnityEngine.Object.FindObjectsOfType<MeleeWeapon>())
+            foreach (var ib in UnityEngine.Object.FindObjectsOfType<ItemBehaviour>())
             {
-                var ib = mw != null ? mw.GetComponent<ItemBehaviour>() : null;
-                if (ib == null || ib.rootObject != null || ib.isTaken) continue;
+                if (ib == null || ib.GetComponentInChildren<MeleeWeapon>(true) == null || ib.rootObject != null) continue;
                 var t = ib.transform;
                 ItemSpawner near = null; float best = 4f;
                 foreach (var s in spawners) { if (s == null) continue; float d = (s.transform.position - t.position).sqrMagnitude; if (d < best) { best = d; near = s; } }
                 var bob = StartPos != null ? (Vector3)StartPos.GetValue(ib) : Vector3.zero;
                 homes.Add(new Home { Ib = ib, Parent = t.parent, Pos = t.localPosition, Rot = t.localRotation, Scale = t.localScale, Layer = ib.gameObject.layer, Spawner = near, BobFrom = bob });
-                Plugin.Log.LogInfo("Melee: noted " + ib.name + " #" + ib.GetInstanceID() + (near != null ? " on " + near.name : " (no spawner)") + ", parent " + (t.parent != null ? t.parent.name : "-"));
+                Plugin.Log.LogInfo("Melee: noted " + ib.name + " #" + ib.GetInstanceID() + (near != null ? " on " + near.name : " (no spawner)") + ", parent " + (t.parent != null ? t.parent.name : "-") + ", taken " + ib.isTaken);
             }
+            Plugin.Log.LogInfo("Melee: " + homes.Count + " noted on this map");
+        }
+
+        // the map's own melee for a spawner, or null
+        public static ItemBehaviour Of(ItemSpawner s)
+        {
+            foreach (var h in homes) if (h.Spawner == s && h.Ib != null) return h.Ib;
+            return null;
         }
 
         public static bool IsOwn(ItemBehaviour ib)

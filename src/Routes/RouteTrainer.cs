@@ -237,8 +237,16 @@ namespace Strafth.Routes
             {
                 if (s == null) continue;
                 var ib = SpawnerItem.GetValue(s) as ItemBehaviour;
-                // a spawner whose melee is one of the map's own (back on it now, or still in your hands): left as it is
-                if (Melees.Owns(s)) { if (ib != null) keep.Add(ib); continue; }
+                // a spawner whose melee is one of the map's own (back on it now, or still in your hands): that one is its
+                // weapon again, and anything the spawner made in the meantime goes
+                var own = Melees.Of(s);
+                if (own != null)
+                {
+                    if (ib != null && ib != own && !inHands.Contains(ib.gameObject)) { Plugin.Log.LogInfo("Melee: removed " + ib.name + " #" + ib.GetInstanceID() + " (a new one on " + s.name + ")"); Remove(ib); }
+                    SpawnerItem.SetValue(s, own);
+                    keep.Add(own);
+                    continue;
+                }
                 // still sitting on its spawner: stays (unless the swaps changed)
                 bool held = ib != null && inHands.Contains(ib.gameObject);
                 // (a weapon floats above its pad and bobs half a metre: within two metres counts as on it)
