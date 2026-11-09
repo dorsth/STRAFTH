@@ -228,6 +228,7 @@ namespace Strafth.Routes
         // shoves you, the light/heavy cancel doesn't work), so a melee that's still on its spawner is kept, not made new.
         private static void ResetItems(bool all, bool keepMelee = true)
         {
+            MeleeDump.All("before a reset");
             if (!InstanceFinder.IsServer || SpawnerItem == null) return;
             NoteHands();
             var keep = new HashSet<ItemBehaviour>();
@@ -633,6 +634,7 @@ namespace Strafth.Routes
         private void LateUpdate()
         {
             LockKeys(st == St.Countdown && OnRouteMap() ? Game.LocalPlayer : null);
+            if (OnRouteMap()) MeleeDump.Tick();
             if (st != St.Countdown || prepareAt >= 0f || SpawnerItem == null) { if (stillAt.Count > 0) stillAt.Clear(); return; }
             try
             {
