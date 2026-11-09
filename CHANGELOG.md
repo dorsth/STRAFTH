@@ -1,5 +1,8 @@
 # STRAFTH changelog
 
+## 2.0.7
+- New icon.
+
 ## 2.0.6
 - Public release. Everyone starts fresh: the beta's scores, run history, time trained, route times and ghosts are moved into a "beta" folder next to the config (nothing is deleted), and strafth.com's aim, benchmark and route boards start empty.
 - Aim trainer: the m2000 and sawed off scenarios are at the bottom of the list.
