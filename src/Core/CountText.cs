@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Strafth
 {
-    // The countdown before an aim trainer run or a route: whole seconds ("3"), or with "countdown hundredths" on the
+    // The countdown before an aim trainer run or a route: whole seconds ("3"), or with "detailed countdown" on the
     // seconds big and the hundredths after them smaller ("2.47"). Every digit as wide as the others, so the number
     // stays put while it counts down.
     internal static class CountText

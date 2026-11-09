@@ -1,7 +1,7 @@
 # STRAFTH changelog
 
 ## 2.0.8
-- The countdown shows whole seconds again by default, in the aim trainer and the route trainer. "countdown hundredths" in settings (aim trainer or route trainer, it's one setting) shows it as "2.47" instead.
+- The countdown shows whole seconds again by default, in the aim trainer and the route trainer. "detailed countdown" in settings (aim trainer or route trainer, it's one setting) shows it as "2.47" instead.
 - The countdown, and the route trainer's times at the top (time, your best, record), no longer shake while they count. Every digit takes the same width, so the numbers stay in place.
 
 ## 2.0.7

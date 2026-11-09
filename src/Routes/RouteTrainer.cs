@@ -1080,7 +1080,7 @@ namespace Strafth.Routes
                 RouteTrainer.CountdownCfg.Value = (RouteTrainer.CountdownSeconds + st + 4) % 4;
                 ui.Rebuild();
             });
-            ui.Toggle("countdown hundredths", "the countdown as \"2.47\" instead of whole seconds, here and in the aim trainer", Cfg.CountdownHundredths.Value, v => Cfg.CountdownHundredths.Value = v);
+            ui.Toggle("detailed countdown", "the countdown as \"2.47\" instead of whole seconds, here and in the aim trainer", Cfg.CountdownHundredths.Value, v => Cfg.CountdownHundredths.Value = v);
         }
     }
 
