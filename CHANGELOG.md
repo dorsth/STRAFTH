@@ -1,6 +1,7 @@
 # STRAFTH changelog
 
-## 2.0.5
+## 2.0.6
+- Public release. Everyone starts fresh: the beta's scores, run history, time trained, route times and ghosts are moved into a "beta" folder next to the config (nothing is deleted), and strafth.com's aim, benchmark and route boards start empty.
 - Aim trainer: the m2000 and sawed off scenarios are at the bottom of the list.
 - Instagib and instagib bounce are one mode now: instagib has a "mode" option, normal or bounce. Hover "bounce" to see what it does.
 - Instagib: the smith reloads by itself after its shot, with its own reload animation and sound, like in smash.
@@ -9,7 +10,9 @@
 - Multiplayer: STRAFTH's own netcode is off for now and its setting is gone. Every STRAFTH mode plays on the game's own netcode.
 - Route trainer: the countdown shows hundredths ("2.47"), the seconds big and the hundredths smaller.
 - Route trainer: the ghost setting is gone. There's no ghost until you click someone on the route's leaderboard, and clicking them again takes it away.
-- Menu: the box with your picture and name is as wide as the "strafth 2.0.5" line above a short name, so it isn't cut off.
+- Menu: the box with your picture and name is as wide as the "strafth" version line above a short name, so it isn't cut off.
+
+## 2.0.5
 - Menu: a "website" box next to the search at the top opens strafth.com. On a profile, click the picture to open theirs (the one they made, else their scores); the strafth.com row at the bottom is gone.
 - Profile: time trained counts the route trainer too, and the tiles at the top are now aim trainer (the average place, "top 27%"), aim #1s, route trainer (the same on the routes), route #1s and time trained, and a routes section lists their times with their place on each, best place first. Click one to open its map.
 - Route trainer: the routes on a map are sorted by name, a weapon's own route before its 2x one.
