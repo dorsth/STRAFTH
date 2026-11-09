@@ -192,8 +192,9 @@ namespace Strafth.Routes
                 }
             }
             catch (Exception ex) { Plugin.Log.LogWarning("Routes: couldn't set the cup's weapon swaps (" + ex.Message + ")"); }
-            // every try: all weapons fresh from their spawners, like at the start of a round
-            ResetItems(all: true);
+            // every try: all weapons fresh from their spawners, like at the start of a round (a melee still on its
+            // spawner stays, unless the swaps changed)
+            ResetItems(all: true, keepMelee: !swapsChanged);
             Props.Reset();
         }
 
@@ -215,7 +216,9 @@ namespace Strafth.Routes
             catch { }
         }
 
-        private static void ResetItems(bool all)
+        // A melee made while you're on the map doesn't act like the one the map loads with (dropped at your feet it
+        // shoves you, the light/heavy cancel doesn't work), so a melee that's still on its spawner is kept, not made new.
+        private static void ResetItems(bool all, bool keepMelee = true)
         {
             if (!InstanceFinder.IsServer || SpawnerItem == null) return;
             NoteHands();
@@ -226,7 +229,8 @@ namespace Strafth.Routes
                 var ib = SpawnerItem.GetValue(s) as ItemBehaviour;
                 // still sitting on its spawner: stays (unless the swaps changed)
                 bool held = ib != null && inHands.Contains(ib.gameObject);
-                if (!all && ib != null && !held && (ib.transform.position - s.transform.position).sqrMagnitude < 0.25f) { keep.Add(ib); continue; }
+                bool onSpawner = ib != null && !held && (ib.transform.position - s.transform.position).sqrMagnitude < 0.25f;
+                if (onSpawner && (!all || (keepMelee && ib.GetComponent<MeleeWeapon>() != null))) { keep.Add(ib); continue; }
                 if (ib != null && !held) Remove(ib);
                 SpawnerItem.SetValue(s, null);
                 try { s.Spawn(); } catch (Exception ex) { Plugin.Log.LogInfo("Routes: a spawner didn't spawn (" + ex.Message + ")"); }
@@ -460,8 +464,8 @@ namespace Strafth.Routes
             st = St.Running;
             goAt = Time.realtimeSinceStartup;
             // every weapon made new on the go, the way a round starts: each one is its spawner's first, turning from the
-            // same pose every try whatever the countdown was
-            ResetItems(all: true);
+            // same pose every try whatever the countdown was (a melee still on its spawner stays as it is)
+            ResetItems(all: true, keepMelee: true);
             nextSample = 0f;
             Sample(p, 0f);
             RouteCheck.Begin(p);
