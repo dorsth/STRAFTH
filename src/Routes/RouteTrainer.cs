@@ -226,38 +226,7 @@ namespace Strafth.Routes
 
         // A melee made while you're on the map doesn't act like the one the map loads with (dropped at your feet it
         // shoves you, the light/heavy cancel doesn't work), so a melee that's still on its spawner is kept, not made new.
-        private sealed class Take { public FirstPersonController Player; public float At; }
-        private Take takeFrom;
-        private static bool resetting;
-        private static readonly FieldInfo BetweenRounds = AccessTools.Field(typeof(PauseManager), "BetweenRounds");
-
-        // The game's own new take, here: "before spawn" (the spawners start over), every weapon made new, then you
-        // spawned again the way a take spawns you.
-        private bool NewTake()
-        {
-            try
-            {
-                var ci = ClientInstance.Instance;
-                if (PauseManager.Instance == null || ci == null || ci.PlayerSpawner == null || !InstanceFinder.IsServer || Game.OthersPresent) return false;
-                var old = Game.LocalPlayer;
-                try { Gear.DropHeld(old); } catch { }
-                PauseManager.Instance.InvokeBeforeSpawn();
-                ResetItems(all: true, keepMelee: false);
-                ci.PlayerSpawner.RoundSpawn();
-                takeFrom = new Take { Player = old, At = Time.realtimeSinceStartup };
-                Plugin.Log.LogInfo("Routes: new take for the melee");
-                return true;
-            }
-            catch (Exception ex) { Plugin.Log.LogInfo("Routes: no new take (" + ex.Message + ")"); return false; }
-        }
-
         private static void ResetItems(bool all, bool keepMelee = true)
-        {
-            resetting = true;
-            try { ResetItemsNow(all, keepMelee); } finally { resetting = false; }
-        }
-
-        private static void ResetItemsNow(bool all, bool keepMelee)
         {
             if (!InstanceFinder.IsServer || SpawnerItem == null) return;
             NoteHands();
@@ -364,16 +333,16 @@ namespace Strafth.Routes
             if (e == null) { Game.Notify(why); return; }
             if (Map != e.Map) { Pool = e.Pool; Map = e.Map; }
             armed = true;
-            // a melee was made new during a run (picked up, so its spawner made another): the restart is done the way
-            // the game starts a new take, every weapon made new first and then you, so the melees act like they do at
-            // the start of a take (no collision, the light/heavy cancel works); the route goes once you're back
-            if (meleeRemade && takeFrom == null)
+            // a melee was made new since the map opened: the map is opened again, so every melee is the map's own
+            // (only that one has no collision and lets you cancel with it), and the route starts once it's there
+            if (meleeRemade)
             {
                 meleeRemade = false;
-                if (NewTake())
+                if (Game.ReloadExplore(SceneName))
                 {
                     st = St.Idle;
-                    againOnSpawn = false;
+                    PendingStart = true;
+                    pendingAt = Time.realtimeSinceStartup;
                     return;
                 }
             }
@@ -445,7 +414,7 @@ namespace Strafth.Routes
                 var ib = SpawnerItem != null ? SpawnerItem.GetValue(__instance) as ItemBehaviour : null;
                 if (ib == null || ib.GetComponent<MeleeWeapon>() == null) return;
                 // a melee made after the map was set up never acts like the map's own: the next start reloads the map
-                if (I != null && I.appliedFor != null && !resetting) meleeRemade = true;
+                if (I != null && I.appliedFor != null) meleeRemade = true;
                 Plugin.Log.LogInfo("Melee: " + __instance.name + " made " + ib.name + " #" + ib.GetInstanceID() + " (frame " + Time.frameCount + ", scene " + SceneName + ", route trainer " + (I != null ? I.st.ToString() : "-") + ")\n" + Environment.StackTrace);
             }
             catch { }
@@ -568,7 +537,6 @@ namespace Strafth.Routes
                 // left the route's map (to the main menu or anywhere else): not the route trainer anymore
                 if (lastScene != null && lastScene == Map && s.name != Map) armed = false;
                 meleeRemade = false;
-                takeFrom = null;
                 lastScene = s.name;
                 st = St.Idle;
                 appliedFor = null;
@@ -616,12 +584,6 @@ namespace Strafth.Routes
             wasDead = dead;
             if (dead) { Ghosts.Clear(); UpdateHud(); return; }
             if (againOnSpawn) { StartRun(); return; }
-            // after a new take: once you're back as a new player (or after a few seconds anyway), the route
-            if (takeFrom != null)
-            {
-                if (p != null && p != takeFrom.Player && !Dead(p) || Time.realtimeSinceStartup - takeFrom.At > 5f) { takeFrom = null; StartRun(); }
-                return;
-            }
             if (!Game.Typing && !Shell.IsOpen && Shell.KeyDown(Cfg.RestartKey.Value.MainKey) && Spawn >= 0 && Weapon != null) { StartRun(); return; }
             if (st == St.Countdown) Countdown(p);
             else if (st == St.Running) Run(p);
@@ -661,7 +623,6 @@ namespace Strafth.Routes
             if (left > 0f) return;
             try { Sounds.Go(); } catch { }
             st = St.Running;
-            try { if (BetweenRounds != null && (bool)BetweenRounds.GetValue(null)) BetweenRounds.SetValue(null, false); } catch { }
             goAt = Time.realtimeSinceStartup;
             // every weapon made new on the go, the way a round starts: each one is its spawner's first, turning from the
             // same pose every try whatever the countdown was (a melee still on its spawner stays as it is)
