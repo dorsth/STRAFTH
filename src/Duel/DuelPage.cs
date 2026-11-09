@@ -152,11 +152,6 @@ namespace Strafth.Duels
                     ui.Rebuild();
                 });
             }
-            ui.Pick("netcode", Cfg.Netcode.Value ? "on" : "off", delegate
-            {
-                Cfg.Netcode.Value = !Cfg.Netcode.Value;
-                ui.Rebuild();
-            });
             Players(ui, duel, flag);
         }
 

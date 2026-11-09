@@ -484,7 +484,7 @@ namespace Strafth.Routes
             }
             ulong me = Net.Me;
             // the ghost you race: the record, or a name clicked here (click it again: back to the record)
-            ulong ghost = Ghosts.Others != null && Ghosts.Others.Value ? Ghosts.Other(pool, map, route.Spawn, route.Weapon) : 0UL;
+            ulong ghost = Ghosts.Other(pool, map, route.Spawn, route.Weapon);
             for (int i = 0; i < b.Rows.Count && i < 10; i++)
             {
                 var r = b.Rows[i];
@@ -494,7 +494,6 @@ namespace Strafth.Routes
                 // the ghost you race: marked like a picked row anywhere in the menu (0: none)
                 if (racing) UI.At(UI.Accent(ui.Root).rectTransform, Pad - 8f, y + 2f, W - Pad * 2f + 16f, RowH - 4f);
                 // the whole row is the button, yours too: a faint fill on hover
-                if (Ghosts.Others != null && Ghosts.Others.Value)
                 {
                     var bg = UI.Panel(ui.Root, new Color(1f, 1f, 1f, 0.001f), UI.RoundSmall);
                     UI.At(bg.rectTransform, Pad - 8f, y + 2f, W - Pad * 2f + 16f, RowH - 4f);

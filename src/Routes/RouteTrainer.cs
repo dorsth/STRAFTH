@@ -752,6 +752,8 @@ namespace Strafth.Routes
             lrt.anchoredPosition = new Vector2(0f, -18f - StatsH - 12f);
 
             hudCount = UI.Label(root, "", 150f, UI.Txt, TextAlignmentOptions.Center);
+            hudCount.enableWordWrapping = false;
+            hudCount.richText = true;
             var crt = hudCount.rectTransform;
             crt.anchorMin = crt.anchorMax = new Vector2(0.5f, 0.5f);
             crt.sizeDelta = new Vector2(400f, 220f);
@@ -931,8 +933,9 @@ namespace Strafth.Routes
             hudCount.gameObject.SetActive(counting);
             if (counting)
             {
-                int n = Mathf.CeilToInt(countEnd - now);
-                if (n != shownCount) { shownCount = n; hudCount.text = n.ToString(CultureInfo.InvariantCulture); }
+                // the seconds big, the hundredths after them smaller ("2.47")
+                int n = Mathf.CeilToInt((countEnd - now) * 100f);
+                if (n != shownCount) { shownCount = n; hudCount.text = (n / 100).ToString(CultureInfo.InvariantCulture) + "<size=45%>." + (n % 100).ToString("00", CultureInfo.InvariantCulture) + "</size>"; }
             }
             bool route = Spawn >= 0 && Weapon != null;
             bool timer = route && TimerHud.Value;
@@ -1062,8 +1065,6 @@ namespace Strafth.Routes
             ui.Toggle("timer", "time, your best and the record at the top", RouteTrainer.TimerHud.Value, v => RouteTrainer.TimerHud.Value = v);
             ui.Toggle("key presses", "the keys you press, at the bottom", RouteTrainer.KeysHud.Value, v => RouteTrainer.KeysHud.Value = v);
             ui.Toggle("speed", "your speed at the bottom", RouteTrainer.SpeedHud.Value, v => RouteTrainer.SpeedHud.Value = v);
-            ui.Header("ghosts");
-            ui.Toggle("ghost", "the record, or whoever you click on the route's leaderboard (you too)", Ghosts.Others.Value, v => { Ghosts.Others.Value = v; Ghosts.Refresh(); });
             ui.Header("runs");
             int secs = RouteTrainer.CountdownSeconds;
             ui.Pick("countdown", secs == 1 ? "1 second" : secs == 0 ? "off" : secs + " seconds", st =>

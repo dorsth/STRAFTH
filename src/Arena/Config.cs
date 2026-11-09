@@ -92,7 +92,6 @@ namespace Strafth
             SmashMap = c.Bind("Multiplayer", "Smash map", "apex", "apex, foundry, spire, skyline, strata, orbit, cascade, scaffold, bastion, drift, clockwork or galleon. Easier to pick in the menu.");
             InstagibMinutes = c.Bind("Multiplayer", "Instagib time limit", 10, new ConfigDescription("Minutes, 5 to 30, or 0 for no time limit.", new AcceptableValueRange<int>(0, 30)));
             HitNumbers = c.Bind("Smash", "Knockback numbers", defaultValue: true, "Show how hard your hits launch, as numbers coming off the players you hit.");
-            Netcode = c.Bind("Multiplayer", "Netcode", defaultValue: true, "When you host a STRAFTH multiplayer mode: everyone sees the other players where they are now instead of where they were a moment ago (each player's own position sent straight to the others, moved on by their speed for the time it took). Off: the game's own movement. The same for everyone in the match.");
             SmashDetailed = c.Bind("Smash", "Detailed scoreboard", defaultValue: false, "The smash scoreboard with hits, accuracy, percent dealt and knockouts per gun. Off: the simple one, lives, percent, knockouts and damage.");
             SmashTeams = c.Bind("Multiplayer", "Smash teams", defaultValue: false, "Smash in teams (the host picks them in the menu) instead of free for all.");
             DuelRounds = c.Bind("Multiplayer", "Vamp 1v1 first to", 10, new ConfigDescription("Rounds to win, 10 to 30.", new AcceptableValueRange<int>(10, 30)));
@@ -131,7 +130,6 @@ namespace Strafth
 
         public static ConfigEntry<bool> SmashDetailed;
 
-        public static ConfigEntry<bool> Netcode;
 
         public static int CountdownSeconds => Mathf.Clamp(Countdown.Value, 0, 3);
 

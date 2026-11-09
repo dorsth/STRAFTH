@@ -82,9 +82,11 @@ namespace Strafth.Duels
         private float lastYaw,lastYawAt;
         private bool netcodeTold;
 
-        private bool NetcodeMode { get { return arena != null; } }
+        // (off for now: every STRAFTH mode plays on the game's own netcode; the start message still says "0" for older
+        // versions in the lobby)
+        private bool NetcodeMode { get { return false; } }
         // the host's choice for this match, sent with the start
-        private bool matchNetcode = true;
+        private bool matchNetcode = false;
 
         private void NetcodeAwake()
         {

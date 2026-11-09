@@ -515,12 +515,14 @@ namespace Strafth
             {
                 UI.At(UI.Panel(rectTransform2, UI.Tint(0.2f), UI.RoundSmall).rectTransform, 20f, 14f, 44f, 44f);
             }
-            UI.At(UI.Label(rectTransform2, "strafth " + Plugin.Version, 14f, UI.Dim).rectTransform, 76f, 12f, 400f, 20f);
+            TextMeshProUGUI versionLabel = UI.Label(rectTransform2, "strafth " + Plugin.Version, 14f, UI.Dim);
+            UI.At(versionLabel.rectTransform, 76f, 12f, 400f, 20f);
             TextMeshProUGUI textMeshProUGUI = UI.Label(rectTransform2, string.IsNullOrEmpty(steamName) ? "player" : steamName, 24f, UI.Txt);
             textMeshProUGUI.enableWordWrapping = false;
             textMeshProUGUI.overflowMode = TextOverflowModes.Overflow;
             UI.At(textMeshProUGUI.rectTransform, 76f, 28f, 540f, 40f);
-            float nameW = Mathf.Min(540f, textMeshProUGUI.GetPreferredValues(textMeshProUGUI.text).x);
+            // as wide as the longer of your name and the version line above it, so a short name doesn't cut the version off
+            float nameW = Mathf.Min(540f, Mathf.Max(textMeshProUGUI.GetPreferredValues(textMeshProUGUI.text).x, versionLabel.GetPreferredValues(versionLabel.text).x));
             float meW = Mathf.Max(140f, 76f + nameW + 14f - 12f);
             UI.At((RectTransform)meButton.transform, 12f, 8f, meW, 56f);
             if (meLit != null) UI.At(meLit.rectTransform, 12f, 8f, meW, 56f);

@@ -18,13 +18,8 @@ namespace Strafth.Routes
     // screen, nothing in the game is touched: no collision, nobody else sees them.
     internal static class Ghosts
     {
-        public static BepInEx.Configuration.ConfigEntry<bool> Mine, Others;
-
-        public static void BindConfig(BepInEx.Configuration.ConfigFile c)
-        {
-            Mine = c.Bind("Route trainer", "Ghost of your best", true, "A ghost runs your best time on the route beside you.");
-            Others = c.Bind("Route trainer", "Ghost of another player", true, "A ghost runs beside you: whoever you pick on the route's leaderboard (you too). None until you pick one.");
-        }
+        // (no setting: there's no ghost until you click someone on the route's leaderboard, and a second click takes it away)
+        public static void BindConfig(BepInEx.Configuration.ConfigFile c) { }
 
         // a run: its time, and where it was every few hundredths (metres). Runs from 2.0.5 on also have which way the
         // body faced and what its animations were doing (the same values the game sends other players), so the ghost
@@ -318,7 +313,7 @@ namespace Strafth.Routes
             if (map == null) return;
             string key = RouteBoards.Key(pool, map, spawn, weapon);
             if (mineKey != key) { mineKey = key; mineRun = LoadMine(pool, map, spawn, weapon); }
-            ulong vs = Others != null && Others.Value ? Other(pool, map, spawn, weapon) : 0UL;
+            ulong vs = Other(pool, map, spawn, weapon);
             bool self = vs != 0 && vs == Net.Me;
             // your own best: the one kept on this pc (it has your newest path), else strafth.com's
             Run mineAny = self ? (mineRun ?? Fetched(pool, map, spawn, weapon, Net.Me)) : null;
@@ -344,7 +339,7 @@ namespace Strafth.Routes
         public static void Frame(bool on, float t)
         {
             Run mine = mineShown ? mineRun : null;
-            Run other = Others != null && Others.Value ? otherRun : null;
+            Run other = otherRun;
             if (mineBody != null) mineBody.Place(on && mine != null ? mine : null, t, offset);
             if (otherBody != null) otherBody.Place(on && other != null ? other : null, t, offset);
         }

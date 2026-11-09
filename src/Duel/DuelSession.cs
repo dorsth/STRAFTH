@@ -637,10 +637,10 @@ namespace Strafth.Duels
             List<ulong> list3 = new List<ulong>(list);
             list3.AddRange(list2);
             Limits(modeDef, out var time, out var kills);
-            matchNetcode = Cfg.Netcode.Value;
+            matchNetcode = false;
             string text2 = (modeDef.GunGame ? GunGame.Resolve(GunGame.Picked()) : "");
             int num2 = ((modeDef.GunGame && Cfg.GunGameDemotion.Value) ? 1 : 0);
-            Net.SendAll(list3, "start", vector.x, vector.y, vector.z, layer, text, string.Join(",", list), (int)modeDef.Id, num, string.Join(",", list2), PickVariants(), time, kills, TeamsFor(modeDef, list), Cfg.Netcode.Value ? 1 : 0, text2, num2);
+            Net.SendAll(list3, "start", vector.x, vector.y, vector.z, layer, text, string.Join(",", list), (int)modeDef.Id, num, string.Join(",", list2), PickVariants(), time, kills, TeamsFor(modeDef, list), 0, text2, num2);
             StartCoroutine(HostSetup());
         }
 
@@ -735,7 +735,7 @@ namespace Strafth.Duels
             timeLimit = ((f.Length > 10) ? Float(f[10]) : Mode.TimeLimit);
             killLimit = ((f.Length > 11) ? Int(f[11]) : Mode.KillLimit);
             ReadTeams((f.Length > 12) ? f[12] : null);
-            matchNetcode = f.Length <= 13 || f[13] != "0";
+            matchNetcode = false;
             if (Mode.GunGame)
             {
                 GunGame.Load((f.Length > 14) ? f[14] : null);
