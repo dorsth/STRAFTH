@@ -38,7 +38,7 @@ namespace Strafth.AimTrainer
         private static List<ScenarioDef> Shown(string group)
         {
             var l = new List<ScenarioDef>();
-            foreach (var d in Scenarios.All)
+            foreach (var d in Scenarios.Listed)
             {
                 if (group != null && d.Group != group) continue;
                 if (benchOnly && !Scenarios.Benchmark.Contains(d.Id)) continue;

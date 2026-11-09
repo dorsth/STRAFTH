@@ -1,6 +1,7 @@
 # STRAFTH changelog
 
 ## 2.0.5
+- Aim trainer: the m2000 and sawed off scenarios are out of the menu and the search for now.
 - Instagib and instagib bounce are one mode now: instagib has a "mode" option, normal or bounce. Hover "bounce" to see what it does.
 - Instagib: the smith reloads by itself after its shot, with its own reload animation and sound, like in smash.
 - Vamp LG 1v1: no hit sparks for now.

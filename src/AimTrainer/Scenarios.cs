@@ -1092,6 +1092,14 @@ namespace Strafth.AimTrainer
         // the height of the ramp's floor at a distance in front of the middle of the room
         public static float RampHeight(float z) { return RampRise * (z + RampBack + 0.5f) / (RampBack + RampFront + 1f); }
 
+        // out of the menu and the search for now (the m2000 and sawed off ones); they still play from a saved pick
+        public static readonly HashSet<ScenarioId> Unlisted = new HashSet<ScenarioId>
+        {
+            ScenarioId.SniperMoving, ScenarioId.Quickscopes, ScenarioId.SawedFlat, ScenarioId.SawedRamp,
+        };
+
+        public static IEnumerable<ScenarioDef> Listed { get { foreach (var d in All) if (!Unlisted.Contains(d.Id)) yield return d; } }
+
         public static ScenarioDef Get(ScenarioId id)
         {
             foreach (var d in All) if (d.Id == id) return d;
