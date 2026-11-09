@@ -189,7 +189,7 @@ namespace Strafth.Routes
             try
             {
                 var sm = SpawnerManager.Instance;
-                if (sm != null && swapsChanged)
+                if (sm != null && swapsChanged && !SwapsAre(sm, e))
                 {
                     sm.sync___set_value_randomiseWeapons(false, true);
                     sm.sync___set_value_swapGuns(e.Swaps.Count > 0, true);
@@ -391,6 +391,40 @@ namespace Strafth.Routes
                 catch (Exception ex) { Plugin.Log.LogWarning("Countdown lock: " + m.DeclaringType?.Name + "." + m.Name + " " + ex.Message); }
             }
             foreach (var n in new[] { "SetCrouch", "Slide" }) Patcher.Pre(typeof(FirstPersonController), n, typeof(RouteTrainer), nameof(NoCrouchPrefix));
+            var bake = AccessTools.Method(typeof(SpawnerManager), "TryBakeSyncForMap");
+            if (bake != null) Patcher.Patch(bake, typeof(RouteTrainer), null, nameof(SwapsOnLoad));
+            else Plugin.Log.LogWarning("Routes: no TryBakeSyncForMap, swaps are set after the map loads");
+        }
+
+        // Opening a route's map: the cup's swaps are set as the map loads, before its spawners make their weapons, so
+        // a swapped in melee is one the map loads with (one made later has collision and no light/heavy cancel).
+        private static void SwapsOnLoad(string mapName)
+        {
+            try
+            {
+                if (!(armed || PendingStart) || Map == null || mapName != Map || !InstanceFinder.IsServer) return;
+                var e = RoutePool.Find(Pool, mapName) ?? RoutePool.ForScene(mapName);
+                var sm = SpawnerManager.Instance;
+                if (e == null || sm == null) return;
+                sm.sync___set_value_randomiseWeapons(false, true);
+                sm.sync___set_value_swapGuns(e.Swaps.Count > 0, true);
+                sm.SyncRandomSettings(new Dictionary<string, string>(e.Swaps));
+            }
+            catch (Exception ex) { Plugin.Log.LogInfo("Routes: swaps on load " + ex.Message); }
+        }
+
+        // the cup's swaps are already the ones set (as the map loaded)
+        private static bool SwapsAre(SpawnerManager sm, RoutePool.MapEntry e)
+        {
+            try
+            {
+                if (sm.sync___get_value_randomiseWeapons() || sm.sync___get_value_swapGuns() != (e.Swaps.Count > 0)) return false;
+                if (e.Swaps.Count == 0) return true;
+                if (sm.Swaps == null || sm.Swaps.Count != e.Swaps.Count) return false;
+                foreach (var kv in e.Swaps) { string v; if (!sm.Swaps.TryGetValue(kv.Key, out v) || v != kv.Value) return false; }
+                return true;
+            }
+            catch { return false; }
         }
 
         private static IEnumerable<CodeInstruction> CanMoveTranspiler(IEnumerable<CodeInstruction> instructions)
