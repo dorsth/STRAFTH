@@ -1,9 +1,8 @@
 # STRAFTH changelog
 
 ## 2.1.0
-- Route trainer: spawners follow the cup's weapon swaps on every map, also the ones that start with a melee (stylus on sonova the dome, couperet on basket crosshair alt, katana on dragonfly space).
-- Route trainer: the swaps are set as a route's map loads, so a swapped-in melee (like the flamberge on dragonfly space) is one the map loads with: no collision when dropped, and the light/heavy cancel works.
-- Route trainer: through the countdown melees on their spawners don't spin or bob either, and every weapon spins and bobs again once the countdown is over.
+- Route trainer: the cup's weapon swaps are set as a route's map loads, like the game's own swap presets, instead of right after. Every weapon on the map is the swapped one from the start, so the melee the route trainer keeps from try to try is the right one: spawners that start with a melee follow the swaps again (stylus on sonova the dome, couperet on basket crosshair alt, katana on dragonfly space), and a swapped-in melee like the flamberge on dragonfly space has no collision when dropped and the light/heavy cancel works.
+- Route trainer: through the countdown melees on their spawners are held still too, and every weapon spins and bobs again once the countdown is over.
 - Route trainer: a dropped melee goes back on its spawner straight, not tilted.
 - The impetus is called impetus (golden impetus is gun game's).
 
