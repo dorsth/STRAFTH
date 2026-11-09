@@ -132,7 +132,7 @@ namespace Strafth
             foreach (var m in ModeDef.All)
             {
                 var def = m;
-                bool on = DuelSession.Active && DuelSession.I.Mode == def;
+                bool on = DuelSession.Active && (DuelSession.I.Mode == def || (def == InstagibMaps.Def && DuelSession.I.Mode == InstagibMaps.BounceDef));
                 string info = def.Spectators ? "1v1, others spectate" : "up to " + def.MaxPlayers + " players";
                 if (def.PickMap) info += ", " + def.Stages.Length + " maps";
                 ui.Link(def.Name, on ? "playing" : info, () => Child(new DuelPage(def)), on);

@@ -11,6 +11,7 @@ namespace Strafth
     {
         public static ConfigEntry<KeyboardShortcut> RestartKey;
         public static ConfigEntry<ScenarioId> Scenario;
+        public static ConfigEntry<bool> InstagibBounce;
         public static ConfigEntry<bool> Outlines,Viewmodel,Trails,Hitmarker,BloodSparks,StatsHud,PbBar;
         // seconds of countdown before a trainer run, 0 to 3 (0: none)
         public static ConfigEntry<int> Countdown;
@@ -90,6 +91,7 @@ namespace Strafth
             Event = c.Bind("Multiplayer", "Vamp 1v1 events", "random", "random, or one event for the whole match. Easier to pick in the menu.");
             InstagibMap = c.Bind("Multiplayer", "Instagib map", "crossfire", "crossfire, citadel, quarry, atrium, bastion or canyon. Easier to pick in the menu.");
             SmashMap = c.Bind("Multiplayer", "Smash map", "apex", "apex, foundry, spire, skyline, strata, orbit, cascade, scaffold, bastion, drift, clockwork or galleon. Easier to pick in the menu.");
+            InstagibBounce = c.Bind("Multiplayer", "Instagib bounce", defaultValue: false, "Instagib's mode: off is normal, on is bounce (right click fires a rocket that only launches you).");
             InstagibMinutes = c.Bind("Multiplayer", "Instagib time limit", 10, new ConfigDescription("Minutes, 5 to 30, or 0 for no time limit.", new AcceptableValueRange<int>(0, 30)));
             HitNumbers = c.Bind("Smash", "Knockback numbers", defaultValue: true, "Show how hard your hits launch, as numbers coming off the players you hit.");
             SmashDetailed = c.Bind("Smash", "Detailed scoreboard", defaultValue: false, "The smash scoreboard with hits, accuracy, percent dealt and knockouts per gun. Off: the simple one, lives, percent, knockouts and damage.");

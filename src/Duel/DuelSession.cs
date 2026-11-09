@@ -582,6 +582,8 @@ namespace Strafth.Duels
         private void StartNow(DuelMode mode)
         {
             ModeDef modeDef = ModeDef.Get(mode);
+            // instagib with its "bounce" option: the bounce mode (sent as its own mode, so older versions play it too)
+            if (modeDef == InstagibMaps.Def && Cfg.InstagibBounce.Value) modeDef = InstagibMaps.BounceDef;
             if (Active)
             {
                 Leave(teleportBack: false);
@@ -1084,6 +1086,11 @@ namespace Strafth.Duels
             if (Mode.Smash)
             {
                 SmashTick(localPlayer);
+            }
+            // instagib: the smith reloads by itself once its shot is fired
+            if (Mode.Instagib && !Spectating)
+            {
+                ReloadIfEmpty(gear != null ? gear.RightW : null);
             }
             if (Mode.GunGame)
             {
@@ -3207,7 +3214,7 @@ namespace Strafth.Duels
                     hits++;
                     beamDealt.TryGetValue(target, out var value);
                     beamDealt[target] = value + BeamHit;
-                    Sparks.Hit(end, end - playerCamera.transform.position);
+                    // (no hit sparks for now)
                 }
             }
             if (Time.time >= beamNextSend)

@@ -527,6 +527,20 @@ namespace Strafth.Duels
                 }
             }
             emptyGun = null;
+            StartReload(w);
+        }
+
+        // instagib: the gun in hand, the smith only, as soon as it's empty
+        private void ReloadIfEmpty(Weapon w)
+        {
+            if (w == null || !w.reloadWeapon || w.isReloading || w.chargedBullets > 0f || !w.isActiveAndEnabled) return;
+            if (GunTags.KindOf(w) != GunKind.Smith) return;
+            StartReload(w);
+        }
+
+        // the gun's own reload, with its sound and animation, and no shooting until it's done, the same as pressing reload
+        private static void StartReload(Weapon w)
+        {
             if (!reloadOf.TryGetValue(w.GetType(), out var value))
             {
                 value = AccessTools.Method(w.GetType(), "Reload");

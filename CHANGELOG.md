@@ -1,6 +1,10 @@
 # STRAFTH changelog
 
 ## 2.0.5
+- Instagib and instagib bounce are one mode now: instagib has a "mode" option, normal or bounce. Hover "bounce" to see what it does.
+- Instagib: the smith reloads by itself after its shot, with its own reload animation and sound, like in smash.
+- Vamp LG 1v1: no hit sparks for now.
+- Vamp playground is out of the multiplayer menu for now.
 - Multiplayer: STRAFTH's own netcode is off for now and its setting is gone. Every STRAFTH mode plays on the game's own netcode.
 - Route trainer: the countdown shows hundredths ("2.47"), the seconds big and the hundredths smaller.
 - Route trainer: the ghost setting is gone. There's no ghost until you click someone on the route's leaderboard, and clicking them again takes it away.

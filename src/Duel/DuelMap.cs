@@ -113,13 +113,12 @@ namespace Strafth.Duels
                 object lockObj = all;
                 if (lockObj == null)
                 {
-                    lockObj = new ModeDef[7]
+                    // (vamp playground is out of the menu for now; instagib bounce is instagib's "bounce" option)
+                    lockObj = new ModeDef[5]
                     {
-                        VampMap.Def,
                         Vamp1v1Maps.Def,
                         VampLgMaps.Def,
                         InstagibMaps.Def,
-                        InstagibMaps.BounceDef,
                         SmashMaps.Def,
                         GunGameMaps.Def
                     };
@@ -132,6 +131,9 @@ namespace Strafth.Duels
         public static ModeDef Get(DuelMode id)
         {
             foreach (var m in All) if (m.Id == id) return m;
+            // the modes that aren't in the menu, for a match a host starts with one
+            if (id == DuelMode.InstagibBounce) return InstagibMaps.BounceDef;
+            if (id == DuelMode.Vamp) return VampMap.Def;
             return All[0];
         }
 

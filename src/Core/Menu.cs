@@ -1111,13 +1111,19 @@ namespace Strafth
         }
 
         // label  <  value  >
-        public void Pick(string label, string value, Action<int> step)
+        // (tip: shown while the pointer is on the value)
+        public void Pick(string label, string value, Action<int> step, string tip = null)
         {
             Label(label);
             var prev = UI.Btn(Root, "<", 20f, () => step(-1));
             UI.At((RectTransform)prev.transform, ControlX, Y + 3f, 40f, 40f);
             UI.Center(prev);
-            Text(value.ToLowerInvariant(), 18f, UI.Txt, ControlX + 46f, Y, RightEdge - ControlX - 92f, RowH, TextAlignmentOptions.Center);
+            var shown = Text(value.ToLowerInvariant(), 18f, UI.Txt, ControlX + 46f, Y, RightEdge - ControlX - 92f, RowH, TextAlignmentOptions.Center);
+            if (!string.IsNullOrEmpty(tip))
+            {
+                shown.raycastTarget = true;
+                shown.gameObject.AddComponent<TipArea>().Text = tip;
+            }
             var next = UI.Btn(Root, ">", 20f, () => step(1));
             UI.At((RectTransform)next.transform, RightEdge - 40f, Y + 3f, 40f, 40f);
             UI.Center(next);
