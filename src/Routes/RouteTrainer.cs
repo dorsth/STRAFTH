@@ -197,9 +197,10 @@ namespace Strafth.Routes
                 }
             }
             catch (Exception ex) { Plugin.Log.LogWarning("Routes: couldn't set the cup's weapon swaps (" + ex.Message + ")"); }
-            // every try: all weapons fresh from their spawners, like at the start of a round (a melee still on its
-            // spawner stays, unless the swaps changed)
-            ResetItems(all: true, keepMelee: !swapsChanged);
+            // every try: all weapons fresh from their spawners, like at the start of a round. A melee still on its
+            // spawner stays, also the first time (setting the swaps as you come onto the map made the map's own melee
+            // new, and only the map's own has no collision, so the light/heavy cancel works with it)
+            ResetItems(all: true, keepMelee: true);
             Props.Reset();
         }
 
