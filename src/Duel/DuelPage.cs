@@ -139,8 +139,7 @@ namespace Strafth.Duels
                 {
                     Cfg.InstagibBounce.Value = !Cfg.InstagibBounce.Value;
                     ui.Rebuild();
-                }, bounce ? "right click fires a rocket that doesn't hurt anyone, it only launches you. jump and shoot it at your feet or a wall to fly. left click is the smith, every hit kills."
-                          : "left click is the smith, every hit kills. switch to bounce for a right click rocket that launches you.");
+                }, bounce ? "right click fires a rocket that only launches you. shoot it at your feet or a wall to fly." : null);
                 int num3 = ((Cfg.InstagibMinutes.Value > 0) ? Mathf.Clamp(Cfg.InstagibMinutes.Value, 5, 30) : 0);
                 int frags = Mathf.Clamp(Cfg.InstagibFrags.Value, 20, 50);
                 int at = Array.IndexOf(TimeSteps, num3);
