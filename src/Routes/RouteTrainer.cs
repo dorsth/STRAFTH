@@ -35,6 +35,8 @@ namespace Strafth.Routes
         // Set when a route is picked (or started with the restart key), cleared when you leave its map: going into
         // explore on that map later by yourself is just explore, not the route trainer again.
         private static bool armed;
+        // a melee was made new on this map (picked up and respawned, or replaced): the next start opens the map again
+        private static bool meleeRemade;
         private static string lastScene;
         private float pendingAt;
 
@@ -331,6 +333,19 @@ namespace Strafth.Routes
             if (e == null) { Game.Notify(why); return; }
             if (Map != e.Map) { Pool = e.Pool; Map = e.Map; }
             armed = true;
+            // a melee was made new since the map opened: the map is opened again, so every melee is the map's own
+            // (only that one has no collision and lets you cancel with it), and the route starts once it's there
+            if (meleeRemade)
+            {
+                meleeRemade = false;
+                if (Game.ReloadExplore(SceneName))
+                {
+                    st = St.Idle;
+                    PendingStart = true;
+                    pendingAt = Time.realtimeSinceStartup;
+                    return;
+                }
+            }
             var p = Game.LocalPlayer;
             if (p == null) { againOnSpawn = true; return; }
             var spawns = Spawns(Pool);
@@ -398,6 +413,8 @@ namespace Strafth.Routes
             {
                 var ib = SpawnerItem != null ? SpawnerItem.GetValue(__instance) as ItemBehaviour : null;
                 if (ib == null || ib.GetComponent<MeleeWeapon>() == null) return;
+                // a melee made after the map was set up never acts like the map's own: the next start reloads the map
+                if (I != null && I.appliedFor != null) meleeRemade = true;
                 Plugin.Log.LogInfo("Melee: " + __instance.name + " made " + ib.name + " #" + ib.GetInstanceID() + " (frame " + Time.frameCount + ", scene " + SceneName + ", route trainer " + (I != null ? I.st.ToString() : "-") + ")\n" + Environment.StackTrace);
             }
             catch { }
@@ -519,6 +536,7 @@ namespace Strafth.Routes
                 sceneHandle = s.handle;
                 // left the route's map (to the main menu or anywhere else): not the route trainer anymore
                 if (lastScene != null && lastScene == Map && s.name != Map) armed = false;
+                meleeRemade = false;
                 lastScene = s.name;
                 st = St.Idle;
                 appliedFor = null;

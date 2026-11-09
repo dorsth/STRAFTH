@@ -277,6 +277,26 @@ namespace Strafth
             catch (Exception e) { Notify("couldn't open the map (" + e.Message + ")"); return false; }
         }
 
+        // The same explore map loaded again from scratch (a new copy replacing the open one), everything on it as it was
+        // when it was first opened.
+        public static bool ReloadExplore(string map)
+        {
+            if (SceneMotor.Instance == null || !InstanceFinder.IsServer || OthersPresent) return false;
+            try
+            {
+                var owner = LobbyController.Instance != null && LobbyController.Instance.LocalPlayerController != null ? LobbyController.Instance.LocalPlayerController.Owner : null;
+                if (owner == null) return false;
+                var data = new FishNet.Managing.Scened.SceneLoadData(map);
+                data.PreferredActiveScene = new FishNet.Managing.Scened.SceneLookupData { Name = map };
+                data.ReplaceScenes = FishNet.Managing.Scened.ReplaceOption.All;
+                data.Options.AllowStacking = true;
+                InstanceFinder.SceneManager.LoadConnectionScenes(owner, data);
+                Plugin.Log.LogInfo("Reloading " + map);
+                return true;
+            }
+            catch (Exception e) { Plugin.Log.LogInfo("Couldn't reload the map (" + e.Message + ")"); return false; }
+        }
+
         public static GameObject CharacterPrefab()
         {
             var ci = ClientInstance.Instance;
