@@ -100,7 +100,8 @@ namespace Strafth.Routes
                     ib.dispenserStart = false;
                     ib.enabled = true;
                     var w = ib.GetComponent<Weapon>();
-                    if (w != null) { w.isClicked = false; }
+                    // (a weapon that's been held and has no holder anymore despawns itself: "never held" again, as on its spawner)
+                    if (w != null) { w.isClicked = false; w.heldOnce = false; w.inRightHand = false; w.inLeftHand = false; }
                     var mw = ib.GetComponent<MeleeWeapon>();
                     if (mw != null) FireTimer?.SetValue(mw, 0f);
                     foreach (var mc in ib.GetComponentsInChildren<MeleeChildCollision>(true)) { mc.canHit = false; mc.canHitEnvi = false; }
