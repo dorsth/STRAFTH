@@ -354,7 +354,8 @@ namespace Strafth.Routes
         {
             var tr = new HarmonyMethod(AccessTools.Method(typeof(RouteTrainer), nameof(CanMoveTranspiler)));
             var targets = new List<MethodBase>();
-            foreach (var n in new[] { "Update", "HandleMovementInput", "Jump" }) targets.Add(AccessTools.Method(typeof(FirstPersonController), n));
+            // (not the player's own Update: it keeps running so a crouch stands back up and the camera follows; the
+            // keys themselves are off, see LockKeys)
             foreach (var n in new[] { "HandleInteraction", "PlayerGrab" }) targets.Add(AccessTools.Method(typeof(PlayerPickup), n));
             foreach (var t in typeof(Weapon).Assembly.GetTypes())
             {
