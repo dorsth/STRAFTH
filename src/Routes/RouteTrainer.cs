@@ -237,6 +237,7 @@ namespace Strafth.Routes
                 bool held = ib != null && inHands.Contains(ib.gameObject);
                 // (a weapon floats above its pad and bobs half a metre: within two metres counts as on it)
                 bool onSpawner = ib != null && !held && !ib.isTaken && ib.rootObject == null && (ib.transform.position - s.transform.position).sqrMagnitude < 4f;
+                if (ib != null && ib.GetComponent<MeleeWeapon>() != null) Plugin.Log.LogInfo("Melee: reset " + s.name + " has " + ib.name + " #" + ib.GetInstanceID() + ", " + (ib.transform.position - s.transform.position).magnitude.ToString("0.00") + " m away, held " + held + ", taken " + ib.isTaken + ", kept " + (onSpawner && (!all || keepMelee)));
                 if (onSpawner && (!all || (keepMelee && ib.GetComponent<MeleeWeapon>() != null))) { keep.Add(ib); continue; }
                 if (ib != null && !held) Remove(ib);
                 SpawnerItem.SetValue(s, null);
@@ -354,6 +355,7 @@ namespace Strafth.Routes
 
         public static void PatchCountdown()
         {
+            Patcher.Post(typeof(ItemSpawner), "Spawn", typeof(RouteTrainer), nameof(SpawnedLog));
             var tr = new HarmonyMethod(AccessTools.Method(typeof(RouteTrainer), nameof(CanMoveTranspiler)));
             var targets = new List<MethodBase>();
             // (not the player's own Update: it keeps running so a crouch stands back up and the camera follows; the
@@ -372,6 +374,18 @@ namespace Strafth.Routes
                 catch (Exception ex) { Plugin.Log.LogWarning("Countdown lock: " + m.DeclaringType?.Name + "." + m.Name + " " + ex.Message); }
             }
             foreach (var n in new[] { "SetCrouch", "Slide" }) Patcher.Pre(typeof(FirstPersonController), n, typeof(RouteTrainer), nameof(NoCrouchPrefix));
+        }
+
+        // (for finding what happens to a melee: every melee a spawner makes, with where it came from)
+        private static void SpawnedLog(ItemSpawner __instance)
+        {
+            try
+            {
+                var ib = SpawnerItem != null ? SpawnerItem.GetValue(__instance) as ItemBehaviour : null;
+                if (ib == null || ib.GetComponent<MeleeWeapon>() == null) return;
+                Plugin.Log.LogInfo("Melee: " + __instance.name + " made " + ib.name + " #" + ib.GetInstanceID() + " (frame " + Time.frameCount + ", scene " + SceneName + ", route trainer " + (I != null ? I.st.ToString() : "-") + ")\n" + Environment.StackTrace);
+            }
+            catch { }
         }
 
         private static IEnumerable<CodeInstruction> CanMoveTranspiler(IEnumerable<CodeInstruction> instructions)
