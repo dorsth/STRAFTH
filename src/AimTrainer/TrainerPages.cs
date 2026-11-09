@@ -34,17 +34,21 @@ namespace Strafth.AimTrainer
         private static string filter;
         private static bool benchOnly;
 
-        // the list as shown: A to Z by name, the benchmark's only when that's ticked
+        // the list as shown: A to Z by name (the m2000 and sawed off ones last), the benchmark's only when that's ticked
         private static List<ScenarioDef> Shown(string group)
         {
             var l = new List<ScenarioDef>();
-            foreach (var d in Scenarios.Listed)
+            foreach (var d in Scenarios.All)
             {
                 if (group != null && d.Group != group) continue;
                 if (benchOnly && !Scenarios.Benchmark.Contains(d.Id)) continue;
                 l.Add(d);
             }
-            l.Sort((a, b) => string.Compare(a.Title, b.Title, System.StringComparison.OrdinalIgnoreCase));
+            l.Sort((a, b) =>
+            {
+                int la = Scenarios.Last.Contains(a.Id) ? 1 : 0, lb = Scenarios.Last.Contains(b.Id) ? 1 : 0;
+                return la != lb ? la - lb : string.Compare(a.Title, b.Title, System.StringComparison.OrdinalIgnoreCase);
+            });
             return l;
         }
 

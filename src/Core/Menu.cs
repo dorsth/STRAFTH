@@ -352,7 +352,7 @@ namespace Strafth
             // the tabs themselves
             foreach (var t in Tabs) { var tab = t; Add(tab.Label, "", "", () => RootOf(tab)); }
             // scenarios
-            foreach (var d in Scenarios.Listed)
+            foreach (var d in Scenarios.All)
             {
                 var id = d.Id;
                 Add(d.Title, "aim trainer, " + d.Group, Scenarios.WeaponName(d.Gun) + (d.Dual ? " dual double" : "") + " aim trainer scenario", () => TrainerPages.ScenarioPageFor(id));
