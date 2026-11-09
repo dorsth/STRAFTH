@@ -162,7 +162,7 @@ namespace Strafth.Routes
         private static readonly Dictionary<string, string> GunNames = new Dictionary<string, string>
         {
             { "Gun", "pistol" }, { "AK-K", "ak" }, { "AR15", "ar" }, { "Mac10", "mac-10" }, { "SmithCarbine", "smith carbine" }, { "SawedOff", "sawed-off" },
-            { "HandCanon", "hand canon" }, { "BeamLoad", "beam load" }, { "Impetus", "golden impetus" }, { "HandGrenade", "grenade" },
+            { "HandCanon", "hand canon" }, { "BeamLoad", "beam load" }, { "Impetus", "impetus" }, { "HandGrenade", "grenade" },
             { "GlandGrenade", "gland grenade" }, { "StunGrenade", "stun grenade" }, { "ProximityMine", "proximity mine" }, { "BigFattyBro", "big fatty bro" },
             { "DF_Torrent", "torrent" }, { "DualLauncher", "dual launcher" }, { "HK_G11", "g11" }, { "Yangtse", "yangtse" },
         };
