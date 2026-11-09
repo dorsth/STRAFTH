@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Reflection;
+using System.Reflection.Emit;
 using System.Text;
 using FishNet;
 using FishNet.Object;
@@ -343,17 +344,63 @@ namespace Strafth.Routes
         }
 
         // Through the countdown your keys do nothing (you can still look around), the way a round starts in the game:
-        // the game's "can move" reads false for you until the go.
+        // everywhere the game asks whether you can move (walking, jumping, picking up, shooting) it hears "no" until
+        // the go, and crouching and sliding are held off too. (The game reads that straight from its field, so the
+        // places that read it are pointed at Frozen instead.)
+        private static readonly FieldInfo CanMoveField = AccessTools.Field(typeof(FirstPersonController), "canMove");
+        private static readonly MethodInfo CanMoveGet = AccessTools.Method(typeof(FirstPersonController), "sync___get_value_canMove");
+
         public static void PatchCountdown()
         {
-            Patcher.Post(typeof(FirstPersonController), "sync___get_value_canMove", typeof(RouteTrainer), nameof(CanMovePostfix));
+            var tr = new HarmonyMethod(AccessTools.Method(typeof(RouteTrainer), nameof(CanMoveTranspiler)));
+            var targets = new List<MethodBase>();
+            foreach (var n in new[] { "Update", "HandleMovementInput", "Jump" }) targets.Add(AccessTools.Method(typeof(FirstPersonController), n));
+            foreach (var n in new[] { "HandleInteraction", "PlayerGrab" }) targets.Add(AccessTools.Method(typeof(PlayerPickup), n));
+            foreach (var t in typeof(Weapon).Assembly.GetTypes())
+            {
+                if (!typeof(Weapon).IsAssignableFrom(t) && t.Name != "WeaponHandSpawner") continue;
+                var f = AccessTools.DeclaredMethod(t, "Fire", Type.EmptyTypes);
+                if (f != null) targets.Add(f);
+            }
+            foreach (var m in targets)
+            {
+                if (m == null) continue;
+                try { Plugin.Harmony.Patch(m, null, null, tr); }
+                catch (Exception ex) { Plugin.Log.LogWarning("Countdown lock: " + m.DeclaringType?.Name + "." + m.Name + " " + ex.Message); }
+            }
+            foreach (var n in new[] { "SetCrouch", "Slide" }) Patcher.Pre(typeof(FirstPersonController), n, typeof(RouteTrainer), nameof(NoCrouchPrefix));
         }
 
-        private static void CanMovePostfix(FirstPersonController __instance, ref bool __result)
+        private static IEnumerable<CodeInstruction> CanMoveTranspiler(IEnumerable<CodeInstruction> instructions)
         {
-            if (!__result || I == null || I.st != St.Countdown || __instance == null || !__instance.IsOwner) return;
-            __result = false;
-            __instance.startOfRound = true;
+            var frozen = AccessTools.Method(typeof(RouteTrainer), nameof(Frozen));
+            foreach (var ci in instructions)
+            {
+                if ((CanMoveField != null && ci.LoadsField(CanMoveField)) || (CanMoveGet != null && ci.Calls(CanMoveGet)))
+                {
+                    ci.opcode = OpCodes.Call; ci.operand = frozen;
+                }
+                yield return ci;
+            }
+        }
+
+        private static bool Locked(FirstPersonController p)
+        {
+            return I != null && I.st == St.Countdown && p != null && p.IsOwner;
+        }
+
+        // the player's "can move", or false for you through the countdown (looking around stays on, like a round start)
+        private static bool Frozen(FirstPersonController p)
+        {
+            bool can = p != null && p.canMove;
+            if (can && Locked(p)) { p.startOfRound = true; return false; }
+            return can;
+        }
+
+        // crouching and sliding: off through the countdown (letting go still counts, so nothing stays held)
+        private static bool NoCrouchPrefix(FirstPersonController __instance, UnityEngine.InputSystem.InputAction.CallbackContext ctx)
+        {
+            return ctx.canceled || !Locked(__instance);
         }
 
         public void Stop()
