@@ -377,6 +377,10 @@ namespace Strafth.Routes
         public static void PatchCountdown()
         {
             Patcher.Post(typeof(ItemSpawner), "Spawn", typeof(RouteTrainer), nameof(SpawnedLog));
+            // (for finding who takes the map's own melee away: every melee despawned, with what did it)
+            var so = AccessTools.TypeByName("FishNet.Managing.Server.ServerObjects");
+            var desp = so != null ? AccessTools.Method(so, "Despawn", new[] { typeof(FishNet.Object.NetworkObject), typeof(FishNet.Object.DespawnType), typeof(bool) }) : null;
+            if (desp != null) Patcher.Patch(desp, typeof(RouteTrainer), nameof(DespawnLog), null);
             var tr = new HarmonyMethod(AccessTools.Method(typeof(RouteTrainer), nameof(CanMoveTranspiler)));
             var targets = new List<MethodBase>();
             // (not the player's own Update: it keeps running so a crouch stands back up and the camera follows; the
@@ -395,6 +399,16 @@ namespace Strafth.Routes
                 catch (Exception ex) { Plugin.Log.LogWarning("Countdown lock: " + m.DeclaringType?.Name + "." + m.Name + " " + ex.Message); }
             }
             foreach (var n in new[] { "SetCrouch", "Slide" }) Patcher.Pre(typeof(FirstPersonController), n, typeof(RouteTrainer), nameof(NoCrouchPrefix));
+        }
+
+        private static void DespawnLog(FishNet.Object.NetworkObject networkObject)
+        {
+            try
+            {
+                if (networkObject == null || networkObject.GetComponent<MeleeWeapon>() == null) return;
+                Plugin.Log.LogInfo("Melee: despawned " + networkObject.name + " #" + networkObject.GetComponent<ItemBehaviour>()?.GetInstanceID() + " (frame " + Time.frameCount + ")\n" + Environment.StackTrace);
+            }
+            catch { }
         }
 
         // (for finding what happens to a melee: every melee a spawner makes, with where it came from)
