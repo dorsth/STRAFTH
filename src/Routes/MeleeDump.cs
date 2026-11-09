@@ -37,6 +37,7 @@ namespace Strafth.Routes
 
         public static void All(string why)
         {
+            Plugin.Log.LogInfo("MeleeDump: all, " + why);
             try
             {
                 foreach (var ib in UnityEngine.Object.FindObjectsOfType<ItemBehaviour>())
@@ -45,7 +46,7 @@ namespace Strafth.Routes
                     One(ib, why);
                 }
             }
-            catch (Exception ex) { Plugin.Log.LogInfo("MeleeDump: " + ex.Message); }
+            catch (Exception ex) { Plugin.Log.LogInfo("MeleeDump: " + ex); }
         }
 
         private static void One(ItemBehaviour ib, string why)
@@ -54,7 +55,10 @@ namespace Strafth.Routes
             sb.Append("MeleeDump (" + why + ") " + ib.name + " #" + ib.GetInstanceID() + " frame " + Time.frameCount + "\n");
             // held: from the hand's root, so the player's side shows too (only the weapon's own objects are walked)
             Walk(ib.transform, "", sb);
-            Plugin.Log.LogInfo(sb.ToString());
+            // its own file next to the game's log (BepInEx/strafth-melee-dump.txt): too long for the log
+            try { System.IO.File.AppendAllText(System.IO.Path.Combine(BepInEx.Paths.BepInExRootPath, "strafth-melee-dump.txt"), sb.ToString() + "\n"); }
+            catch (Exception e) { Plugin.Log.LogInfo("MeleeDump: couldn't write (" + e.Message + ")"); }
+            Plugin.Log.LogInfo("MeleeDump: " + why + " " + ib.name + " #" + ib.GetInstanceID() + " (" + sb.Length + " chars)");
         }
 
         private static void Walk(Transform t, string path, StringBuilder sb)
