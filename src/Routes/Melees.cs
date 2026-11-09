@@ -75,6 +75,17 @@ namespace Strafth.Routes
             catch { return false; }
         }
 
+        // A melee a spawner made after the map loaded (one the cup swaps in, like a flamberge for a katana): from now on
+        // it's that spawner's own, put back on every try like the map's own instead of made new each time.
+        public static void Adopt(ItemBehaviour ib, ItemSpawner s)
+        {
+            if (ib == null || s == null || ib.rootObject != null) return;
+            homes.RemoveAll(h => h.Spawner == s);
+            var t = ib.transform;
+            var bob = StartPos != null ? (Vector3)StartPos.GetValue(ib) : Vector3.zero;
+            homes.Add(new Home { Ib = ib, Parent = t.parent, Pos = t.localPosition, Rot = t.localRotation, Scale = t.localScale, Layer = ib.gameObject.layer, Spawner = s, BobFrom = bob, Parts = PartsOf(t) });
+        }
+
         // the map's own melee for a spawner, or null (none when the cup swaps it for another weapon)
         public static ItemBehaviour Of(ItemSpawner s)
         {

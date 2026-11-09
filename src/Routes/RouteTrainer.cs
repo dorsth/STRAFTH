@@ -258,7 +258,7 @@ namespace Strafth.Routes
                 try { s.Spawn(); } catch (Exception ex) { Plugin.Log.LogInfo("Routes: a spawner didn't spawn (" + ex.Message + ")"); }
                 var nb = SpawnerItem.GetValue(s) as ItemBehaviour;
                 if (nb != null) keep.Add(nb);
-                if (nb != null && nb.GetComponent<MeleeWeapon>() != null) Plugin.I.StartCoroutine(LikeMapLoad(nb));
+                if (nb != null && nb.GetComponent<MeleeWeapon>() != null) Plugin.I.StartCoroutine(LikeMapLoad(nb, s));
             }
             // every other weapon lying around goes (dropped on an earlier try, anywhere on the map), so the only weapons
             // are the ones on their spawners (only spawned ones, not the map's own props)
@@ -273,12 +273,14 @@ namespace Strafth.Routes
         // itself up; one made as the map loads gets it later, after. Only that late one acts right (no shove when it's
         // dropped at your feet, the light/heavy cancel works), so a melee made here has its animation set up again once
         // the weapon has set itself up, the way it is on a fresh map.
-        private static System.Collections.IEnumerator LikeMapLoad(ItemBehaviour ib)
+        private static System.Collections.IEnumerator LikeMapLoad(ItemBehaviour ib, ItemSpawner s)
         {
             yield return null; yield return null; yield return null;
             if (ib == null || ib.rootObject != null) yield break;
             try { foreach (var an in ib.GetComponentsInChildren<Animator>(true)) { an.Rebind(); an.Update(0f); } }
             catch (Exception ex) { Plugin.Log.LogInfo("Routes: melee setup " + ex.Message); }
+            // (once it has set itself up: its bob is going) kept from now on, not made new on the next try
+            if (s != null && !ib.isTaken && ib.rootObject == null && SpawnerItem.GetValue(s) as ItemBehaviour == ib) Melees.Adopt(ib, s);
         }
 
         private static void Remove(ItemBehaviour ib)
