@@ -30,6 +30,7 @@ namespace Strafth
             Looks.Init();
             ArenaPatches.Apply();
             TrainerPatches.Apply();
+            Routes.RouteTrainer.PatchCountdown();
             Patcher.Done();
             host.AddComponent<Announcer>();
             host.AddComponent<Trainer>();

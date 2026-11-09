@@ -31,6 +31,10 @@ namespace Strafth.Routes
         public static int Spawn = -1;
         // a route picked in the menu while not on its map: started as soon as the map is ready
         public static bool PendingStart;
+        // Set when a route is picked (or started with the restart key), cleared when you leave its map: going into
+        // explore on that map later by yourself is just explore, not the route trainer again.
+        private static bool armed;
+        private static string lastScene;
         private float pendingAt;
 
         private enum St { Idle, Countdown, Running, Done }
@@ -276,6 +280,7 @@ namespace Strafth.Routes
         public static void Go(RoutePool.Route r)
         {
             Pool = r.Pool; Map = r.Map; Spawn = r.Spawn; Weapon = r.Weapon;
+            armed = true;
             if (OpenMap(r.Map, start: true) && I != null && OnRouteMap()) I.StartRun();
         }
 
@@ -306,6 +311,7 @@ namespace Strafth.Routes
             var e = Here(out why);
             if (e == null) { Game.Notify(why); return; }
             if (Map != e.Map) { Pool = e.Pool; Map = e.Map; }
+            armed = true;
             var p = Game.LocalPlayer;
             if (p == null) { againOnSpawn = true; return; }
             var spawns = Spawns(Pool);
@@ -336,6 +342,20 @@ namespace Strafth.Routes
             ShowHud(true);
         }
 
+        // Through the countdown your keys do nothing (you can still look around), the way a round starts in the game:
+        // the game's "can move" reads false for you until the go.
+        public static void PatchCountdown()
+        {
+            Patcher.Post(typeof(FirstPersonController), "sync___get_value_canMove", typeof(RouteTrainer), nameof(CanMovePostfix));
+        }
+
+        private static void CanMovePostfix(FirstPersonController __instance, ref bool __result)
+        {
+            if (!__result || I == null || I.st != St.Countdown || __instance == null || !__instance.IsOwner) return;
+            __result = false;
+            __instance.startOfRound = true;
+        }
+
         public void Stop()
         {
             st = St.Idle;
@@ -361,7 +381,7 @@ namespace Strafth.Routes
         // on the route's map, and not in the aim trainer, a duel or the STRAFTH box there (those open on the same map)
         private static bool OnRouteMap()
         {
-            return Map != null && !Game.InMainMenu && Game.InExploration && SceneName == Map && !ModeLocks.InStrafth;
+            return armed && Map != null && !Game.InMainMenu && Game.InExploration && SceneName == Map && !ModeLocks.InStrafth;
         }
 
         private static bool Dead(FirstPersonController p)
@@ -377,6 +397,9 @@ namespace Strafth.Routes
             if (s.handle != sceneHandle)
             {
                 sceneHandle = s.handle;
+                // left the route's map (to the main menu or anywhere else): not the route trainer anymore
+                if (lastScene != null && lastScene == Map && s.name != Map) armed = false;
+                lastScene = s.name;
                 st = St.Idle;
                 appliedFor = null;
                 againOnSpawn = false;
