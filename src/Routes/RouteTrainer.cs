@@ -610,9 +610,32 @@ namespace Strafth.Routes
 
         // Held at the spawn, standing on the floor: put just above it, then moved down onto it, so the start is from the
         // ground and not from a small drop (a spawn point can sit a little above the floor).
+        private static readonly FieldInfo CrouchPress = AccessTools.Field(typeof(FirstPersonController), "crouchPress");
+        private static readonly FieldInfo CrouchExit = AccessTools.Field(typeof(FirstPersonController), "crouchExit");
+        private static readonly FieldInfo StandHeight = AccessTools.Field(typeof(FirstPersonController), "standHeight");
+
+        // standing up straight away (a restart while crouched or sliding starts standing, not still crouched)
+        private static void Stand(FirstPersonController p, CharacterController cc)
+        {
+            try
+            {
+                p.isCrouching = false;
+                p.isSliding = false;
+                CrouchPress?.SetValue(p, false);
+                CrouchExit?.SetValue(p, false);
+                if (cc != null && StandHeight != null)
+                {
+                    float h = (float)StandHeight.GetValue(p);
+                    if (h > 0f && Mathf.Abs(cc.height - h) > 0.001f) { cc.height = h; cc.center = new Vector3(0f, h / 2f, 0f); }
+                }
+            }
+            catch (Exception ex) { Plugin.Log.LogInfo("Routes: stand " + ex.Message); }
+        }
+
         private static void Hold(FirstPersonController p, Vector3 at)
         {
             var cc = p.characterController != null ? p.characterController : p.GetComponent<CharacterController>();
+            Stand(p, cc);
             bool was = cc != null && cc.enabled;
             if (cc != null) cc.enabled = false;
             p.transform.position = at + Vector3.up * 0.05f;
