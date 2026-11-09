@@ -235,7 +235,8 @@ namespace Strafth.Routes
                 var ib = SpawnerItem.GetValue(s) as ItemBehaviour;
                 // still sitting on its spawner: stays (unless the swaps changed)
                 bool held = ib != null && inHands.Contains(ib.gameObject);
-                bool onSpawner = ib != null && !held && (ib.transform.position - s.transform.position).sqrMagnitude < 0.25f;
+                // (a weapon floats above its pad and bobs half a metre: within two metres counts as on it)
+                bool onSpawner = ib != null && !held && !ib.isTaken && ib.rootObject == null && (ib.transform.position - s.transform.position).sqrMagnitude < 4f;
                 if (onSpawner && (!all || (keepMelee && ib.GetComponent<MeleeWeapon>() != null))) { keep.Add(ib); continue; }
                 if (ib != null && !held) Remove(ib);
                 SpawnerItem.SetValue(s, null);
