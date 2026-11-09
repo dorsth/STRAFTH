@@ -478,7 +478,7 @@ namespace Strafth.AimTrainer
             case ScenarioId.FrogKilla:
                 Leap(b, t, pp);
                 break;
-            // half of them leap, the other half strafe on the ground
+            // all of them leap
             case ScenarioId.BounceHouse:
                 if (b.Leaper) Leap(b, t, pp);
                 else DodgeMove(b, t, pp, cur.Move);
@@ -960,7 +960,12 @@ namespace Strafth.AimTrainer
                     float air = vy / 20f + Mathf.Sqrt(2f * apex / 30f);
                     b.Impact = b.SegDir * Mathf.Min(28f, b.LeapTravel / (air * 0.75f));
                     b.Vel = Vector3.zero;
-                    Jump(b, vy);
+                    // (off the ground for a moment at the end of the slide, a plain jump didn't happen, and it went on
+                    // sliding along the floor without ever leaving it: the leap always goes now)
+                    b.VY = vy;
+                    b.Grounded = false;
+                    b.AirSince = Clock;
+                    if (b.Anim != null && b.Params.Contains("Jump")) b.Anim.SetTrigger("Jump");
                     b.LeapPhase = 2;
                 }
             }

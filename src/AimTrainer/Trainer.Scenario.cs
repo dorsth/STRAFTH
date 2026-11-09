@@ -663,13 +663,8 @@ namespace Strafth.AimTrainer
             if (d.DoubleJump) b.NextAct = Clock + Random.Range(0.4f, 1.1f);
             // pillar flicks: off to the left or the right pillar in a moment
             if (d.Columns) { b.Sign = Random.value < 0.5f ? -1 : 1; b.LeapTravel = BehindColumn(ColumnX[b.Sign < 0 ? 0 : 2]); b.NextAct = Clock + Random.Range(0.05f, 0.2f); }
-            // bounce house: two of them leap, the others strafe on the ground
-            if (d.Id == ScenarioId.BounceHouse)
-            {
-                int leapers = 0;
-                foreach (var o in bots) if (o != b && !o.Dead && o.Leaper) leapers++;
-                b.Leaper = leapers < 2;
-            }
+            // bounce house: every one of them leaps
+            if (d.Id == ScenarioId.BounceHouse) b.Leaper = true;
             b.Gravity = d.Float ? 0f : 1f;
             // steering in the air. Jumps and slide jumps out of strafing: as a player does it, measured from a
             // recording (28 Oct 2026): a quarter of the ground's (AirAccel x 4.1, about 3.1), so switching from one

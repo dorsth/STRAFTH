@@ -1130,7 +1130,7 @@ namespace Strafth.AimTrainer
                 lines.Add("no accuracy penalty");
                 break;
             }
-            if (Headshots(d))
+            if (Headshots(d) && d.Id != ScenarioId.RevolverAscended)
             {
                 lines.Add("headshot multiplier");
             }
