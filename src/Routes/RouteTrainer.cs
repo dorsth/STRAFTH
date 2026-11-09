@@ -335,17 +335,7 @@ namespace Strafth.Routes
             armed = true;
             // a melee was made new since the map opened: the map is opened again, so every melee is the map's own
             // (only that one has no collision and lets you cancel with it), and the route starts once it's there
-            if (meleeRemade)
-            {
-                meleeRemade = false;
-                if (Game.ReloadExplore(SceneName))
-                {
-                    st = St.Idle;
-                    PendingStart = true;
-                    pendingAt = Time.realtimeSinceStartup;
-                    return;
-                }
-            }
+            meleeRemade = false;
             var p = Game.LocalPlayer;
             if (p == null) { againOnSpawn = true; return; }
             var spawns = Spawns(Pool);
