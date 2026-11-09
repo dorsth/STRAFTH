@@ -48,9 +48,7 @@ namespace Strafth.Routes
                 foreach (var s in spawners) { if (s == null) continue; float d = (s.transform.position - t.position).sqrMagnitude; if (d < best) { best = d; near = s; } }
                 var bob = StartPos != null ? (Vector3)StartPos.GetValue(ib) : Vector3.zero;
                 homes.Add(new Home { Ib = ib, Parent = t.parent, Pos = t.localPosition, Rot = t.localRotation, Scale = t.localScale, Layer = ib.gameObject.layer, Spawner = near, BobFrom = bob });
-                Plugin.Log.LogInfo("Melee: noted " + ib.name + " #" + ib.GetInstanceID() + (near != null ? " on " + near.name : " (no spawner)") + ", parent " + (t.parent != null ? t.parent.name : "-") + ", taken " + ib.isTaken);
             }
-            Plugin.Log.LogInfo("Melee: " + homes.Count + " noted on this map");
         }
 
         // the map's own melee for a spawner, or null
@@ -112,7 +110,6 @@ namespace Strafth.Routes
                         t.localPosition = h.BobFrom;
                         GroundMov?.SetValue(ib, t.DOLocalMove(h.BobFrom + t.parent.up / 2f, 1.4f).SetEase(Ease.InOutSine).SetLoops(-1, LoopType.Yoyo));
                     }
-                    Plugin.Log.LogInfo("Melee: put back " + ib.name + " #" + ib.GetInstanceID());
                 }
                 catch (Exception ex) { Plugin.Log.LogInfo("Melee: couldn't put " + ib.name + " back (" + ex.Message + ")"); }
             }

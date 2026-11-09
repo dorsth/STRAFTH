@@ -35,8 +35,6 @@ namespace Strafth.Routes
         // Set when a route is picked (or started with the restart key), cleared when you leave its map: going into
         // explore on that map later by yourself is just explore, not the route trainer again.
         private static bool armed;
-        // a melee was made new on this map (picked up and respawned, or replaced): the next start opens the map again
-        private static bool meleeRemade;
         private static string lastScene;
         private float pendingAt;
 
@@ -228,7 +226,6 @@ namespace Strafth.Routes
         // shoves you, the light/heavy cancel doesn't work), so a melee that's still on its spawner is kept, not made new.
         private static void ResetItems(bool all, bool keepMelee = true)
         {
-            MeleeDump.All("before a reset");
             if (!InstanceFinder.IsServer || SpawnerItem == null) return;
             NoteHands();
             var keep = new HashSet<ItemBehaviour>();
@@ -245,7 +242,7 @@ namespace Strafth.Routes
                 var own = Melees.Of(s);
                 if (own != null)
                 {
-                    if (ib != null && ib != own && !inHands.Contains(ib.gameObject)) { Plugin.Log.LogInfo("Melee: removed " + ib.name + " #" + ib.GetInstanceID() + " (a new one on " + s.name + ")"); Remove(ib); }
+                    if (ib != null && ib != own && !inHands.Contains(ib.gameObject)) Remove(ib);
                     SpawnerItem.SetValue(s, own);
                     keep.Add(own);
                     continue;
@@ -254,7 +251,6 @@ namespace Strafth.Routes
                 bool held = ib != null && inHands.Contains(ib.gameObject);
                 // (a weapon floats above its pad and bobs half a metre: within two metres counts as on it)
                 bool onSpawner = ib != null && !held && !ib.isTaken && ib.rootObject == null && (ib.transform.position - s.transform.position).sqrMagnitude < 4f;
-                if (ib != null && ib.GetComponent<MeleeWeapon>() != null) Plugin.Log.LogInfo("Melee: reset " + s.name + " has " + ib.name + " #" + ib.GetInstanceID() + ", " + (ib.transform.position - s.transform.position).magnitude.ToString("0.00") + " m away, held " + held + ", taken " + ib.isTaken + ", kept " + (onSpawner && (!all || keepMelee)));
                 if (onSpawner && (!all || (keepMelee && ib.GetComponent<MeleeWeapon>() != null))) { keep.Add(ib); continue; }
                 if (ib != null && !held) Remove(ib);
                 SpawnerItem.SetValue(s, null);
@@ -268,7 +264,6 @@ namespace Strafth.Routes
             foreach (var ib in FindObjectsOfType<ItemBehaviour>())
             {
                 if (ib == null || keep.Contains(ib) || inHands.Contains(ib.gameObject) || Melees.IsOwn(ib) || !ib.name.Contains("(Clone)")) continue;
-                if (ib.GetComponent<MeleeWeapon>() != null) Plugin.Log.LogInfo("Melee: removed " + ib.name + " #" + ib.GetInstanceID());
                 Remove(ib);
             }
         }
@@ -336,7 +331,6 @@ namespace Strafth.Routes
             armed = true;
             // a melee was made new since the map opened: the map is opened again, so every melee is the map's own
             // (only that one has no collision and lets you cancel with it), and the route starts once it's there
-            meleeRemade = false;
             var p = Game.LocalPlayer;
             if (p == null) { againOnSpawn = true; return; }
             var spawns = Spawns(Pool);
@@ -376,11 +370,6 @@ namespace Strafth.Routes
 
         public static void PatchCountdown()
         {
-            Patcher.Post(typeof(ItemSpawner), "Spawn", typeof(RouteTrainer), nameof(SpawnedLog));
-            // (for finding who takes the map's own melee away: every melee despawned, with what did it)
-            var so = AccessTools.TypeByName("FishNet.Managing.Server.ServerObjects");
-            var desp = so != null ? AccessTools.Method(so, "Despawn", new[] { typeof(FishNet.Object.NetworkObject), typeof(FishNet.Object.DespawnType), typeof(bool) }) : null;
-            if (desp != null) Patcher.Patch(desp, typeof(RouteTrainer), nameof(DespawnLog), null);
             var tr = new HarmonyMethod(AccessTools.Method(typeof(RouteTrainer), nameof(CanMoveTranspiler)));
             var targets = new List<MethodBase>();
             // (not the player's own Update: it keeps running so a crouch stands back up and the camera follows; the
@@ -399,30 +388,6 @@ namespace Strafth.Routes
                 catch (Exception ex) { Plugin.Log.LogWarning("Countdown lock: " + m.DeclaringType?.Name + "." + m.Name + " " + ex.Message); }
             }
             foreach (var n in new[] { "SetCrouch", "Slide" }) Patcher.Pre(typeof(FirstPersonController), n, typeof(RouteTrainer), nameof(NoCrouchPrefix));
-        }
-
-        private static void DespawnLog(FishNet.Object.NetworkObject networkObject)
-        {
-            try
-            {
-                if (networkObject == null || networkObject.GetComponent<MeleeWeapon>() == null) return;
-                Plugin.Log.LogInfo("Melee: despawned " + networkObject.name + " #" + networkObject.GetComponent<ItemBehaviour>()?.GetInstanceID() + " (frame " + Time.frameCount + ")\n" + Environment.StackTrace);
-            }
-            catch { }
-        }
-
-        // (for finding what happens to a melee: every melee a spawner makes, with where it came from)
-        private static void SpawnedLog(ItemSpawner __instance)
-        {
-            try
-            {
-                var ib = SpawnerItem != null ? SpawnerItem.GetValue(__instance) as ItemBehaviour : null;
-                if (ib == null || ib.GetComponent<MeleeWeapon>() == null) return;
-                // a melee made after the map was set up never acts like the map's own: the next start reloads the map
-                if (I != null && I.appliedFor != null) meleeRemade = true;
-                Plugin.Log.LogInfo("Melee: " + __instance.name + " made " + ib.name + " #" + ib.GetInstanceID() + " (frame " + Time.frameCount + ", scene " + SceneName + ", route trainer " + (I != null ? I.st.ToString() : "-") + ")\n" + Environment.StackTrace);
-            }
-            catch { }
         }
 
         private static IEnumerable<CodeInstruction> CanMoveTranspiler(IEnumerable<CodeInstruction> instructions)
@@ -541,7 +506,6 @@ namespace Strafth.Routes
                 sceneHandle = s.handle;
                 // left the route's map (to the main menu or anywhere else): not the route trainer anymore
                 if (lastScene != null && lastScene == Map && s.name != Map) armed = false;
-                meleeRemade = false;
                 lastScene = s.name;
                 st = St.Idle;
                 appliedFor = null;
@@ -648,7 +612,6 @@ namespace Strafth.Routes
         private void LateUpdate()
         {
             LockKeys(st == St.Countdown && OnRouteMap() ? Game.LocalPlayer : null);
-            if (OnRouteMap()) MeleeDump.Tick();
             if (st != St.Countdown || prepareAt >= 0f || SpawnerItem == null) { if (stillAt.Count > 0) stillAt.Clear(); return; }
             try
             {

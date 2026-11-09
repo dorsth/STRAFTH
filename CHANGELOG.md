@@ -1,5 +1,16 @@
 # STRAFTH changelog
 
+## 2.0.9
+- Route trainer: melees act like they do at the start of a take on every try. The game's melee only has no collision (so the light/heavy cancel works) when it's the one the map loaded with; a melee spawned later collides and can't be cancelled. The route trainer now keeps each spawner's own melee and puts that same one back on every restart instead of letting a new one spawn.
+- Route trainer: through the countdown your keys do nothing (moving, jumping, crouching, sliding, leaning, picking up, shooting), like the start of a round. You can still look around, and what you hold at the go counts right away.
+- Route trainer: a restart stands you up straight away (no more starting the next run crouched), and the speed under the keys goes back to 0.
+- Route trainer: through the countdown the weapons on their spawners don't spin or bob, including the ones that float above their pad.
+- Route trainer: going into explore on a map you ran routes on is plain explore again (it used to start the route trainer again).
+- Aim trainer: every player in ar bounce house leaps.
+- Aim trainer: leaping players always leave the ground (some slid along the floor as if they'd jump and never did).
+- Aim trainer: no "headshot multiplier" tag on revolver ascended.
+- Aim trainer: the ar scenarios are listed right after the smith ones.
+
 ## 2.0.8
 - The countdown shows whole seconds again by default, in the aim trainer and the route trainer. "detailed countdown" in settings (aim trainer or route trainer, it's one setting) shows it as "2.47" instead.
 - The countdown, and the route trainer's times at the top (time, your best, record), no longer shake while they count. Every digit takes the same width, so the numbers stay in place.

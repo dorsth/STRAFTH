@@ -47,9 +47,15 @@ namespace Strafth.AimTrainer
             l.Sort((a, b) =>
             {
                 int la = Scenarios.Last.Contains(a.Id) ? 1 : 0, lb = Scenarios.Last.Contains(b.Id) ? 1 : 0;
-                return la != lb ? la - lb : string.Compare(a.Title, b.Title, System.StringComparison.OrdinalIgnoreCase);
+                return la != lb ? la - lb : string.Compare(SortKey(a), SortKey(b), System.StringComparison.OrdinalIgnoreCase);
             });
             return l;
+        }
+
+        // A to Z, except the ar scenarios come right after the smith ones
+        private static string SortKey(ScenarioDef d)
+        {
+            return d.Title.StartsWith("ar ", System.StringComparison.OrdinalIgnoreCase) ? "smith\uffff" + d.Title : d.Title;
         }
 
         public override void Build(PageUI ui)
