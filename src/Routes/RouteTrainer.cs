@@ -384,6 +384,47 @@ namespace Strafth.Routes
             }
         }
 
+        // Through the countdown the keys themselves are off (moving, jumping, sprinting, crouching and sliding, leaning,
+        // picking up and dropping), on again on the go: what you hold then counts right away. Looking around stays on.
+        private static readonly string[] PlayerKeys = { "move", "jump", "run", "crouch", "moveUp", "leanLeft", "leanRight" };
+        private static readonly string[] PickupKeys = { "interact", "drop", "change" };
+        private static readonly List<UnityEngine.InputSystem.InputAction> keysOff = new List<UnityEngine.InputSystem.InputAction>();
+
+        private static void LockKeys(FirstPersonController p)
+        {
+            if (p == null)
+            {
+                if (keysOff.Count == 0) return;
+                foreach (var a in keysOff) try { if (a != null && !a.enabled) a.Enable(); } catch { }
+                keysOff.Clear();
+                return;
+            }
+            // every frame while it counts: the game turns its keys back on now and then (a menu closing)
+            try
+            {
+                Off(p, PlayerKeys);
+                var pick = p.GetComponentInChildren<PlayerPickup>(true);
+                if (pick != null) Off(pick, PickupKeys);
+            }
+            catch (Exception ex) { Plugin.Log.LogInfo("Routes: keys " + ex.Message); }
+        }
+
+        private static readonly Dictionary<string, FieldInfo> keyFields = new Dictionary<string, FieldInfo>();
+        private static void Off(object owner, string[] names)
+        {
+            foreach (var n in names)
+            {
+                string k = owner.GetType().Name + "." + n;
+                if (!keyFields.TryGetValue(k, out var f)) keyFields[k] = f = AccessTools.Field(owner.GetType(), n);
+                var a = f != null ? f.GetValue(owner) as UnityEngine.InputSystem.InputAction : null;
+                if (a == null || !a.enabled) continue;
+                a.Disable();
+                if (!keysOff.Contains(a)) keysOff.Add(a);
+            }
+        }
+
+        private void OnDisable() { LockKeys(null); }
+
         private static bool Locked(FirstPersonController p)
         {
             return I != null && I.st == St.Countdown && p != null && p.IsOwner;
@@ -549,6 +590,7 @@ namespace Strafth.Routes
         // script, which turns and bobs them, held off). On the go they're all made new anyway.
         private void LateUpdate()
         {
+            LockKeys(st == St.Countdown && OnRouteMap() ? Game.LocalPlayer : null);
             if (st != St.Countdown || prepareAt >= 0f || SpawnerItem == null) return;
             try
             {
@@ -556,6 +598,9 @@ namespace Strafth.Routes
                 {
                     var ib = s != null ? SpawnerItem.GetValue(s) as ItemBehaviour : null;
                     if (ib == null || ib.isTaken || ib.rootObject != null || ib.transform.parent != s.transform) continue;
+                    // a melee is left alone: it's kept from try to try (not made new), and one held off like this
+                    // stays off, so it wouldn't act like the map's own (the light/heavy cancel, no shove when dropped)
+                    if (ib.GetComponent<MeleeWeapon>() != null) continue;
                     if (ib.enabled) ib.enabled = false;
                     ib.transform.rotation = Quaternion.LookRotation(s.transform.right);
                 }
