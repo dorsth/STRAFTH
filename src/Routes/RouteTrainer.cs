@@ -377,6 +377,9 @@ namespace Strafth.Routes
         public static void PatchCountdown()
         {
             Patcher.Post(typeof(ItemSpawner), "Spawn", typeof(RouteTrainer), nameof(SpawnedLog));
+            var init = AccessTools.Method(typeof(FishNet.Object.NetworkObject), "Initialize", new[] { typeof(bool), typeof(bool) });
+            if (init != null) Patcher.Patch(init, typeof(RouteTrainer), nameof(MeleeClientInit), null);
+            else Plugin.Log.LogWarning("Routes: no NetworkObject.Initialize, melees made later keep their collision");
             var tr = new HarmonyMethod(AccessTools.Method(typeof(RouteTrainer), nameof(CanMoveTranspiler)));
             var targets = new List<MethodBase>();
             // (not the player's own Update: it keeps running so a crouch stands back up and the camera follows; the
@@ -395,6 +398,19 @@ namespace Strafth.Routes
                 catch (Exception ex) { Plugin.Log.LogWarning("Countdown lock: " + m.DeclaringType?.Name + "." + m.Name + " " + ex.Message); }
             }
             foreach (var n in new[] { "SetCrouch", "Slide" }) Patcher.Pre(typeof(FirstPersonController), n, typeof(RouteTrainer), nameof(NoCrouchPrefix));
+        }
+
+        // What makes a map's own melee act right (no collision, the light/heavy cancel works): you're the host, and it
+        // was made while the map loaded, so your own game (the "client" side of the host) never set it up as a networked
+        // object; only the server side did. One made later gets set up on your side too, and that's the one with the
+        // collision. So on a route trainer map, a melee made later skips that client side set up as well, the same as
+        // the map's own. (The comparison of both, field by field, showed nothing else different.)
+        private static bool MeleeClientInit(FishNet.Object.NetworkObject __instance, bool asServer)
+        {
+            if (asServer || __instance == null || !OnRouteMap() || !InstanceFinder.IsServer) return true;
+            if (__instance.GetComponent<MeleeWeapon>() == null) return true;
+            Plugin.Log.LogInfo("Melee: " + __instance.name + " #" + __instance.GetInstanceID() + " not set up on the client side, like the map's own");
+            return false;
         }
 
         // (for finding what happens to a melee: every melee a spawner makes, with where it came from)
