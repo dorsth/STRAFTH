@@ -23,6 +23,17 @@ namespace Strafth.Routes
             public int Layer;
             public ItemSpawner Spawner;
             public Vector3 BobFrom;
+            // every part of the weapon as it was (holding it tilts some, like the aim strafe pivot, and dropping it
+            // leaves them tilted)
+            public List<KeyValuePair<Transform, Pose>> Parts;
+        }
+
+        private static List<KeyValuePair<Transform, Pose>> PartsOf(Transform root)
+        {
+            var l = new List<KeyValuePair<Transform, Pose>>();
+            foreach (var c in root.GetComponentsInChildren<Transform>(true))
+                if (c != root) l.Add(new KeyValuePair<Transform, Pose>(c, new Pose(c.localPosition, c.localRotation)));
+            return l;
         }
 
         private static readonly List<Home> homes = new List<Home>();
@@ -47,7 +58,7 @@ namespace Strafth.Routes
                 ItemSpawner near = null; float best = 4f;
                 foreach (var s in spawners) { if (s == null) continue; float d = (s.transform.position - t.position).sqrMagnitude; if (d < best) { best = d; near = s; } }
                 var bob = StartPos != null ? (Vector3)StartPos.GetValue(ib) : Vector3.zero;
-                homes.Add(new Home { Ib = ib, Parent = t.parent, Pos = t.localPosition, Rot = t.localRotation, Scale = t.localScale, Layer = ib.gameObject.layer, Spawner = near, BobFrom = bob });
+                homes.Add(new Home { Ib = ib, Parent = t.parent, Pos = t.localPosition, Rot = t.localRotation, Scale = t.localScale, Layer = ib.gameObject.layer, Spawner = near, BobFrom = bob, Parts = PartsOf(t) });
             }
         }
 
@@ -106,6 +117,7 @@ namespace Strafth.Routes
                     t.SetParent(h.Parent, false);
                     t.localPosition = h.Pos; t.localRotation = h.Rot; t.localScale = h.Scale;
                     ib.gameObject.layer = h.Layer;
+                    if (h.Parts != null) foreach (var kv in h.Parts) if (kv.Key != null) { kv.Key.localPosition = kv.Value.position; kv.Key.localRotation = kv.Value.rotation; }
                     ib.isTaken = false;
                     ib.lastPlayerHolder = null;
                     ib.dispenserStart = false;
