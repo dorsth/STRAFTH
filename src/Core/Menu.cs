@@ -1437,7 +1437,7 @@ namespace Strafth
         public override void Build(PageUI ui)
         {
             ui.Crumb();
-            ui.Link("general", "menu key, restart key, strafth.com", () => Child(new GeneralSettingsPage()));
+            ui.Link("general", "menu key, restart key, strafth.com, updates", () => Child(new GeneralSettingsPage()));
             foreach (var f in Features.All)
             {
                 IEnumerable<SettingsLink> links;
@@ -1466,6 +1466,10 @@ namespace Strafth
             ui.Header("strafth.com");
             ui.Toggle("share my aim scores", "off hides your scores on strafth.com, on again brings them back", Cfg.ShareScores.Value, v => { Cfg.ShareScores.Value = v; ShareSync.Changed(); });
             ui.Toggle("share my route times", "off hides your times on strafth.com, on again brings them back", Routes.RouteTrainer.ShareTimes.Value, v => { Routes.RouteTrainer.ShareTimes.Value = v; ShareSync.Changed(); });
+            ui.Header("updates");
+            ui.Toggle("check at start", "asks thunderstore once, at start, whether a newer STRAFTH is out", Updates.AtStart.Value, v => { Updates.AtStart.Value = v; Plugin.Settings.Save(); });
+            ui.Row("update", Updates.Status(), () => { Updates.Use(Plugin.I); ui.Rebuild(); }, false, "checks thunderstore and puts a newer STRAFTH in place. installed with a mod manager: update it there");
+            if (Updates.Ready()) ui.Row("restart now", null, () => Updates.Restart(), false, "closes the game and starts it again through steam, with the new version");
         }
     }
 
