@@ -120,19 +120,19 @@ namespace Strafth.Duels
         private static void RoofHalf(int k)
         {
             MapDraw.B(k, -31f, 12f, -23f, 31f, 12.4f, 0f, 10);
-            for (float num = -25f; num <= 25f; num += 10f)
+            for (float x = -25f; x <= 25f; x += 10f)
             {
-                MapDraw.B(k, num - 0.2f, 11.2f, -22f, num + 0.2f, 12f, 0f, 2);
-                MapDraw.B(k, num - 0.3f, 0f, -13.3f, num + 0.3f, 11.2f, -12.7f, 2);
+                MapDraw.B(k, x - 0.2f, 11.2f, -22f, x + 0.2f, 12f, 0f, 2);
+                MapDraw.B(k, x - 0.3f, 0f, -13.3f, x + 0.3f, 11.2f, -12.7f, 2);
             }
-            float[] array = new float[2] { -12f, -4f };
-            foreach (float num2 in array)
+            float[] zs = new float[2] { -12f, -4f };
+            foreach (float z in zs)
             {
-                MapDraw.B(k, -30f, 11.5f, num2 - 0.15f, 30f, 12f, num2 + 0.15f, 2);
+                MapDraw.B(k, -30f, 11.5f, z - 0.15f, 30f, 12f, z + 0.15f, 2);
             }
-            for (float num3 = -26f; num3 < 26f; num3 += 8f)
+            for (float x = -26f; x < 26f; x += 8f)
             {
-                MapDraw.B(k, num3, 8.5f, -22.02f, num3 + 5f, 10.5f, -21.97f, 8);
+                MapDraw.B(k, x, 8.5f, -22.02f, x + 5f, 10.5f, -21.97f, 8);
             }
         }
 
@@ -159,9 +159,9 @@ namespace Strafth.Duels
             MapDraw.RailX(k, -26.5f, -14.2f, -19.45f, 4.5f, 6);
             MapDraw.RailX(k, -12.2f, 12.2f, -19.45f, 4.5f, 6);
             MapDraw.RailX(k, 14.2f, 20f, -19.45f, 4.5f, 6);
-            for (float num = -27f; num <= 19f; num += 6f)
+            for (float x = -27f; x <= 19f; x += 6f)
             {
-                MapDraw.B(k, num - 0.12f, 0f, -19.82f, num + 0.12f, 4.2f, -19.58f, 2);
+                MapDraw.B(k, x - 0.12f, 0f, -19.82f, x + 0.12f, 4.2f, -19.58f, 2);
             }
             MapDraw.B(k, -30f, 4.2f, -19.5f, -27f, 4.5f, -17.6f, 15);
             MapDraw.B(k, -28f, 4.2f, -22f, -27f, 4.5f, -19.5f, 15);
@@ -175,12 +175,12 @@ namespace Strafth.Duels
             MapDraw.B(k, -14.2f, 4.2f, -19.5f, -12.2f, 4.5f, 19.5f, 15);
             MapDraw.RailZ(k, -19.5f, 19.5f, -14.15f, 4.5f, 6);
             MapDraw.RailZ(k, -19.5f, 19.5f, -12.25f, 4.5f, 6);
-            float[] array = new float[4] { -12f, -4f, 4f, 12f };
-            foreach (float num in array)
+            float[] zs = new float[4] { -12f, -4f, 4f, 12f };
+            foreach (float z in zs)
             {
-                MapDraw.B(k, -14.3f, 4f, num - 0.15f, -12.099999f, 4.2f, num + 0.15f, 3);
-                MapDraw.B(k, -14.3f, 4.2f, num - 0.03f, -14.24f, 12f, num + 0.03f, 3);
-                MapDraw.B(k, -12.16f, 4.2f, num - 0.03f, -12.099999f, 12f, num + 0.03f, 3);
+                MapDraw.B(k, -14.3f, 4f, z - 0.15f, -12.099999f, 4.2f, z + 0.15f, 3);
+                MapDraw.B(k, -14.3f, 4.2f, z - 0.03f, -14.24f, 12f, z + 0.03f, 3);
+                MapDraw.B(k, -12.16f, 4.2f, z - 0.03f, -12.099999f, 12f, z + 0.03f, 3);
             }
         }
 
@@ -200,14 +200,14 @@ namespace Strafth.Duels
             Press(k, -22.5f, -10.5f);
             Press(k, -9.5f, -10.5f);
             MapDraw.B(k, 8f, 0.7f, -7.2f, 24f, 1f, -6f, 13);
-            for (float num = 8.5f; num < 24f; num += 3f)
+            for (float x = 8.5f; x < 24f; x += 3f)
             {
-                MapDraw.B(k, num, 0f, -7.1f, num + 0.2f, 0.7f, -6.1f, 2);
+                MapDraw.B(k, x, 0f, -7.1f, x + 0.2f, 0.7f, -6.1f, 2);
             }
-            float[] array = new float[3] { 10f, 15f, 20.5f };
-            foreach (float num2 in array)
+            float[] xs = new float[3] { 10f, 15f, 20.5f };
+            foreach (float x in xs)
             {
-                MapDraw.B(k, num2, 1f, -7.1f, num2 + 1.1f, 1.9f, -6.1f, 7);
+                MapDraw.B(k, x, 1f, -7.1f, x + 1.1f, 1.9f, -6.1f, 7);
             }
             MapDraw.B(k, 24f, 0f, -7.6f, 26f, 2.4f, -5.6f, 3);
             for (int j = 0; j < 7; j++)
@@ -223,17 +223,17 @@ namespace Strafth.Duels
             MapDraw.B(k, -12f, 1.2f, -8.4f, -10.8f, 2.4f, -7.2f, 7);
             MapDraw.B(k, 26f, 0f, -4.5f, 27.2f, 1.2f, -3.3f, 7);
             MapDraw.B(k, 27.3f, 0f, -4.5f, 28.5f, 1.2f, -3.3f, 7);
-            Vector2[] array2 = new Vector2[4]
+            Vector2[] spots = new Vector2[4]
             {
                 new Vector2(-2.5f, -17f),
                 new Vector2(-1.7f, -17f),
                 new Vector2(-2.1f, -16.2f),
                 new Vector2(15.5f, -16.5f)
             };
-            for (int i = 0; i < array2.Length; i++)
+            for (int i = 0; i < spots.Length; i++)
             {
-                Vector2 vector = array2[i];
-                MapDraw.B(k, vector.x - 0.3f, 0f, vector.y - 0.3f, vector.x + 0.3f, 0.9f, vector.y + 0.3f, 9);
+                Vector2 spot = spots[i];
+                MapDraw.B(k, spot.x - 0.3f, 0f, spot.y - 0.3f, spot.x + 0.3f, 0.9f, spot.y + 0.3f, 9);
             }
             Drum(k, -25f, -1.8f, 0.95f, 1.5f);
             Drum(k, -22.8f, -2.4f, 0.8f, 1.2f);
@@ -248,56 +248,56 @@ namespace Strafth.Duels
 
         private static void Forklift(int k, float cx, float cz)
         {
-            float[] array = new float[2]
+            float[] stops = new float[2]
             {
                 cz - 0.45f,
                 cz + 0.5f
             };
-            foreach (float num in array)
+            foreach (float z in stops)
             {
-                MapDraw.B(k, cx - 0.55f - 0.1f, 0f, num - 0.28f, cx - 0.55f + 0.12f, 0.56f, num + 0.28f, 3);
-                MapDraw.B(k, cx + 0.55f - 0.12f, 0f, num - 0.28f, cx + 0.55f + 0.1f, 0.56f, num + 0.28f, 3);
+                MapDraw.B(k, cx - 0.55f - 0.1f, 0f, z - 0.28f, cx - 0.55f + 0.12f, 0.56f, z + 0.28f, 3);
+                MapDraw.B(k, cx + 0.55f - 0.12f, 0f, z - 0.28f, cx + 0.55f + 0.1f, 0.56f, z + 0.28f, 3);
             }
             MapDraw.B(k, cx - 0.55f, 0.22f, cz - 0.75f, cx + 0.55f, 0.95f, cz + 0.75f, 6);
             MapDraw.B(k, cx - 0.55f - 0.05f, 0.22f, cz + 0.75f, cx + 0.55f + 0.05f, 1.2f, cz + 1.05f, 3);
             MapDraw.B(k, cx - 0.25f, 0.95f, cz + 0.15f, cx + 0.25f, 1.35f, cz + 0.5f, 3);
-            array = new float[2]
+            stops = new float[2]
             {
                 cx - 0.55f + 0.05f,
                 cx + 0.55f - 0.05f
             };
-            foreach (float num2 in array)
+            foreach (float x in stops)
             {
-                float[] array2 = new float[2]
+                float[] zs = new float[2]
                 {
                     cz - 0.6f,
                     cz + 0.65f
                 };
-                foreach (float num3 in array2)
+                foreach (float z in zs)
                 {
-                    MapDraw.B(k, num2 - 0.04f, 0.95f, num3 - 0.04f, num2 + 0.04f, 2.15f, num3 + 0.04f, 3);
+                    MapDraw.B(k, x - 0.04f, 0.95f, z - 0.04f, x + 0.04f, 2.15f, z + 0.04f, 3);
                 }
             }
             MapDraw.B(k, cx - 0.55f, 2.15f, cz - 0.66f, cx + 0.55f, 2.22f, cz + 0.71f, 3);
-            array = new float[2]
+            stops = new float[2]
             {
                 cx - 0.4f,
                 cx + 0.4f
             };
-            foreach (float num4 in array)
+            foreach (float x in stops)
             {
-                MapDraw.B(k, num4 - 0.05f, 0.1f, cz - 0.9f, num4 + 0.05f, 2.6f, cz - 0.75f, 2);
+                MapDraw.B(k, x - 0.05f, 0.1f, cz - 0.9f, x + 0.05f, 2.6f, cz - 0.75f, 2);
             }
             MapDraw.B(k, cx - 0.45f, 2.5f, cz - 0.9f, cx + 0.45f, 2.6f, cz - 0.75f, 2);
             MapDraw.B(k, cx - 0.45f, 0.1f, cz - 1f, cx + 0.45f, 0.6f, cz - 0.9f, 3);
-            array = new float[2]
+            stops = new float[2]
             {
                 cx - 0.25f,
                 cx + 0.25f
             };
-            foreach (float num5 in array)
+            foreach (float x in stops)
             {
-                MapDraw.B(k, num5 - 0.07f, 0.03f, cz - 1.75f, num5 + 0.07f, 0.1f, cz - 1f, 2);
+                MapDraw.B(k, x - 0.07f, 0.03f, cz - 1.75f, x + 0.07f, 0.1f, cz - 1f, 2);
             }
         }
 

@@ -109,9 +109,6 @@ namespace Strafth.AimTrainer
             return high;
         }
 
-        // signed again with the install id (after it changed, see Leaderboard.Token)
-        internal static void Resign() { if (file != null) Save(); }
-
         internal static void Save()
         {
             if (file == null) return;

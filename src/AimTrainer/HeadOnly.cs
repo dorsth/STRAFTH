@@ -93,6 +93,8 @@ namespace Strafth.AimTrainer
         // body's animation does (a floating player's sprint pose had it looking down)
         private void AimHeads()
         {
+            // no bots (every frame outside the aim trainer): no player or camera looked up for nothing
+            if (bots.Count == 0) return;
             var p = Game.LocalPlayer;
             if (p == null) return;
             Vector3 eye = p.playerCamera != null ? p.playerCamera.transform.position : p.transform.position + Vector3.up * 1.6f;

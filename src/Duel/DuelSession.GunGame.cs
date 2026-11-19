@@ -85,39 +85,39 @@ namespace Strafth.Duels
         // an assist, the victim respawns.
         private void GgFrag(ulong victim, ulong killer, bool fell)
         {
-            Weapon weapon = ggKillWeapon;
+            Weapon killedWith = ggKillWeapon;
             ggKillWeapon = null;
-            bool flag = ggMelee && !fell && killer != 0L && killer != victim && IsKnife(weapon);
-            FeedKill(victim, killer, fell, flag ? "stylus" : null);
-            if (Board.TryGetValue(victim, out var value))
+            bool knifed = ggMelee && !fell && killer != 0L && killer != victim && IsKnife(killedWith);
+            FeedKill(victim, killer, fell, knifed ? "stylus" : null);
+            if (Board.TryGetValue(victim, out var victimRow))
             {
-                value.Deaths++;
+                victimRow.Deaths++;
             }
-            bool flag2 = false;
-            if (killer != 0L && killer != victim && Board.TryGetValue(killer, out var value2))
+            bool won = false;
+            if (killer != 0L && killer != victim && Board.TryGetValue(killer, out var row))
             {
-                value2.Kills++;
+                row.Kills++;
                 SetHealth(killer, MaxHealth);
                 Net.Send(killer, "frag", victim);
-                if (!flag)
+                if (!knifed)
                 {
-                    if (value2.Level >= GunGame.Last)
+                    if (row.Level >= GunGame.Last)
                     {
-                        flag2 = weapon != null && GunGame.IsImpetus(weapon);
+                        won = killedWith != null && GunGame.IsImpetus(killedWith);
                     }
                     else
                     {
-                        LevelUp(killer, value2, "kill");
+                        LevelUp(killer, row, "kill");
                     }
                 }
             }
-            if (flag && value != null)
+            if (knifed && victimRow != null)
             {
-                LevelDown(victim, value, killer);
+                LevelDown(victim, victimRow, killer);
             }
             Assists(victim, killer);
             ggDealt.Remove(victim);
-            if (flag2)
+            if (won)
             {
                 EndMatch(killer);
             }
@@ -288,13 +288,13 @@ namespace Strafth.Duels
             {
                 return;
             }
-            ulong num = ULong(f[0]);
-            int num2 = Mathf.Clamp(Int(f[1]), 0, GunGame.Last);
-            string text = ((f.Length > 3) ? f[3] : "");
-            if (Board.TryGetValue(num, out var value))
+            ulong who = ULong(f[0]);
+            int level = Mathf.Clamp(Int(f[1]), 0, GunGame.Last);
+            string why = ((f.Length > 3) ? f[3] : "");
+            if (Board.TryGetValue(who, out var row))
             {
-                value.Level = num2;
-                value.Assists = Int(f[2]);
+                row.Level = level;
+                row.Assists = Int(f[2]);
             }
             nextScan = Mathf.Min(nextScan, Time.time + 0.6f);
             if (hud == null)
@@ -302,40 +302,40 @@ namespace Strafth.Duels
                 return;
             }
             hud.BoardChanged();
-            if (text == "knifed")
+            if (why == "knifed")
             {
-                ulong num3 = ((f.Length > 4) ? ULong(f[4]) : 0);
-                if (num == Net.Me)
+                ulong by = ((f.Length > 4) ? ULong(f[4]) : 0);
+                if (who == Net.Me)
                 {
                     knifedAt = Time.time;
                 }
-                if (num == Net.Me)
+                if (who == Net.Me)
                 {
-                    hud.Say("demoted" + ((num3 != 0L) ? (" by " + Game.NameOf(num3)) : "") + ": " + GunGame.NameAt(num2) + " (" + (num2 + 1) + "/" + GunGame.Count + ")");
+                    hud.Say("demoted" + ((by != 0L) ? (" by " + Game.NameOf(by)) : "") + ": " + GunGame.NameAt(level) + " (" + (level + 1) + "/" + GunGame.Count + ")");
                 }
-                else if (num3 == Net.Me)
+                else if (by == Net.Me)
                 {
-                    hud.Say("you demoted " + Game.NameOf(num) + ", back to the " + GunGame.NameAt(num2));
+                    hud.Say("you demoted " + Game.NameOf(who) + ", back to the " + GunGame.NameAt(level));
                 }
             }
-            else if (num == Net.Me)
+            else if (who == Net.Me)
             {
-                if (text == "assist")
+                if (why == "assist")
                 {
                     hud.Say("assist, one more for the next gun");
                     return;
                 }
                 Sounds.Go();
-                if (num2 >= GunGame.Last)
+                if (level >= GunGame.Last)
                 {
                     hud.Say("golden impetus! one hit kills, get a kill with it to win");
                     return;
                 }
-                hud.Say(((text == "assists") ? "two assists: " : "") + GunGame.NameAt(num2) + " (" + (num2 + 1) + "/" + GunGame.Count + ")");
+                hud.Say(((why == "assists") ? "two assists: " : "") + GunGame.NameAt(level) + " (" + (level + 1) + "/" + GunGame.Count + ")");
             }
-            else if (num2 >= GunGame.Last && text != "assist")
+            else if (level >= GunGame.Last && why != "assist")
             {
-                hud.Say(Game.NameOf(num) + " has the golden impetus");
+                hud.Say(Game.NameOf(who) + " has the golden impetus");
             }
         }
 
@@ -351,30 +351,30 @@ namespace Strafth.Duels
         // The top line in gun game: your gun and the next one, the time left. Spectators see who's in front.
         private string GgTopLine()
         {
-            string text = "";
+            string clock = "";
             if (timeLimit > 0f)
             {
-                float num = Mathf.Max(0f, Time.time - startedAt - 3f);
-                int num2 = Mathf.Max(0, Mathf.CeilToInt(timeLimit - num));
-                text = num2 / 60 + ":" + (num2 % 60).ToString("00", CultureInfo.InvariantCulture);
+                float played = Mathf.Max(0f, Time.time - startedAt - 3f);
+                int left = Mathf.Max(0, Mathf.CeilToInt(timeLimit - played));
+                clock = left / 60 + ":" + (left % 60).ToString("00", CultureInfo.InvariantCulture);
             }
             if (Spectating || !roster.Contains(Net.Me))
             {
-                ulong num3 = GgLeader();
-                return ((num3 != 0L) ? (Game.NameOf(num3) + " in front, " + (LevelOf(num3) + 1) + "/" + GunGame.Count + "   ") : "") + text;
+                ulong leader = GgLeader();
+                return ((leader != 0L) ? (Game.NameOf(leader) + " in front, " + (LevelOf(leader) + 1) + "/" + GunGame.Count + "   ") : "") + clock;
             }
-            int num4 = LevelOf(Net.Me);
-            string text2 = num4 + 1 + "/" + GunGame.Count + "  " + GunGame.NameAt(num4);
-            text2 += LauncherLine();
-            if (num4 < GunGame.Last)
+            int level = LevelOf(Net.Me);
+            string line = level + 1 + "/" + GunGame.Count + "  " + GunGame.NameAt(level);
+            line += LauncherLine();
+            if (level < GunGame.Last)
             {
-                text2 = text2 + "   next: " + GunGame.NameAt(num4 + 1);
+                line = line + "   next: " + GunGame.NameAt(level + 1);
             }
-            if (text.Length <= 0)
+            if (clock.Length <= 0)
             {
-                return text2;
+                return line;
             }
-            return text2 + "     " + text;
+            return line + "     " + clock;
         }
     }
 }

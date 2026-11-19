@@ -396,77 +396,78 @@ namespace Strafth
             {
                 return;
             }
-            TMP_FontAsset[] array;
+            TMP_FontAsset[] fonts;
             try
             {
-                array = Resources.FindObjectsOfTypeAll<TMP_FontAsset>();
+                fonts = Resources.FindObjectsOfTypeAll<TMP_FontAsset>();
             }
             catch
             {
-                array = new TMP_FontAsset[0];
+                fonts = new TMP_FontAsset[0];
             }
             if (Font == null)
             {
-                int num = 0;
-                TMP_FontAsset[] array2 = array;
-                foreach (TMP_FontAsset tMP_FontAsset in array2)
+                int best = 0;
+                TMP_FontAsset[] all = fonts;
+                foreach (TMP_FontAsset f in all)
                 {
-                    if (!(tMP_FontAsset == null))
+                    if (!(f == null))
                     {
-                        string text = tMP_FontAsset.name.ToLowerInvariant();
-                        int num2 = 0;
-                        if (text.Contains("gothic") || text.Contains("century"))
+                        string name = f.name.ToLowerInvariant();
+                        // how well it fits: 5 the bold italic gothic itself, 4 bold and italic, 3 one of the two, 2 the plain face
+                        int fit = 0;
+                        if (name.Contains("gothic") || name.Contains("century"))
                         {
-                            num2 = 2;
+                            fit = 2;
                         }
-                        if (text.Contains("gothicbi"))
+                        if (name.Contains("gothicbi"))
                         {
-                            num2 = 5;
+                            fit = 5;
                         }
-                        else if (num2 > 0 && text.Contains("bold") && text.Contains("italic"))
+                        else if (fit > 0 && name.Contains("bold") && name.Contains("italic"))
                         {
-                            num2 = 4;
+                            fit = 4;
                         }
-                        else if (num2 > 0 && (text.Contains("bold") || text.Contains("italic")))
+                        else if (fit > 0 && (name.Contains("bold") || name.Contains("italic")))
                         {
-                            num2 = 3;
+                            fit = 3;
                         }
-                        if (num2 > num)
+                        if (fit > best)
                         {
-                            num = num2;
-                            Font = tMP_FontAsset;
+                            best = fit;
+                            Font = f;
                         }
                     }
                 }
                 if (Font != null)
                 {
-                    string text2 = Font.name.ToLowerInvariant();
+                    string picked = Font.name.ToLowerInvariant();
                     Style = FontStyles.Normal;
-                    if (!text2.Contains("gothicbi"))
+                    if (!picked.Contains("gothicbi"))
                     {
-                        if (!text2.Contains("italic"))
+                        if (!picked.Contains("italic"))
                         {
                             Style |= FontStyles.Italic;
                         }
-                        if (!text2.Contains("bold"))
+                        if (!picked.Contains("bold"))
                         {
                             Style |= FontStyles.Bold;
                         }
                     }
-                    AddFallbackFor(Font, '∞', array);
+                    AddFallbackFor(Font, '∞', fonts);
                 }
             }
             if (HudFont == null)
             {
                 try
                 {
-                    PauseManager instance = PauseManager.Instance;
-                    if (instance != null && instance.minimalistUi != null)
+                    PauseManager pause = PauseManager.Instance;
+                    if (pause != null && pause.minimalistUi != null)
                     {
-                        TMP_Text componentInChildren = instance.minimalistUi.GetComponentInChildren<TMP_Text>(includeInactive: true);
-                        if (componentInChildren != null)
+                        TMP_Text label = pause.minimalistUi.GetComponentInChildren<TMP_Text>(includeInactive: true);
+                        if (label != null)
                         {
-                            HudFont = componentInChildren.font;
+                            HudFont = label.font;
                         }
                     }
                 }
@@ -478,11 +479,11 @@ namespace Strafth
             {
                 try
                 {
-                    PauseManager instance2 = PauseManager.Instance;
-                    TMP_Text tMP_Text = ((instance2 != null) ? instance2.GetComponentInChildren<TMP_Text>(includeInactive: true) : null);
-                    if (tMP_Text != null)
+                    PauseManager pause2 = PauseManager.Instance;
+                    TMP_Text anyLabel = ((pause2 != null) ? pause2.GetComponentInChildren<TMP_Text>(includeInactive: true) : null);
+                    if (anyLabel != null)
                     {
-                        Font = tMP_Text.font;
+                        Font = anyLabel.font;
                     }
                 }
                 catch
@@ -615,54 +616,54 @@ namespace Strafth
             {
                 return null;
             }
-            if (cleanMats.TryGetValue(font, out var value) && value != null)
+            if (cleanMats.TryGetValue(font, out var mat) && mat != null)
             {
-                return value;
+                return mat;
             }
             try
             {
-                value = new Material(font.material)
+                mat = new Material(font.material)
                 {
                     name = font.material.name + " (strafth clean)"
                 };
-                value.DisableKeyword("OUTLINE_ON");
-                value.DisableKeyword("UNDERLAY_ON");
-                value.DisableKeyword("UNDERLAY_INNER");
-                value.DisableKeyword("GLOW_ON");
-                string[] array = new string[11]
+                mat.DisableKeyword("OUTLINE_ON");
+                mat.DisableKeyword("UNDERLAY_ON");
+                mat.DisableKeyword("UNDERLAY_INNER");
+                mat.DisableKeyword("GLOW_ON");
+                string[] props = new string[11]
                 {
                     "_OutlineWidth", "_OutlineSoftness", "_FaceDilate", "_UnderlayOffsetX", "_UnderlayOffsetY", "_UnderlayDilate", "_UnderlaySoftness", "_GlowPower", "_GlowOuter", "_GlowInner",
                     "_GlowOffset"
                 };
-                foreach (string name in array)
+                foreach (string name in props)
                 {
-                    if (value.HasProperty(name))
+                    if (mat.HasProperty(name))
                     {
-                        value.SetFloat(name, 0f);
+                        mat.SetFloat(name, 0f);
                     }
                 }
-                if (value.HasProperty("_UnderlayColor"))
+                if (mat.HasProperty("_UnderlayColor"))
                 {
-                    value.SetColor("_UnderlayColor", new Color(0f, 0f, 0f, 0f));
+                    mat.SetColor("_UnderlayColor", new Color(0f, 0f, 0f, 0f));
                 }
-                if (value.HasProperty("_OutlineColor"))
+                if (mat.HasProperty("_OutlineColor"))
                 {
-                    value.SetColor("_OutlineColor", new Color(0f, 0f, 0f, 0f));
+                    mat.SetColor("_OutlineColor", new Color(0f, 0f, 0f, 0f));
                 }
-                if (value.HasProperty("_Sharpness"))
+                if (mat.HasProperty("_Sharpness"))
                 {
-                    value.SetFloat("_Sharpness", 0.35f);
+                    mat.SetFloat("_Sharpness", 0.35f);
                 }
                 ShaderUtilities.GetShaderPropertyIDs();
-                ShaderUtilities.UpdateShaderRatios(value);
-                UnityEngine.Object.DontDestroyOnLoad(value);
+                ShaderUtilities.UpdateShaderRatios(mat);
+                UnityEngine.Object.DontDestroyOnLoad(mat);
             }
             catch
             {
-                value = null;
+                mat = null;
             }
-            cleanMats[font] = value;
-            return value;
+            cleanMats[font] = mat;
+            return mat;
         }
 
         // Letter spacing by role: what you read first or act on (titles, headers, names, buttons, the main number)

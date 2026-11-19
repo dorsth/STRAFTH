@@ -1104,13 +1104,6 @@ namespace Strafth.AimTrainer
             return All[0];
         }
 
-        public static List<ScenarioDef> InGroup(string g)
-        {
-            var l = new List<ScenarioDef>();
-            foreach (var d in All) if (d.Group == g) l.Add(d);
-            return l;
-        }
-
         // How a scenario is scored, in short tags shown on its page. Matches Trainer.ScoreNow.
         public static List<string> Scoring(ScenarioDef d)
         {

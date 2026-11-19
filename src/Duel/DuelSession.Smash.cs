@@ -872,18 +872,18 @@ namespace Strafth.Duels
                 return false;
             }
             Weapon weapon = proj.weapon;
-            bool flag = weapon != null && gear.Holds(weapon);
-            bool flag2 = flag || FromMember(proj);
-            if (!flag2 && !InArenaSpace(proj.transform.position))
+            bool mine = weapon != null && gear.Holds(weapon);
+            bool ours = mine || FromMember(proj);
+            if (!ours && !InArenaSpace(proj.transform.position))
             {
                 return false;
             }
             try
             {
-                Vector3 position = proj.transform.position;
-                if (flag)
+                Vector3 at = proj.transform.position;
+                if (mine)
                 {
-                    RevealWhenAway(proj, position);
+                    RevealWhenAway(proj, at);
                 }
                 if (((ProjPassed != null) ? ((float)ProjPassed.GetValue(proj)) : 1f) < 0.05f)
                 {
@@ -893,56 +893,56 @@ namespace Strafth.Duels
                 GameObject gun = ((ProjGun != null) ? (ProjGun.GetValue(proj) as GameObject) : null);
                 int layerMask = ((ProjMask != null) ? ((LayerMask)ProjMask.GetValue(proj)).value : (-1));
                 float radius = Mathf.Max(0.2f, (ProjRadius != null) ? ((float)ProjRadius.GetValue(proj)) : 0.2f);
-                bool flag3 = false;
-                int num = Physics.OverlapSphereNonAlloc(position, 0.2f, nearBuf, 2048, QueryTriggerInteraction.Collide);
-                for (int i = 0; i < num; i++)
+                bool hit = false;
+                int n = Physics.OverlapSphereNonAlloc(at, 0.2f, nearBuf, 2048, QueryTriggerInteraction.Collide);
+                for (int i = 0; i < n; i++)
                 {
-                    Collider collider = nearBuf[i];
-                    if (!Owned(collider, root, gun))
+                    Collider c = nearBuf[i];
+                    if (!Owned(c, root, gun))
                     {
-                        PlayerHealth componentInParent = collider.GetComponentInParent<PlayerHealth>();
-                        if (componentInParent != null && Member(componentInParent) != 0L && LineOf(Member(componentInParent)).State == 0)
+                        PlayerHealth body = c.GetComponentInParent<PlayerHealth>();
+                        if (body != null && Member(body) != 0L && LineOf(Member(body)).State == 0)
                         {
-                            flag3 = true;
+                            hit = true;
                             break;
                         }
                     }
                 }
-                if (!flag3)
+                if (!hit)
                 {
-                    num = Physics.OverlapSphereNonAlloc(position, radius, nearBuf, layerMask, QueryTriggerInteraction.Ignore);
-                    for (int j = 0; j < num; j++)
+                    n = Physics.OverlapSphereNonAlloc(at, radius, nearBuf, layerMask, QueryTriggerInteraction.Ignore);
+                    for (int j = 0; j < n; j++)
                     {
-                        Collider collider2 = nearBuf[j];
-                        if (!Owned(collider2, root, gun) && !(collider2.GetComponentInParent<PlayerHealth>() != null))
+                        Collider c = nearBuf[j];
+                        if (!Owned(c, root, gun) && !(c.GetComponentInParent<PlayerHealth>() != null))
                         {
-                            flag3 = true;
+                            hit = true;
                             break;
                         }
                     }
                 }
-                if (!flag3)
+                if (!hit)
                 {
                     return true;
                 }
                 proj.enabled = false;
-                GameObject gameObject = ((ProjGraph != null) ? (ProjGraph.GetValue(proj) as GameObject) : null);
-                if (gameObject != null)
+                GameObject graph = ((ProjGraph != null) ? (ProjGraph.GetValue(proj) as GameObject) : null);
+                if (graph != null)
                 {
-                    gameObject.SetActive(value: false);
+                    graph.SetActive(value: false);
                 }
-                AudioSource audioSource = ((ProjAudio != null) ? (ProjAudio.GetValue(proj) as AudioSource) : null);
-                if (audioSource != null)
+                AudioSource sound = ((ProjAudio != null) ? (ProjAudio.GetValue(proj) as AudioSource) : null);
+                if (sound != null)
                 {
-                    audioSource.volume = Gear.GunVolumeNow() * 0.17f;
-                    audioSource.Play();
+                    sound.volume = Gear.GunVolumeNow() * 0.17f;
+                    sound.Play();
                 }
                 UnityEngine.Object.Destroy(proj.gameObject, 3f);
             }
             catch (Exception ex)
             {
                 Plugin.Log.LogWarning("Smash rocket: " + ex.Message);
-                if (!flag2)
+                if (!ours)
                 {
                     return false;
                 }
@@ -977,8 +977,8 @@ namespace Strafth.Duels
             }
             List<Renderer> renderers = new List<Renderer>();
             List<Light> lights = new List<Light>();
-            Renderer[] componentsInChildren = proj.GetComponentsInChildren<Renderer>(includeInactive: true);
-            foreach (Renderer r in componentsInChildren)
+            Renderer[] all = proj.GetComponentsInChildren<Renderer>(includeInactive: true);
+            foreach (Renderer r in all)
             {
                 if (!r.forceRenderingOff)
                 {
@@ -986,8 +986,8 @@ namespace Strafth.Duels
                     renderers.Add(r);
                 }
             }
-            Light[] componentsInChildren2 = proj.GetComponentsInChildren<Light>(includeInactive: true);
-            foreach (Light l in componentsInChildren2)
+            Light[] allLights = proj.GetComponentsInChildren<Light>(includeInactive: true);
+            foreach (Light l in allLights)
             {
                 if (l.enabled)
                 {
@@ -1008,44 +1008,44 @@ namespace Strafth.Duels
 
         private void RevealWhenAway(PredictedProjectile proj, Vector3 pos)
         {
-            if (!veiled.TryGetValue(proj, out var value))
+            if (!veiled.TryGetValue(proj, out var hidden))
             {
                 return;
             }
             FirstPersonController localPlayer = Game.LocalPlayer;
-            Camera camera = ((localPlayer != null) ? localPlayer.playerCamera : null);
-            float distSq = ((camera != null) ? (pos - camera.transform.position).sqrMagnitude : float.MaxValue);
+            Camera cam = ((localPlayer != null) ? localPlayer.playerCamera : null);
+            float distSq = ((cam != null) ? (pos - cam.transform.position).sqrMagnitude : float.MaxValue);
             if (distSq < 1.44f)
             {
                 return;
             }
-            if (value.Key.Count > 0)
+            if (hidden.Key.Count > 0)
             {
-                TrailRenderer[] componentsInChildren = proj.GetComponentsInChildren<TrailRenderer>(includeInactive: true);
-                for (int i = 0; i < componentsInChildren.Length; i++)
+                TrailRenderer[] trails = proj.GetComponentsInChildren<TrailRenderer>(includeInactive: true);
+                for (int i = 0; i < trails.Length; i++)
                 {
-                    componentsInChildren[i].Clear();
+                    trails[i].Clear();
                 }
-                ParticleSystem[] componentsInChildren2 = proj.GetComponentsInChildren<ParticleSystem>(includeInactive: true);
-                for (int i = 0; i < componentsInChildren2.Length; i++)
+                ParticleSystem[] particles = proj.GetComponentsInChildren<ParticleSystem>(includeInactive: true);
+                for (int i = 0; i < particles.Length; i++)
                 {
-                    componentsInChildren2[i].Clear(withChildren: true);
+                    particles[i].Clear(withChildren: true);
                 }
-                foreach (Renderer r in value.Key)
+                foreach (Renderer r in hidden.Key)
                 {
                     if (r != null)
                     {
                         r.forceRenderingOff = false;
                     }
                 }
-                value.Key.Clear();
+                hidden.Key.Clear();
             }
             if (distSq < 6.25f)
             {
                 return;
             }
             veiled.Remove(proj);
-            foreach (Light l in value.Value)
+            foreach (Light l in hidden.Value)
             {
                 if (l != null)
                 {

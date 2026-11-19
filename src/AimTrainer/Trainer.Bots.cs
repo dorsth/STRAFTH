@@ -750,15 +750,17 @@ namespace Strafth.AimTrainer
             return b.Heading;
         }
 
+        // Picks what a dodging bot does next: circle, slide or a strafe to one side. One roll, compared against the
+        // style's chances added up one after the other.
         private void NewSegment(Bot b, float t, Vector3 dir, Vector3 right, Dodge st, float far)
         {
-            float num = Mathf.Lerp(1f - st.ByRange, 1f + st.ByRange, far);
-            float value = UnityEngine.Random.value;
-            float num2 = 0f;
+            float rangeScale = Mathf.Lerp(1f - st.ByRange, 1f + st.ByRange, far);
+            float roll = UnityEngine.Random.value;
+            float chance = 0f;
             b.JumpAt = 0f;
             b.Radial = UnityEngine.Random.Range(-0.25f, 0.25f);
             b.EdgeAhead = UnityEngine.Random.Range(1.5f, 3.2f);
-            if (value < (num2 += st.Circle))
+            if (roll < (chance += st.Circle))
             {
                 b.Mode = MoveMode.Circle;
                 b.Sign = ((!(UnityEngine.Random.value < 0.5f)) ? 1 : (-1));
@@ -771,7 +773,7 @@ namespace Strafth.AimTrainer
                 return;
             }
             if (b.Grounded && b.Mode == MoveMode.Strafe && b.SegSpeed > 7.5f && t - b.SegStart >= 0.15f
-                && new Vector2(b.Vel.x, b.Vel.z).magnitude >= 7.2f * b.MoveFactor && value < (num2 += st.Slide)
+                && new Vector2(b.Vel.x, b.Vel.z).magnitude >= 7.2f * b.MoveFactor && roll < (chance += st.Slide)
                 && SlideWay(b, dir, right, st))
             {
                 b.Mode = MoveMode.Slide;
@@ -779,10 +781,10 @@ namespace Strafth.AimTrainer
                 b.Impact += b.SegDir * UnityEngine.Random.Range(2.8f, 4.5f);
                 if (!st.SideSlides && (st.Jump <= 0f || UnityEngine.Random.value < st.LongSlide))
                 {
-                    float num3 = UnityEngine.Random.Range(1f, 2f);
-                    b.SlideUntil = t + num3;
+                    float slideTime = UnityEngine.Random.Range(1f, 2f);
+                    b.SlideUntil = t + slideTime;
                     b.SlideJumped = true;
-                    b.SegEnd = t + num3 + 0.05f;
+                    b.SegEnd = t + slideTime + 0.05f;
                 }
                 else
                 {
@@ -799,16 +801,16 @@ namespace Strafth.AimTrainer
             }
             b.Mode = MoveMode.Strafe;
             b.SegStart = t;
-            if (UnityEngine.Random.value < 0.78f && t - b.LastFlip >= st.MinFlip * num)
+            if (UnityEngine.Random.value < 0.78f && t - b.LastFlip >= st.MinFlip * rangeScale)
             {
                 b.Sign = -b.Sign;
                 b.LastFlip = t;
                 b.SmoothNow = UnityEngine.Random.value < st.SmoothChance;
             }
-            float num4 = ((UnityEngine.Random.value < 0.35f) ? UnityEngine.Random.Range(-0.45f, 0.45f) : 0f);
-            b.SegDir = (right * b.Sign + dir * num4).normalized;
-            bool flag = UnityEngine.Random.value < st.Long;
-            b.SegEnd = t + (flag ? UnityEngine.Random.Range(0.55f, 1.1f) : UnityEngine.Random.Range(st.TapMin, st.TapMax)) * num;
+            float inOut = ((UnityEngine.Random.value < 0.35f) ? UnityEngine.Random.Range(-0.45f, 0.45f) : 0f);
+            b.SegDir = (right * b.Sign + dir * inOut).normalized;
+            bool longRun = UnityEngine.Random.value < st.Long;
+            b.SegEnd = t + (longRun ? UnityEngine.Random.Range(0.55f, 1.1f) : UnityEngine.Random.Range(st.TapMin, st.TapMax)) * rangeScale;
             b.SegSpeed = ((UnityEngine.Random.value < st.Walk) ? 7f : st.Speed);
             if (UnityEngine.Random.value < st.Jump)
             {

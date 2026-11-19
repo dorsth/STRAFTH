@@ -483,13 +483,13 @@ namespace Strafth
             UI.Fill(image.rectTransform);
             image.raycastTarget = true;
             // see-through and blurred everywhere: in a match, the home screen, a lobby, the game's menus
-            Image obj = UI.Glass(rectTransform, UI.MenuGlassAlpha);
-            RectTransform rectTransform2 = obj.rectTransform;
+            Image glass = UI.Glass(rectTransform, UI.MenuGlassAlpha);
+            RectTransform rectTransform2 = glass.rectTransform;
             Vector2 anchorMin = (rectTransform2.anchorMax = new Vector2(0.5f, 0.5f));
             rectTransform2.anchorMin = anchorMin;
             rectTransform2.sizeDelta = new Vector2(1080f, 680f);
             rectTransform2.anchoredPosition = ClampSpot(Spot()) - new Vector2(shift, 0f);
-            obj.raycastTarget = true;
+            glass.raycastTarget = true;
             // the top bar moves the window
             var dragBar = UI.Panel(rectTransform2, new Color(0f, 0f, 0f, 0f));
             dragBar.raycastTarget = true;
@@ -567,48 +567,48 @@ namespace Strafth
             UI.Center(button);
             UI.At(UI.Panel(rectTransform2, UI.Tint(0.15f)).rectTransform, 0f, 72f, 1080f, 1f);
             UI.At(UI.Panel(rectTransform2, UI.Tint(0.15f)).rectTransform, 210f, 73f, 1f, 607f);
-            float num = 92f;
+            float tabY = 92f;
             foreach (MenuTab tab in Tabs)
             {
                 MenuTab t = tab;
                 if (!t.InNav) continue;
                 if (t == page.Tab)
                 {
-                    UI.At(UI.Accent(rectTransform2).rectTransform, 14f, num, 182f, 44f);
+                    UI.At(UI.Accent(rectTransform2).rectTransform, 14f, tabY, 182f, 44f);
                 }
                 UI.At((RectTransform)UI.Btn(rectTransform2, t.Label, 22f, delegate
                 {
                     Show(RootOf(t));
-                }).transform, 14f, num, 182f, 44f);
-                num += 50f;
+                }).transform, 14f, tabY, 182f, 44f);
+                tabY += 50f;
             }
-            float num2 = 614f;
-            foreach (Feature item in Features.All)
+            float actionY = 614f;
+            foreach (Feature feature in Features.All)
             {
-                IEnumerable<MenuAction> enumerable;
+                IEnumerable<MenuAction> actions;
                 try
                 {
-                    enumerable = item.Actions();
+                    actions = feature.Actions();
                 }
                 catch (Exception ex)
                 {
-                    Plugin.Log.LogError(item.Name + " actions failed: " + ex);
+                    Plugin.Log.LogError(feature.Name + " actions failed: " + ex);
                     continue;
                 }
-                foreach (MenuAction item2 in enumerable)
+                foreach (MenuAction action in actions)
                 {
-                    MenuAction act = item2;
-                    Button button2 = UI.Btn(rectTransform2, act.Label, 22f, delegate
+                    MenuAction act = action;
+                    Button actButton = UI.Btn(rectTransform2, act.Label, 22f, delegate
                     {
                         act.Run();
                     }, act.Filled);
-                    UI.At((RectTransform)button2.transform, 14f, num2, 182f, 44f);
-                    UI.LeftAlign(button2);
+                    UI.At((RectTransform)actButton.transform, 14f, actionY, 182f, 44f);
+                    UI.LeftAlign(actButton);
                     if (act.Tip != null)
                     {
-                        button2.gameObject.AddComponent<TipArea>().Text = act.Tip;
+                        actButton.gameObject.AddComponent<TipArea>().Text = act.Tip;
                     }
-                    num2 -= 50f;
+                    actionY -= 50f;
                 }
             }
             // the page, in a view that scrolls (mouse wheel, or the bar on the right) when it's taller than the window
@@ -925,7 +925,6 @@ namespace Strafth
         public sealed class ScrollList
         {
             public RectTransform View, Content;
-            public ScrollRect Scroll;
         }
 
         public ScrollList List()
@@ -964,7 +963,7 @@ namespace Strafth
             // the list fills the page to the bottom, without making the page itself one row too tall to fit (the page
             // got a scroll bar of its own next to the list's: two bars)
             Y = ContentH - 8f;
-            return new ScrollList { View = view, Content = content, Scroll = sr };
+            return new ScrollList { View = view, Content = content };
         }
 
         // (Re)builds a list's rows with the page's own row methods, keeping where it was scrolled to when it can.
@@ -1251,15 +1250,6 @@ namespace Strafth
         private static bool Same(Color a, Color b)
         {
             return Mathf.Abs(a.r - b.r) < 0.003f && Mathf.Abs(a.g - b.g) < 0.003f && Mathf.Abs(a.b - b.b) < 0.003f;
-        }
-
-        public Button Button(string text, float x, float w, UnityAction onClick, bool filled = false)
-        {
-            var b = UI.Btn(Root, text, 20f, onClick, filled);
-            UI.At((RectTransform)b.transform, x, Y, w, RowH);
-            UI.Center(b);
-            Y += Step;
-            return b;
         }
 
 

@@ -162,10 +162,10 @@ namespace Strafth
             {
                 return Looks.shader;
             }
-            string[] array = new string[3] { "Standard", "Legacy Shaders/Diffuse", "Unlit/Texture" };
-            for (int i = 0; i < array.Length; i++)
+            string[] names = new string[3] { "Standard", "Legacy Shaders/Diffuse", "Unlit/Texture" };
+            for (int i = 0; i < names.Length; i++)
             {
-                Shader shader = Shader.Find(array[i]);
+                Shader shader = Shader.Find(names[i]);
                 if (shader != null && shader.isSupported)
                 {
                     Looks.shader = shader;

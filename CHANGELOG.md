@@ -1,5 +1,25 @@
 # STRAFTH changelog
 
+## 2.1.5
+- No warning in the log at start about weapons that have no Fire of their own.
+
+## 2.1.4
+- In a normal match the aim trainer no longer does any work: two of its scripts stopped at once when there are no bots, instead of looking for them every frame.
+
+## 2.1.3
+- Nothing works differently. The source was tidied up.
+- Removed eight methods nothing called (`Arena.Hill`, `PageUI.Button`, `MapDraw.Hidden`, `Melees.Owns`, `RouteMaps.Read`, `Records.Resign`, `Leaderboard.ProfileUrl`, `Scenarios.InGroup`) and four fields that were written and never read (`PageUI.ScrollList.Scroll`, `RouteTrainer.donePb`, `RouteBoards.Record.Name` and `.Players`).
+- 569 local variables in 134 methods that had machine-made names (`num`, `num2`, `text3`, `array2`, `flag`) now say what they hold, and methods that had no description got one. Checked against the build before: every method compiles to the same instructions, except `DuelSession.Update`, where a `goto` became a plain if/else.
+
+## 2.1.2
+- No more frozen moment in the middle of a take when a player with STRAFTH joins your game. Opening a connection with another STRAFTH player makes Steam hold the game up for about 0.4 seconds (447 ms measured, mid-take). Connections are now only opened or let in when no take is running for you: in the menu, in explore mode, while you are dead or before the go. A player who joins during a take shows up as having STRAFTH once the take is over.
+- In a normal match STRAFTH asks Steam for messages ten times a second instead of every frame. In every STRAFTH mode and in explore mode it is still every frame.
+
+## 2.1.1
+- Hosting: the game no longer stands still for a moment when a player without STRAFTH joins. As host, STRAFTH asked every player in the game whether they have STRAFTH. The first message to a player makes Steam set up a connection with them, and the game froze for about 0.4 seconds while it did. The game already tells everyone which mods each player has, so the host now only asks players with STRAFTH on that list and sends nobody else anything. Players with STRAFTH are found like before (they also tell the host themselves).
+- Hosting a full game: the game's own network code no longer has to throw out the connections STRAFTH's question opened with players who don't have it.
+- Route trainer: holding the weapons still through the countdown does less work every frame. The map's spawners are looked up twice a second instead of every frame, and a weapon's spin and bob are paused once, when the countdown starts, instead of every frame.
+
 ## 2.1.0
 - Route trainer: the cup's weapon swaps are set as a route's map loads, like the game's own swap presets, instead of right after. Every weapon on the map is the swapped one from the start, so the melee the route trainer keeps from try to try is the right one: spawners that start with a melee follow the swaps again (stylus on sonova the dome, couperet on basket crosshair alt, katana on dragonfly space), and a swapped-in melee like the flamberge on dragonfly space has no collision when dropped and the light/heavy cancel works.
 - Route trainer: through the countdown melees on their spawners are held still too, and every weapon spins and bobs again once the countdown is over.

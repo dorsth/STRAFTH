@@ -14,6 +14,8 @@ namespace Strafth.AimTrainer
 
         private void SmoothBodies()
         {
+            // no bots (every frame outside the aim trainer): nothing to ease, and nothing asked of the engine
+            if (bots.Count == 0) return;
             float dt = Time.deltaTime;
             float k = 1f - Mathf.Exp(-dt / SmoothTime);
             foreach (var b in bots)

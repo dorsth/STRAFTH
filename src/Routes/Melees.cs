@@ -99,13 +99,6 @@ namespace Strafth.Routes
             return false;
         }
 
-        // a spawner one of the map's own melees belongs to (while that melee is still around)
-        public static bool Owns(ItemSpawner s)
-        {
-            foreach (var h in homes) if (h.Spawner == s && h.Ib != null && !Swapped(h.Ib)) return true;
-            return false;
-        }
-
         // every one of the map's own melees not in a hand: back where it was, as it was
         public static List<ItemBehaviour> Back(HashSet<GameObject> inHands)
         {

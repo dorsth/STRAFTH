@@ -378,57 +378,58 @@ namespace Strafth
             catch
             {
             }
-            string text = Norm(wanted);
-            if (text.Length == 0)
+            string want = Norm(wanted);
+            if (want.Length == 0)
             {
                 return null;
             }
             GameObject result = null;
-            int num = 0;
-            foreach (KeyValuePair<string, GameObject> item in SpawnerManager.NameToWeaponDict)
+            int best = 0;
+            foreach (KeyValuePair<string, GameObject> entry in SpawnerManager.NameToWeaponDict)
             {
-                if (!(item.Value == null))
+                if (!(entry.Value == null))
                 {
-                    ItemBehaviour component = item.Value.GetComponent<ItemBehaviour>();
-                    string text2 = Norm(item.Key);
-                    string text3 = Norm((component != null) ? component.weaponName : null);
-                    int num2 = 0;
-                    if (text2 == text || text3 == text)
+                    ItemBehaviour info = entry.Value.GetComponent<ItemBehaviour>();
+                    string key = Norm(entry.Key);
+                    string shown = Norm((info != null) ? info.weaponName : null);
+                    // how well it fits: 4 the same, 3 starts with it, 2 contains it, 1 a typo or two away
+                    int match = 0;
+                    if (key == want || shown == want)
                     {
-                        num2 = 4;
+                        match = 4;
                     }
-                    else if ((text3.Length > 0 && text3.StartsWith(text)) || text2.StartsWith(text))
+                    else if ((shown.Length > 0 && shown.StartsWith(want)) || key.StartsWith(want))
                     {
-                        num2 = 3;
+                        match = 3;
                     }
-                    else if ((text3.Length > 0 && text3.Contains(text)) || text2.Contains(text))
+                    else if ((shown.Length > 0 && shown.Contains(want)) || key.Contains(want))
                     {
-                        num2 = 2;
+                        match = 2;
                     }
-                    else if ((text3.Length > 2 && Distance(text3, text) <= 2) || Distance(text2, text) <= 2)
+                    else if ((shown.Length > 2 && Distance(shown, want) <= 2) || Distance(key, want) <= 2)
                     {
-                        num2 = 1;
+                        match = 1;
                     }
-                    if (num2 > num)
+                    if (match > best)
                     {
-                        num = num2;
-                        result = item.Value;
+                        best = match;
+                        result = entry.Value;
                     }
                 }
             }
-            if (num < 2 && text == "revolver")
+            if (best < 2 && want == "revolver")
             {
-                foreach (KeyValuePair<string, GameObject> item2 in SpawnerManager.NameToWeaponDict)
+                foreach (KeyValuePair<string, GameObject> entry in SpawnerManager.NameToWeaponDict)
                 {
-                    Weapon weapon = ((item2.Value != null) ? item2.Value.GetComponent<Weapon>() : null);
+                    Weapon weapon = ((entry.Value != null) ? entry.Value.GetComponent<Weapon>() : null);
                     if (weapon != null && weapon.revolverShake && !weapon.requireBothHands)
                     {
-                        result = item2.Value;
+                        result = entry.Value;
                         break;
                     }
                 }
             }
-            if (num < 2 && text.Length < 5 && text != "revolver")
+            if (best < 2 && want.Length < 5 && want != "revolver")
             {
                 result = null;
             }
@@ -672,29 +673,29 @@ namespace Strafth
                 return 0f;
             }
             Type type = target.GetType();
-            if (!fields.TryGetValue(type, out var value))
+            if (!fields.TryGetValue(type, out var ofType))
             {
-                value = new Dictionary<string, FieldInfo>();
-                fields[type] = value;
+                ofType = new Dictionary<string, FieldInfo>();
+                fields[type] = ofType;
             }
-            if (!value.TryGetValue(name, out var value2))
+            if (!ofType.TryGetValue(name, out var field))
             {
-                value2 = (value[name] = AccessTools.Field(type, name));
+                field = (ofType[name] = AccessTools.Field(type, name));
             }
-            if (value2 == null)
+            if (field == null)
             {
                 return 0f;
             }
             try
             {
-                object value3 = value2.GetValue(target);
-                if (value3 is float result)
+                object boxed = field.GetValue(target);
+                if (boxed is float asFloat)
                 {
-                    return result;
+                    return asFloat;
                 }
-                if (value3 is int)
+                if (boxed is int)
                 {
-                    return (int)value3;
+                    return (int)boxed;
                 }
             }
             catch

@@ -244,11 +244,11 @@ namespace Strafth.Duels
             B(0, -34f, -0.5f, -6f, 26f, 0.03f, 6f, 1);
             B(0, -34f, -0.5f, -8f, 16.5f, 0.12f, -6f, 2);
             B(0, -34f, -0.5f, 6f, 16.5f, 0.12f, 8f, 2);
-            for (float num = -31f; num < 15f; num += 4.5f)
+            for (float x = -31f; x < 15f; x += 4.5f)
             {
-                if (!(num + 2f > -7f) || !(num < 7f))
+                if (!(x + 2f > -7f) || !(x < 7f))
                 {
-                    B(0, num, 0.03f, -0.08f, num + 2f, 0.049999997f, 0.08f, 23);
+                    B(0, x, 0.03f, -0.08f, x + 2f, 0.049999997f, 0.08f, 23);
                 }
             }
             Bus();
@@ -307,17 +307,17 @@ namespace Strafth.Duels
         // The other end: concrete barriers across the street, rocks behind them, and the sign.
         private static void DeadEnd()
         {
-            Vector2[] array = new Vector2[3]
+            Vector2[] spots = new Vector2[3]
             {
                 new Vector2(-6f, -3.2f),
                 new Vector2(-1.4f, 1.4f),
                 new Vector2(3.2f, 6f)
             };
-            for (int i = 0; i < array.Length; i++)
+            for (int i = 0; i < spots.Length; i++)
             {
-                Vector2 vector = array[i];
-                B(0, -33.6f, 0f, vector.x, -32.8f, 0.45f, vector.y, 2);
-                B(0, -33.45f, 0.45f, vector.x, -32.95f, 1.05f, vector.y, 2);
+                Vector2 spot = spots[i];
+                B(0, -33.6f, 0f, spot.x, -32.8f, 0.45f, spot.y, 2);
+                B(0, -33.45f, 0.45f, spot.x, -32.95f, 1.05f, spot.y, 2);
             }
             Boulder(-36.1f, -3.4f, 12f, 3.4f, 2.8f, 4f);
             Boulder(-36.3f, 3.9f, -18f, 3f, 2.5f, 3.8f);
@@ -540,26 +540,26 @@ namespace Strafth.Duels
             B(k, -35.1f, 0f, -21.4f, -34.75f, 0.9f, -20.2f, 15);
             B(k, -31.25f, 0f, -21.4f, -30.9f, 0.9f, -20.2f, 15);
             B(k, -33.15f, 0.4f, -16f, -32.85f, 0.6f, -14.6f, 24);
-            float[] array = new float[2] { 18f, 22f };
-            foreach (float num in array)
+            float[] xs = new float[2] { 18f, 22f };
+            foreach (float x in xs)
             {
-                float[] array2 = new float[2] { -26f, -24f };
-                foreach (float num2 in array2)
+                float[] zs = new float[2] { -26f, -24f };
+                foreach (float z in zs)
                 {
-                    B(k, num - 0.07f, 0f, num2 - 0.07f, num + 0.07f, 2.4f, num2 + 0.07f, 24);
+                    B(k, x - 0.07f, 0f, z - 0.07f, x + 0.07f, 2.4f, z + 0.07f, 24);
                 }
             }
-            array = new float[2] { 18f, 22f };
-            foreach (float num3 in array)
+            xs = new float[2] { 18f, 22f };
+            foreach (float x in xs)
             {
-                B(k, num3 - 0.07f, 2.4f, -26.07f, num3 + 0.07f, 2.55f, -23.93f, 24);
+                B(k, x - 0.07f, 2.4f, -26.07f, x + 0.07f, 2.55f, -23.93f, 24);
             }
             B(k, 17.93f, 2.55f, -25.08f, 22.07f, 2.7f, -24.92f, 24);
             B(k, 19.2f, 0.5f, -25.25f, 20f, 0.58f, -24.75f, 3);
-            array = new float[2] { 19.3f, 19.9f };
-            foreach (float num4 in array)
+            xs = new float[2] { 19.3f, 19.9f };
+            foreach (float x in xs)
             {
-                B(k, num4 - 0.02f, 0.58f, -25.02f, num4 + 0.02f, 2.55f, -24.98f, 24);
+                B(k, x - 0.02f, 0.58f, -25.02f, x + 0.02f, 2.55f, -24.98f, 24);
             }
             B(k, 24f, 0f, -20f, 26f, 1.3f, -18.5f, 17);
             B(k, 23.8f, 1.3f, -20.2f, 26.2f, 1.5f, -18.3f, 3);
@@ -591,26 +591,26 @@ namespace Strafth.Duels
             B(k, cx - 0.95f, y + 0.42f, cz - 2.3f, cx + 0.95f, y + 1.15f, cz + 2.3f, paint);
             B(k, cx - 0.95f + 0.1f, y + 1.15f, cz - 1.1f, cx + 0.95f - 0.1f, y + 1.8f, cz + 1f, 25);
             B(k, cx - 0.95f + 0.06f, y + 1.8f, cz - 1.15f, cx + 0.95f - 0.06f, y + 1.9f, cz + 1.05f, paint);
-            float[] array = new float[2]
+            float[] zs = new float[2]
             {
                 cz - 1.5f,
                 cz + 1.5f
             };
-            foreach (float num in array)
+            foreach (float z in zs)
             {
-                B(k, cx - 0.95f - 0.04f, y, num - 0.38f, cx - 0.95f + 0.25f, y + 0.76f, num + 0.38f, 15);
-                B(k, cx + 0.95f - 0.25f, y, num - 0.38f, cx + 0.95f + 0.04f, y + 0.76f, num + 0.38f, 15);
+                B(k, cx - 0.95f - 0.04f, y, z - 0.38f, cx - 0.95f + 0.25f, y + 0.76f, z + 0.38f, 15);
+                B(k, cx + 0.95f - 0.25f, y, z - 0.38f, cx + 0.95f + 0.04f, y + 0.76f, z + 0.38f, 15);
             }
         }
 
 
         private static void Wheels(int k, float xa, float xb, float cz, float w, float d, float y = 0f)
         {
-            float[] array = new float[2] { xa, xb };
-            foreach (float num in array)
+            float[] xs = new float[2] { xa, xb };
+            foreach (float x in xs)
             {
-                B(k, num - d * 0.5f, y, cz - w - 0.04f, num + d * 0.5f, y + d, cz - w + 0.25f, 15);
-                B(k, num - d * 0.5f, y, cz + w - 0.25f, num + d * 0.5f, y + d, cz + w + 0.04f, 15);
+                B(k, x - d * 0.5f, y, cz - w - 0.04f, x + d * 0.5f, y + d, cz - w + 0.25f, 15);
+                B(k, x - d * 0.5f, y, cz + w - 0.25f, x + d * 0.5f, y + d, cz + w + 0.04f, 15);
             }
         }
 

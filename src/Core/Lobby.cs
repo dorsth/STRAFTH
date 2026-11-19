@@ -178,23 +178,23 @@ namespace Strafth
                 {
                     return true;
                 }
-                MeshRenderer[] array = SecondaryPoints(__instance);
-                Material[] array2 = ActiveMaterials(__instance);
-                int num = sm.TeamIdToPlayerIds.Keys.Count((int k) => sm.TeamIdToPlayerIds[k].Any((int p) => ClientInstance.playerInstances.ContainsKey(p)));
-                int num2 = 2 + ((array != null) ? array.Length : 0);
-                if (array2 != null)
+                MeshRenderer[] extraRows = SecondaryPoints(__instance);
+                Material[] teamMats = ActiveMaterials(__instance);
+                int teamsHere = sm.TeamIdToPlayerIds.Keys.Count((int k) => sm.TeamIdToPlayerIds[k].Any((int p) => ClientInstance.playerInstances.ContainsKey(p)));
+                int rows = 2 + ((extraRows != null) ? extraRows.Length : 0);
+                if (teamMats != null)
                 {
-                    num2 = Mathf.Min(num2, array2.Length);
+                    rows = Mathf.Min(rows, teamMats.Length);
                 }
-                if (num <= num2 && sm.TeamIdToPlayerIds.Count <= num2)
+                if (teamsHere <= rows && sm.TeamIdToPlayerIds.Count <= rows)
                 {
                     return true;
                 }
-                if (array != null)
+                if (extraRows != null)
                 {
-                    for (int i = 0; i < array.Length; i++)
+                    for (int i = 0; i < extraRows.Length; i++)
                     {
-                        array[i].gameObject.SetActive(i < num - 2);
+                        extraRows[i].gameObject.SetActive(i < teamsHere - 2);
                     }
                 }
                 if (pointsOne == null)
@@ -213,15 +213,15 @@ namespace Strafth
                     return false;
                 }
                 Material[] materials = meshRenderer.materials;
-                int[] array3 = sm.TeamIdToPlayerIds.Keys.ToArray();
-                for (int j = 0; j < array3.Length && j < num2; j++)
+                int[] teamIds = sm.TeamIdToPlayerIds.Keys.ToArray();
+                for (int j = 0; j < teamIds.Length && j < rows; j++)
                 {
-                    roundScores.TryGetValue(array3[j], out var value);
+                    roundScores.TryGetValue(teamIds[j], out var points);
                     pointsOne.Invoke(__instance, new object[4]
                     {
                         j,
-                        value,
-                        array3[j] == winnerTeamId,
+                        points,
+                        teamIds[j] == winnerTeamId,
                         materials
                     });
                 }

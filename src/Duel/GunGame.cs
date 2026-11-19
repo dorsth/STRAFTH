@@ -315,62 +315,62 @@ namespace Strafth.Duels
 
         private static string[] Column(string[,] a, int c)
         {
-            string[] array = new string[a.GetLength(0)];
-            for (int i = 0; i < array.Length; i++)
+            string[] col = new string[a.GetLength(0)];
+            for (int i = 0; i < col.Length; i++)
             {
-                array[i] = a[i, c];
+                col[i] = a[i, c];
             }
-            return array;
+            return col;
         }
 
 
         public static string Resolve(GunSet set)
         {
-            List<string> list = new List<string>();
-            int length = set.Guns.GetLength(0);
-            for (int i = 0; i < length; i++)
+            List<string> pairs = new List<string>();
+            int n = set.Guns.GetLength(0);
+            for (int i = 0; i < n; i++)
             {
-                string text = set.Guns[i, 0];
-                string text2 = set.Guns[i, 1];
-                if (i != length - 1 && Find(text, text2) == null)
+                string id = set.Guns[i, 0];
+                string name = set.Guns[i, 1];
+                if (i != n - 1 && Find(id, name) == null)
                 {
-                    Plugin.Log.LogWarning("Gun game: no " + text2 + " (" + text + ") in this version of the game, left out of " + set.Name);
+                    Plugin.Log.LogWarning("Gun game: no " + name + " (" + id + ") in this version of the game, left out of " + set.Name);
                 }
                 else
                 {
-                    list.Add(text + "=" + text2);
+                    pairs.Add(id + "=" + name);
                 }
             }
-            return string.Join(";", list.ToArray());
+            return string.Join(";", pairs.ToArray());
         }
 
 
         public static void Load(string s)
         {
-            List<string> list = new List<string>();
-            List<string> list2 = new List<string>();
+            List<string> gotIds = new List<string>();
+            List<string> gotNames = new List<string>();
             if (!string.IsNullOrEmpty(s))
             {
-                string[] array = s.Split(';');
-                foreach (string text in array)
+                string[] pairs = s.Split(';');
+                foreach (string pair in pairs)
                 {
-                    int num = text.IndexOf('=');
-                    if (num > 0 && num < text.Length - 1)
+                    int eq = pair.IndexOf('=');
+                    if (eq > 0 && eq < pair.Length - 1)
                     {
-                        list.Add(text.Substring(0, num));
-                        list2.Add(text.Substring(num + 1));
+                        gotIds.Add(pair.Substring(0, eq));
+                        gotNames.Add(pair.Substring(eq + 1));
                     }
                 }
             }
-            if (list2.Count < 2)
+            if (gotNames.Count < 2)
             {
                 ids = Column(Sets[0].Guns, 0);
                 names = Column(Sets[0].Guns, 1);
             }
             else
             {
-                ids = list.ToArray();
-                names = list2.ToArray();
+                ids = gotIds.ToArray();
+                names = gotNames.ToArray();
             }
         }
 
@@ -567,18 +567,18 @@ namespace Strafth.Duels
         private static void Built(Arena a, Action<IMapSink> layout, Color[][] palette, string[] skins, bool roofed = false)
         {
             a.Begin();
-            NuketownSink nuketownSink = new NuketownSink(a, palette, skins);
-            layout(nuketownSink);
-            nuketownSink.Finish();
+            NuketownSink sink = new NuketownSink(a, palette, skins);
+            layout(sink);
+            sink.Finish();
             a.Invisible(new Vector3(-9f, -3.8f, -2f), new Vector3(9f, -3.6f, 4f));
             if (roofed)
             {
                 a.Roofed = true;
-                MeshRenderer[] componentsInChildren = a.Root.GetComponentsInChildren<MeshRenderer>(includeInactive: true);
-                foreach (MeshRenderer obj in componentsInChildren)
+                MeshRenderer[] all = a.Root.GetComponentsInChildren<MeshRenderer>(includeInactive: true);
+                foreach (MeshRenderer r in all)
                 {
-                    obj.shadowCastingMode = ShadowCastingMode.Off;
-                    obj.receiveShadows = false;
+                    r.shadowCastingMode = ShadowCastingMode.Off;
+                    r.receiveShadows = false;
                 }
             }
             a.End();
@@ -594,27 +594,27 @@ namespace Strafth.Duels
 
         private Material[] Mat(int i)
         {
-            if (!made.TryGetValue(palette, out var value))
+            if (!made.TryGetValue(palette, out var forPalette))
             {
-                value = (made[palette] = new Material[palette.Length][]);
+                forPalette = (made[palette] = new Material[palette.Length][]);
             }
-            Material[] array2 = value[i];
-            if (array2 == null || array2[0] == null || array2[1] == null)
+            Material[] pair = forPalette[i];
+            if (pair == null || pair[0] == null || pair[1] == null)
             {
-                array2 = new Material[2];
+                pair = new Material[2];
                 for (int j = 0; j < 2; j++)
                 {
-                    array2[j] = Looks.Solid(palette[i][j]);
-                    array2[j].name = "ST_Map" + i + "_" + j;
+                    pair[j] = Looks.Solid(palette[i][j]);
+                    pair[j].name = "ST_Map" + i + "_" + j;
                     if (skins != null && i < skins.Length)
                     {
-                        MapTex.Dress(array2[j], skins[i], j, palette[i][j]);
+                        MapTex.Dress(pair[j], skins[i], j, palette[i][j]);
                     }
-                    array2[j].hideFlags = HideFlags.DontUnloadUnusedAsset;
+                    pair[j].hideFlags = HideFlags.DontUnloadUnusedAsset;
                 }
-                value[i] = array2;
+                forPalette[i] = pair;
             }
-            return array2;
+            return pair;
         }
 
         private void Add(MeshRenderer mr, int mat)
@@ -678,57 +678,57 @@ namespace Strafth.Duels
         // colliders, only their own renderers are switched off.
         public void Finish()
         {
-            Transform transform = a.Root.transform;
-            foreach (KeyValuePair<int, List<MeshFilter>> item in byMat)
+            Transform root = a.Root.transform;
+            foreach (KeyValuePair<int, List<MeshFilter>> group in byMat)
             {
-                List<CombineInstance> list = new List<CombineInstance>();
-                List<CombineInstance> list2 = new List<CombineInstance>();
-                foreach (MeshFilter item2 in item.Value)
+                List<CombineInstance> tops = new List<CombineInstance>();
+                List<CombineInstance> sides = new List<CombineInstance>();
+                foreach (MeshFilter f in group.Value)
                 {
-                    if (!(item2 == null) && !(item2.sharedMesh == null))
+                    if (!(f == null) && !(f.sharedMesh == null))
                     {
-                        Matrix4x4 transform2 = transform.worldToLocalMatrix * item2.transform.localToWorldMatrix;
-                        list.Add(new CombineInstance
+                        Matrix4x4 toRoot = root.worldToLocalMatrix * f.transform.localToWorldMatrix;
+                        tops.Add(new CombineInstance
                         {
-                            mesh = item2.sharedMesh,
+                            mesh = f.sharedMesh,
                             subMeshIndex = 0,
-                            transform = transform2
+                            transform = toRoot
                         });
-                        list2.Add(new CombineInstance
+                        sides.Add(new CombineInstance
                         {
-                            mesh = item2.sharedMesh,
+                            mesh = f.sharedMesh,
                             subMeshIndex = 1,
-                            transform = transform2
+                            transform = toRoot
                         });
                     }
                 }
-                if (list.Count == 0)
+                if (tops.Count == 0)
                 {
                     continue;
                 }
-                Mesh mesh = new Mesh();
-                Mesh mesh2 = new Mesh();
-                Mesh mesh3 = new Mesh
+                Mesh topMesh = new Mesh();
+                Mesh sideMesh = new Mesh();
+                Mesh merged = new Mesh
                 {
                     name = "ST_MapMerged"
                 };
                 try
                 {
-                    IndexFormat indexFormat2 = (mesh3.indexFormat = IndexFormat.UInt32);
-                    IndexFormat indexFormat4 = (mesh2.indexFormat = indexFormat2);
-                    mesh.indexFormat = indexFormat4;
-                    mesh.CombineMeshes(list.ToArray(), mergeSubMeshes: true, useMatrices: true);
-                    mesh2.CombineMeshes(list2.ToArray(), mergeSubMeshes: true, useMatrices: true);
-                    mesh3.CombineMeshes(new CombineInstance[2]
+                    IndexFormat fmt = (merged.indexFormat = IndexFormat.UInt32);
+                    IndexFormat fmt2 = (sideMesh.indexFormat = fmt);
+                    topMesh.indexFormat = fmt2;
+                    topMesh.CombineMeshes(tops.ToArray(), mergeSubMeshes: true, useMatrices: true);
+                    sideMesh.CombineMeshes(sides.ToArray(), mergeSubMeshes: true, useMatrices: true);
+                    merged.CombineMeshes(new CombineInstance[2]
                     {
                         new CombineInstance
                         {
-                            mesh = mesh,
+                            mesh = topMesh,
                             transform = Matrix4x4.identity
                         },
                         new CombineInstance
                         {
-                            mesh = mesh2,
+                            mesh = sideMesh,
                             transform = Matrix4x4.identity
                         }
                     }, mergeSubMeshes: false, useMatrices: false);
@@ -736,25 +736,25 @@ namespace Strafth.Duels
                 catch (Exception ex)
                 {
                     Plugin.Log.LogWarning("Map merge failed: " + ex.Message);
-                    UnityEngine.Object.Destroy(mesh3);
+                    UnityEngine.Object.Destroy(merged);
                     continue;
                 }
                 finally
                 {
-                    UnityEngine.Object.Destroy(mesh);
-                    UnityEngine.Object.Destroy(mesh2);
+                    UnityEngine.Object.Destroy(topMesh);
+                    UnityEngine.Object.Destroy(sideMesh);
                 }
-                a.Own(mesh3);
-                GameObject gameObject = new GameObject("ST_MapMerged");
-                gameObject.transform.SetParent(transform, worldPositionStays: false);
-                gameObject.AddComponent<MeshFilter>().sharedMesh = mesh3;
-                gameObject.AddComponent<MeshRenderer>().sharedMaterials = Mat(item.Key);
-                foreach (MeshFilter item3 in item.Value)
+                a.Own(merged);
+                GameObject go = new GameObject("ST_MapMerged");
+                go.transform.SetParent(root, worldPositionStays: false);
+                go.AddComponent<MeshFilter>().sharedMesh = merged;
+                go.AddComponent<MeshRenderer>().sharedMaterials = Mat(group.Key);
+                foreach (MeshFilter f in group.Value)
                 {
-                    MeshRenderer meshRenderer = ((item3 != null) ? item3.GetComponent<MeshRenderer>() : null);
-                    if (meshRenderer != null)
+                    MeshRenderer r = ((f != null) ? f.GetComponent<MeshRenderer>() : null);
+                    if (r != null)
                     {
-                        meshRenderer.enabled = false;
+                        r.enabled = false;
                     }
                 }
             }
@@ -781,14 +781,14 @@ namespace Strafth.Duels
 
         public void Octagon(Vector3 center, float apothem, float y0, float y1, int mat)
         {
-            float num = apothem / Mathf.Cos(MathF.PI / 8f);
-            Vector2[] array = new Vector2[8];
+            float r = apothem / Mathf.Cos(MathF.PI / 8f);
+            Vector2[] ring = new Vector2[8];
             for (int i = 0; i < 8; i++)
             {
-                float f = (22.5f + 45f * (float)i) * (MathF.PI / 180f);
-                array[i] = new Vector2(center.x + num * Mathf.Cos(f), center.z + num * Mathf.Sin(f));
+                float ang = (22.5f + 45f * (float)i) * (MathF.PI / 180f);
+                ring[i] = new Vector2(center.x + r * Mathf.Cos(ang), center.z + r * Mathf.Sin(ang));
             }
-            Add(a.Column(array, y0, y1), mat);
+            Add(a.Column(ring, y0, y1), mat);
         }
     }
 }

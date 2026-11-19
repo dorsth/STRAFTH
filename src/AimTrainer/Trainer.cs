@@ -858,38 +858,40 @@ namespace Strafth.AimTrainer
 
 
 
+        // Removes effect objects that got attached to a bot: every "(Clone)" under it that holds a particle system,
+        // except what sits under the hat's spot.
         private static void StripEffects(GameObject go, PlayerSetup setup)
         {
             if (go == null)
             {
                 return;
             }
-            Transform transform = ((setup != null && setup.hatToWearPosition != null) ? setup.hatToWearPosition.transform : null);
+            Transform hatSpot = ((setup != null && setup.hatToWearPosition != null) ? setup.hatToWearPosition.transform : null);
             go.GetComponentsInChildren(includeInactive: true, strayFx);
-            foreach (ParticleSystem item in strayFx)
+            foreach (ParticleSystem fx in strayFx)
             {
-                if (item == null)
+                if (fx == null)
                 {
                     continue;
                 }
-                Transform transform2 = null;
-                Transform parent = item.transform;
-                while (parent != null && parent != go.transform)
+                Transform cloneRoot = null;
+                Transform up = fx.transform;
+                while (up != null && up != go.transform)
                 {
-                    if (transform != null && parent == transform)
+                    if (hatSpot != null && up == hatSpot)
                     {
-                        transform2 = null;
+                        cloneRoot = null;
                         break;
                     }
-                    if (parent.name.EndsWith("(Clone)", StringComparison.Ordinal))
+                    if (up.name.EndsWith("(Clone)", StringComparison.Ordinal))
                     {
-                        transform2 = parent;
+                        cloneRoot = up;
                     }
-                    parent = parent.parent;
+                    up = up.parent;
                 }
-                if (transform2 != null)
+                if (cloneRoot != null)
                 {
-                    strayRoots.Add(transform2.gameObject);
+                    strayRoots.Add(cloneRoot.gameObject);
                 }
             }
             strayFx.Clear();

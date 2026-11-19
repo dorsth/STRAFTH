@@ -32,13 +32,6 @@ namespace Strafth.Duels
             S.Tilt(Turn(from, k), Turn(to, k), width, thick, m);
         }
 
-        public static void Hidden(int k, float x0, float y0, float z0, float x1, float y1, float z1)
-        {
-            Vector3 lhs = Turn(new Vector3(x0, y0, z0), k);
-            Vector3 rhs = Turn(new Vector3(x1, y1, z1), k);
-            S.Invisible(Vector3.Min(lhs, rhs), Vector3.Max(lhs, rhs));
-        }
-
         public static void WallX(int k, float x0, float x1, float z0, float z1, float y0, float y1, int m, params float[] holes)
         {
             Cut(x0, x1, y0, y1, holes, delegate(float a0, float a1, float b0, float b1)
@@ -55,54 +48,56 @@ namespace Strafth.Duels
             });
         }
 
+        // A wall from a0 to a1 (along) and y0 to y1 (up) with holes cut out. h holds four numbers per hole: along from,
+        // along to, bottom, top. Cuts the wall into strips at every hole's edge and emits the pieces that stay.
         private static void Cut(float a0, float a1, float y0, float y1, float[] h, Action<float, float, float, float> emit)
         {
-            List<float> list = new List<float> { a0, a1 };
+            List<float> cuts = new List<float> { a0, a1 };
             for (int i = 0; i + 3 < h.Length; i += 4)
             {
-                list.Add(Mathf.Clamp(h[i], a0, a1));
-                list.Add(Mathf.Clamp(h[i + 1], a0, a1));
+                cuts.Add(Mathf.Clamp(h[i], a0, a1));
+                cuts.Add(Mathf.Clamp(h[i + 1], a0, a1));
             }
-            list.Sort();
-            for (int j = 0; j + 1 < list.Count; j++)
+            cuts.Sort();
+            for (int j = 0; j + 1 < cuts.Count; j++)
             {
-                float num = list[j];
-                float num2 = list[j + 1];
-                if (num2 - num < 0.001f)
+                float from = cuts[j];
+                float to = cuts[j + 1];
+                if (to - from < 0.001f)
                 {
                     continue;
                 }
-                float num3 = (num + num2) * 0.5f;
-                List<float> list2 = new List<float> { y0, y1 };
+                float mid = (from + to) * 0.5f;
+                List<float> spans = new List<float> { y0, y1 };
                 for (int k = 0; k + 3 < h.Length; k += 4)
                 {
-                    if (num3 <= h[k] || num3 >= h[k + 1])
+                    if (mid <= h[k] || mid >= h[k + 1])
                     {
                         continue;
                     }
-                    List<float> list3 = new List<float>();
-                    for (int l = 0; l + 1 < list2.Count; l += 2)
+                    List<float> left = new List<float>();
+                    for (int l = 0; l + 1 < spans.Count; l += 2)
                     {
-                        float num4 = list2[l];
-                        float num5 = list2[l + 1];
-                        if (h[k + 2] > num4)
+                        float lo = spans[l];
+                        float hi = spans[l + 1];
+                        if (h[k + 2] > lo)
                         {
-                            list3.Add(num4);
-                            list3.Add(Mathf.Min(num5, h[k + 2]));
+                            left.Add(lo);
+                            left.Add(Mathf.Min(hi, h[k + 2]));
                         }
-                        if (h[k + 3] < num5)
+                        if (h[k + 3] < hi)
                         {
-                            list3.Add(Mathf.Max(num4, h[k + 3]));
-                            list3.Add(num5);
+                            left.Add(Mathf.Max(lo, h[k + 3]));
+                            left.Add(hi);
                         }
                     }
-                    list2 = list3;
+                    spans = left;
                 }
-                for (int m = 0; m + 1 < list2.Count; m += 2)
+                for (int m = 0; m + 1 < spans.Count; m += 2)
                 {
-                    if (list2[m + 1] - list2[m] > 0.001f)
+                    if (spans[m + 1] - spans[m] > 0.001f)
                     {
-                        emit(num, num2, list2[m], list2[m + 1]);
+                        emit(from, to, spans[m], spans[m + 1]);
                     }
                 }
             }
@@ -110,38 +105,38 @@ namespace Strafth.Duels
 
         public static void Stairs(int k, Vector3 from, Vector3 to, float width, int m)
         {
-            float num = to.y - from.y;
-            int num2 = Mathf.Max(2, Mathf.CeilToInt(num / 0.3f));
-            Vector3 vector = new Vector3(to.x - from.x, 0f, to.z - from.z);
-            float magnitude = vector.magnitude;
-            Vector3 vector2 = vector / magnitude;
-            Vector3 vector3 = new Vector3(vector2.z, 0f, 0f - vector2.x) * (width * 0.5f);
-            float num3 = magnitude / (float)num2;
-            for (int i = 0; i < num2; i++)
+            float rise = to.y - from.y;
+            int steps = Mathf.Max(2, Mathf.CeilToInt(rise / 0.3f));
+            Vector3 run = new Vector3(to.x - from.x, 0f, to.z - from.z);
+            float length = run.magnitude;
+            Vector3 dir = run / length;
+            Vector3 half = new Vector3(dir.z, 0f, 0f - dir.x) * (width * 0.5f);
+            float stepLen = length / (float)steps;
+            for (int i = 0; i < steps; i++)
             {
-                Vector3 vector4 = from + vector2 * (num3 * (float)i);
-                Vector3 vector5 = from + vector2 * (num3 * (float)(i + 1));
-                Vector3 vector6 = Vector3.Min(Vector3.Min(vector4 - vector3, vector4 + vector3), Vector3.Min(vector5 - vector3, vector5 + vector3));
-                Vector3 vector7 = Vector3.Max(Vector3.Max(vector4 - vector3, vector4 + vector3), Vector3.Max(vector5 - vector3, vector5 + vector3));
-                B(k, vector6.x, from.y, vector6.z, vector7.x, from.y + num * (float)(i + 1) / (float)num2, vector7.z, m);
+                Vector3 p0 = from + dir * (stepLen * (float)i);
+                Vector3 p1 = from + dir * (stepLen * (float)(i + 1));
+                Vector3 lo = Vector3.Min(Vector3.Min(p0 - half, p0 + half), Vector3.Min(p1 - half, p1 + half));
+                Vector3 hi = Vector3.Max(Vector3.Max(p0 - half, p0 + half), Vector3.Max(p1 - half, p1 + half));
+                B(k, lo.x, from.y, lo.z, hi.x, from.y + rise * (float)(i + 1) / (float)steps, hi.z, m);
             }
-            S.Slope(Turn(from - vector2 * num3, k), Turn(to - vector2 * num3, k), width);
+            S.Slope(Turn(from - dir * stepLen, k), Turn(to - dir * stepLen, k), width);
         }
 
         public static void RailX(int k, float x0, float x1, float z, float y, int m)
         {
-            for (float num = x0; num <= x1 + 0.01f; num += 1.5f)
+            for (float x = x0; x <= x1 + 0.01f; x += 1.5f)
             {
-                B(k, num - 0.05f, y, z - 0.05f, num + 0.05f, y + 1f, z + 0.05f, m);
+                B(k, x - 0.05f, y, z - 0.05f, x + 0.05f, y + 1f, z + 0.05f, m);
             }
             B(k, x0, y + 0.95f, z - 0.05f, x1, y + 1.05f, z + 0.05f, m);
         }
 
         public static void RailZ(int k, float z0, float z1, float x, float y, int m)
         {
-            for (float num = z0; num <= z1 + 0.01f; num += 1.5f)
+            for (float z = z0; z <= z1 + 0.01f; z += 1.5f)
             {
-                B(k, x - 0.05f, y, num - 0.05f, x + 0.05f, y + 1f, num + 0.05f, m);
+                B(k, x - 0.05f, y, z - 0.05f, x + 0.05f, y + 1f, z + 0.05f, m);
             }
             B(k, x - 0.05f, y + 0.95f, z0, x + 0.05f, y + 1.05f, z1, m);
         }

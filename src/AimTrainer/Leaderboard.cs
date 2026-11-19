@@ -40,12 +40,6 @@ namespace Strafth.AimTrainer
         // a player's page on strafth.com
         public static string PlayerUrl(ulong steam) { return Site + "/player/" + steam.ToString(CultureInfo.InvariantCulture); }
 
-        public static string ProfileUrl()
-        {
-            ulong me = Net.Me;
-            return me != 0 ? Site + "/#/player/" + me.ToString(CultureInfo.InvariantCulture) : Site;
-        }
-
         // Asks strafth.com for a ticket when a run starts: the post at the end has to bring it back, at least a run's
         // length later, so a score can't be posted without playing for it.
         //
@@ -117,8 +111,8 @@ namespace Strafth.AimTrainer
                 return;
             }
             ulong me = Net.Me;
-            string text = Token();
-            if (me != 0L && text != null)
+            string token = Token();
+            if (me != 0L && token != null)
             {
                 // over the #1 on the board as last read: "new record!" now, not when strafth.com answers (that can take a while)
                 var known = Boards.Known(d.Id);
@@ -136,22 +130,22 @@ namespace Strafth.AimTrainer
                 catch
                 {
                 }
-                StringBuilder stringBuilder = new StringBuilder("{");
-                Field(stringBuilder, "steam", me.ToString(CultureInfo.InvariantCulture), quote: true);
-                Field(stringBuilder, "token", text, quote: true);
-                Field(stringBuilder, "name", value, quote: true);
-                Field(stringBuilder, "scenario", d.Id.ToString(), quote: true);
-                Field(stringBuilder, "rules", d.Rules.ToString(CultureInfo.InvariantCulture), quote: false);
-                Field(stringBuilder, "score", score.ToString("0.###", CultureInfo.InvariantCulture), quote: false);
-                Field(stringBuilder, "acc", Mathf.Clamp01(acc).ToString("0.#####", CultureInfo.InvariantCulture), quote: false);
-                Field(stringBuilder, "kills", kills.ToString(CultureInfo.InvariantCulture), quote: false);
-                Field(stringBuilder, "version", Plugin.Version, quote: true);
-                float num = TrueSensCm();
-                if (num > 0f)
+                StringBuilder json = new StringBuilder("{");
+                Field(json, "steam", me.ToString(CultureInfo.InvariantCulture), quote: true);
+                Field(json, "token", token, quote: true);
+                Field(json, "name", value, quote: true);
+                Field(json, "scenario", d.Id.ToString(), quote: true);
+                Field(json, "rules", d.Rules.ToString(CultureInfo.InvariantCulture), quote: false);
+                Field(json, "score", score.ToString("0.###", CultureInfo.InvariantCulture), quote: false);
+                Field(json, "acc", Mathf.Clamp01(acc).ToString("0.#####", CultureInfo.InvariantCulture), quote: false);
+                Field(json, "kills", kills.ToString(CultureInfo.InvariantCulture), quote: false);
+                Field(json, "version", Plugin.Version, quote: true);
+                float cmPer360 = TrueSensCm();
+                if (cmPer360 > 0f)
                 {
-                    Field(stringBuilder, "cm", num.ToString("0.##", CultureInfo.InvariantCulture), quote: false);
+                    Field(json, "cm", cmPer360.ToString("0.##", CultureInfo.InvariantCulture), quote: false);
                 }
-                ((Plugin.I != null) ? Plugin.I : host).StartCoroutine(PostWhenReady(d, me, text, stringBuilder.ToString(), score, acc, kills, log, RunLog.Ticket, ticketAt));
+                ((Plugin.I != null) ? Plugin.I : host).StartCoroutine(PostWhenReady(d, me, token, json.ToString(), score, acc, kills, log, RunLog.Ticket, ticketAt));
             }
         }
 
@@ -194,25 +188,27 @@ namespace Strafth.AimTrainer
                 }
                 gotAt = Time.realtimeSinceStartup;
             }
-            float num = 59.5f - (Time.realtimeSinceStartup - gotAt);
-            if (num > 0f)
+            // a ticket has to be a run's length old before strafth.com takes the post
+            float ticketWait = 59.5f - (Time.realtimeSinceStartup - gotAt);
+            if (ticketWait > 0f)
             {
-                lines[d.Id] = "posting to strafth.com in " + Mathf.CeilToInt(num) + "s";
+                lines[d.Id] = "posting to strafth.com in " + Mathf.CeilToInt(ticketWait) + "s";
                 if (Shell.IsOpen)
                 {
                     Shell.I.Rebuild();
                 }
-                yield return new WaitForSecondsRealtime(num);
+                yield return new WaitForSecondsRealtime(ticketWait);
             }
-            float num2 = 46.5f - (Time.realtimeSinceStartup - lastPostAt);
-            if (num2 > 0f)
+            // and never two posts within 46.5 s of each other
+            float postGap = 46.5f - (Time.realtimeSinceStartup - lastPostAt);
+            if (postGap > 0f)
             {
-                lines[d.Id] = "posting to strafth.com in " + Mathf.CeilToInt(num2) + "s";
+                lines[d.Id] = "posting to strafth.com in " + Mathf.CeilToInt(postGap) + "s";
                 if (Shell.IsOpen)
                 {
                     Shell.I.Rebuild();
                 }
-                yield return new WaitForSecondsRealtime(num2);
+                yield return new WaitForSecondsRealtime(postGap);
             }
             string steamTicket = null;
             HAuthTicket steamHandle = HAuthTicket.Invalid;
@@ -221,47 +217,47 @@ namespace Strafth.AimTrainer
                 steamTicket = t;
                 steamHandle = h;
             });
-            StringBuilder stringBuilder = new StringBuilder(head);
+            StringBuilder json = new StringBuilder(head);
             if (steamTicket != null)
             {
-                Field(stringBuilder, "steamticket", steamTicket, quote: true);
-                uint num3 = 0u;
+                Field(json, "steamticket", steamTicket, quote: true);
+                uint appId = 0u;
                 try
                 {
-                    num3 = SteamUtils.GetAppID().m_AppId;
+                    appId = SteamUtils.GetAppID().m_AppId;
                 }
                 catch
                 {
                 }
-                Field(stringBuilder, "appid", num3.ToString(CultureInfo.InvariantCulture), quote: false);
+                Field(json, "appid", appId.ToString(CultureInfo.InvariantCulture), quote: false);
             }
-            string text = score.ToString("0.###", CultureInfo.InvariantCulture);
-            string text2 = Mathf.Clamp01(acc).ToString("0.#####", CultureInfo.InvariantCulture);
-            string text3 = RunLog.Sha(log ?? "");
-            Field(stringBuilder, "ticket", ticket, quote: true);
+            string scoreText = score.ToString("0.###", CultureInfo.InvariantCulture);
+            string accText = Mathf.Clamp01(acc).ToString("0.#####", CultureInfo.InvariantCulture);
+            string logHash = RunLog.Sha(log ?? "");
+            Field(json, "ticket", ticket, quote: true);
             // the training time since the last post (restarted and quit runs too), taken off once strafth.com has it
             int trained = Trained.Unsent;
-            Field(stringBuilder, "trained", trained.ToString(CultureInfo.InvariantCulture), quote: false);
-            string text4 = Gzip(log ?? "");
-            if (text4 != null)
+            Field(json, "trained", trained.ToString(CultureInfo.InvariantCulture), quote: false);
+            string logZipped = Gzip(log ?? "");
+            if (logZipped != null)
             {
-                Field(stringBuilder, "logz", text4, quote: true);
+                Field(json, "logz", logZipped, quote: true);
             }
             else
             {
-                Field(stringBuilder, "log", log ?? "", quote: true);
+                Field(json, "log", log ?? "", quote: true);
             }
-            string what = string.Join("|", me.ToString(CultureInfo.InvariantCulture), d.Id.ToString(), d.Rules.ToString(CultureInfo.InvariantCulture), text, text2, kills.ToString(CultureInfo.InvariantCulture), ticket, text3);
-            Field(stringBuilder, "sig", RunLog.Sign(token, what), quote: true);
-            stringBuilder.Length--;
-            stringBuilder.Append('}');
+            string what = string.Join("|", me.ToString(CultureInfo.InvariantCulture), d.Id.ToString(), d.Rules.ToString(CultureInfo.InvariantCulture), scoreText, accText, kills.ToString(CultureInfo.InvariantCulture), ticket, logHash);
+            Field(json, "sig", RunLog.Sign(token, what), quote: true);
+            json.Length--;
+            json.Append('}');
             lines[d.Id] = "posting to strafth.com";
             if (Shell.IsOpen)
             {
                 Shell.I.Rebuild();
             }
             posting++;
-            yield return Send(d.Id, stringBuilder.ToString(), token, trained);
+            yield return Send(d.Id, json.ToString(), token, trained);
             posting--;
             if (steamHandle != HAuthTicket.Invalid)
             {

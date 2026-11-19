@@ -49,7 +49,6 @@ namespace Strafth.Routes
         private int sceneHandle = int.MinValue;
         private bool wasDead, againOnSpawn;
         private int doneMs = -1;
-        private bool donePb;
         // the route's weapon picked up, and when: the time, once it's been held for HoldFor
         private GameObject pickGo;
         private float pickT;
@@ -381,7 +380,7 @@ namespace Strafth.Routes
             foreach (var t in typeof(Weapon).Assembly.GetTypes())
             {
                 if (!typeof(Weapon).IsAssignableFrom(t) && t.Name != "WeaponHandSpawner") continue;
-                var f = AccessTools.DeclaredMethod(t, "Fire", Type.EmptyTypes);
+                var f = t.GetMethod("Fire", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly, null, Type.EmptyTypes, null);
                 if (f != null) targets.Add(f);
             }
             foreach (var m in targets)
@@ -646,13 +645,21 @@ namespace Strafth.Routes
         // script, which turns and bobs them, held off). On the go they're all made new anyway.
         private static readonly FieldInfo BobTween = AccessTools.Field(typeof(ItemBehaviour), "groundMov");
         private static readonly Dictionary<ItemBehaviour, Vector3> stillAt = new Dictionary<ItemBehaviour, Vector3>();
+        private static ItemSpawner[] stillSpawners;
+        private static float stillScanAt;
         private void LateUpdate()
         {
             LockKeys(st == St.Countdown && OnRouteMap() ? Game.LocalPlayer : null);
             if (st != St.Countdown || prepareAt >= 0f || SpawnerItem == null) { if (stillAt.Count > 0) LetGo(); return; }
             try
             {
-                foreach (var s in FindObjectsOfType<ItemSpawner>())
+                // the map's spawners are looked up twice a second, not every frame (the lookup goes through every object of the map)
+                if (stillSpawners == null || Time.unscaledTime >= stillScanAt)
+                {
+                    stillSpawners = FindObjectsOfType<ItemSpawner>();
+                    stillScanAt = Time.unscaledTime + 0.5f;
+                }
+                foreach (var s in stillSpawners)
                 {
                     var ib = s != null ? SpawnerItem.GetValue(s) as ItemBehaviour : null;
                     // still on its spawner (not taken, not in anyone's hands, near the pad: some sit under the
@@ -664,14 +671,18 @@ namespace Strafth.Routes
                     if (ib.GetComponent<MeleeWeapon>() == null && ib.enabled) ib.enabled = false;
                     // the up and down bob is a tween on the weapon: paused, and the weapon held where it was first seen
                     var t = ib.transform;
-                    try
+                    // paused once, when the weapon is first seen
+                    if (!stillAt.TryGetValue(ib, out var home))
                     {
-                        DG.Tweening.ShortcutExtensions.DOPause(t);
-                        var bob = BobTween != null ? BobTween.GetValue(ib) as DG.Tweening.Tween : null;
-                        if (bob != null && DG.Tweening.TweenExtensions.IsActive(bob)) DG.Tweening.TweenExtensions.Pause(bob);
+                        stillAt[ib] = home = t.position;
+                        try
+                        {
+                            DG.Tweening.ShortcutExtensions.DOPause(t);
+                            var bob = BobTween != null ? BobTween.GetValue(ib) as DG.Tweening.Tween : null;
+                            if (bob != null && DG.Tweening.TweenExtensions.IsActive(bob)) DG.Tweening.TweenExtensions.Pause(bob);
+                        }
+                        catch { }
                     }
-                    catch { }
-                    if (!stillAt.TryGetValue(ib, out var home)) stillAt[ib] = home = t.position;
                     t.position = home;
                     t.rotation = Quaternion.LookRotation(s.transform.right);
                 }
@@ -682,6 +693,7 @@ namespace Strafth.Routes
         // the countdown is over (or cut short): every weapon held still bobs and turns again, as on a normal map
         private static void LetGo()
         {
+            stillSpawners = null;
             foreach (var kv in stillAt)
             {
                 var ib = kv.Key;
@@ -926,7 +938,6 @@ namespace Strafth.Routes
             bool pb = RouteRecords.Add(Pool, Map, Spawn, Weapon, ms);
             if (pb) Ghosts.SaveMine(Pool, Map, Spawn, Weapon, ms, path.ToString());
             doneMs = ms;
-            donePb = pb;
             Result = pb ? (had > 0 ? "new best, " + Secs(had - ms) + " faster" : "first time") : "best " + Secs(had);
             // a new personal best: the aim trainer's sound (not on the first time, like there)
             if (pb && had > 0) { try { Sounds.Highscore(); } catch { } }

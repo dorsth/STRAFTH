@@ -1462,9 +1462,9 @@ namespace Strafth.Duels
                 {
                     break;
                 }
-                ulong key2 = places[p].Key;
+                ulong who = places[p].Key;
                 int rank = ((!teamsOn && !versus) ? (p + 1) : 0);
-                Block(blocks[blockAt++], key2, places[p].Value, bw, cw, mirrored.Contains(key2), rank, yHead, yLabels, yTotal, yGuns, totalH);
+                Block(blocks[blockAt++], who, places[p].Value, bw, cw, mirrored.Contains(who), rank, yHead, yLabels, yTotal, yGuns, totalH);
             }
             for (; blockAt < blocks.Length; blockAt++)
             {

@@ -259,7 +259,7 @@ namespace Strafth.Routes
     internal static class RouteBoards
     {
         internal sealed class Row { public ulong Steam; public int Ms; public string Name; }
-        internal sealed class Record { public int Spawn; public string Weapon; public int Ms; public string Name; public int Players; }
+        internal sealed class Record { public int Spawn; public string Weapon; public int Ms; }
         internal sealed class MapRecords { public readonly List<Record> Records = new List<Record>(); public readonly Dictionary<string, int> Mine = new Dictionary<string, int>(); public bool Loading, Failed; public float At = -10000f; }
         internal sealed class Board { public readonly List<Row> Rows = new List<Row>(); public bool Loading, Failed; public float At = -10000f; }
 
@@ -334,7 +334,7 @@ namespace Strafth.Routes
                         int a, b, c;
                         if (f.Length >= 4 && f[0] == "Y" && int.TryParse(f[1], out a) && int.TryParse(f[3], out b)) m.Mine[a + "|" + f[2]] = b;
                         else if (f.Length >= 5 && int.TryParse(f[0], out a) && int.TryParse(f[2], out b) && int.TryParse(f[4], out c))
-                            m.Records.Add(new Record { Spawn = a, Weapon = f[1], Ms = b, Name = f[3], Players = c });
+                            m.Records.Add(new Record { Spawn = a, Weapon = f[1], Ms = b });
                     }
                 }));
             }
@@ -398,8 +398,6 @@ namespace Strafth.Routes
             i.Items.AddRange(items);
             return i;
         }
-
-        public static bool Read(string map) { Load(); return maps.ContainsKey(map); }
 
         public static void Record(string map, int spawns, int spawns1, List<string> items)
         {

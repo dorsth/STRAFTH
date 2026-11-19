@@ -159,12 +159,12 @@ namespace Strafth
             {
                 return;
             }
-            float unscaledTime = Time.unscaledTime;
-            for (int num = queue.Count - 1; num >= 0; num--)
+            float now = Time.unscaledTime;
+            for (int i = queue.Count - 1; i >= 0; i--)
             {
-                if (queue[num].Until < unscaledTime)
+                if (queue[i].Until < now)
                 {
-                    queue.RemoveAt(num);
+                    queue.RemoveAt(i);
                 }
             }
             if (queue.Count == 0)
@@ -172,11 +172,11 @@ namespace Strafth
                 return;
             }
             Waiting waiting = queue[0];
-            foreach (Waiting item in queue)
+            foreach (Waiting line in queue)
             {
-                if (item.Rank > waiting.Rank)
+                if (line.Rank > waiting.Rank)
                 {
-                    waiting = item;
+                    waiting = line;
                 }
             }
             queue.Remove(waiting);

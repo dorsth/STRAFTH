@@ -227,55 +227,6 @@ namespace Strafth
             Piece(center, rot, new Vector3(width, thick, len), Vector3.zero);
         }
 
-        // A smooth low hill on the floor: round (an ellipse rx by rz), h high in the middle, easing down to the floor
-        // all around with no edge, in the floor's look. Its outer rim sits a little under the floor so the two never
-        // flicker where they meet. Players and the bots walk over it.
-        public void Hill(Vector3 center, float rx, float rz, float h)
-        {
-            const int N = 28;
-            const float Sink = 0.04f;
-            var v = new Vector3[(N + 1) * (N + 1)];
-            var uv = new Vector2[v.Length];
-            for (int iz = 0; iz <= N; iz++)
-                for (int ix = 0; ix <= N; ix++)
-                {
-                    float fx = ix / (float)N * 2f - 1f, fz = iz / (float)N * 2f - 1f;
-                    float r = Mathf.Min(1f, Mathf.Sqrt(fx * fx + fz * fz));
-                    float y = h * 0.5f * (1f + Mathf.Cos(r * Mathf.PI)) - Sink;
-                    var p = new Vector3(fx * rx, y, fz * rz);
-                    v[iz * (N + 1) + ix] = p;
-                    uv[iz * (N + 1) + ix] = new Vector2(center.x + p.x, center.z + p.z);
-                }
-            var tris = new int[N * N * 6];
-            int k = 0;
-            for (int iz = 0; iz < N; iz++)
-                for (int ix = 0; ix < N; ix++)
-                {
-                    int a = iz * (N + 1) + ix, b = a + 1, c = a + N + 1, d = c + 1;
-                    tris[k++] = a; tris[k++] = c; tris[k++] = b;
-                    tris[k++] = b; tris[k++] = c; tris[k++] = d;
-                }
-            var mesh = new Mesh { name = "ST_Hill" };
-            mesh.vertices = v;
-            mesh.uv = uv;
-            mesh.subMeshCount = 2;
-            mesh.SetTriangles(tris, 0);
-            mesh.SetTriangles(new int[0], 1);
-            mesh.RecalculateNormals();
-            mesh.RecalculateBounds();
-            mesh.RecalculateTangents();
-            meshes.Add(mesh);
-            var go = new GameObject("ST_Hill");
-            go.transform.SetParent(Root.transform, false);
-            go.transform.localPosition = center;
-            go.layer = layer;
-            try { go.tag = tag; } catch { }
-            go.AddComponent<MeshFilter>().sharedMesh = mesh;
-            renderers.Add(go.AddComponent<MeshRenderer>());
-            go.AddComponent<MeshCollider>().sharedMesh = mesh;
-            Grow(center + new Vector3(0f, h * 0.5f, 0f), Quaternion.identity, new Vector3(rx * 2f, h, rz * 2f));
-        }
-
         // A smooth ground over a rectangle (x0..x1, z0..z1) on top of the floor, its height at each point from
         // `height` (0 is the floor), one vertex every `step` metres. Built once when the room is made.
         public void Terrain(float x0, float x1, float z0, float z1, float step, Func<float, float, float> height)
@@ -596,18 +547,18 @@ namespace Strafth
         // keeps its own material.
         public MeshRenderer Prism(Vector3 a, Vector3 b, Vector3 c, Vector3 depth)
         {
-            Vector3 vector = a + depth;
-            Vector3 vector2 = b + depth;
-            Vector3 vector3 = c + depth;
-            Vector3 mid = (a + b + c + vector + vector2 + vector3) / 6f;
+            Vector3 a2 = a + depth;
+            Vector3 b2 = b + depth;
+            Vector3 c2 = c + depth;
+            Vector3 mid = (a + b + c + a2 + b2 + c2) / 6f;
             List<Vector3> v = new List<Vector3>();
             List<Vector2> uv = new List<Vector2>();
             List<int> tris = new List<int>();
             Face(new Vector3[3] { a, b, c });
-            Face(new Vector3[3] { vector, vector2, vector3 });
-            Face(new Vector3[4] { a, b, vector2, vector });
-            Face(new Vector3[4] { b, c, vector3, vector2 });
-            Face(new Vector3[4] { c, a, vector, vector3 });
+            Face(new Vector3[3] { a2, b2, c2 });
+            Face(new Vector3[4] { a, b, b2, a2 });
+            Face(new Vector3[4] { b, c, c2, b2 });
+            Face(new Vector3[4] { c, a, a2, c2 });
             Mesh mesh = new Mesh
             {
                 name = "AT_Prism"
@@ -638,27 +589,27 @@ namespace Strafth
                 int count = v.Count;
                 v.AddRange(q);
                 Vector3 lhs = Vector3.Cross(q[1] - q[0], q[2] - q[0]);
-                Vector3 vector4 = new Vector3(Mathf.Abs(lhs.x), Mathf.Abs(lhs.y), Mathf.Abs(lhs.z));
+                Vector3 facing = new Vector3(Mathf.Abs(lhs.x), Mathf.Abs(lhs.y), Mathf.Abs(lhs.z));
                 for (int i = 0; i < q.Length; i++)
                 {
-                    Vector3 vector5 = q[i];
-                    if (vector4.y >= vector4.x && vector4.y >= vector4.z)
+                    Vector3 p = q[i];
+                    if (facing.y >= facing.x && facing.y >= facing.z)
                     {
-                        uv.Add(new Vector2(vector5.x, vector5.z));
+                        uv.Add(new Vector2(p.x, p.z));
                     }
-                    else if (vector4.x >= vector4.z)
+                    else if (facing.x >= facing.z)
                     {
-                        uv.Add(new Vector2(vector5.z, vector5.y));
+                        uv.Add(new Vector2(p.z, p.y));
                     }
                     else
                     {
-                        uv.Add(new Vector2(vector5.x, vector5.y));
+                        uv.Add(new Vector2(p.x, p.y));
                     }
                 }
-                bool flag = Vector3.Dot(lhs, q[0] - mid) > 0f;
+                bool outward = Vector3.Dot(lhs, q[0] - mid) > 0f;
                 for (int j = 1; j + 1 < q.Length; j++)
                 {
-                    if (flag)
+                    if (outward)
                     {
                         tris.AddRange(new int[3]
                         {
@@ -711,34 +662,34 @@ namespace Strafth
         {
             List<Vector3> v = new List<Vector3>();
             List<Vector2> uv = new List<Vector2>();
-            List<int> list = new List<int>();
-            List<int> list2 = new List<int>();
+            List<int> capTris = new List<int>();
+            List<int> sideTris = new List<int>();
             Vector3 mid = Vector3.zero;
             for (int i = 0; i < ring.Length; i++)
             {
-                Vector2 vector = ring[i];
-                mid += new Vector3(vector.x, (y0 + y1) * 0.5f, vector.y);
+                Vector2 p = ring[i];
+                mid += new Vector3(p.x, (y0 + y1) * 0.5f, p.y);
             }
             mid /= (float)ring.Length;
-            int num = ring.Length;
-            Vector3[] array = new Vector3[num];
-            Vector3[] array2 = new Vector3[num];
-            for (int j = 0; j < num; j++)
+            int n = ring.Length;
+            Vector3[] top = new Vector3[n];
+            Vector3[] bottom = new Vector3[n];
+            for (int j = 0; j < n; j++)
             {
-                array[j] = new Vector3(ring[j].x, y1, ring[j].y);
-                array2[j] = new Vector3(ring[j].x, y0, ring[j].y);
+                top[j] = new Vector3(ring[j].x, y1, ring[j].y);
+                bottom[j] = new Vector3(ring[j].x, y0, ring[j].y);
             }
-            Face(list, array);
-            Face(list, array2);
-            for (int k = 0; k < num; k++)
+            Face(capTris, top);
+            Face(capTris, bottom);
+            for (int k = 0; k < n; k++)
             {
-                int num2 = (k + 1) % num;
-                Face(list2, new Vector3[4]
+                int next = (k + 1) % n;
+                Face(sideTris, new Vector3[4]
                 {
-                    array2[k],
-                    array2[num2],
-                    array[num2],
-                    array[k]
+                    bottom[k],
+                    bottom[next],
+                    top[next],
+                    top[k]
                 });
             }
             Mesh mesh = new Mesh
@@ -748,8 +699,8 @@ namespace Strafth
             };
             mesh.SetVertices(v);
             mesh.SetUVs(0, uv);
-            mesh.SetTriangles(list, 0);
-            mesh.SetTriangles(list2, 1);
+            mesh.SetTriangles(capTris, 0);
+            mesh.SetTriangles(sideTris, 1);
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();
             meshes.Add(mesh);
@@ -775,27 +726,27 @@ namespace Strafth
                 int count = v.Count;
                 v.AddRange(q);
                 Vector3 lhs = Vector3.Cross(q[1] - q[0], q[2] - q[0]);
-                Vector3 vector2 = new Vector3(Mathf.Abs(lhs.x), Mathf.Abs(lhs.y), Mathf.Abs(lhs.z));
+                Vector3 facing = new Vector3(Mathf.Abs(lhs.x), Mathf.Abs(lhs.y), Mathf.Abs(lhs.z));
                 for (int l = 0; l < q.Length; l++)
                 {
-                    Vector3 vector3 = q[l];
-                    if (vector2.y >= vector2.x && vector2.y >= vector2.z)
+                    Vector3 p = q[l];
+                    if (facing.y >= facing.x && facing.y >= facing.z)
                     {
-                        uv.Add(new Vector2(vector3.x, vector3.z));
+                        uv.Add(new Vector2(p.x, p.z));
                     }
-                    else if (vector2.x >= vector2.z)
+                    else if (facing.x >= facing.z)
                     {
-                        uv.Add(new Vector2(vector3.z, vector3.y));
+                        uv.Add(new Vector2(p.z, p.y));
                     }
                     else
                     {
-                        uv.Add(new Vector2(vector3.x, vector3.y));
+                        uv.Add(new Vector2(p.x, p.y));
                     }
                 }
-                bool flag = Vector3.Dot(lhs, q[0] - mid) > 0f;
+                bool outward = Vector3.Dot(lhs, q[0] - mid) > 0f;
                 for (int m = 1; m + 1 < q.Length; m++)
                 {
-                    if (flag)
+                    if (outward)
                     {
                         tris.AddRange(new int[3]
                         {

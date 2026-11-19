@@ -119,13 +119,13 @@ namespace Strafth.Duels
         private static void Pyramid()
         {
             MapDraw.B(0, -4f, 2.4f, -4f, 4f, 3.6f, 4f, 2);
-            float[] array = new float[2] { -2.2f, 2.2f };
-            foreach (float num in array)
+            float[] xs = new float[2] { -2.2f, 2.2f };
+            foreach (float x in xs)
             {
-                float[] array2 = new float[2] { -2.2f, 2.2f };
-                foreach (float num2 in array2)
+                float[] zs = new float[2] { -2.2f, 2.2f };
+                foreach (float z in zs)
                 {
-                    MapDraw.B(0, num - 0.35f, 3.6f, num2 - 0.35f, num + 0.35f, 6.2f, num2 + 0.35f, 2);
+                    MapDraw.B(0, x - 0.35f, 3.6f, z - 0.35f, x + 0.35f, 6.2f, z + 0.35f, 2);
                 }
             }
             MapDraw.B(0, -2.8f, 6.2f, -2.8f, 2.8f, 6.6f, 2.8f, 2);
@@ -138,11 +138,11 @@ namespace Strafth.Duels
         {
             MapDraw.B(k, -7f, 0f, -7f, 7f, 1.2f, -1.2f, 2);
             MapDraw.B(k, -5.5f, 1.2f, -5.5f, 5.5f, 2.4f, -1.2f, 2);
-            float[] array = new float[2] { -1.8000001f, 1.2f };
-            foreach (float num in array)
+            float[] zs = new float[2] { -1.8000001f, 1.2f };
+            foreach (float z in zs)
             {
-                MapDraw.B(k, 4f, 1.2f, num, 7.6f, 2.4f, num + 0.6f, 2);
-                MapDraw.B(k, 5.5f, 0f, num, 7.6f, 1.2f, num + 0.6f, 2);
+                MapDraw.B(k, 4f, 1.2f, z, 7.6f, 2.4f, z + 0.6f, 2);
+                MapDraw.B(k, 5.5f, 0f, z, 7.6f, 1.2f, z + 0.6f, 2);
             }
             MapDraw.B(k, 4f, 2.4f, -1.8000001f, 7.6f, 2.8000002f, 1.8000001f, 2);
             MapDraw.B(k, 7.6f, 1.6f, -1.7f, 7.8f, 1.9f, -1.5f, 4);
@@ -167,13 +167,13 @@ namespace Strafth.Duels
             MapDraw.WallX(k, -26f, -14f, -24f, -23.4f, 0.2f, 4f, 2, -21f, -19.5f, 0.2f, 2.8f);
             MapDraw.WallZ(k, -23.4f, -14.6f, -26f, -25.4f, 0.2f, 4f, 2);
             MapDraw.WallZ(k, -23.4f, -14.6f, -14.6f, -14f, 0.2f, 4f, 2, -21f, -19f, 0.2f, 3f);
-            float[] array = new float[2] { -23f, -17f };
-            foreach (float num in array)
+            float[] xs = new float[2] { -23f, -17f };
+            foreach (float x in xs)
             {
-                float[] array2 = new float[2] { -21.5f, -16.5f };
-                foreach (float num2 in array2)
+                float[] zs = new float[2] { -21.5f, -16.5f };
+                foreach (float z in zs)
                 {
-                    MapDraw.B(k, num - 0.3f, 0.2f, num2 - 0.3f, num + 0.3f, 4f, num2 + 0.3f, 3);
+                    MapDraw.B(k, x - 0.3f, 0.2f, z - 0.3f, x + 0.3f, 4f, z + 0.3f, 3);
                 }
             }
             MapDraw.B(k, -26f, 4f, -24f, -14f, 4.4f, -21f, 2);
@@ -190,15 +190,15 @@ namespace Strafth.Duels
 
         private static void Colonnade(int k)
         {
-            float[] array = new float[4] { 9f, 12.5f, 16f, 19.5f };
-            foreach (float num in array)
+            float[] xs = new float[4] { 9f, 12.5f, 16f, 19.5f };
+            foreach (float x in xs)
             {
-                float[] array2 = new float[2] { -23.6f, -20.4f };
-                foreach (float num2 in array2)
+                float[] zs = new float[2] { -23.6f, -20.4f };
+                foreach (float z in zs)
                 {
-                    bool flag = num == 16f && num2 == -20.4f;
-                    MapDraw.B(k, num - 0.45f, 0f, num2 - 0.45f, num + 0.45f, 0.4f, num2 + 0.45f, 2);
-                    MapDraw.B(k, num - 0.35f, 0.4f, num2 - 0.35f, num + 0.35f, flag ? 2.1f : 4.4f, num2 + 0.35f, 2);
+                    bool broken = x == 16f && z == -20.4f;
+                    MapDraw.B(k, x - 0.45f, 0f, z - 0.45f, x + 0.45f, 0.4f, z + 0.45f, 2);
+                    MapDraw.B(k, x - 0.35f, 0.4f, z - 0.35f, x + 0.35f, broken ? 2.1f : 4.4f, z + 0.35f, 2);
                 }
             }
             MapDraw.B(k, 8.4f, 4.4f, -24.1f, 20.1f, 5f, -23.1f, 2);
@@ -227,17 +227,17 @@ namespace Strafth.Duels
             MapDraw.Tn(k, -23.5f, 0.5f, -5.5f, 30f, 1.6f, 1f, 1.2f, 2);
             MapDraw.Tn(k, -21.8f, 0.4f, -4.2f, -10f, 1.1f, 0.8f, 1.1f, 2);
             MapDraw.B(k, 25.5f, 0f, -5f, 27f, 1f, -3f, 2);
-            Vector3[] array = new Vector3[4]
+            Vector3[] spots = new Vector3[4]
             {
                 new Vector3(-17f, 0f, -9f),
                 new Vector3(4f, 0f, -14.5f),
                 new Vector3(26f, 0f, -20f),
                 new Vector3(-9f, 0f, -18.5f)
             };
-            for (int i = 0; i < array.Length; i++)
+            for (int i = 0; i < spots.Length; i++)
             {
-                Vector3 vector = array[i];
-                MapDraw.B(k, vector.x - 0.9f, 0f, vector.z - 0.7f, vector.x + 0.9f, 1.25f, vector.z + 0.7f, 10);
+                Vector3 spot = spots[i];
+                MapDraw.B(k, spot.x - 0.9f, 0f, spot.z - 0.7f, spot.x + 0.9f, 1.25f, spot.z + 0.7f, 10);
             }
             MapDraw.B(k, -21f, 0f, 1.5f, -17f, 1.6f, 2.2f, 3);
             MapDraw.B(k, -17f, 0f, 1.5f, -16.3f, 1f, 3.6f, 3);
@@ -252,10 +252,10 @@ namespace Strafth.Duels
             MapDraw.Tree(k, 24f, -9f, 0f, 6f, 2.6f, 6, 5);
             MapDraw.Tree(k, 5f, -24.8f, 0f, 5f, 2f, 6, 5);
             MapDraw.Tree(k, -28f, -2.5f, 0f, 6.5f, 2.4f, 6, 5);
-            float[] array = new float[4] { -22f, -3f, 11f, 26f };
-            foreach (float num in array)
+            float[] xs = new float[4] { -22f, -3f, 11f, 26f };
+            foreach (float x in xs)
             {
-                MapDraw.B(k, num, 1.5f, -26f, num + 1.4f, 6f, -25.92f, 5);
+                MapDraw.B(k, x, 1.5f, -26f, x + 1.4f, 6f, -25.92f, 5);
             }
         }
     }

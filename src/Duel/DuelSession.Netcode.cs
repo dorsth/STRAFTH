@@ -148,59 +148,59 @@ namespace Strafth.Duels
             {
                 return;
             }
-            int num = Int(f[0]);
-            if (!remotePoses.TryGetValue(from, out var value))
+            int seq = Int(f[0]);
+            if (!remotePoses.TryGetValue(from, out var r))
             {
-                value = (remotePoses[from] = new RemotePose());
+                r = (remotePoses[from] = new RemotePose());
             }
-            if (num <= value.LastSeq && value.LastSeq - num < 1000)
+            if (seq <= r.LastSeq && r.LastSeq - seq < 1000)
             {
                 return;
             }
-            value.LastSeq = num;
-            double num2 = double.Parse(f[1], CultureInfo.InvariantCulture);
-            double realtimeSinceStartupAsDouble = Time.realtimeSinceStartupAsDouble;
-            double num3 = realtimeSinceStartupAsDouble - num2;
-            if (value.Offset == double.MaxValue)
+            r.LastSeq = seq;
+            double sentAt = double.Parse(f[1], CultureInfo.InvariantCulture);
+            double now = Time.realtimeSinceStartupAsDouble;
+            double offset = now - sentAt;
+            if (r.Offset == double.MaxValue)
             {
-                value.Offset = num3;
+                r.Offset = offset;
             }
             else
             {
-                value.Offset = Math.Min(value.Offset + (realtimeSinceStartupAsDouble - value.LastRecv) * 0.002, num3);
+                r.Offset = Math.Min(r.Offset + (now - r.LastRecv) * 0.002, offset);
             }
-            value.LastRecv = realtimeSinceStartupAsDouble;
-            PoseSnap item = new PoseSnap
+            r.LastRecv = now;
+            PoseSnap snap = new PoseSnap
             {
-                T = num2,
+                T = sentAt,
                 Pos = new Vector3(Float(f[2]), Float(f[3]), Float(f[4])),
                 Vel = new Vector3(Float(f[5]), Float(f[6]), Float(f[7])),
                 Yaw = Float(f[8]),
                 YawRate = ((f.Length > 9) ? Float(f[9]) : 0f)
             };
-            bool flag = value.ShownAt >= 0.0 && realtimeSinceStartupAsDouble - value.ShownAt < 0.25;
-            Vector3 shown = value.Shown;
-            float shownYaw = value.ShownYaw;
-            value.Snaps.Add(item);
-            value.Snaps.Sort((PoseSnap a, PoseSnap b) => a.T.CompareTo(b.T));
-            while (value.Snaps.Count > 8)
+            bool shownLately = r.ShownAt >= 0.0 && now - r.ShownAt < 0.25;
+            Vector3 shown = r.Shown;
+            float shownYaw = r.ShownYaw;
+            r.Snaps.Add(snap);
+            r.Snaps.Sort((PoseSnap a, PoseSnap b) => a.T.CompareTo(b.T));
+            while (r.Snaps.Count > 8)
             {
-                value.Snaps.RemoveAt(0);
+                r.Snaps.RemoveAt(0);
             }
-            if (flag && Predict(value, out var pos, out var yaw))
+            if (shownLately && Predict(r, out var pos, out var yaw))
             {
                 Vector3 ease = shown - pos;
                 float magnitude = ease.magnitude;
                 if (magnitude > 10f)
                 {
-                    value.Ease = Vector3.zero;
-                    value.EaseYaw = 0f;
+                    r.Ease = Vector3.zero;
+                    r.EaseYaw = 0f;
                 }
                 else
                 {
-                    value.Ease = ease;
-                    value.EaseYaw = Mathf.DeltaAngle(yaw, shownYaw);
-                    value.EaseTime = Mathf.Lerp(0.06f, 0.16f, Mathf.Clamp01((magnitude - 0.5f) / 4f));
+                    r.Ease = ease;
+                    r.EaseYaw = Mathf.DeltaAngle(yaw, shownYaw);
+                    r.EaseTime = Mathf.Lerp(0.06f, 0.16f, Mathf.Clamp01((magnitude - 0.5f) / 4f));
                 }
             }
         }
@@ -219,29 +219,29 @@ namespace Strafth.Duels
             {
                 return false;
             }
-            double realtimeSinceStartupAsDouble = Time.realtimeSinceStartupAsDouble;
-            float num = ((r.Rtt > 0f) ? (r.Rtt * 0.5f) : 0.03f);
-            double num2 = realtimeSinceStartupAsDouble - r.Offset + (double)num;
-            PoseSnap poseSnap = r.Snaps[r.Snaps.Count - 1];
-            from = poseSnap.Pos;
-            float num3 = Mathf.Clamp((float)(num2 - poseSnap.T), 0f, 0.2f);
-            float num4 = 0f;
-            if (r.Snaps.Count >= 2 && Mathf.Abs(poseSnap.Vel.y) > 0.5f)
+            double now = Time.realtimeSinceStartupAsDouble;
+            float halfTrip = ((r.Rtt > 0f) ? (r.Rtt * 0.5f) : 0.03f);
+            double theirNow = now - r.Offset + (double)halfTrip;
+            PoseSnap last = r.Snaps[r.Snaps.Count - 1];
+            from = last.Pos;
+            float ahead = Mathf.Clamp((float)(theirNow - last.T), 0f, 0.2f);
+            float accelY = 0f;
+            if (r.Snaps.Count >= 2 && Mathf.Abs(last.Vel.y) > 0.5f)
             {
-                PoseSnap poseSnap2 = r.Snaps[r.Snaps.Count - 2];
-                float num5 = (float)(poseSnap.T - poseSnap2.T);
-                if (num5 > 0.005f && num5 < 0.1f)
+                PoseSnap prev = r.Snaps[r.Snaps.Count - 2];
+                float dt = (float)(last.T - prev.T);
+                if (dt > 0.005f && dt < 0.1f)
                 {
-                    num4 = Mathf.Clamp((poseSnap.Vel.y - poseSnap2.Vel.y) / num5, -60f, 0f);
+                    accelY = Mathf.Clamp((last.Vel.y - prev.Vel.y) / dt, -60f, 0f);
                 }
             }
-            Vector3 vector = poseSnap.Vel * num3 + Vector3.up * (0.5f * num4 * num3 * num3);
-            if (vector.sqrMagnitude > 6.25f)
+            Vector3 move = last.Vel * ahead + Vector3.up * (0.5f * accelY * ahead * ahead);
+            if (move.sqrMagnitude > 6.25f)
             {
-                vector = vector.normalized * 2.5f;
+                move = move.normalized * 2.5f;
             }
-            pos = poseSnap.Pos + vector;
-            yaw = poseSnap.Yaw + Mathf.Clamp(poseSnap.YawRate, -1500f, 1500f) * Mathf.Min(num3, 0.08f);
+            pos = last.Pos + move;
+            yaw = last.Yaw + Mathf.Clamp(last.YawRate, -1500f, 1500f) * Mathf.Min(ahead, 0.08f);
             return true;
         }
 
@@ -255,43 +255,43 @@ namespace Strafth.Duels
             {
                 return;
             }
-            bool flag = false;
-            bool flag2 = easedFrame != Time.frameCount;
+            bool moved = false;
+            bool newFrame = easedFrame != Time.frameCount;
             easedFrame = Time.frameCount;
-            double realtimeSinceStartupAsDouble = Time.realtimeSinceStartupAsDouble;
-            foreach (KeyValuePair<ulong, RemotePose> remotePose in remotePoses)
+            double now = Time.realtimeSinceStartupAsDouble;
+            foreach (KeyValuePair<ulong, RemotePose> entry in remotePoses)
             {
-                RemotePose value = remotePose.Value;
-                if (flag2)
+                RemotePose r = entry.Value;
+                if (newFrame)
                 {
-                    float num = Mathf.Exp((0f - Time.unscaledDeltaTime) / Mathf.Max(0.01f, value.EaseTime));
-                    value.Ease *= num;
-                    value.EaseYaw *= num;
+                    float keep = Mathf.Exp((0f - Time.unscaledDeltaTime) / Mathf.Max(0.01f, r.EaseTime));
+                    r.Ease *= keep;
+                    r.EaseYaw *= keep;
                 }
-                if (remotePose.Key == Net.Me)
+                if (entry.Key == Net.Me)
                 {
                     continue;
                 }
-                FirstPersonController firstPersonController = Game.PlayerOf(remotePose.Key);
-                if (!(firstPersonController == null))
+                FirstPersonController body = Game.PlayerOf(entry.Key);
+                if (!(body == null))
                 {
-                    if (realtimeSinceStartupAsDouble - value.LastRecv > 0.5 || !Predict(value, out var pos, out var yaw, out var from))
+                    if (now - r.LastRecv > 0.5 || !Predict(r, out var pos, out var yaw, out var from))
                     {
-                        value.Shown = arena.Local(firstPersonController.transform.position);
-                        value.ShownYaw = firstPersonController.transform.eulerAngles.y;
-                        value.ShownAt = realtimeSinceStartupAsDouble;
+                        r.Shown = arena.Local(body.transform.position);
+                        r.ShownYaw = body.transform.eulerAngles.y;
+                        r.ShownAt = now;
                         continue;
                     }
-                    Vector3 vector = Unblocked(firstPersonController, arena.World(from), arena.World(pos + value.Ease));
-                    float num2 = yaw + value.EaseYaw;
-                    firstPersonController.transform.SetPositionAndRotation(vector, Quaternion.Euler(0f, num2, 0f));
-                    value.Shown = arena.Local(vector);
-                    value.ShownYaw = num2;
-                    value.ShownAt = realtimeSinceStartupAsDouble;
-                    flag = true;
+                    Vector3 at = Unblocked(body, arena.World(from), arena.World(pos + r.Ease));
+                    float shownYaw = yaw + r.EaseYaw;
+                    body.transform.SetPositionAndRotation(at, Quaternion.Euler(0f, shownYaw, 0f));
+                    r.Shown = arena.Local(at);
+                    r.ShownYaw = shownYaw;
+                    r.ShownAt = now;
+                    moved = true;
                 }
             }
-            if (flag)
+            if (moved)
             {
                 Physics.SyncTransforms();
             }
