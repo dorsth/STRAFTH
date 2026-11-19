@@ -1,5 +1,8 @@
 # STRAFTH changelog
 
+## 2.1.8
+- The update line in the main menu now says to close the game first: a mod manager can't replace a mod's files while the game is open.
+
 ## 2.1.7
 - The update line no longer updates by itself: a click opens the Thunderstore page, and installed with a mod manager it says to update there. Thunderstore leaves updating to the mod manager.
 
