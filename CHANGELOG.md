@@ -1,5 +1,8 @@
 # STRAFTH changelog
 
+## 2.1.6
+- Settings, general: update. Checks Thunderstore for a newer STRAFTH and puts it in place, then restart now starts the game again. Installed with a mod manager (r2modman, Thunderstore Mod Manager, Gale): it says to update there. Check at start asks once when the game starts.
+
 ## 2.1.5
 - No warning in the log at start about weapons that have no Fire of their own.
 

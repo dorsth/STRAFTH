@@ -20,8 +20,8 @@ using System.Globalization;
 
 [assembly: AssemblyTitle("STRAFTH")]
 [assembly: AssemblyDescription("STRAFTH for STRAFTAT. Dorsth was here.")]
-[assembly: AssemblyVersion("2.1.4.0")]
-[assembly: AssemblyFileVersion("2.1.4.0")]
+[assembly: AssemblyVersion("2.1.6.0")]
+[assembly: AssemblyFileVersion("2.1.6.0")]
 [assembly: StraftatMod(isVanillaCompatible: true)]
 
 namespace Strafth
@@ -32,7 +32,7 @@ namespace Strafth
     {
         public const string Guid = "dorsth.straftat.strafth";
         public const string Name = "STRAFTH";
-        public const string Version = "2.1.5";
+        public const string Version = "2.1.6";
 
         internal static ManualLogSource Log;
         internal static Harmony Harmony;
@@ -47,6 +47,7 @@ namespace Strafth
             QuietLog.Install();
             base.Config.SaveOnConfigSet = false;
             CoreConfig.Bind(base.Config);
+            Updates.Bind(base.Config);
             // before anything reads them: the beta's scores moved aside, once
             FreshStart.Run();
             Harmony = new Harmony("dorsth.straftat.strafth");
@@ -86,6 +87,7 @@ namespace Strafth
             Log.LogInfo("STRAFTH " + Version + built + " loaded. Dorsth was here.");
             // BepInEx's manager object (every plugin's home) is a plain object the game destroys on the way into a lobby, unless something hides it (Mod Menu does): hidden here too, so STRAFTH works without Mod Menu.
             gameObject.hideFlags = HideFlags.HideAndDontSave;
+            try { Updates.Start(this); } catch (Exception e) { Log.LogInfo("Updates: " + e.Message); }
         }
 
         private void OnApplicationQuit()
