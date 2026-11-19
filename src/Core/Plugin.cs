@@ -47,7 +47,6 @@ namespace Strafth
             QuietLog.Install();
             base.Config.SaveOnConfigSet = false;
             CoreConfig.Bind(base.Config);
-            Updates.Bind(base.Config);
             // before anything reads them: the beta's scores moved aside, once
             FreshStart.Run();
             Harmony = new Harmony("dorsth.straftat.strafth");
