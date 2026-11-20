@@ -14,8 +14,6 @@ namespace Strafth.Duels
 
         public const float Ceiling = 18f;
 
-        private const float Walk = 4.5f;
-
         public const int Floor = 0;
 
         public const int Wall = 1;

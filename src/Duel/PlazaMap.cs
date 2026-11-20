@@ -98,24 +98,6 @@ namespace Strafth.Duels
             new Vector3(18f, 0f, 27f)
         };
 
-        private const float CX0 = -26f;
-
-        private const float CX1 = -10f;
-
-        private const float CZ0 = -26f;
-
-        private const float CZ1 = -16f;
-
-        private const float T = 0.3f;
-
-        private const float F1 = 0.15f;
-
-        private const float C1 = 3.4f;
-
-        private const float F2 = 3.7f;
-
-        private const float Top = 7f;
-
         public static void Build(IMapSink sink)
         {
             MapDraw.S = sink;

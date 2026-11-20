@@ -136,7 +136,6 @@ namespace Strafth.Social
 
         public static bool BenchReady { get { return bench != null; } }
         public static int BenchPlayers { get { return benchPlayers; } }
-        public static int BenchMin { get { return benchMin; } }
 
         private static IEnumerator LoadBench()
         {

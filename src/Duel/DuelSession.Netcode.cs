@@ -48,7 +48,6 @@ namespace Strafth.Duels
         // and how far: a rocket jump or a bounce pad can be 40 m/s, which for a whole 0.15 s guess is 6 m of guessing
         private const float MaxLead = 2.5f;
         private const float EaseTime = 0.06f;
-        private const float StaleAfter = 0.5f;
 
         private sealed class PoseSnap { public double T; public Vector3 Pos,Vel; public float Yaw,YawRate; }
 
@@ -64,7 +63,7 @@ namespace Strafth.Duels
             public float EaseYaw;
 
 
-            public float EaseTime = 0.06f;
+            public float EaseTime = DuelSession.EaseTime;
 
 
             public Vector3 Shown;
@@ -191,7 +190,7 @@ namespace Strafth.Duels
             {
                 Vector3 ease = shown - pos;
                 float magnitude = ease.magnitude;
-                if (magnitude > 10f)
+                if (magnitude > TeleportDist)
                 {
                     r.Ease = Vector3.zero;
                     r.EaseYaw = 0f;
@@ -200,7 +199,7 @@ namespace Strafth.Duels
                 {
                     r.Ease = ease;
                     r.EaseYaw = Mathf.DeltaAngle(yaw, shownYaw);
-                    r.EaseTime = Mathf.Lerp(0.06f, 0.16f, Mathf.Clamp01((magnitude - 0.5f) / 4f));
+                    r.EaseTime = Mathf.Lerp(EaseTime, EaseTimeBig, Mathf.Clamp01((magnitude - 0.5f) / 4f));
                 }
             }
         }
@@ -224,7 +223,7 @@ namespace Strafth.Duels
             double theirNow = now - r.Offset + (double)halfTrip;
             PoseSnap last = r.Snaps[r.Snaps.Count - 1];
             from = last.Pos;
-            float ahead = Mathf.Clamp((float)(theirNow - last.T), 0f, 0.2f);
+            float ahead = Mathf.Clamp((float)(theirNow - last.T), 0f, MaxAhead);
             float accelY = 0f;
             if (r.Snaps.Count >= 2 && Mathf.Abs(last.Vel.y) > 0.5f)
             {
@@ -236,9 +235,9 @@ namespace Strafth.Duels
                 }
             }
             Vector3 move = last.Vel * ahead + Vector3.up * (0.5f * accelY * ahead * ahead);
-            if (move.sqrMagnitude > 6.25f)
+            if (move.sqrMagnitude > MaxLead * MaxLead)
             {
-                move = move.normalized * 2.5f;
+                move = move.normalized * MaxLead;
             }
             pos = last.Pos + move;
             yaw = last.Yaw + Mathf.Clamp(last.YawRate, -1500f, 1500f) * Mathf.Min(ahead, 0.08f);

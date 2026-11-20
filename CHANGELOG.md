@@ -2,6 +2,7 @@
 
 ## 2.2.0
 - The BepInEx console shows one line at start: its name, version and "Dorsth was here.". The dll's description says what it does.
+- Removed code that was no longer used. Nothing you see changes.
 
 ## 2.1.9
 - Shorter README: what it does, how to install it and how to use it.

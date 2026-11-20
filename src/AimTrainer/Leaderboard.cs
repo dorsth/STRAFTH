@@ -189,7 +189,7 @@ namespace Strafth.AimTrainer
                 gotAt = Time.realtimeSinceStartup;
             }
             // a ticket has to be a run's length old before strafth.com takes the post
-            float ticketWait = 59.5f - (Time.realtimeSinceStartup - gotAt);
+            float ticketWait = RunWait - (Time.realtimeSinceStartup - gotAt);
             if (ticketWait > 0f)
             {
                 lines[d.Id] = "posting to strafth.com in " + Mathf.CeilToInt(ticketWait) + "s";
@@ -200,7 +200,7 @@ namespace Strafth.AimTrainer
                 yield return new WaitForSecondsRealtime(ticketWait);
             }
             // and never two posts within 46.5 s of each other
-            float postGap = 46.5f - (Time.realtimeSinceStartup - lastPostAt);
+            float postGap = MinGap - (Time.realtimeSinceStartup - lastPostAt);
             if (postGap > 0f)
             {
                 lines[d.Id] = "posting to strafth.com in " + Mathf.CeilToInt(postGap) + "s";
@@ -256,9 +256,7 @@ namespace Strafth.AimTrainer
             {
                 Shell.I.Rebuild();
             }
-            posting++;
             yield return Send(d.Id, json.ToString(), token, trained);
-            posting--;
             if (steamHandle != HAuthTicket.Invalid)
             {
                 openTickets.Remove(steamHandle);
@@ -560,14 +558,7 @@ namespace Strafth.AimTrainer
             return token = id;
         }
 
-        private static int posting;
-
-
         private static readonly HashSet<HAuthTicket> openTickets = new HashSet<HAuthTicket>();
-
-
-        public static string Busy => posting + " runs, " + openTickets.Count + " Steam tickets open";
-
 
         public static void HandBackTickets()
         {

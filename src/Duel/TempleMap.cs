@@ -77,20 +77,6 @@ namespace Strafth.Duels
             new Vector3(8.5f, 0f, 24f)
         };
 
-        private const float T1 = 7f;
-
-        private const float T2 = 5.5f;
-
-        private const float T3 = 4f;
-
-        private const float Step = 1.2f;
-
-        private const float Top = 3.6f;
-
-        private const float Tun = 1.2f;
-
-        private const float TunH = 2.4f;
-
         public static void Build(IMapSink sink)
         {
             MapDraw.S = sink;

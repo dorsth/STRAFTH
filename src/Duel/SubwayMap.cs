@@ -14,10 +14,6 @@ namespace Strafth.Duels
 
         public const float Ceiling = 18f;
 
-        private const float Pit = -1.2f;
-
-        private const float Hall = 4f;
-
         public const int Tile = 0;
 
         public const int Wall = 1;

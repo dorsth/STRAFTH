@@ -98,8 +98,6 @@ namespace Strafth.Duels
             new Vector3(-16f, 0.15f, 11.5f)
         };
 
-        private const float Walk = 6f;
-
         public static void Build(IMapSink sink)
         {
             MapDraw.S = sink;

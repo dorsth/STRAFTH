@@ -271,7 +271,7 @@ namespace Strafth.AimTrainer
             // (gone in the middle of a quick run: its hitboxes back on, it may be used again)
             if (b.DashUntil > 0f && b.DashOff != null) foreach (var c in b.DashOff) if (c != null) c.enabled = true;
             b.DashUntil = 0f;
-            if (b.Go == null || b.Health == null || b.HeadOnly || pool.Count >= 12 || !Reusable() || !SameLook(b.Suit, b.HatName))
+            if (b.Go == null || b.Health == null || b.HeadOnly || pool.Count >= PoolMax || !Reusable() || !SameLook(b.Suit, b.HatName))
             {
                 Despawn(b);
                 return;

@@ -237,7 +237,7 @@ namespace Strafth.Duels
 
         // ---------------------------------------------------------- the street
 
-        private const float StreetZ = 6f,WalkZ = 8f,StreetTop = 0.03f,WalkTop = 0.12f;
+        private const float WalkZ = 8f,WalkTop = 0.12f;
 
         private static void Street()
         {
@@ -352,7 +352,6 @@ namespace Strafth.Duels
         private const float F1 = 0.3f,C1 = 3.3f,F2 = 3.6f,W2 = 6.6f,Ridge = 9.0f;
         private const float RidgeZ = -19.5f;
         // the garage, on the house's side
-        private const float GX0 = 1f,GX1 = 9f,GZ0 = -24f,GZ1 = -14f,GTop = 3.4f;
 
         private static void Side(int k, int walls, int roof, int car)
         {

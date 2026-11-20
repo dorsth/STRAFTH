@@ -3756,7 +3756,7 @@ namespace Strafth.Duels
             {
                 return chest + Vector3.down * 0.35f + aim * 0.5f;
             }
-            return hand.position + aim * 1.1f;
+            return hand.position + aim * HandToBarrel;
         }
 
 
