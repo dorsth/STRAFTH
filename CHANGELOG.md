@@ -1,5 +1,8 @@
 # STRAFTH changelog
 
+## 2.1.9
+- Shorter README: what it does, how to install it and how to use it.
+
 ## 2.1.8
 - The update line in the main menu now says to close the game first: a mod manager can't replace a mod's files while the game is open.
 
