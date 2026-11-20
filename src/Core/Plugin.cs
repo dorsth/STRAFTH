@@ -19,9 +19,9 @@ using System.Diagnostics;
 using System.Globalization;
 
 [assembly: AssemblyTitle("STRAFTH")]
-[assembly: AssemblyDescription("STRAFTH for STRAFTAT. Dorsth was here.")]
-[assembly: AssemblyVersion("2.1.9.0")]
-[assembly: AssemblyFileVersion("2.1.9.0")]
+[assembly: AssemblyDescription("An aim trainer, a route trainer and five multiplayer modes for STRAFTAT.")]
+[assembly: AssemblyVersion("2.2.0.0")]
+[assembly: AssemblyFileVersion("2.2.0.0")]
 [assembly: StraftatMod(isVanillaCompatible: true)]
 
 namespace Strafth
@@ -32,7 +32,7 @@ namespace Strafth
     {
         public const string Guid = "dorsth.straftat.strafth";
         public const string Name = "STRAFTH";
-        public const string Version = "2.1.9";
+        public const string Version = "2.2.0";
 
         internal static ManualLogSource Log;
         internal static Harmony Harmony;
