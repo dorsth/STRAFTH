@@ -182,7 +182,6 @@ namespace Strafth.Duels
         // past the last value back to the first, and the other way round
         private static int Wrap(int v, int lo, int hi) { return v > hi ? lo : v < lo ? hi : v; }
 
-
         private void Players(PageUI ui, DuelSession duel, bool host)
         {
             bool picking = mode.Spectators && host && !DuelSession.Active && duel != null;

@@ -4,7 +4,6 @@ using UnityEngine;
 
 namespace Strafth.Duels
 {
-
     internal static class OutpostMap
     {
         public const float HalfX = 32f;
@@ -119,14 +118,6 @@ namespace Strafth.Duels
             }
         }
 
-        private static void GableK(int k, float x0, float x1, float z0, float z1, float apexZ, float y0, float y1, int m)
-        {
-            Vector3 a = MapDraw.Turn(new Vector3(x0, 0f, z0), k);
-            Vector3 b = MapDraw.Turn(new Vector3(x1, 0f, z1), k);
-            Vector3 apex = MapDraw.Turn(new Vector3(0f, 0f, apexZ), k);
-            MapDraw.S.Gable(Mathf.Min(a.x, b.x), Mathf.Max(a.x, b.x), Mathf.Min(a.z, b.z), Mathf.Max(a.z, b.z), apex.z, y0, y1, m);
-        }
-
         private static void Helipad()
         {
             MapDraw.S.Octagon(Vector3.zero, 6f, 0f, 0.15f, 1);
@@ -151,8 +142,8 @@ namespace Strafth.Duels
             MapDraw.WallZ(k, -25.7f, -12.3f, 21.7f, 22f, 0f, 6f, 3, -22f, -20.6f, 0f, 2.4f, -17f, -14f, 3.6f, 4.8f);
             MapDraw.Ramp(k, new Vector3(12f, 5.95f, -11.6f), new Vector3(12f, 8.2f, -19f), 20.8f, 0.25f, 4);
             MapDraw.Ramp(k, new Vector3(12f, 5.95f, -26.4f), new Vector3(12f, 8.2f, -19f), 20.8f, 0.25f, 4);
-            GableK(k, 2f, 2.3f, -26f, -12f, -19f, 6f, 8f, 3);
-            GableK(k, 21.7f, 22f, -26f, -12f, -19f, 6f, 8f, 3);
+            MapDraw.GableK(k, 2f, 2.3f, -26f, -12f, -19f, 6f, 8f, 3);
+            MapDraw.GableK(k, 21.7f, 22f, -26f, -12f, -19f, 6f, 8f, 3);
             MapDraw.B(k, 5.8f, 5.2f, -12.6f, 18.2f, 5.9f, -12.3f, 10);
             MapDraw.B(k, 2.3f, 3.5f, -25.7f, 10f, 3.8f, -22.5f, 8);
             MapDraw.B(k, 9.7f, 0f, -22.8f, 10f, 3.5f, -22.5f, 8);

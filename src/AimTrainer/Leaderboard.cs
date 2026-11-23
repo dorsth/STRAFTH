@@ -127,9 +127,7 @@ namespace Strafth.AimTrainer
                 {
                     value = SteamFriends.GetPersonaName();
                 }
-                catch
-                {
-                }
+                catch (System.Exception fail) { Plugin.WarnOnce("Leaderboard.Post", fail); }
                 StringBuilder json = new StringBuilder("{");
                 Field(json, "steam", me.ToString(CultureInfo.InvariantCulture), quote: true);
                 Field(json, "token", token, quote: true);
@@ -226,9 +224,7 @@ namespace Strafth.AimTrainer
                 {
                     appId = SteamUtils.GetAppID().m_AppId;
                 }
-                catch
-                {
-                }
+                catch (System.Exception fail) { Plugin.WarnOnce("Leaderboard.PostWhenReady", fail); }
                 Field(json, "appid", appId.ToString(CultureInfo.InvariantCulture), quote: false);
             }
             string scoreText = score.ToString("0.###", CultureInfo.InvariantCulture);
@@ -264,9 +260,7 @@ namespace Strafth.AimTrainer
                 {
                     SteamUser.CancelAuthTicket(steamHandle);
                 }
-                catch
-                {
-                }
+                catch (System.Exception fail) { Plugin.WarnOnce("Leaderboard.PostWhenReady", fail); }
             }
         }
 
@@ -325,7 +319,7 @@ namespace Strafth.AimTrainer
                     webTickets[r.m_hAuthTicket] = sb.ToString();
                 }
             }
-            catch { }
+            catch (System.Exception fail) { Plugin.WarnOnce("Leaderboard.OnWebTicket", fail); }
             webTicketsDone.Add(r.m_hAuthTicket);
         }
 
@@ -345,7 +339,7 @@ namespace Strafth.AimTrainer
         {
             if (h == HAuthTicket.Invalid) return;
             openTickets.Remove(h);
-            try { SteamUser.CancelAuthTicket(h); } catch { }
+            try { SteamUser.CancelAuthTicket(h); } catch (System.Exception fail) { Plugin.WarnOnce("Leaderboard.DoneWithTicket", fail); }
         }
 
         private static string Gzip(string text)
@@ -531,7 +525,7 @@ namespace Strafth.AimTrainer
             if (token != null) return token;
             // an older version's file (what this install posted with and signed its stats with) wins, once
             string file = null;
-            try { if (File.Exists(OldPath)) file = File.ReadAllText(OldPath).Trim().ToLowerInvariant(); } catch { }
+            try { if (File.Exists(OldPath)) file = File.ReadAllText(OldPath).Trim().ToLowerInvariant(); } catch (System.Exception fail) { Plugin.WarnOnce("Leaderboard.Token", fail); }
             string id = Valid(file) ? file : Pref(Key) ?? Pref(OldKey);
             if (id == null || id != Pref(Key))
             {
@@ -552,9 +546,9 @@ namespace Strafth.AimTrainer
                 catch (Exception e) { Plugin.Log.LogWarning("Could not save this pc's id: " + e.Message); return token = id; }
             }
             // the old places aren't needed once it's saved
-            try { if (File.Exists(OldPath)) File.Delete(OldPath); } catch { }
-            try { if (File.Exists(OldPath + ".old")) File.Delete(OldPath + ".old"); } catch { }
-            try { if (PlayerPrefs.HasKey(OldKey)) { PlayerPrefs.DeleteKey(OldKey); PlayerPrefs.Save(); } } catch { }
+            try { if (File.Exists(OldPath)) File.Delete(OldPath); } catch (System.Exception fail) { Plugin.WarnOnce("Leaderboard.Token", fail); }
+            try { if (File.Exists(OldPath + ".old")) File.Delete(OldPath + ".old"); } catch (System.Exception fail) { Plugin.WarnOnce("Leaderboard.Token", fail); }
+            try { if (PlayerPrefs.HasKey(OldKey)) { PlayerPrefs.DeleteKey(OldKey); PlayerPrefs.Save(); } } catch (System.Exception fail) { Plugin.WarnOnce("Leaderboard.Token", fail); }
             return token = id;
         }
 
@@ -568,9 +562,7 @@ namespace Strafth.AimTrainer
                 {
                     SteamUser.CancelAuthTicket(openTicket);
                 }
-                catch
-                {
-                }
+                catch (System.Exception fail) { Plugin.WarnOnce("Leaderboard.HandBackTickets", fail); }
             }
             openTickets.Clear();
         }

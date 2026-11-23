@@ -3,7 +3,6 @@ using UnityEngine;
 
 namespace Strafth.Duels
 {
-
     internal static class TempleMap
     {
         public const float HalfX = 30f;

@@ -158,7 +158,7 @@ namespace Strafth.Social
             presenceNext = Time.unscaledTime + 2f;
             if (Net.Me == 0) return;
             try { SteamFriends.SetRichPresence(PresenceKey, Plugin.Version); presenceSet = true; }
-            catch { }
+            catch (System.Exception fail) { Plugin.WarnOnce("Friends.Tick", fail); }
         }
     }
 }

@@ -51,7 +51,7 @@ namespace Strafth
                         if (string.Equals(m, Plugin.Name, StringComparison.OrdinalIgnoreCase)) { has = true; break; }
                 if (has) strafth.Add(id); else strafth.Remove(id);
             }
-            catch { }
+            catch (System.Exception fail) { Plugin.WarnOnce("ModLists.ListPostfix", fail); }
         }
     }
 }

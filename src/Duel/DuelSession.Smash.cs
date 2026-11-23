@@ -951,9 +951,7 @@ namespace Strafth.Duels
                     proj.enabled = false;
                     UnityEngine.Object.Destroy(proj.gameObject);
                 }
-                catch
-                {
-                }
+                catch (System.Exception fail) { Plugin.WarnOnce("DuelSession.Smash.SmashProjectile", fail); }
             }
             return true;
         }
@@ -1353,7 +1351,6 @@ namespace Strafth.Duels
             }
         }
 
-
         private static CustomAddForce ForceOf(FirstPersonController p)
         {
             if (!(p.customForceScript != null))
@@ -1362,7 +1359,6 @@ namespace Strafth.Duels
             }
             return p.customForceScript;
         }
-
 
         public static void Scale(FirstPersonController p, float keep)
         {
@@ -1373,7 +1369,6 @@ namespace Strafth.Duels
                 SetImpact(customAddForce, new Vector3(impact.x * keep, impact.y, impact.z * keep));
             }
         }
-
 
         public static void Steer(FirstPersonController p, Vector3 wish, float degrees, float brake)
         {
@@ -1405,7 +1400,6 @@ namespace Strafth.Duels
             }
             SetImpact(customAddForce, new Vector3(flat.x, impact.y, flat.z));
         }
-
 
         public static void LaunchCapped(FirstPersonController p, Vector3 v, float cap)
         {

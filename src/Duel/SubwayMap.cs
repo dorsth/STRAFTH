@@ -3,7 +3,6 @@ using UnityEngine;
 
 namespace Strafth.Duels
 {
-
     internal static class SubwayMap
     {
         public const float HalfX = 32f;

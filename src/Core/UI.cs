@@ -138,7 +138,7 @@ namespace Strafth
                 AudioClip clip = kind == 0 ? pm.genericMenuClip : kind == 1 ? pm.pressMenuClip : pm.releaseMenuClip;
                 if (clip != null) pm.PlayMenuClip(clip);
             }
-            catch { }
+            catch (System.Exception fail) { Plugin.WarnOnce("UI.Play", fail); }
         }
     }
 
@@ -231,7 +231,6 @@ namespace Strafth
                 return Txt.grayscale < 0.5f ? Color.white : Color.black;
             }
         }
-
 
         // the same hue, dark enough to fill a screen (a light color is darkened, a dark one stays)
         public static Color Deep(Color c)
@@ -329,6 +328,46 @@ namespace Strafth
 
         // A see-through rounded panel: the menu window and the scoreboards have a thin mint edge, the hud panels that
         // are always up (edge false) don't.
+        // The stats box at the top of the screen in the aim trainer and on routes: three cells on see-through glass like
+        // the tab scoreboard, the text stays solid.
+        public const float HudStatsH = 68f, HudCellW = 140f;
+
+        public static Image HudBox(RectTransform root)
+        {
+            var panel = Glass(root, HudGlassAlpha, edge: false);
+            var rt = panel.rectTransform;
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 1f);
+            rt.pivot = new Vector2(0.5f, 1f);
+            rt.anchoredPosition = new Vector2(0f, -18f);
+            rt.sizeDelta = new Vector2(HudCellW * 3f, HudStatsH);
+            return panel;
+        }
+
+        // One cell of the stats box: a caption over its value, and a line to the cell on its left.
+        public static TextMeshProUGUI HudCell(Transform box, int column, string caption)
+        {
+            float x = HudCellW * column;
+            var c = Label(box, caption, 13f, Dim, TextAlignmentOptions.Center);
+            At(c.rectTransform, x, 6f, HudCellW, 18f);
+            var v = Label(box, "", 30f, Txt, TextAlignmentOptions.Center);
+            At(v.rectTransform, x, 22f, HudCellW, 40f);
+            if (column > 0) At(Panel(box, Tint(0.2f)).rectTransform, x, 12f, 1f, HudStatsH - 24f);
+            return v;
+        }
+
+        // The big countdown number in the middle of the screen.
+        public static TextMeshProUGUI HudCount(RectTransform root)
+        {
+            var count = Label(root, "", 150f, Txt, TextAlignmentOptions.Center);
+            count.enableWordWrapping = false;
+            count.richText = true;
+            var rt = count.rectTransform;
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.sizeDelta = new Vector2(400f, 220f);
+            rt.anchoredPosition = new Vector2(0f, 140f);
+            return count;
+        }
+
         public static Image Glass(Transform parent, float alpha = GlassAlpha, Color? color = null, bool edge = true)
         {
             // a light tint over the game hides it like fog at the same opacity a dark one lets it through: the
@@ -387,7 +426,7 @@ namespace Strafth
                     return;
                 }
             }
-            catch { }
+            catch (System.Exception fail) { Plugin.WarnOnce("UI.AddFallbackFor", fail); }
         }
 
         private static void FindFonts()
@@ -471,9 +510,7 @@ namespace Strafth
                         }
                     }
                 }
-                catch
-                {
-                }
+                catch (System.Exception fail) { Plugin.WarnOnce("UI.FindFonts", fail); }
             }
             if (Font == null)
             {
@@ -486,9 +523,7 @@ namespace Strafth
                         Font = anyLabel.font;
                     }
                 }
-                catch
-                {
-                }
+                catch (System.Exception fail) { Plugin.WarnOnce("UI.FindFonts", fail); }
             }
             if (Font == null)
             {
@@ -936,7 +971,7 @@ namespace Strafth
         public static Texture2D Avatar(out string name)
         {
             name = null;
-            try { name = SteamFriends.GetPersonaName(); } catch { }
+            try { name = SteamFriends.GetPersonaName(); } catch (System.Exception fail) { Plugin.WarnOnce("UI.Avatar", fail); }
             return Avatar(Net.Me, true);
         }
 

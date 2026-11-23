@@ -123,7 +123,7 @@ namespace Strafth
         // The player list has a slot for players 2 to 4. The ones after that stack under the last slot.
         private static bool ListItemPrefix(PlayerListItem __instance)
         {
-            try { if (LobbyGrid.Place(__instance)) return false; } catch { }
+            try { if (LobbyGrid.Place(__instance)) return false; } catch (System.Exception fail) { Plugin.WarnOnce("Lobby.ListItemPrefix", fail); }
             if (__instance.PlayerIdNumber < 4) return true;
             try
             {
@@ -265,7 +265,6 @@ namespace Strafth
             return code;
         }
 
-
         private static void ServerStartPostfix(global::FishySteamworks.FishySteamworks __instance, bool server, bool __result)
         {
             if (!server || !__result)
@@ -287,7 +286,6 @@ namespace Strafth
             }
         }
 
-
         private static void RoomPostfix(SteamLobby __instance)
         {
             try
@@ -300,9 +298,8 @@ namespace Strafth
             }
         }
 
-
         // Before a STRAFTH map opens: the network lets in as many players as the lobby size the host picked. The
-        // size itself is the host's choice and is never raised here (it used to be pushed to 8 every time).
+        // size itself is the host's choice and is never raised here.
         public static void MakeRoom()
         {
             try
@@ -317,7 +314,6 @@ namespace Strafth
                 Plugin.Log.LogWarning("Lobby size: " + ex.Message);
             }
         }
-
 
         // The size a lobby starts with when the game opens: 2 players. Lobbies of 4 or more don't show in the game's lobby
         // browser, so a bigger default hid normal lobbies until the host changed it.
@@ -341,7 +337,6 @@ namespace Strafth
             sl.SetMaxPlayers(d);
             return true;
         }
-
 
         private static readonly FieldInfo PrimaryMesh = AccessTools.Field(typeof(MatchPoitnsHUD), "primaryPointMesh");
     }

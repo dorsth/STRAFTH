@@ -142,15 +142,11 @@ namespace Strafth
             box = null;
         }
 
-
         private static FirstPersonController lastPlayer;
-
 
         private static float spawnedAt;
 
-
         private static bool spawnHandled;
-
 
         public static void Hide(bool hide)
         {
@@ -159,7 +155,6 @@ namespace Strafth
                 box.Root.SetActive(!hide);
             }
         }
-
 
         private static void TickSpawn()
         {

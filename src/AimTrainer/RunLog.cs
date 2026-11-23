@@ -194,17 +194,7 @@ namespace Strafth.AimTrainer
                 sb.Append(",\"bfov\":").Append(Mathf.Min(MinFov, p.defaultFOV).ToString("0.##", ic));
             }
             sb.Append(",\"mods\":[");
-            bool first = true;
-            try
-            {
-                foreach (var kv in BepInEx.Bootstrap.Chainloader.PluginInfos)
-                {
-                    if (!first) sb.Append(',');
-                    first = false;
-                    Str(sb, kv.Key + "@" + (kv.Value != null && kv.Value.Metadata != null ? kv.Value.Metadata.Version.ToString() : "?"));
-                }
-            }
-            catch { }
+            RunLogCode.AppendMods(sb, Str);
             sb.Append(']');
             RunLogCode.AppendHooks(sb, Str);
             RunLogCode.AppendCode(sb, Str);

@@ -32,6 +32,22 @@ namespace Strafth.AimTrainer
             "LargeRaycastGun", "Crosshair", "Camera", "Physics", "Input", "Transform", "PlayerPickup", "Settings" };
         private const int MaxHooks = 60,MaxCode = 60;
 
+        // every loaded BepInEx plugin as "guid@version", for the logs of a run and of a route
+        public static void AppendMods(StringBuilder sb, Action<StringBuilder, string> str)
+        {
+            bool first = true;
+            try
+            {
+                foreach (var kv in BepInEx.Bootstrap.Chainloader.PluginInfos)
+                {
+                    if (!first) sb.Append(',');
+                    first = false;
+                    str(sb, kv.Key + "@" + (kv.Value != null && kv.Value.Metadata != null ? kv.Value.Metadata.Version.ToString() : "?"));
+                }
+            }
+            catch (Exception fail) { Plugin.WarnOnce("RunLogCode.AppendMods", fail); }
+        }
+
         public static void AppendHooks(StringBuilder sb, Action<StringBuilder, string> str)
         {
             sb.Append(",\"hooks\":[");
@@ -86,7 +102,7 @@ namespace Strafth.AimTrainer
             {
                 foreach (Assembly a in AppDomain.CurrentDomain.GetAssemblies())
                 {
-                    try { if (!a.IsDynamic && !string.IsNullOrEmpty(a.Location)) paths.Add(a.Location); } catch { }
+                    try { if (!a.IsDynamic && !string.IsNullOrEmpty(a.Location)) paths.Add(a.Location); } catch (System.Exception fail) { Plugin.WarnOnce("RunLogCode.Warm", fail); }
                 }
             }
             catch { return; }
@@ -123,7 +139,7 @@ namespace Strafth.AimTrainer
                 if (name == null) continue;
                 bool isDynamic = false;
                 string loc = "";
-                try { isDynamic = a.IsDynamic; if (!isDynamic) loc = a.Location ?? ""; } catch { }
+                try { isDynamic = a.IsDynamic; if (!isDynamic) loc = a.Location ?? ""; } catch (System.Exception fail) { Plugin.WarnOnce("RunLogCode.Code", fail); }
                 // Harmony and MonoMod make code on the fly for every hook: that's expected, only counted
                 if (isDynamic || name.StartsWith("DMD", StringComparison.Ordinal) || name.StartsWith("HarmonySharedState", StringComparison.Ordinal)
                     || name.StartsWith("MonoMod.", StringComparison.Ordinal) && loc.Length == 0)
@@ -141,7 +157,7 @@ namespace Strafth.AimTrainer
                 else if (IsSystem(name)) continue;
                 else where = "elsewhere/" + Path.GetFileName(l);
                 string ver = "?";
-                try { ver = a.GetName().Version.ToString(); } catch { }
+                try { ver = a.GetName().Version.ToString(); } catch (System.Exception fail) { Plugin.WarnOnce("RunLogCode.Code", fail); }
                 lines.Add(name + "@" + ver + " " + where + " " + Fingerprint(loc));
             }
             lines.Sort(StringComparer.Ordinal);
@@ -186,7 +202,7 @@ namespace Strafth.AimTrainer
                 if (name == null) continue;
                 bool isDynamic = false;
                 string loc = "";
-                try { isDynamic = a.IsDynamic; if (!isDynamic) loc = a.Location ?? ""; } catch { }
+                try { isDynamic = a.IsDynamic; if (!isDynamic) loc = a.Location ?? ""; } catch (System.Exception fail) { Plugin.WarnOnce("RunLogCode.Outside", fail); }
                 if (isDynamic || name.StartsWith("DMD", StringComparison.Ordinal) || name.StartsWith("HarmonySharedState", StringComparison.Ordinal)
                     || name.StartsWith("HarmonyDTFAssembly", StringComparison.Ordinal) || name.StartsWith("MonoMod.", StringComparison.Ordinal) && loc.Length == 0) continue;
                 string l = Norm(loc), where;
@@ -235,8 +251,8 @@ namespace Strafth.AimTrainer
                 Called(s.updateDelegate, "frame loop " + here);
                 if (s.subSystemList != null) foreach (var c in s.subSystemList) Walk(c, here);
             }
-            try { Walk(UnityEngine.LowLevel.PlayerLoop.GetCurrentPlayerLoop(), ""); } catch { }
-            try { Called(Camera.onPreCull, "camera before culling"); Called(Camera.onPreRender, "camera before drawing"); Called(Camera.onPostRender, "camera after drawing"); } catch { }
+            try { Walk(UnityEngine.LowLevel.PlayerLoop.GetCurrentPlayerLoop(), ""); } catch (System.Exception fail) { Plugin.WarnOnce("RunLogCode.Outside", fail); }
+            try { Called(Camera.onPreCull, "camera before culling"); Called(Camera.onPreRender, "camera before drawing"); Called(Camera.onPostRender, "camera after drawing"); } catch (System.Exception fail) { Plugin.WarnOnce("RunLogCode.Outside", fail); }
 
             bool first = true;
             foreach (Found f in found.Values)

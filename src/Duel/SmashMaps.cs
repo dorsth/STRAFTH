@@ -407,51 +407,6 @@ namespace Strafth.Duels
             return l.ToArray();
         }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
         private static void Spire(Arena a)
         {
             a.Begin();
@@ -478,7 +433,6 @@ namespace Strafth.Duels
             Shapes.Slab(a, -2.5f, -2.5f, 2.5f, 2.5f, 8f, 1f);
             a.End();
         }
-
 
         private static Pad[] SpirePads()
         {
@@ -512,7 +466,6 @@ namespace Strafth.Duels
             return pads.ToArray();
         }
 
-
         private static void Strata(Arena a)
         {
             a.Begin();
@@ -539,7 +492,6 @@ namespace Strafth.Duels
             a.End();
         }
 
-
         private static Pad[] StrataPads()
         {
             List<Pad> pads = new List<Pad>();
@@ -565,7 +517,6 @@ namespace Strafth.Duels
             }
             return pads.ToArray();
         }
-
 
         private static void Orbit(Arena a)
         {
@@ -617,7 +568,6 @@ namespace Strafth.Duels
             a.End();
         }
 
-
         private static Vector3[] OrbitSpawns()
         {
             float[] degs = new float[8] { 22.5f, 202.5f, 67.5f, 247.5f, 112.5f, 292.5f, 157.5f, 337.5f };
@@ -629,7 +579,6 @@ namespace Strafth.Duels
             }
             return spots;
         }
-
 
         private static Pad[] OrbitPads()
         {
@@ -668,7 +617,6 @@ namespace Strafth.Duels
             return pads.ToArray();
         }
 
-
         private static void Cascade(Arena a)
         {
             a.Begin();
@@ -703,7 +651,6 @@ namespace Strafth.Duels
             a.End();
         }
 
-
         private static Pad[] CascadePads()
         {
             return new Pad[2]
@@ -722,7 +669,6 @@ namespace Strafth.Duels
                 }
             };
         }
-
 
         private static void Scaffold(Arena a)
         {
@@ -786,7 +732,6 @@ namespace Strafth.Duels
             a.End();
         }
 
-
         private static Pad[] ScaffoldPads()
         {
             List<Pad> pads = new List<Pad>();
@@ -812,7 +757,6 @@ namespace Strafth.Duels
             }
             return pads.ToArray();
         }
-
 
         private static void Bastion(Arena a)
         {
@@ -865,7 +809,6 @@ namespace Strafth.Duels
             a.End();
         }
 
-
         private static Pad[] BastionPads()
         {
             List<Pad> pads = new List<Pad>();
@@ -880,7 +823,6 @@ namespace Strafth.Duels
             }
             return pads.ToArray();
         }
-
 
         private static void Drift(Arena a)
         {
@@ -903,7 +845,6 @@ namespace Strafth.Duels
             }
             a.End();
         }
-
 
         private static Mover[] DriftMovers()
         {
@@ -949,7 +890,6 @@ namespace Strafth.Duels
             return movers.ToArray();
         }
 
-
         private static Stage ClockworkStage()
         {
             Stage stage = new Stage();
@@ -978,19 +918,16 @@ namespace Strafth.Duels
             return stage;
         }
 
-
         private static Vector3 Polar(float r, float deg, float y)
         {
             float f = deg * (MathF.PI / 180f);
             return new Vector3(r * Mathf.Sin(f), y, r * Mathf.Cos(f));
         }
 
-
         private static float ToEdge(Vector3 u, float hx, float hz)
         {
             return Mathf.Min((Mathf.Abs(u.x) > 0.0001f) ? (hx / Mathf.Abs(u.x)) : 10000f, (Mathf.Abs(u.z) > 0.0001f) ? (hz / Mathf.Abs(u.z)) : 10000f);
         }
-
 
         private static void Clockwork(Arena a)
         {
@@ -1016,7 +953,6 @@ namespace Strafth.Duels
             a.End();
         }
 
-
         private static void Beam(Arena a, int k, float deg1, float y1, float hx1, float hz1, float deg2, float y2, float hx2, float hz2)
         {
             Vector3 p0 = Polar(37f, deg1, y1);
@@ -1027,7 +963,6 @@ namespace Strafth.Duels
             Vector3 end = b - dir * (ToEdge(dir, hx2, hz2) - 0.3f);
             MapKit.TRamp(a, k, new Vector3(start.x, y1, start.z), new Vector3(end.x, y2, end.z), 1.2f);
         }
-
 
         private static Pad[] ClockworkPads()
         {
@@ -1041,7 +976,6 @@ namespace Strafth.Duels
             }
             return pads.ToArray();
         }
-
 
         private static Mover[] ClockworkMovers()
         {
@@ -1091,7 +1025,6 @@ namespace Strafth.Duels
             return movers.ToArray();
         }
 
-
         private static Stage GalleonStage()
         {
             Stage stage = new Stage();
@@ -1126,7 +1059,6 @@ namespace Strafth.Duels
             return stage;
         }
 
-
         private static void Galleon(Arena a)
         {
             a.Begin();
@@ -1160,7 +1092,6 @@ namespace Strafth.Duels
             a.End();
         }
 
-
         private static Pad[] GalleonPads()
         {
             return new Pad[3]
@@ -1185,7 +1116,6 @@ namespace Strafth.Duels
                 }
             };
         }
-
 
         private static Mover[] GalleonMovers()
         {

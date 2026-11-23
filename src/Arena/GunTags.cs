@@ -171,7 +171,6 @@ namespace Strafth
             foreach (var w in gone) { kinds.Remove(w); setUp.Remove(w); pelletFrame.Remove(w); pelletIndex.Remove(w); }
         }
 
-
         public static void SlowerReload(Weapon w)
         {
             if (!(w == null) && !(w.GetComponent<SlowReload>() != null))

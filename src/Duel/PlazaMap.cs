@@ -3,7 +3,6 @@ using UnityEngine;
 
 namespace Strafth.Duels
 {
-
     internal static class PlazaMap
     {
         public const float HalfX = 28f;
@@ -173,8 +172,8 @@ namespace Strafth.Duels
             }
             MapDraw.Ramp(k, new Vector3(-18f, 6.95f, -15.5f), new Vector3(-18f, 9.2f, -21f), 17.2f, 0.3f, 4);
             MapDraw.Ramp(k, new Vector3(-18f, 6.95f, -26.5f), new Vector3(-18f, 9.2f, -21f), 17.2f, 0.3f, 4);
-            GableK(k, -26f, -25.7f, -26f, -16f, -21f, 7f, 9f, 3);
-            GableK(k, -10.3f, -10f, -26f, -16f, -21f, 7f, 9f, 3);
+            MapDraw.GableK(k, -26f, -25.7f, -26f, -16f, -21f, 7f, 9f, 3);
+            MapDraw.GableK(k, -10.3f, -10f, -26f, -16f, -21f, 7f, 9f, 3);
             spots = new Vector2[3]
             {
                 new Vector2(-23.5f, -18.5f),
@@ -193,14 +192,6 @@ namespace Strafth.Duels
             MapDraw.B(k, -21.5f, 3.7f, -25.5f, -19.8f, 5.7f, -24.9f, 6);
         }
 
-        private static void GableK(int k, float x0, float x1, float z0, float z1, float apexZ, float y0, float y1, int m)
-        {
-            Vector3 a = MapDraw.Turn(new Vector3(x0, 0f, z0), k);
-            Vector3 b = MapDraw.Turn(new Vector3(x1, 0f, z1), k);
-            Vector3 apex = MapDraw.Turn(new Vector3(0f, 0f, apexZ), k);
-            MapDraw.S.Gable(Mathf.Min(a.x, b.x), Mathf.Max(a.x, b.x), Mathf.Min(a.z, b.z), Mathf.Max(a.z, b.z), apex.z, y0, y1, m);
-        }
-
         private static void MarketHall(int k)
         {
             MapDraw.B(k, 2f, -0.5f, -26f, 16f, 0.2f, -18f, 5);
@@ -217,8 +208,8 @@ namespace Strafth.Duels
             MapDraw.B(k, 2f, 4.4f, -18.6f, 16f, 4.8f, -18f, 5);
             MapDraw.Ramp(k, new Vector3(9f, 4.75f, -17.4f), new Vector3(9f, 6.4f, -22f), 15f, 0.25f, 4);
             MapDraw.Ramp(k, new Vector3(9f, 4.75f, -26.6f), new Vector3(9f, 6.4f, -22f), 15f, 0.25f, 4);
-            GableK(k, 2f, 2.3f, -26f, -18f, -22f, 4.8f, 6.2f, 2);
-            GableK(k, 15.7f, 16f, -26f, -18f, -22f, 4.8f, 6.2f, 2);
+            MapDraw.GableK(k, 2f, 2.3f, -26f, -18f, -22f, 4.8f, 6.2f, 2);
+            MapDraw.GableK(k, 15.7f, 16f, -26f, -18f, -22f, 4.8f, 6.2f, 2);
             Stall(k, 3.5f, -24.8f, 13);
             Stall(k, 11.5f, -24.8f, 17);
             Stall(k, 6.5f, -20.2f, 14);

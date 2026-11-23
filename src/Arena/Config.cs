@@ -117,35 +117,25 @@ namespace Strafth
             GunGameMap = c.Bind("Multiplayer", "Gun game map", "nuketown", "Easier to pick in the menu.");
         }
 
-
         public static ConfigEntry<float> AnnouncerVolume;
         public static ConfigEntry<bool> WelcomeVoice;
         public static ConfigEntry<string> FirstOn;
 
-
         public static ConfigEntry<string> PadColor;
-
 
         public static ConfigEntry<int> LgRounds;
 
-
         public static ConfigEntry<bool> HitNumbers;
-
 
         public static ConfigEntry<bool> SmashDetailed;
 
-
         public static int CountdownSeconds => Mathf.Clamp(Countdown.Value, 0, 3);
-
 
         public static ConfigEntry<KeyboardShortcut>[] GunGameKeys;
 
-
         public static ConfigEntry<bool> GunGameDemotion;
 
-
         public static ConfigEntry<string> GunGameGuns;
-
 
         public static ConfigEntry<string> GunGameMap;
     }

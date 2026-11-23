@@ -12,7 +12,7 @@ using UnityEngine.Networking;
 
 namespace Strafth.Routes
 {
-    // Ghosts on a route (2.0.5): a see-through body running a best run beside you, from the same spawn, on the same clock.
+    // Ghosts on a route: a see-through body running a best run beside you, from the same spawn, on the same clock.
     // Two at most: your own best (kept on this pc with its path when you set it, else read from strafth.com) and another
     // player's (none by default; a name on the route's leaderboard in the menu picks theirs, again: none). Only on your
     // screen, nothing in the game is touched: no collision, nobody else sees them.
@@ -134,7 +134,7 @@ namespace Strafth.Routes
                     if (Has(a, "crouchMove")) cm = Mathf.RoundToInt(a.GetFloat("crouchMove") * 100f);
                 }
             }
-            catch { }
+            catch (System.Exception fail) { Plugin.WarnOnce("Ghosts.AppendState", fail); }
             var ci = CultureInfo.InvariantCulture;
             sb.Append(',').Append(yaw.ToString(ci)).Append(',').Append(fl.ToString(ci)).Append(',').Append(sp.ToString(ci))
               .Append(',').Append(vt.ToString(ci)).Append(',').Append(cm.ToString(ci));
@@ -148,7 +148,7 @@ namespace Strafth.Routes
             if (!paramsOf.TryGetValue(id, out set))
             {
                 set = new HashSet<string>();
-                try { foreach (var pr in a.parameters) set.Add(pr.name); } catch { }
+                try { foreach (var pr in a.parameters) set.Add(pr.name); } catch (System.Exception fail) { Plugin.WarnOnce("Ghosts.Has", fail); }
                 paramsOf[id] = set;
             }
             return set.Contains(name);
@@ -294,7 +294,7 @@ namespace Strafth.Routes
                     offset = Vector3.Scale(cc.center, p.transform.lossyScale);
                 }
             }
-            catch { }
+            catch (System.Exception fail) { Plugin.WarnOnce("Ghosts.Ready", fail); }
             if (p != null && (template == null || templateOf != p.GetInstanceID()))
             {
                 if (template != null) UnityEngine.Object.Destroy(template);
@@ -428,7 +428,7 @@ namespace Strafth.Routes
                         }
                         b[i].sharedMaterials = mats;
                     }
-                    catch { }
+                    catch (System.Exception fail) { Plugin.WarnOnce("Ghosts.Bake", fail); }
                 }
             }
             private static readonly Dictionary<Material, Texture> baked = new Dictionary<Material, Texture>();
@@ -481,7 +481,7 @@ namespace Strafth.Routes
                 Texture t;
                 if (baked.TryGetValue(m, out t) && t != null) return t;
                 var names = new List<string> { "_MainTex", "_BaseMap", "_Albedo", "_AlbedoMap", "_BaseColorMap", "_Diffuse", "_Texture" };
-                try { foreach (string n in m.GetTexturePropertyNames()) if (!names.Contains(n)) names.Add(n); } catch { }
+                try { foreach (string n in m.GetTexturePropertyNames()) if (!names.Contains(n)) names.Add(n); } catch (System.Exception fail) { Plugin.WarnOnce("Ghosts.Tex", fail); }
                 foreach (string n in names)
                 {
                     if (n.IndexOf("Normal", StringComparison.OrdinalIgnoreCase) >= 0 || n.IndexOf("Bump", StringComparison.OrdinalIgnoreCase) >= 0 || n.IndexOf("Mask", StringComparison.OrdinalIgnoreCase) >= 0) continue;
@@ -490,7 +490,7 @@ namespace Strafth.Routes
                         if (block != null && !block.isEmpty) { t = block.GetTexture(n); if (t != null) return t; }
                         if (m.HasProperty(n)) { t = m.GetTexture(n); if (t != null) return t; }
                     }
-                    catch { }
+                    catch (System.Exception fail) { Plugin.WarnOnce("Ghosts.Tex", fail); }
                 }
                 return null;
             }
@@ -515,7 +515,7 @@ namespace Strafth.Routes
                 {
                     if (c == null || c is Transform || c is Animator || c is SkinnedMeshRenderer || c is MeshRenderer || c is MeshFilter) continue;
                     if (c is Rigidbody || c is ParticleSystemRenderer || c is ParticleSystem) continue;
-                    try { UnityEngine.Object.DestroyImmediate(c); } catch { }
+                    try { UnityEngine.Object.DestroyImmediate(c); } catch (System.Exception fail) { Plugin.WarnOnce("Ghosts.Strip", fail); }
                 }
                 foreach (var c in go.GetComponentsInChildren<ParticleSystemRenderer>(true)) UnityEngine.Object.DestroyImmediate(c);
                 foreach (var c in go.GetComponentsInChildren<ParticleSystem>(true)) UnityEngine.Object.DestroyImmediate(c);
@@ -524,7 +524,7 @@ namespace Strafth.Routes
                 foreach (var c in go.GetComponentsInChildren<Component>(true))
                 {
                     if (c == null || c is Transform || c is Animator || c is SkinnedMeshRenderer || c is MeshRenderer || c is MeshFilter) continue;
-                    try { UnityEngine.Object.DestroyImmediate(c); } catch { }
+                    try { UnityEngine.Object.DestroyImmediate(c); } catch (System.Exception fail) { Plugin.WarnOnce("Ghosts.Strip", fail); }
                 }
             }
 
@@ -678,7 +678,7 @@ namespace Strafth.Routes
                         if ((b.y - a.y) / 0.05f > 1.5f && Has(anim, "Jump")) anim.SetTrigger("Jump");
                     }
                 }
-                catch { }
+                catch (System.Exception fail) { Plugin.WarnOnce("Ghosts.Animate", fail); }
                 wasGrounded = grounded;
                 lastT = t;
             }

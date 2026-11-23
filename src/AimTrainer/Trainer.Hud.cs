@@ -20,8 +20,8 @@ namespace Strafth.AimTrainer
         private GameObject pbPanel;
         private RectTransform pbFill, pbArrow;
         private Image pbFillImg;
-        // the stats box's height, and the room between it and the pb bar
-        private const float StatsH = 68f, PbGap = 26f, CellW = 140f;
+        // the room between the stats box and the pb bar
+        private const float PbGap = 26f;
         private const float PbBarW = 240f, PbBarH = 22f, PbArrowW = 17f, PbArrowH = 13f;
         // the pb bar's colors (visuals, menu and hud, pb bar), a little see-through; read again when they change
         private Color pbOnPace, pbBehind;
@@ -68,22 +68,16 @@ namespace Strafth.AimTrainer
             Destroy(hudCanvas.GetComponent<GraphicRaycaster>());
             var root = (RectTransform)hudCanvas.transform;
 
-            // see-through background like the tab scoreboard, the text stays solid
-            var panel = UI.Glass(root, UI.HudGlassAlpha, edge: false);
-            var prt = panel.rectTransform;
-            prt.anchorMin = prt.anchorMax = new Vector2(0.5f, 1f);
-            prt.pivot = new Vector2(0.5f, 1f);
-            prt.anchoredPosition = new Vector2(0f, -18f);
-            prt.sizeDelta = new Vector2(CellW * 3f, StatsH);
+            var panel = UI.HudBox(root);
             hudPanel = panel.gameObject;
-            hudTime = Cell(panel.transform, 0f, "time");
-            hudScore = Cell(panel.transform, CellW, "score");
-            hudAcc = Cell(panel.transform, CellW * 2f, "accuracy");
+            hudTime = UI.HudCell(panel.transform, 0, "time");
+            hudScore = UI.HudCell(panel.transform, 1, "score");
+            hudAcc = UI.HudCell(panel.transform, 2, "accuracy");
 
             var pb = UI.Node("pb bar", root);
             pb.anchorMin = pb.anchorMax = new Vector2(0.5f, 1f);
             pb.pivot = new Vector2(0.5f, 1f);
-            pb.anchoredPosition = new Vector2(0f, -18f - StatsH - PbGap);
+            pb.anchoredPosition = new Vector2(0f, -18f - UI.HudStatsH - PbGap);
             pb.sizeDelta = new Vector2(PbBarW, PbBarH + PbArrowH * 0.55f);
             pbPanel = pb.gameObject;
             // the track in the hud's background, the same see-through glass as the stats box, the fill over it
@@ -102,13 +96,7 @@ namespace Strafth.AimTrainer
             pbArrow = UI.At(arrow.rectTransform, -PbArrowW / 2f, PbBarH - PbArrowH * 0.45f, PbArrowW, PbArrowH);
             pbPanel.SetActive(false);
 
-            hudCount = UI.Label(root, "", 150f, UI.Txt, TextAlignmentOptions.Center);
-            hudCount.enableWordWrapping = false;
-            hudCount.richText = true;
-            var crt = hudCount.rectTransform;
-            crt.anchorMin = crt.anchorMax = new Vector2(0.5f, 0.5f);
-            crt.sizeDelta = new Vector2(400f, 220f);
-            crt.anchoredPosition = new Vector2(0f, 140f);
+            hudCount = UI.HudCount(root);
 
             hudArrow = UI.Label(root, "", 20f, UI.A(UI.Txt, 0.45f), TextAlignmentOptions.Center);
             var art = hudArrow.rectTransform;
@@ -129,18 +117,6 @@ namespace Strafth.AimTrainer
             pzt.anchorMin = pzt.anchorMax = new Vector2(0.5f, 0.5f);
             pzt.sizeDelta = new Vector2(400f, 60f);
             pzt.anchoredPosition = new Vector2(0f, 140f);
-
-        }
-
-        // small caption over a big number, like the scoreboard
-        private TextMeshProUGUI Cell(Transform parent, float x, string caption)
-        {
-            var c = UI.Label(parent, caption, 13f, UI.Dim, TextAlignmentOptions.Center);
-            UI.At(c.rectTransform, x, 6f, CellW, 18f);
-            var v = UI.Label(parent, "", 30f, UI.Txt, TextAlignmentOptions.Center);
-            UI.At(v.rectTransform, x, 22f, CellW, 40f);
-            if (x > 0f) UI.At(UI.Panel(parent, UI.Tint(0.2f)).rectTransform, x, 12f, 1f, StatsH - 24f);
-            return v;
         }
 
         private int shownCount = int.MinValue,shownTenths = int.MinValue,shownScore = int.MinValue,shownAcc = int.MinValue;
@@ -176,7 +152,7 @@ namespace Strafth.AimTrainer
             if (!on) return;
             // in the stats' place when they're off
             var prt = (RectTransform)pbPanel.transform;
-            float y = Cfg.StatsHud.Value ? -18f - StatsH - PbGap : -18f;
+            float y = Cfg.StatsHud.Value ? -18f - UI.HudStatsH - PbGap : -18f;
             if (prt.anchoredPosition.y != y) prt.anchoredPosition = new Vector2(0f, y);
             int score = Mathf.RoundToInt(ScoreNow());
             float k = Mathf.Clamp01(score / high);

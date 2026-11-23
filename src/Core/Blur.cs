@@ -285,7 +285,7 @@ namespace Strafth
                 var go = new GameObject("ST_MenuCamera");
                 Object.DontDestroyOnLoad(go);
                 // on its own layer, so nothing of the world is in its picture. Close to the middle of the world: far out
-                // (it used to be 50 km away) a float can't place the menu to a whole pixel, and the text wobbled when it moved
+                // (50 km away, say) a float can't place the menu to a whole pixel, and the text wobbled when it moved
                 go.transform.position = new Vector3(0f, -6000f, 0f);
                 var cam = go.AddComponent<Camera>();
                 cam.enabled = false;
@@ -316,7 +316,6 @@ namespace Strafth
             // started here, not when it's switched on: the first time it's switched on there's no menu yet
             if (c != null) screenGlass.Run();
         }
-
 
         private sealed class ScreenGlass : MonoBehaviour
         {
@@ -363,7 +362,6 @@ namespace Strafth
                 }
                 running = false;
             }
-
         }
     }
 }

@@ -13,7 +13,6 @@ namespace Strafth.Duels
     // DuelSession.GunGame.cs, the map in NuketownMap.cs.
     internal static class GunGame
     {
-
         public static int Count => names.Length;
         public static int Last { get { return Count - 1; } }
 
@@ -111,7 +110,6 @@ namespace Strafth.Duels
 
             public string[,] Guns;
         }
-
 
         public static readonly GunSet[] Sets = new GunSet[5]
         {
@@ -285,18 +283,13 @@ namespace Strafth.Duels
             }
         };
 
-
         private static string[] ids = Column(Sets[0].Guns, 0);
-
 
         private static string[] names = Column(Sets[0].Guns, 1);
 
-
         public const string KnifeId = "Stylus";
 
-
         public const string KnifeName = "stylus";
-
 
         public static GunSet Picked()
         {
@@ -312,7 +305,6 @@ namespace Strafth.Duels
             return Sets[0];
         }
 
-
         private static string[] Column(string[,] a, int c)
         {
             string[] col = new string[a.GetLength(0)];
@@ -322,7 +314,6 @@ namespace Strafth.Duels
             }
             return col;
         }
-
 
         public static string Resolve(GunSet set)
         {
@@ -343,7 +334,6 @@ namespace Strafth.Duels
             }
             return string.Join(";", pairs.ToArray());
         }
-
 
         public static void Load(string s)
         {
@@ -374,16 +364,13 @@ namespace Strafth.Duels
             }
         }
 
-
         private static GameObject Find(string id, string shown)
         {
             try
             {
                 SpawnerManager.PopulateAllWeapons();
             }
-            catch
-            {
-            }
+            catch (System.Exception fail) { Plugin.WarnOnce("GunGame.Find", fail); }
             try
             {
                 Dictionary<string, GameObject> nameToWeaponDict = SpawnerManager.NameToWeaponDict;
@@ -392,18 +379,14 @@ namespace Strafth.Duels
                     return value;
                 }
             }
-            catch
-            {
-            }
+            catch (System.Exception fail) { Plugin.WarnOnce("GunGame.Find", fail); }
             return Game.FindWeapon(shown);
         }
-
 
         public static GameObject KnifePrefab()
         {
             return Find("Stylus", "stylus");
         }
-
 
         public static bool IsLimited(Weapon w)
         {
@@ -562,7 +545,6 @@ namespace Strafth.Duels
 
         // Where the next gun of each player waits until they level up: under the map, out of sight.
         public static Vector3 Locker(int index) { return new Vector3(-7f + (index % 8) * 2f, -3f, index / 8 * 2f); }
-
 
         private static void Built(Arena a, Action<IMapSink> layout, Color[][] palette, string[] skins, bool roofed = false)
         {
@@ -761,15 +743,11 @@ namespace Strafth.Duels
             byMat.Clear();
         }
 
-
         private readonly Color[][] palette;
-
 
         private readonly string[] skins;
 
-
         private static readonly Dictionary<Color[][], Material[][]> made = new Dictionary<Color[][], Material[][]>();
-
 
         public NuketownSink(Arena arena, Color[][] colors, string[] textures)
         {
@@ -777,7 +755,6 @@ namespace Strafth.Duels
             palette = colors;
             skins = textures;
         }
-
 
         public void Octagon(Vector3 center, float apothem, float y0, float y1, int mat)
         {

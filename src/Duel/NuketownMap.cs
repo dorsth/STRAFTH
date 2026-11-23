@@ -24,7 +24,6 @@ namespace Strafth.Duels
         // a wall you can't see
         void Invisible(Vector3 min, Vector3 max);
 
-
         void Octagon(Vector3 center, float a, float y0, float y1, int mat);
     }
 
@@ -567,7 +566,6 @@ namespace Strafth.Duels
             Tree(k, 32f, -24f, 0f, 3.6f, 2.2f);
         }
 
-
         public static readonly string[] Skins = new string[31]
         {
             "grass|dirt", "asphalt", "paving|grain", "planks|grain", "siding", "siding", "rooftiles", "shingles", "wood", "grain",
@@ -575,7 +573,6 @@ namespace Strafth.Duels
             "paint", "leaves", "bark", "grain", "metal", "glass", "grass|grain", "asphalt", "planks", "fabric",
             "fabric"
         };
-
 
         private static void Sedan(int k, float cx, float cz, float yaw, int paint, float y = 0f)
         {
@@ -602,7 +599,6 @@ namespace Strafth.Duels
             }
         }
 
-
         private static void Wheels(int k, float xa, float xb, float cz, float w, float d, float y = 0f)
         {
             float[] xs = new float[2] { xa, xb };
@@ -612,7 +608,6 @@ namespace Strafth.Duels
                 B(k, x - d * 0.5f, y, cz + w - 0.25f, x + d * 0.5f, y + d, cz + w + 0.04f, 15);
             }
         }
-
 
         private static void Boulder(float cx, float cz, float yaw, float w, float h, float d)
         {

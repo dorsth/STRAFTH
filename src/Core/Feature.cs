@@ -32,7 +32,6 @@ namespace Strafth
         public virtual void OnMenuOpened() { }
         public virtual void OnMenuClosed(bool byUser) { }
 
-
         public virtual MenuPage OpenOn()
         {
             return null;

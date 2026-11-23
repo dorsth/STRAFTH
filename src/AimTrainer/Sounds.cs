@@ -246,7 +246,7 @@ namespace Strafth.AimTrainer
                         if (gameBody != null && gameHead != null && gameKill != null) break;
                     }
                 }
-                catch { }
+                catch (System.Exception fail) { Plugin.WarnOnce("Sounds.GameClip", fail); }
             }
             return kind == 0 ? gameBody : kind == 1 ? gameHead : gameKill;
         }
@@ -339,7 +339,7 @@ namespace Strafth.AimTrainer
         {
             if (!CombatSoundsReplaces(kind)) return false;
             try { if (csPlay != null) csPlay.Invoke(CombatSlot(kind), null); }
-            catch { }
+            catch (System.Exception fail) { Plugin.WarnOnce("Sounds.PlayCombatSounds", fail); }
             return true;
         }
 
@@ -379,7 +379,7 @@ namespace Strafth.AimTrainer
                 var f = won ? RoundWin : RoundLose;
                 if (rm != null && f != null) clip = f.GetValue(rm) as AudioClip;
             }
-            catch { }
+            catch (System.Exception fail) { Plugin.WarnOnce("Sounds.MatchEnd", fail); }
             if (clip != null && SoundManager.Instance != null) { SoundManager.Instance.PlaySound(clip); return; }
             Play(won ? winSyn : loseSyn, 0.7f, false);
         }

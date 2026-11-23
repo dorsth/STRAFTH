@@ -9,7 +9,6 @@ namespace Strafth.Duels
     // STRAFTH on the walls or in the sky, the jump pads, and a spot for spectators.
     internal static class Dressing
     {
-
         // A thin plate with an arrow on it for every jump pad, pointing where it throws you.
         public static void Pads(Arena a, Pad[] pads)
         {
@@ -69,9 +68,7 @@ namespace Strafth.Duels
 
         private static Material padMat;
 
-
         private static readonly List<TextMeshPro> arrows = new List<TextMeshPro>();
-
 
         public static Color PadTint
         {
@@ -90,7 +87,6 @@ namespace Strafth.Duels
             }
         }
 
-
         private static Color ArrowOn(Color pad)
         {
             if (!(0.299f * pad.r + 0.587f * pad.g + 0.114f * pad.b > 0.45f))
@@ -99,7 +95,6 @@ namespace Strafth.Duels
             }
             return Color.Lerp(pad, Color.black, 0.75f);
         }
-
 
         public static void Recolor()
         {

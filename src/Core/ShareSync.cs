@@ -56,7 +56,7 @@ namespace Strafth
                 {
                     AimTrainer.Leaderboard.JsonField(sb, "steamticket", ticket, true);
                     uint app = 0u;
-                    try { app = SteamUtils.GetAppID().m_AppId; } catch { }
+                    try { app = SteamUtils.GetAppID().m_AppId; } catch (System.Exception fail) { Plugin.WarnOnce("ShareSync.Send", fail); }
                     AimTrainer.Leaderboard.JsonField(sb, "appid", app.ToString(CultureInfo.InvariantCulture), false);
                 }
                 sb.Length--;

@@ -458,7 +458,6 @@ namespace Strafth
             Application.targetFrameRate = want;
         }
 
-
         private static bool GiveDamagePrefix(Weapon __instance, PlayerHealth __1, string __2)
         {
             if (Trainer.I != null && !Trainer.I.Hurts(__1)) return false;
@@ -469,12 +468,10 @@ namespace Strafth
             return true;
         }
 
-
         private static bool LauncherShotPrefix(DualLauncher __instance)
         {
             return GunTags.KindOf(__instance) != GunKind.Lightning;
         }
-
 
         private static float nextRocketNote;
     }

@@ -225,7 +225,6 @@ namespace Strafth
             if (t != null && t.name == "AT_Baked") Object.Destroy(t);
         }
 
-
         private static Texture2D MarbleTiles()
         {
             return Fill(delegate(int x, int y)
@@ -255,13 +254,11 @@ namespace Strafth
             });
         }
 
-
         private static Color Grey(float v)
         {
             v = Mathf.Clamp01(v);
             return new Color(v, v, Mathf.Clamp01(v + 0.008f));
         }
-
 
         public static Material Solid(Color c)
         {

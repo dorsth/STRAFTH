@@ -98,7 +98,7 @@ namespace Strafth
                 int n = SteamMatchmaking.GetNumLobbyMembers(lobby);
                 for (int i = 0; i < n; i++) if (SteamMatchmaking.GetLobbyMemberByIndex(lobby, i).m_SteamID == steamId) return true;
             }
-            catch { }
+            catch (System.Exception fail) { Plugin.WarnOnce("Game.InGame", fail); }
             return false;
         }
 
@@ -317,7 +317,7 @@ namespace Strafth
 
         public static void Notify(string msg)
         {
-            try { if (PauseManager.Instance != null) PauseManager.Instance.WriteOfflineLog("STRAFTH: " + msg); } catch { }
+            try { if (PauseManager.Instance != null) PauseManager.Instance.WriteOfflineLog("STRAFTH: " + msg); } catch (System.Exception fail) { Plugin.WarnOnce("Game.Notify", fail); }
             Plugin.Log.LogInfo(msg);
         }
 
@@ -347,7 +347,7 @@ namespace Strafth
                 }
                 f.SetValue(target, v);
             }
-            catch { }
+            catch (System.Exception fail) { Plugin.WarnOnce("Game.SetField", fail); }
         }
 
         private static string Norm(string s)
@@ -375,9 +375,7 @@ namespace Strafth
             {
                 SpawnerManager.PopulateAllWeapons();
             }
-            catch
-            {
-            }
+            catch (System.Exception fail) { Plugin.WarnOnce("Game.FindWeapon", fail); }
             string want = Norm(wanted);
             if (want.Length == 0)
             {
@@ -436,24 +434,17 @@ namespace Strafth
             return result;
         }
 
-
         private static readonly Regex Tags = new Regex("<[^<>]*>");
-
 
         public static string EnteringMap;
 
-
         public static bool EnterSceneSent;
-
 
         private static float enterReadyAt = -1f;
 
-
         private static float enterResendAt;
 
-
         private static int enterResends;
-
 
         // A map opened from the menu that never starts loading (the lobby is made, the map isn't): after a while the
         // lobby is left and the map opened once more, the same as hosting a lobby by hand and leaving it, which got
@@ -518,7 +509,6 @@ namespace Strafth
             }
         }
 
-
         public static string StrafthMap
         {
             get
@@ -540,7 +530,6 @@ namespace Strafth
             }
         }
 
-
         // Whether this map visit is STRAFTH's: opened by STRAFTH (EnterExplore, the map loading within a minute of it),
         // or the host's visit was and told you so. A map opened through the game's own explore mode isn't, so
         // arena_00 can be explored like any other map. Back in the main menu it's forgotten.
@@ -560,7 +549,7 @@ namespace Strafth
         public static bool JoinVisit()
         {
             if (StrafthVisit || InMainMenu) return false;
-            // a guest's visit ends with the next map like the host's (it used to stay on into normal matches)
+            // a guest's visit ends with the next map like the host's, so it does not stay on into normal matches
             HookVisit();
             visitAskedAt = Time.unscaledTime;
             StrafthVisit = true;
@@ -580,7 +569,6 @@ namespace Strafth
 
         public static bool OnStrafthMap { get { return StrafthVisit && OnStrafthMapScene; } }
 
-
         public static string PlainName(ulong steamId)
         {
             string name = Tags.Replace(NameOf(steamId) ?? "", "").Trim();
@@ -591,12 +579,10 @@ namespace Strafth
             return name;
         }
 
-
         private static void EnterSceneRan()
         {
             EnterSceneSent = true;
         }
-
 
         public static void PatchEnterScene()
         {
@@ -605,7 +591,6 @@ namespace Strafth
                 Patcher.Patch(method, typeof(Game), null, "EnterSceneRan");
             }
         }
-
 
         public static void TickEnter()
         {
@@ -636,7 +621,6 @@ namespace Strafth
             }
         }
 
-
         public static bool RetryLobby()
         {
             SteamLobby lobby = SteamLobby.Instance;
@@ -656,7 +640,6 @@ namespace Strafth
             }
         }
 
-
         private static void LobbyCreatedPrefix(LobbyCreated_t callback)
         {
             if (callback.m_eResult != EResult.k_EResultOK)
@@ -664,7 +647,6 @@ namespace Strafth
                 Plugin.Log.LogWarning("Steam couldn't make the lobby: " + callback.m_eResult);
             }
         }
-
 
         public static float GetFloat(object target, string name)
         {
@@ -698,9 +680,7 @@ namespace Strafth
                     return (int)boxed;
                 }
             }
-            catch
-            {
-            }
+            catch (System.Exception fail) { Plugin.WarnOnce("Game.GetFloat", fail); }
             return 0f;
         }
     }

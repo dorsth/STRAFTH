@@ -5,7 +5,6 @@ using UnityEngine;
 
 namespace Strafth.Duels
 {
-
     internal static class MapTex
     {
         public const int N = 256;

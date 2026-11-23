@@ -48,14 +48,14 @@ namespace Strafth.AimTrainer
                     if (!ok)
                     {
                         Plugin.Log.LogWarning("Stats file was edited, its scores are left out");
-                        try { File.Copy(file, file + ".edited", true); } catch { }
+                        try { File.Copy(file, file + ".edited", true); } catch (System.Exception fail) { Plugin.WarnOnce("Records.Load", fail); }
                         return;
                     }
                 }
                 // tracking (and the old duel) used to score per second on target, now per hit. those old scores don't compare,
                 // so they're left out (and kept in a backup file)
                 bool perSecond = lines.Length > 0 && lines[0] != Version && lines[0] != OldVersion;
-                if (perSecond) try { File.Copy(file, file + ".old", true); } catch { }
+                if (perSecond) try { File.Copy(file, file + ".old", true); } catch (System.Exception fail) { Plugin.WarnOnce("Records.Load", fail); }
                 foreach (var line in lines)
                 {
                     // the time trained, kept here so it's signed with the scores

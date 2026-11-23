@@ -20,7 +20,7 @@ namespace Strafth.Routes
     // The map gets the cup's weapon swaps, every weapon goes back on its spawner, barrels and doors go back where they
     // were, and you start at the spawn after the aim trainer's countdown. The timer stops the moment you pick up the
     // route's weapon (any spawner's, or one spawner's for a route like "balcony ak"), but the time only counts once
-    // you've held it for a second, alive (2.0.5): drop it, swap or die before then and it doesn't count. Anything else picked up on the way (a katana for wall jumps, a barrel) is
+    // you've held it for a second, alive: drop it, swap or die before then and it doesn't count. Anything else picked up on the way (a katana for wall jumps, a barrel) is
     // fine. Dying starts the route again. Your path is kept every 30 ms and posted with the time; ghosts of your best
     // and of other players' runs run beside you (Ghosts.cs).
     internal sealed class RouteTrainer : MonoBehaviour
@@ -109,7 +109,7 @@ namespace Strafth.Routes
                     if (g != null) list = g.GetComponentsInChildren<SpawnPoint>(true);
                 }
             }
-            catch { }
+            catch (System.Exception fail) { Plugin.WarnOnce("RouteTrainer.Spawns", fail); }
             return list ?? new SpawnPoint[0];
         }
 
@@ -218,7 +218,7 @@ namespace Strafth.Routes
                 if (r != null) inHands.Add(r);
                 if (l != null) inHands.Add(l);
             }
-            catch { }
+            catch (System.Exception fail) { Plugin.WarnOnce("RouteTrainer.NoteHands", fail); }
         }
 
         // A melee made while you're on the map doesn't act like the one the map loads with (dropped at your feet it
@@ -290,7 +290,7 @@ namespace Strafth.Routes
                 if (no != null && no.IsSpawned) InstanceFinder.ServerManager.Despawn(no.gameObject);
                 else Destroy(ib.gameObject);
             }
-            catch { }
+            catch (System.Exception fail) { Plugin.WarnOnce("RouteTrainer.Remove", fail); }
         }
 
         // ---------------------------------------------------------- a run
@@ -450,7 +450,7 @@ namespace Strafth.Routes
             if (p == null)
             {
                 if (keysOff.Count == 0) return;
-                foreach (var a in keysOff) try { if (a != null && !a.enabled) a.Enable(); } catch { }
+                foreach (var a in keysOff) try { if (a != null && !a.enabled) a.Enable(); } catch (System.Exception fail) { Plugin.WarnOnce("RouteTrainer.LockKeys", fail); }
                 keysOff.Clear();
                 return;
             }
@@ -624,9 +624,9 @@ namespace Strafth.Routes
             if (countEnd < 0f) { countEnd = Time.realtimeSinceStartup + CountdownSeconds; lastTick = CountdownSeconds + 1; }
             float left = countEnd - Time.realtimeSinceStartup;
             int n = Mathf.CeilToInt(left);
-            if (n >= 1 && n < lastTick) { lastTick = n; try { Sounds.Tick(); } catch { } }
+            if (n >= 1 && n < lastTick) { lastTick = n; Sounds.Tick(); }
             if (left > 0f) return;
-            try { Sounds.Go(); } catch { }
+            Sounds.Go();
             st = St.Running;
             goAt = Time.realtimeSinceStartup;
             // every weapon made new on the go, the way a round starts: each one is its spawner's first, turning from the
@@ -681,7 +681,7 @@ namespace Strafth.Routes
                             var bob = BobTween != null ? BobTween.GetValue(ib) as DG.Tweening.Tween : null;
                             if (bob != null && DG.Tweening.TweenExtensions.IsActive(bob)) DG.Tweening.TweenExtensions.Pause(bob);
                         }
-                        catch { }
+                        catch (System.Exception fail) { Plugin.WarnOnce("RouteTrainer.LateUpdate", fail); }
                     }
                     t.position = home;
                     t.rotation = Quaternion.LookRotation(s.transform.right);
@@ -705,7 +705,7 @@ namespace Strafth.Routes
                     var bob = BobTween != null ? BobTween.GetValue(ib) as DG.Tweening.Tween : null;
                     if (bob != null && DG.Tweening.TweenExtensions.IsActive(bob)) DG.Tweening.TweenExtensions.Play(bob);
                 }
-                catch { }
+                catch (System.Exception fail) { Plugin.WarnOnce("RouteTrainer.LetGo", fail); }
             }
             stillAt.Clear();
         }
@@ -746,7 +746,7 @@ namespace Strafth.Routes
             if (cc != null)
             {
                 cc.enabled = true;
-                try { cc.Move(Vector3.down * 0.6f); } catch { }
+                try { cc.Move(Vector3.down * 0.6f); } catch (System.Exception fail) { Plugin.WarnOnce("RouteTrainer.Hold", fail); }
                 cc.enabled = was;
             }
         }
@@ -828,7 +828,6 @@ namespace Strafth.Routes
         }
 
         private int lastMs = -1;
-
 
         private readonly StringBuilder holdPath = new StringBuilder();
 
@@ -919,7 +918,7 @@ namespace Strafth.Routes
                     else RouteCheck.NotFromSpawner();
                 }
             }
-            catch { }
+            catch (System.Exception fail) { Plugin.WarnOnce("RouteTrainer.Held", fail); }
             return hit;
         }
 
@@ -940,7 +939,7 @@ namespace Strafth.Routes
             doneMs = ms;
             Result = pb ? (had > 0 ? "new best, " + Secs(had - ms) + " faster" : "first time") : "best " + Secs(had);
             // a new personal best: the aim trainer's sound (not on the first time, like there)
-            if (pb && had > 0) { try { Sounds.Highscore(); } catch { } }
+            if (pb && had > 0) Sounds.Highscore();
             RoutePost.Post(Pool, Map, Spawn, Weapon, ms, path.ToString(), RouteCheck.Finish(p));
         }
 
@@ -953,7 +952,6 @@ namespace Strafth.Routes
         private TextMeshProUGUI hudTime, hudBest, hudRecord, hudCount, hudLine;
         private int hudVer = -1, shownCount = int.MinValue, shownHund = int.MinValue, shownBest = int.MinValue, shownRec = int.MinValue;
         private string shownLine;
-        private const float StatsH = 68f, CellW = 140f;
 
         private void ShowHud(bool on)
         {
@@ -976,16 +974,11 @@ namespace Strafth.Routes
             hudCanvas = UI.MakeCanvas("ST_RouteHud", 400);
             Destroy(hudCanvas.GetComponent<GraphicRaycaster>());
             var root = (RectTransform)hudCanvas.transform;
-            var panel = UI.Glass(root, UI.HudGlassAlpha, edge: false);
-            var prt = panel.rectTransform;
-            prt.anchorMin = prt.anchorMax = new Vector2(0.5f, 1f);
-            prt.pivot = new Vector2(0.5f, 1f);
-            prt.anchoredPosition = new Vector2(0f, -18f);
-            prt.sizeDelta = new Vector2(CellW * 3f, StatsH);
+            var panel = UI.HudBox(root);
             hudPanel = panel.gameObject;
-            hudTime = Cell(panel.transform, 0f, "time");
-            hudBest = Cell(panel.transform, CellW, "your best");
-            hudRecord = Cell(panel.transform, CellW * 2f, "record");
+            hudTime = UI.HudCell(panel.transform, 0, "time");
+            hudBest = UI.HudCell(panel.transform, 1, "your best");
+            hudRecord = UI.HudCell(panel.transform, 2, "record");
 
             hudLine = UI.Label(root, "", 20f, UI.Mix(0.75f), TextAlignmentOptions.Center);
             UI.Secondary(hudLine);
@@ -993,15 +986,9 @@ namespace Strafth.Routes
             lrt.anchorMin = lrt.anchorMax = new Vector2(0.5f, 1f);
             lrt.pivot = new Vector2(0.5f, 1f);
             lrt.sizeDelta = new Vector2(800f, 32f);
-            lrt.anchoredPosition = new Vector2(0f, -18f - StatsH - 12f);
+            lrt.anchoredPosition = new Vector2(0f, -18f - UI.HudStatsH - 12f);
 
-            hudCount = UI.Label(root, "", 150f, UI.Txt, TextAlignmentOptions.Center);
-            hudCount.enableWordWrapping = false;
-            hudCount.richText = true;
-            var crt = hudCount.rectTransform;
-            crt.anchorMin = crt.anchorMax = new Vector2(0.5f, 0.5f);
-            crt.sizeDelta = new Vector2(400f, 220f);
-            crt.anchoredPosition = new Vector2(0f, 140f);
+            hudCount = UI.HudCount(root);
 
             // the second's hold of the weapon: a thin bar under the crosshair that fills up
             var track = UI.Panel(root, UI.Tint(0.22f), UI.RoundSmall);
@@ -1104,7 +1091,7 @@ namespace Strafth.Routes
                     if (p.jump != null && p.jump.IsPressed()) bits |= 128;
                 }
             }
-            catch { }
+            catch (System.Exception fail) { Plugin.WarnOnce("RouteTrainer.UpdateKeys", fail); }
             // the speed the game works out (what its speedometer shows), to two decimals, written without a new string
             if (hudSpeed != null)
             {
@@ -1138,17 +1125,6 @@ namespace Strafth.Routes
             buf[n++] = (char)('0' + frac / 10);
             buf[n++] = (char)('0' + frac % 10);
             return n;
-        }
-
-        private TextMeshProUGUI Cell(Transform parent, float x, string caption)
-        {
-            var c = UI.Label(parent, caption, 13f, UI.Dim, TextAlignmentOptions.Center);
-            UI.At(c.rectTransform, x, 6f, CellW, 18f);
-            var v = UI.Label(parent, "", 30f, UI.Txt, TextAlignmentOptions.Center);
-            v.richText = true;
-            UI.At(v.rectTransform, x, 22f, CellW, 40f);
-            if (x > 0f) UI.At(UI.Panel(parent, UI.Tint(0.2f)).rectTransform, x, 12f, 1f, StatsH - 24f);
-            return v;
         }
 
         // every digit as wide as the others (the dot keeps its own width), so a centred time that's counting doesn't shake
@@ -1213,7 +1189,6 @@ namespace Strafth.Routes
                 : st == St.Idle && Result != null ? Result
                 : route && st != St.Idle ? "spawn " + (Spawn + 1) + " to " + Pretty(Weapon) : "";
             if (line != shownLine) { shownLine = line; hudLine.text = line; }
-
         }
     }
 
@@ -1383,7 +1358,7 @@ namespace Strafth.Routes
             minScale = maxScale = Time.timeScale;
             changed.Clear();
             nextCompare = 0f;
-            try { Stock(); } catch { }
+            try { Stock(); } catch (System.Exception fail) { Plugin.WarnOnce("RouteTrainer.Begin", fail); }
             Compare(p);
         }
 
@@ -1397,7 +1372,7 @@ namespace Strafth.Routes
             if (sc < minScale) minScale = sc;
             if (sc > maxScale) maxScale = sc;
             if (p == null) return;
-            try { if (Fly != null && Fly(p)) flyFrames++; } catch { }
+            try { if (Fly != null && Fly(p)) flyFrames++; } catch (System.Exception fail) { Plugin.WarnOnce("RouteTrainer.Frame", fail); }
             var cc = p.characterController;
             if (cc != null && !cc.enabled) offFrames++;
             if (Time.unscaledTime >= nextCompare) { nextCompare = Time.unscaledTime + 0.25f; Compare(p); }
@@ -1441,27 +1416,17 @@ namespace Strafth.Routes
             sb.Append(",\"noclip\":").Append(offFrames);
             // the spawner the weapon came off (metres), and route weapons picked up that weren't off a spawner
             if (pickAt.HasValue) sb.Append(",\"pick\":[").Append(pickAt.Value.x.ToString("0.##", ic)).Append(',').Append(pickAt.Value.y.ToString("0.##", ic)).Append(',').Append(pickAt.Value.z.ToString("0.##", ic)).Append(']');
-            // (2.0.5) seconds the weapon was held after the pickup before the time counted: in real, not in the time
+            // seconds the weapon was held after the pickup before the time counted: in real, not in the time
             sb.Append(",\"hold\":").Append(heldFor.ToString("0.###", ic));
             sb.Append(",\"odd\":").Append(odd);
             sb.Append(",\"stock\":").Append(stock != null ? "true" : "false");
             sb.Append(",\"changed\":[");
             for (int i = 0; i < changed.Count; i++) { if (i > 0) sb.Append(','); Str(sb, changed[i]); }
             sb.Append("],\"mods\":[");
-            bool first = true;
-            try
-            {
-                foreach (var kv in BepInEx.Bootstrap.Chainloader.PluginInfos)
-                {
-                    if (!first) sb.Append(',');
-                    first = false;
-                    Str(sb, kv.Key + "@" + (kv.Value != null && kv.Value.Metadata != null ? kv.Value.Metadata.Version.ToString() : "?"));
-                }
-            }
-            catch { }
+            RunLogCode.AppendMods(sb, Str);
             // other mods with Harmony patches on the player's movement (anything patching FirstPersonController)
             sb.Append("],\"hooks\":[");
-            first = true;
+            bool first = true;
             foreach (string h in Hooks()) { if (!first) sb.Append(','); first = false; Str(sb, h); }
             sb.Append("]}");
             return sb.ToString();
@@ -1483,7 +1448,7 @@ namespace Strafth.Routes
                         if (owner != "dorsth.straftat.strafth" && !found.Contains(owner)) found.Add(owner);
                 }
             }
-            catch { }
+            catch (System.Exception fail) { Plugin.WarnOnce("RouteTrainer.Hooks", fail); }
             hooks = found;
             return hooks;
         }

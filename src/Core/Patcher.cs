@@ -54,7 +54,7 @@ namespace Strafth
                 foreach (var t in typeof(Weapon).Assembly.GetTypes())
                 {
                     try { gameMethods.AddRange(t.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly)); }
-                    catch { }
+                    catch (System.Exception fail) { Plugin.WarnOnce("Patcher.Find", fail); }
                 }
                 return gameMethods;
             }

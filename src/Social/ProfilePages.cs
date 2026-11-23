@@ -30,7 +30,7 @@ namespace Strafth.Social
 
         private string DisplayName()
         {
-            if (Me) { try { return SteamFriends.GetPersonaName(); } catch { } }
+            if (Me) { try { return SteamFriends.GetPersonaName(); } catch (System.Exception fail) { Plugin.WarnOnce("ProfilePages.DisplayName", fail); } }
             string n = Friends.IsFriend(id) ? Friends.Name(id) : null;
             if (string.IsNullOrEmpty(n) && Profiles.Get(id).Name != null) n = Profiles.Get(id).Name;
             return string.IsNullOrEmpty(n) ? hint ?? "player" : n;

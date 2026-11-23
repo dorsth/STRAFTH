@@ -90,7 +90,6 @@ namespace Strafth
             return list[i];
         }
 
-
         public override MenuPage OpenOn()
         {
             // what you're doing: the scenario you're running, or the mode you're playing

@@ -5,7 +5,6 @@ using UnityEngine;
 
 namespace Strafth.Duels
 {
-
     internal static class MapDraw
     {
         public static IMapSink S;
@@ -20,6 +19,15 @@ namespace Strafth.Duels
             Vector3 lhs = Turn(new Vector3(x0, y0, z0), k);
             Vector3 rhs = Turn(new Vector3(x1, y1, z1), k);
             S.Box(Vector3.Min(lhs, rhs), Vector3.Max(lhs, rhs), m);
+        }
+
+        // A gable end, turned k quarter turns like the rest of the map.
+        public static void GableK(int k, float x0, float x1, float z0, float z1, float apexZ, float y0, float y1, int m)
+        {
+            Vector3 a = Turn(new Vector3(x0, 0f, z0), k);
+            Vector3 b = Turn(new Vector3(x1, 0f, z1), k);
+            Vector3 apex = Turn(new Vector3(0f, 0f, apexZ), k);
+            S.Gable(Mathf.Min(a.x, b.x), Mathf.Max(a.x, b.x), Mathf.Min(a.z, b.z), Mathf.Max(a.z, b.z), apex.z, y0, y1, m);
         }
 
         public static void Tn(int k, float cx, float cy, float cz, float yaw, float sx, float sy, float sz, int m)

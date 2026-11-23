@@ -62,15 +62,11 @@ namespace Strafth.Duels
             public Vector3 Ease;
             public float EaseYaw;
 
-
             public float EaseTime = DuelSession.EaseTime;
-
 
             public Vector3 Shown;
 
-
             public float ShownYaw;
-
 
             public double ShownAt = -1.0;
         }

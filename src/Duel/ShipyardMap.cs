@@ -3,7 +3,6 @@ using UnityEngine;
 
 namespace Strafth.Duels
 {
-
     internal static class ShipyardMap
     {
         public const float HalfX = 36f;

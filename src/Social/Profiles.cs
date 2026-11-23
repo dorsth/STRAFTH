@@ -218,7 +218,7 @@ namespace Strafth.Social
                         for (int c = 0; c < cats.Count; c++) benchCats[c] = (string)cats[c];
                     }
                 }
-                catch { }
+                catch (System.Exception fail) { Plugin.WarnOnce("Profiles.LoadDefs", fail); }
             }
             Version++;
         }

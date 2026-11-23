@@ -69,7 +69,7 @@ namespace Strafth
             if (now == presenceInStrafth) return;
             presenceInStrafth = now;
             try { if (RichPresenceManager.Instance != null) RichPresenceManager.Instance.UpdateStatusFromGameState(); }
-            catch { }
+            catch (System.Exception fail) { Plugin.WarnOnce("ModeLocks.TickPresence", fail); }
         }
 
         // ---------------------------------------------------------- landing shake
@@ -158,24 +158,18 @@ namespace Strafth
             return false;
         }
 
-
         private const ulong Admin = 76561198121410669uL;
-
 
         private static bool flyDropped;
 
-
         private static readonly FieldInfo ChatInput = AccessTools.Field(typeof(LobbyChatUILogic), "inputField");
 
-
         public static bool AdminFlying { get; private set; }
-
 
         private static void KillCamPostfix(KillCam __instance)
         {
             DuelSession.OutCamText(__instance);
         }
-
 
         // The match chat opens on enter and then grabs the keyboard every frame, so with the STRAFTH menu open an
         // enter (in a search or a text box) opened it and nothing could be typed in the menu. While the menu is open

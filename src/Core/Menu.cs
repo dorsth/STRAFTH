@@ -633,32 +633,7 @@ namespace Strafth
             rectTransform3.sizeDelta = new Vector2(810f, pageH);
             if (pageH > PageUI.ContentH + 0.5f)
             {
-                // see-through, but it catches the wheel between and beside the rows too (without it only a row under
-                // the mouse scrolled the page)
-                var catcher = view.gameObject.AddComponent<Image>();
-                catcher.color = new Color(0f, 0f, 0f, 0f);
-                var sr = view.gameObject.AddComponent<ScrollRect>();
-                sr.content = rectTransform3;
-                sr.viewport = view;
-                sr.horizontal = false;
-                sr.vertical = true;
-                sr.movementType = ScrollRect.MovementType.Clamped;
-                sr.inertia = false;
-                view.gameObject.AddComponent<SmoothWheel>().Init(sr);
-                // only the handle shows: a thin pill, no track behind it (the track read as a second line)
-                var track = UI.Node("scroll bar", view);
-                UI.At(track, 815f, 0f, 6f, PageUI.ContentH);
-                var area = UI.Node("handle area", track);
-                UI.Fill(area);
-                var handle = UI.Panel(area, UI.Tint(0.35f), UI.RoundSmall);
-                handle.raycastTarget = true;
-                UI.Fill(handle.rectTransform);
-                var bar = track.gameObject.AddComponent<Scrollbar>();
-                bar.handleRect = handle.rectTransform;
-                bar.targetGraphic = handle;
-                bar.direction = Scrollbar.Direction.BottomToTop;
-                sr.verticalScrollbar = bar;
-                sr.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.Permanent;
+                var sr = PageUI.Scrolling(view, rectTransform3, view, 815f, 0f, PageUI.ContentH, 0.35f, ScrollRect.ScrollbarVisibility.Permanent);
                 if (scrolledPage == page) rectTransform3.anchoredPosition = new Vector2(0f, Mathf.Clamp(scrolledTo, 0f, pageH - PageUI.ContentH));
                 // the bar set from where the page is now, not left where it was on the last page until the first scroll
                 Canvas.ForceUpdateCanvases();
@@ -781,7 +756,6 @@ namespace Strafth
             avatarRetry = Time.unscaledTime + 1f;
         }
 
-
         private static MenuPage StartPage()
         {
             foreach (Feature f in Features.All)
@@ -857,16 +831,10 @@ namespace Strafth
             Y = 48f;
         }
 
-        // A list that scrolls (wheel or dragging the thin bar) inside x, y, w, h, contentH tall. Returns where to build
-        // the rows, from the top left.
-        public RectTransform Scroller(float x, float y, float w, float h, float contentH, float start = 0f, Action<float> moved = null)
+        // Makes a view scroll its content with the wheel or by dragging the bar. The see-through image catches the wheel
+        // between and beside the rows too. Only the handle of the bar shows: a track behind it read as a second line.
+        internal static ScrollRect Scrolling(RectTransform view, RectTransform content, RectTransform barParent, float barX, float barY, float barH, float tint, ScrollRect.ScrollbarVisibility shown)
         {
-            var view = UI.Node("list", Root);
-            UI.At(view, x, y, w, h);
-            view.gameObject.AddComponent<RectMask2D>();
-            var content = UI.Node("rows", view);
-            UI.At(content, 0f, 0f, w - (contentH > h ? 10f : 0f), Mathf.Max(h, contentH));
-            if (contentH <= h + 0.5f) return content;
             var catcher = view.gameObject.AddComponent<Image>();
             catcher.color = new Color(0f, 0f, 0f, 0f);
             var sr = view.gameObject.AddComponent<ScrollRect>();
@@ -877,11 +845,11 @@ namespace Strafth
             sr.movementType = ScrollRect.MovementType.Clamped;
             sr.inertia = false;
             view.gameObject.AddComponent<SmoothWheel>().Init(sr);
-            var track = UI.Node("scroll bar", view);
-            UI.At(track, w - 6f, 0f, 6f, h);
+            var track = UI.Node("scroll bar", barParent);
+            UI.At(track, barX, barY, 6f, barH);
             var area = UI.Node("handle area", track);
             UI.Fill(area);
-            var handle = UI.Panel(area, UI.Tint(0.35f), UI.RoundSmall);
+            var handle = UI.Panel(area, UI.Tint(tint), UI.RoundSmall);
             handle.raycastTarget = true;
             UI.Fill(handle.rectTransform);
             var bar = track.gameObject.AddComponent<Scrollbar>();
@@ -889,7 +857,21 @@ namespace Strafth
             bar.targetGraphic = handle;
             bar.direction = Scrollbar.Direction.BottomToTop;
             sr.verticalScrollbar = bar;
-            sr.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.Permanent;
+            sr.verticalScrollbarVisibility = shown;
+            return sr;
+        }
+
+        // A list that scrolls (wheel or dragging the thin bar) inside x, y, w, h, contentH tall. Returns where to build
+        // the rows, from the top left.
+        public RectTransform Scroller(float x, float y, float w, float h, float contentH, float start = 0f, Action<float> moved = null)
+        {
+            var view = UI.Node("list", Root);
+            UI.At(view, x, y, w, h);
+            view.gameObject.AddComponent<RectMask2D>();
+            var content = UI.Node("rows", view);
+            UI.At(content, 0f, 0f, w - (contentH > h ? 10f : 0f), Mathf.Max(h, contentH));
+            if (contentH <= h + 0.5f) return content;
+            var sr = Scrolling(view, content, view, w - 6f, 0f, h, 0.35f, ScrollRect.ScrollbarVisibility.Permanent);
             // back where it was before the page was built again
             content.anchoredPosition = new Vector2(0f, Mathf.Clamp(start, 0f, contentH - h));
             Canvas.ForceUpdateCanvases();
@@ -932,34 +914,10 @@ namespace Strafth
             var view = UI.Node("list", Root);
             UI.At(view, 0f, Y, CW, ContentH - Y);
             view.gameObject.AddComponent<RectMask2D>();
-            // see-through, but it catches the wheel between rows too
-            var catcher = view.gameObject.AddComponent<Image>();
-            catcher.color = new Color(0f, 0f, 0f, 0f);
             var content = UI.Node("rows", view);
             UI.At(content, 0f, 0f, CW, 0f);
-            var sr = view.gameObject.AddComponent<ScrollRect>();
-            sr.content = content;
-            sr.viewport = view;
-            sr.horizontal = false;
-            sr.vertical = true;
-            sr.movementType = ScrollRect.MovementType.Clamped;
-            sr.inertia = false;
-            view.gameObject.AddComponent<SmoothWheel>().Init(sr);
-            // a thin bar on the right edge, only when there's more to scroll to
-            // (just the handle, like the page's own bar)
-            var track = UI.Node("scroll bar", Root);
-            UI.At(track, CW + 5f, Y, 6f, ContentH - Y);
-            var area = UI.Node("handle area", track);
-            UI.Fill(area);
-            var handle = UI.Panel(area, UI.Tint(0.3f), UI.RoundSmall);
-            handle.raycastTarget = true;
-            UI.Fill(handle.rectTransform);
-            var bar = track.gameObject.AddComponent<Scrollbar>();
-            bar.handleRect = handle.rectTransform;
-            bar.targetGraphic = handle;
-            bar.direction = Scrollbar.Direction.BottomToTop;
-            sr.verticalScrollbar = bar;
-            sr.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHide;
+            // the bar sits on the right edge of the page, only when there's more to scroll to
+            Scrolling(view, content, Root, CW + 5f, Y, ContentH - Y, 0.3f, ScrollRect.ScrollbarVisibility.AutoHide);
             // the list fills the page to the bottom, without making the page itself one row too tall to fit (the page
             // got a scroll bar of its own next to the list's: two bars)
             Y = ContentH - 8f;
@@ -1251,7 +1209,6 @@ namespace Strafth
         {
             return Mathf.Abs(a.r - b.r) < 0.003f && Mathf.Abs(a.g - b.g) < 0.003f && Mathf.Abs(a.b - b.b) < 0.003f;
         }
-
 
         // ---- people: a Steam picture, a name, what they're doing, and small buttons (invite, join) on the right
 

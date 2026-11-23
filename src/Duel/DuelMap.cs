@@ -48,7 +48,6 @@ namespace Strafth.Duels
         // "citadel (medium)"
         public string Label { get { return string.IsNullOrEmpty(Rec) ? Name : Name + " (" + Rec + ")"; } }
 
-
         public Mover[] Movers;
     }
 
@@ -140,12 +139,9 @@ namespace Strafth.Duels
         // Facing the middle of the room.
         public static float Yaw(Vector3 spawn) { return Mathf.Atan2(-spawn.x, -spawn.z) * Mathf.Rad2Deg; }
 
-
         public bool Bounce;
 
-
         public bool Beam;
-
 
         public bool Instagib
         {
@@ -158,7 +154,6 @@ namespace Strafth.Duels
                 return true;
             }
         }
-
 
         public ConfigEntry<int> RoundsSetting()
         {
@@ -200,56 +195,33 @@ namespace Strafth.Duels
             a.Box(new Vector3(Mathf.Min(x0, x1), y - thick, Mathf.Min(z0, z1)), new Vector3(Mathf.Max(x0, x1), y, Mathf.Max(z0, z1)));
         }
 
+        // Steps of at most 0.3 high from one point up to another, with a hidden slope over them to walk on.
+        public static void Stairs(Arena a, Vector3 from, Vector3 to, float width) { Steps(a, from, to, width, false); }
 
-        public static void Stairs(Arena a, Vector3 from, Vector3 to, float width)
+        // The same, with every step filled down to the bottom of the stairs.
+        public static void SolidStairs(Arena a, Vector3 from, Vector3 to, float width) { Steps(a, from, to, width, true); }
+
+        private static void Steps(Arena a, Vector3 from, Vector3 to, float width, bool solid)
         {
             Vector3 flat = new Vector3(to.x - from.x, 0f, to.z - from.z);
             float rise = to.y - from.y;
             float magnitude = flat.magnitude;
-            if (!(magnitude < 0.5f))
+            if (magnitude < 0.5f) return;
+            Vector3 dir = flat / magnitude;
+            Vector3 side = new Vector3(dir.z, 0f, 0f - dir.x);
+            int steps = Mathf.Max(2, Mathf.CeilToInt(Mathf.Abs(rise) / 0.3f));
+            float run = magnitude / (float)steps;
+            float stepUp = rise / (float)steps;
+            for (int i = 0; i < steps; i++)
             {
-                Vector3 dir = flat / magnitude;
-                Vector3 side = new Vector3(dir.z, 0f, 0f - dir.x);
-                int steps = Mathf.Max(2, Mathf.CeilToInt(Mathf.Abs(rise) / 0.3f));
-                float run = magnitude / (float)steps;
-                float stepUp = rise / (float)steps;
-                for (int i = 0; i < steps; i++)
-                {
-                    float top = from.y + stepUp * (float)(i + 1);
-                    Vector3 p0 = from + dir * (run * (float)i);
-                    Vector3 b = from + dir * (run * (float)(i + 1));
-                    Vector3 min = Vector3.Min(p0 - side * (width * 0.5f), b + side * (width * 0.5f));
-                    Vector3 max = Vector3.Max(p0 - side * (width * 0.5f), b + side * (width * 0.5f));
-                    a.Box(new Vector3(min.x, top - 0.35f, min.z), new Vector3(max.x, top, max.z));
-                }
-                a.HiddenRamp(from - dir * run, new Vector3(to.x, to.y, to.z) - dir * run, width);
+                float top = from.y + stepUp * (float)(i + 1);
+                Vector3 p0 = from + dir * (run * (float)i);
+                Vector3 b = from + dir * (run * (float)(i + 1));
+                Vector3 min = Vector3.Min(p0 - side * (width * 0.5f), b + side * (width * 0.5f));
+                Vector3 max = Vector3.Max(p0 - side * (width * 0.5f), b + side * (width * 0.5f));
+                a.Box(new Vector3(min.x, solid ? from.y : top - 0.35f, min.z), new Vector3(max.x, top, max.z));
             }
-        }
-
-
-        public static void SolidStairs(Arena a, Vector3 from, Vector3 to, float width)
-        {
-            Vector3 flat = new Vector3(to.x - from.x, 0f, to.z - from.z);
-            float rise = to.y - from.y;
-            float magnitude = flat.magnitude;
-            if (!(magnitude < 0.5f))
-            {
-                Vector3 dir = flat / magnitude;
-                Vector3 side = new Vector3(dir.z, 0f, 0f - dir.x);
-                int steps = Mathf.Max(2, Mathf.CeilToInt(Mathf.Abs(rise) / 0.3f));
-                float run = magnitude / (float)steps;
-                float stepUp = rise / (float)steps;
-                for (int i = 0; i < steps; i++)
-                {
-                    float y = from.y + stepUp * (float)(i + 1);
-                    Vector3 p0 = from + dir * (run * (float)i);
-                    Vector3 b = from + dir * (run * (float)(i + 1));
-                    Vector3 min = Vector3.Min(p0 - side * (width * 0.5f), b + side * (width * 0.5f));
-                    Vector3 max = Vector3.Max(p0 - side * (width * 0.5f), b + side * (width * 0.5f));
-                    a.Box(new Vector3(min.x, from.y, min.z), new Vector3(max.x, y, max.z));
-                }
-                a.HiddenRamp(from - dir * run, new Vector3(to.x, to.y, to.z) - dir * run, width);
-            }
+            a.HiddenRamp(from - dir * run, to - dir * run, width);
         }
     }
 
@@ -685,7 +657,6 @@ namespace Strafth.Duels
             }
         }
 
-
         // 68m square. A keep in the middle with a ramp up every side, pillars and walls in a ring around it, crates
         // near the corners, and every spawn tucked behind its own wall along the outside.
         private static void Citadel(Arena a)
@@ -707,7 +678,6 @@ namespace Strafth.Duels
             Nooks(a, CitadelSpawns);
             a.End();
         }
-
 
         private static Vector3[] Join(Vector3[] a, Vector3[] b)
         {
@@ -741,7 +711,6 @@ namespace Strafth.Duels
             a.End();
         }
 
-
         // 72m square for big lobbies. A raised plaza with a ramp up every side, a ring of pillars and walls round it,
         // blocks and crates filling the space between, and 24 spawns each behind their own wall along the outside.
         private static void Bastion(Arena a)
@@ -769,7 +738,6 @@ namespace Strafth.Duels
             a.End();
         }
 
-
         public static readonly ModeDef BounceDef = new ModeDef
         {
             Id = DuelMode.InstagibBounce,
@@ -784,35 +752,6 @@ namespace Strafth.Duels
             Stages = Def.Stages
         };
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
         private static Stage AtriumStage()
         {
             return new Stage
@@ -825,7 +764,6 @@ namespace Strafth.Duels
                 Build = Atrium
             };
         }
-
 
         private static Vector3[] AtriumSpawns()
         {
@@ -850,7 +788,6 @@ namespace Strafth.Duels
             }
             return spots.ToArray();
         }
-
 
         private static void Atrium(Arena a)
         {
@@ -891,7 +828,6 @@ namespace Strafth.Duels
             a.End();
         }
 
-
         private static Stage CanyonStage()
         {
             return new Stage
@@ -904,7 +840,6 @@ namespace Strafth.Duels
                 Build = Canyon
             };
         }
-
 
         private static Vector3[] CanyonSpawns()
         {
@@ -928,7 +863,6 @@ namespace Strafth.Duels
             }
             return spots.ToArray();
         }
-
 
         private static void Canyon(Arena a)
         {

@@ -20,7 +20,7 @@ using System.Globalization;
 
 [assembly: AssemblyTitle("STRAFTH")]
 [assembly: AssemblyDescription("An aim trainer, a route trainer and five multiplayer modes for STRAFTAT.")]
-[assembly: AssemblyVersion("2.2.0.0")]
+[assembly: AssemblyVersion("2.2.1.0")]
 [assembly: AssemblyFileVersion("2.2.0.0")]
 [assembly: StraftatMod(isVanillaCompatible: true)]
 
@@ -32,7 +32,7 @@ namespace Strafth
     {
         public const string Guid = "dorsth.straftat.strafth";
         public const string Name = "STRAFTH";
-        public const string Version = "2.2.0";
+        public const string Version = "2.2.1";
 
         internal static ManualLogSource Log;
         internal static Harmony Harmony;
@@ -82,19 +82,27 @@ namespace Strafth
             }
             base.Config.Save();
             string built = "";
-            try { built = " (build " + System.IO.File.GetLastWriteTime(typeof(Plugin).Assembly.Location).ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture) + ")"; } catch { }
+            try { built = " (build " + System.IO.File.GetLastWriteTime(typeof(Plugin).Assembly.Location).ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture) + ")"; } catch (System.Exception fail) { Plugin.WarnOnce("Plugin.Awake", fail); }
             Log.LogInfo("STRAFTH " + Version + built + " loaded. Dorsth was here.");
             // BepInEx's manager object (every plugin's home) is a plain object the game destroys on the way into a lobby, unless something hides it (Mod Menu does): hidden here too, so STRAFTH works without Mod Menu.
             gameObject.hideFlags = HideFlags.HideAndDontSave;
             try { Updates.Start(this); } catch (Exception e) { Log.LogInfo("Updates: " + e.Message); }
         }
 
+        private static readonly System.Collections.Generic.HashSet<string> Said = new System.Collections.Generic.HashSet<string>();
+
+        // A failure STRAFTH carries on from: one line per place, the first time it happens.
+        internal static void WarnOnce(string where, Exception fail)
+        {
+            if (Said.Count < 64 && Said.Add(where)) Log.LogWarning(where + ": " + fail.Message);
+        }
+
         private void OnApplicationQuit()
         {
             base.Config.Save();
-            try { AimTrainer.Trained.Save(); } catch { }
+            try { AimTrainer.Trained.Save(); } catch (System.Exception fail) { Plugin.WarnOnce("Plugin.OnApplicationQuit", fail); }
             try { Leaderboard.HandBackTickets(); }
-            catch { }
+            catch (System.Exception fail) { Plugin.WarnOnce("Plugin.OnApplicationQuit", fail); }
         }
     }
 

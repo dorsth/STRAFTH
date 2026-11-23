@@ -725,7 +725,7 @@ namespace Strafth.AimTrainer
             a.minDistance = 4f;
             a.maxDistance = 90f;
             a.dopplerLevel = 0f;
-            // never the one Unity drops when a lot is playing at once (guns, hits): it used to go silent in busy moments
+            // never the one Unity drops when a lot is playing at once (guns, hits), or it goes silent in busy moments
             a.priority = 0;
             a.ignoreListenerPause = true;
             var sm = SoundManager.Instance;
@@ -775,7 +775,7 @@ namespace Strafth.AimTrainer
             HashSet<string> set;
             if (ctrl != null && paramNames.TryGetValue(ctrl, out set)) return set;
             set = new HashSet<string>();
-            try { foreach (var prm in a.parameters) set.Add(prm.name); } catch { }
+            try { foreach (var prm in a.parameters) set.Add(prm.name); } catch (System.Exception fail) { Plugin.WarnOnce("Trainer.Scenario.ParamsOf", fail); }
             // an animator that isn't set up yet lists nothing: not remembered, or every bot after it would get no
             // animation at all (stuck in the default pose for the whole game)
             if (ctrl != null && set.Count > 0) paramNames[ctrl] = set;
@@ -907,7 +907,7 @@ namespace Strafth.AimTrainer
                 foreach (var other in bots)
                     if (other.CC != null && b.CC != null) Physics.IgnoreCollision(other.CC, b.CC, true);
                 // the game's own outfit index, before any outfit is put on (Restyle puts it back for "default")
-                if (!reused && defaultMat < 0 && b.Setup != null) { try { defaultMat = b.Setup.sync___get_value_mat(); } catch { } }
+                if (!reused && defaultMat < 0 && b.Setup != null) { try { defaultMat = b.Setup.sync___get_value_mat(); } catch (System.Exception fail) { Plugin.WarnOnce("Trainer.Scenario.WireBot", fail); } }
                 if (!reused) ApplyCosmetics(b);
                 b.Suit = reused ? takenSuit : Cfg.BotSuit.Value;
                 b.HatName = reused ? takenHat : Cfg.BotHat.Value;

@@ -73,6 +73,13 @@ namespace Strafth
             return origin;
         }
 
+        // The tag can come from the other player in a duel: one this game does not have is left off.
+        private void Tag(GameObject go)
+        {
+            try { go.tag = tag; }
+            catch (UnityException fail) { Plugin.WarnOnce("Arena.Tag", fail); }
+        }
+
         // The layer and tag of the ground you stand on, so the arena's floor counts as ground to the game
         // (footsteps, sliding, wall jumps).
         public static void GroundStyle(FirstPersonController p, out int layer, out string tag)
@@ -135,7 +142,7 @@ namespace Strafth
             go.transform.localRotation = Quaternion.identity;
             go.transform.localScale = new Vector3(size.x, size.y, 1f);
             go.layer = layer;
-            try { go.tag = tag; } catch { }
+            Tag(go);
             var sh = Looks.Plain();
             var mat = sh != null ? new Material(sh) : new Material(Shader.Find("Sprites/Default"));
             mat.name = "ST_Sign";
@@ -197,7 +204,7 @@ namespace Strafth
             var go = new GameObject("ST_Column");
             go.transform.SetParent(Root.transform, false);
             go.layer = layer;
-            try { go.tag = tag; } catch { }
+            Tag(go);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var col = go.AddComponent<MeshCollider>();
             col.sharedMesh = mesh;
@@ -266,7 +273,7 @@ namespace Strafth
             var go = new GameObject("ST_Terrain");
             go.transform.SetParent(Root.transform, false);
             go.layer = layer;
-            try { go.tag = tag; } catch { }
+            Tag(go);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             renderers.Add(go.AddComponent<MeshRenderer>());
             go.AddComponent<MeshCollider>().sharedMesh = mesh;
@@ -280,7 +287,7 @@ namespace Strafth
             go.transform.localPosition = center;
             go.transform.localRotation = rot;
             go.layer = layer;
-            try { go.tag = tag; } catch { }
+            Tag(go);
             var mesh = BoxMesh(size, uvOffset);
             meshes.Add(mesh);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
@@ -316,7 +323,7 @@ namespace Strafth
             go.transform.SetParent(Root.transform, false);
             go.transform.localPosition = (min + max) * 0.5f;
             go.layer = layer;
-            try { go.tag = tag; } catch { }
+            Tag(go);
             go.AddComponent<BoxCollider>().size = max - min;
         }
 
@@ -491,12 +498,9 @@ namespace Strafth
             public Func<double, Vector3> At;
         }
 
-
         public readonly List<MovingPart> Movers = new List<MovingPart>();
 
-
         public bool HasExtent => hasExtent;
-
 
         private GameObject Loose(Vector3 min, Vector3 max, string name)
         {
@@ -513,7 +517,6 @@ namespace Strafth
             return gameObject;
         }
 
-
         public void Mover(Vector3 min, Vector3 max, Func<double, Vector3> at)
         {
             GameObject gameObject = Loose(min, max, "ST_Mover");
@@ -526,14 +529,12 @@ namespace Strafth
             });
         }
 
-
         public MeshRenderer Plate(Vector3 min, Vector3 max)
         {
             MeshRenderer mr = Loose(min, max, "ST_Plate").GetComponent<MeshRenderer>();
             renderers.Remove(mr);
             return mr;
         }
-
 
         // A box at any angle that keeps the materials it's given: the floor and wall looks leave it alone.
         public MeshRenderer Part(Vector3 center, Quaternion rot, Vector3 size)
@@ -554,81 +555,56 @@ namespace Strafth
             List<Vector3> v = new List<Vector3>();
             List<Vector2> uv = new List<Vector2>();
             List<int> tris = new List<int>();
-            Face(new Vector3[3] { a, b, c });
-            Face(new Vector3[3] { a2, b2, c2 });
-            Face(new Vector3[4] { a, b, b2, a2 });
-            Face(new Vector3[4] { b, c, c2, b2 });
-            Face(new Vector3[4] { c, a, a2, c2 });
-            Mesh mesh = new Mesh
-            {
-                name = "AT_Prism"
-            };
+            Face(v, uv, tris, mid, new Vector3[3] { a, b, c });
+            Face(v, uv, tris, mid, new Vector3[3] { a2, b2, c2 });
+            Face(v, uv, tris, mid, new Vector3[4] { a, b, b2, a2 });
+            Face(v, uv, tris, mid, new Vector3[4] { b, c, c2, b2 });
+            Face(v, uv, tris, mid, new Vector3[4] { c, a, a2, c2 });
+            Mesh mesh = new Mesh { name = "AT_Prism" };
             mesh.SetVertices(v);
             mesh.SetUVs(0, uv);
             mesh.SetTriangles(tris, 0);
+            return Solid("ST_Prism", mesh);
+        }
+
+        // One flat face of a solid: its corners, texture coordinates laid flat along the side it faces most, and
+        // triangles that face away from mid.
+        private static void Face(List<Vector3> v, List<Vector2> uv, List<int> tris, Vector3 mid, Vector3[] q)
+        {
+            int first = v.Count;
+            v.AddRange(q);
+            Vector3 normal = Vector3.Cross(q[1] - q[0], q[2] - q[0]);
+            Vector3 facing = new Vector3(Mathf.Abs(normal.x), Mathf.Abs(normal.y), Mathf.Abs(normal.z));
+            foreach (Vector3 p in q)
+            {
+                if (facing.y >= facing.x && facing.y >= facing.z) uv.Add(new Vector2(p.x, p.z));
+                else if (facing.x >= facing.z) uv.Add(new Vector2(p.z, p.y));
+                else uv.Add(new Vector2(p.x, p.y));
+            }
+            bool outward = Vector3.Dot(normal, q[0] - mid) > 0f;
+            for (int i = 1; i + 1 < q.Length; i++)
+            {
+                tris.Add(first);
+                tris.Add(outward ? first + i : first + i + 1);
+                tris.Add(outward ? first + i + 1 : first + i);
+            }
+        }
+
+        // The mesh as a solid part of the arena, removed along with it.
+        private MeshRenderer Solid(string name, Mesh mesh)
+        {
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();
             meshes.Add(mesh);
-            GameObject gameObject = new GameObject("ST_Prism");
-            gameObject.transform.SetParent(Root.transform, worldPositionStays: false);
-            gameObject.layer = layer;
-            try
-            {
-                gameObject.tag = tag;
-            }
-            catch
-            {
-            }
-            gameObject.AddComponent<MeshFilter>().sharedMesh = mesh;
-            MeshCollider meshCollider = gameObject.AddComponent<MeshCollider>();
-            meshCollider.sharedMesh = mesh;
-            meshCollider.convex = true;
-            return gameObject.AddComponent<MeshRenderer>();
-            void Face(Vector3[] q)
-            {
-                int count = v.Count;
-                v.AddRange(q);
-                Vector3 lhs = Vector3.Cross(q[1] - q[0], q[2] - q[0]);
-                Vector3 facing = new Vector3(Mathf.Abs(lhs.x), Mathf.Abs(lhs.y), Mathf.Abs(lhs.z));
-                for (int i = 0; i < q.Length; i++)
-                {
-                    Vector3 p = q[i];
-                    if (facing.y >= facing.x && facing.y >= facing.z)
-                    {
-                        uv.Add(new Vector2(p.x, p.z));
-                    }
-                    else if (facing.x >= facing.z)
-                    {
-                        uv.Add(new Vector2(p.z, p.y));
-                    }
-                    else
-                    {
-                        uv.Add(new Vector2(p.x, p.y));
-                    }
-                }
-                bool outward = Vector3.Dot(lhs, q[0] - mid) > 0f;
-                for (int j = 1; j + 1 < q.Length; j++)
-                {
-                    if (outward)
-                    {
-                        tris.AddRange(new int[3]
-                        {
-                            count,
-                            count + j,
-                            count + j + 1
-                        });
-                    }
-                    else
-                    {
-                        tris.AddRange(new int[3]
-                        {
-                            count,
-                            count + j + 1,
-                            count + j
-                        });
-                    }
-                }
-            }
+            GameObject go = new GameObject(name);
+            go.transform.SetParent(Root.transform, worldPositionStays: false);
+            go.layer = layer;
+            Tag(go);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            MeshCollider solid = go.AddComponent<MeshCollider>();
+            solid.sharedMesh = mesh;
+            solid.convex = true;
+            return go.AddComponent<MeshRenderer>();
         }
 
         // A mesh made for this arena elsewhere, removed along with it.
@@ -646,17 +622,10 @@ namespace Strafth
                 gameObject.transform.localPosition = (from + to) * 0.5f - rot * Vector3.up * (thick * 0.5f);
                 gameObject.transform.localRotation = rot;
                 gameObject.layer = layer;
-                try
-                {
-                    gameObject.tag = tag;
-                }
-                catch
-                {
-                }
+                Tag(gameObject);
                 gameObject.AddComponent<BoxCollider>().size = new Vector3(width, thick, magnitude);
             }
         }
-
 
         public MeshRenderer Column(Vector2[] ring, float y0, float y1)
         {
@@ -679,93 +648,21 @@ namespace Strafth
                 top[j] = new Vector3(ring[j].x, y1, ring[j].y);
                 bottom[j] = new Vector3(ring[j].x, y0, ring[j].y);
             }
-            Face(capTris, top);
-            Face(capTris, bottom);
+            Face(v, uv, capTris, mid, top);
+            Face(v, uv, capTris, mid, bottom);
             for (int k = 0; k < n; k++)
             {
                 int next = (k + 1) % n;
-                Face(sideTris, new Vector3[4]
-                {
-                    bottom[k],
-                    bottom[next],
-                    top[next],
-                    top[k]
-                });
+                Face(v, uv, sideTris, mid, new Vector3[4] { bottom[k], bottom[next], top[next], top[k] });
             }
-            Mesh mesh = new Mesh
-            {
-                name = "AT_Column",
-                subMeshCount = 2
-            };
+            Mesh mesh = new Mesh { name = "AT_Column", subMeshCount = 2 };
             mesh.SetVertices(v);
             mesh.SetUVs(0, uv);
             mesh.SetTriangles(capTris, 0);
             mesh.SetTriangles(sideTris, 1);
-            mesh.RecalculateNormals();
-            mesh.RecalculateBounds();
-            meshes.Add(mesh);
-            GameObject gameObject = new GameObject("ST_Column");
-            gameObject.transform.SetParent(Root.transform, worldPositionStays: false);
-            gameObject.layer = layer;
-            try
-            {
-                gameObject.tag = tag;
-            }
-            catch
-            {
-            }
-            gameObject.AddComponent<MeshFilter>().sharedMesh = mesh;
-            MeshCollider meshCollider = gameObject.AddComponent<MeshCollider>();
-            meshCollider.sharedMesh = mesh;
-            meshCollider.convex = true;
-            Bounds bounds = mesh.bounds;
-            Grow(bounds.center, Quaternion.identity, bounds.size);
-            return gameObject.AddComponent<MeshRenderer>();
-            void Face(List<int> tris, Vector3[] q)
-            {
-                int count = v.Count;
-                v.AddRange(q);
-                Vector3 lhs = Vector3.Cross(q[1] - q[0], q[2] - q[0]);
-                Vector3 facing = new Vector3(Mathf.Abs(lhs.x), Mathf.Abs(lhs.y), Mathf.Abs(lhs.z));
-                for (int l = 0; l < q.Length; l++)
-                {
-                    Vector3 p = q[l];
-                    if (facing.y >= facing.x && facing.y >= facing.z)
-                    {
-                        uv.Add(new Vector2(p.x, p.z));
-                    }
-                    else if (facing.x >= facing.z)
-                    {
-                        uv.Add(new Vector2(p.z, p.y));
-                    }
-                    else
-                    {
-                        uv.Add(new Vector2(p.x, p.y));
-                    }
-                }
-                bool outward = Vector3.Dot(lhs, q[0] - mid) > 0f;
-                for (int m = 1; m + 1 < q.Length; m++)
-                {
-                    if (outward)
-                    {
-                        tris.AddRange(new int[3]
-                        {
-                            count,
-                            count + m,
-                            count + m + 1
-                        });
-                    }
-                    else
-                    {
-                        tris.AddRange(new int[3]
-                        {
-                            count,
-                            count + m + 1,
-                            count + m
-                        });
-                    }
-                }
-            }
+            MeshRenderer mr = Solid("ST_Column", mesh);
+            Grow(mesh.bounds.center, Quaternion.identity, mesh.bounds.size);
+            return mr;
         }
     }
 }

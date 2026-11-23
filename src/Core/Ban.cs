@@ -70,7 +70,7 @@ namespace Strafth
             if (reply == null || !reply.Contains("\"banned\":true")) yield break;
             var m = Regex.Match(reply, "\"reason\":\"([^\"]{1,40})\"");
             reason = m.Success ? m.Groups[1].Value : "cheating";
-            try { File.WriteAllText(Marker(me), "1"); } catch { }
+            try { File.WriteAllText(Marker(me), "1"); } catch (System.Exception fail) { Plugin.WarnOnce("Ban.Ask", fail); }
             Plugin.Log.LogWarning(Message);
             if (Shell.IsOpen) Shell.I.Close(false);
         }

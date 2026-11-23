@@ -53,7 +53,7 @@ namespace Strafth.Routes
             // under the #1 time as last read: "new record!" now, not when strafth.com answers (that can take a while)
             int top = RouteBoards.KnownTop(pool, map, spawn, weapon);
             saidRecord = top >= 0 && (top == 0 || ms < top);
-            if (saidRecord) { try { Announcer.Say(Announcer.Line.NewRecord, 10, "record", 5f); } catch { } }
+            if (saidRecord) Announcer.Say(Announcer.Line.NewRecord, 10, "record", 5f);
             Plugin.I.StartCoroutine(Send(pool, map, spawn, weapon, ms, pathText, log, t));
         }
 
@@ -64,7 +64,7 @@ namespace Strafth.Routes
         {
             bool said = saidRecord;
             Line = "posting to strafth.com";
-            // one at a time: two quick runs in a row used to post together, and strafth.com turned the second away
+            // one at a time: strafth.com turns the second of two runs posted together away
             while (sending && Time.realtimeSinceStartup - sendingAt < 40f) yield return null;
             sending = true;
             sendingAt = Time.realtimeSinceStartup;
@@ -74,7 +74,7 @@ namespace Strafth.Routes
             string token = Leaderboard.PcToken();
             string me = Net.Me.ToString(CultureInfo.InvariantCulture);
             string name = "";
-            try { name = SteamFriends.GetPersonaName(); } catch { }
+            try { name = SteamFriends.GetPersonaName(); } catch (System.Exception fail) { Plugin.WarnOnce("RoutePages.Send", fail); }
             string ticket = null;
             HAuthTicket handle = HAuthTicket.Invalid;
             yield return Leaderboard.WebTicket((t, h) => { ticket = t; handle = h; });
@@ -98,7 +98,7 @@ namespace Strafth.Routes
             {
                 Leaderboard.JsonField(sb, "steamticket", ticket, true);
                 uint app = 0u;
-                try { app = SteamUtils.GetAppID().m_AppId; } catch { }
+                try { app = SteamUtils.GetAppID().m_AppId; } catch (System.Exception fail) { Plugin.WarnOnce("RoutePages.Send", fail); }
                 Leaderboard.JsonField(sb, "appid", app.ToString(CultureInfo.InvariantCulture), false);
             }
             // (the log signed too, so it's the one this run made)
@@ -134,7 +134,7 @@ namespace Strafth.Routes
             {
                 Line = (improved ? "new best on strafth.com: #" : "strafth.com: still #") + rank + " of " + total;
                 // a new #1: the announcer's new record, like the aim trainer
-                if (improved && rank == 1 && !said) { try { Announcer.Say(Announcer.Line.NewRecord, 10, "record", 5f); } catch { } }
+                if (improved && rank == 1 && !said) Announcer.Say(Announcer.Line.NewRecord, 10, "record", 5f);
             }
             else
             {

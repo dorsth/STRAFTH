@@ -35,7 +35,6 @@ namespace Strafth
             }
         }
 
-
         public static void Outline(PlayerSetup setup, bool on, bool clear, Color color)
         {
             if (setup == null || SetupBody == null || !(SetupBody.GetValue(setup) is GameObject[] parts))

@@ -45,7 +45,7 @@ namespace Strafth.AimTrainer
                 dirty = true;
                 Save();
             }
-            catch { }
+            catch (System.Exception fail) { Plugin.WarnOnce("Trained.TakeOld", fail); }
         }
 
         // every frame from the aim trainer and the route trainer: counts while a run is going, saves once neither has one

@@ -15,9 +15,7 @@ namespace Strafth
             public float Exposure,Atmosphere;
             public Color Tint,Ground,Top,Horizon,Bottom;
 
-
             public bool Clouds;
-
 
             public bool Dark;
         }
@@ -182,7 +180,7 @@ namespace Strafth
             // the same sky again (a restart): lighting from it is already worked out, doing it again costs a frame
             if (RenderSettings.skybox == want) return;
             RenderSettings.skybox = want;
-            try { DynamicGI.UpdateEnvironment(); } catch { }
+            try { DynamicGI.UpdateEnvironment(); } catch (System.Exception fail) { Plugin.WarnOnce("Skies.Apply", fail); }
         }
 
         public static void Restore()
@@ -190,11 +188,10 @@ namespace Strafth
             if (!changed) return;
             changed = false;
             RenderSettings.skybox = original;
-            try { DynamicGI.UpdateEnvironment(); } catch { }
+            try { DynamicGI.UpdateEnvironment(); } catch (System.Exception fail) { Plugin.WarnOnce("Skies.Restore", fail); }
         }
 
         public static void Forget() { changed = false; original = null; }
-
 
         private static Color Toward(Preset p, Vector3 d)
         {

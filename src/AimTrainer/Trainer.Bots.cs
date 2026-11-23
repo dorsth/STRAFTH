@@ -121,7 +121,7 @@ namespace Strafth.AimTrainer
                 RestoreParts(setup.fpArmsSuits, def.fpArmsSuits);
                 setup.normalMat = def.normalMat;
             }
-            if (defaultMat >= 0) { try { setup.sync___set_value_mat(defaultMat, true); } catch { } }
+            if (defaultMat >= 0) { try { setup.sync___set_value_mat(defaultMat, true); } catch (System.Exception fail) { Plugin.WarnOnce("Trainer.Bots.Restyle", fail); } }
             ApplyCosmetics(b);
             b.Hat = setup.hat;
             b.Suit = Cfg.BotSuit.Value;
@@ -173,7 +173,7 @@ namespace Strafth.AimTrainer
                     if (b.Pose != null && b.Pose != b.Anim && b.Pose.speed > 0f) b.Pose.Update(0.15f);
                 }
             }
-            catch { }
+            catch (System.Exception fail) { Plugin.WarnOnce("Trainer.Bots.Settle", fail); }
         }
 
         private static readonly List<Renderer> despawnRenderers = new List<Renderer>(64);
@@ -1322,7 +1322,7 @@ namespace Strafth.AimTrainer
             SetBool(b, "Crouch", b.Crouch && !b.Sliding);
             SetBool(b, "Slide", b.Sliding);
             // crouchMove (a number in the game's animator) is left at its own value: set to 1 while moving, every
-            // player showed crouching (1.9.3). 1.9.2 never changed it either.
+            // player shows crouching.
             SetBool(b, "LeanLeft", false);
             SetBool(b, "LeanRight", false);
             SetFloat(b, "MovementSpeed", b.AnimSpeed);
@@ -1342,6 +1342,5 @@ namespace Strafth.AimTrainer
 
         private static void SetBool(Bot b, string n, bool v) { if (b.Params.Contains(n)) b.Anim.SetBool(n, v); }
         private static void SetFloat(Bot b, string n, float v) { if (b.Params.Contains(n)) b.Anim.SetFloat(n, v); }
-
     }
 }

@@ -37,7 +37,7 @@ namespace Strafth
                 if (pm.rightGunAmmo != null && pm.rightGunAmmo.gameObject.activeSelf) pm.rightGunAmmo.gameObject.SetActive(false);
                 if (pm.leftGunAmmo != null && pm.leftGunAmmo.gameObject.activeSelf) pm.leftGunAmmo.gameObject.SetActive(false);
             }
-            catch { }
+            catch (System.Exception fail) { Plugin.WarnOnce("HudLock.Force", fail); }
         }
 
         public static void Restore()

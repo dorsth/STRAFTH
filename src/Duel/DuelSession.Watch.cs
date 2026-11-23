@@ -107,7 +107,7 @@ namespace Strafth.Duels
             if (!animParams.TryGetValue(anim, out names))
             {
                 names = new HashSet<string>();
-                try { foreach (var p in anim.parameters) names.Add(p.name); } catch { }
+                try { foreach (var p in anim.parameters) names.Add(p.name); } catch (System.Exception fail) { Plugin.WarnOnce("DuelSession.Watch.Pose", fail); }
                 animParams[anim] = names;
             }
             if (names.Contains(name) && anim.GetBool(name) != value) anim.SetBool(name, value);

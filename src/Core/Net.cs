@@ -49,7 +49,7 @@ namespace Strafth
         {
             get
             {
-                if (me == 0) try { me = SteamUser.GetSteamID().m_SteamID; } catch { }
+                if (me == 0) try { me = SteamUser.GetSteamID().m_SteamID; } catch (System.Exception fail) { Plugin.WarnOnce("Net.Me", fail); }
                 return me;
             }
         }
@@ -92,7 +92,7 @@ namespace Strafth
                 id.SetSteamID64(to);
                 SteamNetworkingMessages.SendMessageToUser(ref id, handle.AddrOfPinnedObject(), (uint)data.Length, Constants.k_nSteamNetworkingSend_UnreliableNoDelay | Constants.k_nSteamNetworkingSend_AutoRestartBrokenSession, Channel);
             }
-            catch { }
+            catch (System.Exception fail) { Plugin.WarnOnce("Net.SendFast", fail); }
             finally { handle.Free(); }
         }
 
@@ -117,7 +117,7 @@ namespace Strafth
                     else if (!waiting.Contains(from)) waiting.Add(from);
                 });
                 // messages go through Steam's relays when a direct connection isn't possible
-                try { SteamNetworkingUtils.InitRelayNetworkAccess(); } catch { }
+                try { SteamNetworkingUtils.InitRelayNetworkAccess(); } catch (System.Exception fail) { Plugin.WarnOnce("Net.Ready", fail); }
                 ready = true;
             }
             catch (Exception e)
@@ -151,7 +151,7 @@ namespace Strafth
                         id.SetSteamID64(from);
                         SteamNetworkingMessages.AcceptSessionWithUser(ref id);
                     }
-                    catch { }
+                    catch (System.Exception fail) { Plugin.WarnOnce("Net.Update", fail); }
                 }
                 waiting.Clear();
             }
@@ -187,9 +187,7 @@ namespace Strafth
                         message = Encoding.UTF8.GetString(readBuf, 0, msg.m_cbSize);
                     }
                 }
-                catch
-                {
-                }
+                catch (System.Exception fail) { Plugin.WarnOnce("Net.Update", fail); }
                 finally
                 {
                     SteamNetworkingMessage_t.Release(inbox[i]);
@@ -221,9 +219,7 @@ namespace Strafth
             }
         }
 
-
         private static float nextSlowNote;
-
 
         // a warning when something took 20 ms or more (at most every 5 s); the text is only put together then
         private static void Slow(string what, string kind, long since)

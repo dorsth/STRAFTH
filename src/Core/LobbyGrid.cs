@@ -9,7 +9,7 @@ using UnityEngine;
 namespace Strafth
 {
     // The lobby screen with more than 4 players. The game has 4 places for players (a little 3D player on a stand,
-    // and their name, ready and buttons under it), so players 5 to 8 used to pile up on the last one. Now:
+    // and their name, ready and buttons under it), so players 5 to 8 would pile up on the last one. Here:
     //   5 players: one row of 5, 6 to 8: two rows (3+3, 4+3, 4+4), everyone smaller, the stands hidden.
     //   Every player gets their own 3D player (copies of the game's), in the same spot as their name.
     //   The player rows are made compact so 4 fit across: name, ready, team, kick/ban, mute buttons, stacked.
@@ -295,7 +295,7 @@ namespace Strafth
                     if (t != null) t.gameObject.SetActive(!hide);
                 }
             }
-            catch { }
+            catch (System.Exception fail) { Plugin.WarnOnce("LobbyGrid.TabPostfix", fail); }
         }
 
         // ---------------------------------------------------------- 3D players for everyone
@@ -395,7 +395,7 @@ namespace Strafth
                 }
                 standsHidden = !show;
             }
-            catch { }
+            catch (System.Exception fail) { Plugin.WarnOnce("LobbyGrid.ShowStands", fail); }
         }
 
         // Leaving the lobby: the game's 4 3D players back as they were, the copies gone.
@@ -462,7 +462,7 @@ namespace Strafth
                 float a = ci.PlayerId * 90f * Mathf.Deg2Rad;
                 __2 += new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * 0.8f;
             }
-            catch { }
+            catch (System.Exception fail) { Plugin.WarnOnce("LobbyGrid.SpawnPrefix", fail); }
         }
     }
 }

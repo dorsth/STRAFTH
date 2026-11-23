@@ -107,7 +107,7 @@ namespace Strafth
                 if (w.sync___get_value_currentAmmo() < 500) w.sync___set_value_currentAmmo(1000, true);
                 if (TunedFor(w)) w.chargedBullets = 999f;
             }
-            catch { }
+            catch (System.Exception fail) { Plugin.WarnOnce("Gear.Refill", fail); }
         }
 
         private void Tune(Weapon w)
@@ -123,9 +123,7 @@ namespace Strafth
                     w.sync___set_value_currentAmmo(1000, asServer: true);
                 }
             }
-            catch
-            {
-            }
+            catch (System.Exception fail) { Plugin.WarnOnce("Gear.Tune", fail); }
             SetVolume(w);
             SetHitmarker(w);
             SetBlood(w);
@@ -559,9 +557,7 @@ namespace Strafth
             w.bloodSplatter = NoFx;
         }
 
-
         private static readonly Dictionary<LineRenderer, Gradient> fadedTrails = new Dictionary<LineRenderer, Gradient>();
-
 
         // guns whose reload animation and sound are held still, with the animation speed to go back to
         private readonly Dictionary<Weapon, float> heldReloads = new Dictionary<Weapon, float>();
@@ -611,7 +607,6 @@ namespace Strafth
             }
         }
 
-
         public static bool TrailPrefix(Weapon __instance)
         {
             if (Of(__instance) == null)
@@ -626,7 +621,6 @@ namespace Strafth
             return true;
         }
 
-
         public static void TrailPostfix(Weapon __instance)
         {
             if (__instance != null)
@@ -634,7 +628,6 @@ namespace Strafth
                 UnfadeTrail(__instance.bulletTrailLocal);
             }
         }
-
 
         private static void FadeTrail(LineRenderer lr)
         {
@@ -673,7 +666,6 @@ namespace Strafth
             }
             lr.colorGradient = faded;
         }
-
 
         private static void UnfadeTrail(LineRenderer lr)
         {

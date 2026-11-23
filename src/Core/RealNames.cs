@@ -39,7 +39,7 @@ namespace Strafth
         {
             if (id != 0 && id == Net.Me)
             {
-                try { name = Clean(SteamFriends.GetPersonaName() ?? ""); if (name.Length > 0) return true; } catch { }
+                try { name = Clean(SteamFriends.GetPersonaName() ?? ""); if (name.Length > 0) return true; } catch (System.Exception fail) { Plugin.WarnOnce("RealNames.TryGet", fail); }
             }
             // only in place of a nickname: anyone else shows as Steam names them, so nobody can pass as someone else
             name = null;

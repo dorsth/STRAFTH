@@ -287,7 +287,7 @@ namespace Strafth.AimTrainer
                 var cc = __instance.characterController;
                 if (AdjustHeight != null && cc != null && Mathf.Abs(cc.height - h) > 0.001f) { heightArg[0] = h; AdjustHeight.Invoke(__instance, heightArg); }
             }
-            catch { }
+            catch (System.Exception fail) { Plugin.WarnOnce("TrainerPatches.CrouchPrefix", fail); }
             return false;
         }
 

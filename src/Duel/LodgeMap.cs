@@ -3,7 +3,6 @@ using UnityEngine;
 
 namespace Strafth.Duels
 {
-
     internal static class LodgeMap
     {
         public const float HalfX = 30f;
@@ -115,14 +114,6 @@ namespace Strafth.Duels
             }
         }
 
-        private static void GableK(int k, float x0, float x1, float z0, float z1, float apexZ, float y0, float y1, int m)
-        {
-            Vector3 a = MapDraw.Turn(new Vector3(x0, 0f, z0), k);
-            Vector3 b = MapDraw.Turn(new Vector3(x1, 0f, z1), k);
-            Vector3 apex = MapDraw.Turn(new Vector3(0f, 0f, apexZ), k);
-            MapDraw.S.Gable(Mathf.Min(a.x, b.x), Mathf.Max(a.x, b.x), Mathf.Min(a.z, b.z), Mathf.Max(a.z, b.z), apex.z, y0, y1, m);
-        }
-
         private static void Pond()
         {
             MapDraw.S.Octagon(Vector3.zero, 6.5f, 0f, 0.05f, 1);
@@ -162,8 +153,8 @@ namespace Strafth.Duels
             MapDraw.Stairs(k, new Vector3(-5.5f, 0f, -15.3f), new Vector3(-11.5f, 3.7f, -15.3f), 1.4f, 14);
             MapDraw.Ramp(k, new Vector3(-17f, 6.5499997f, -15.4f), new Vector3(-17f, 9f, -21f), 15.2f, 0.3f, 4);
             MapDraw.Ramp(k, new Vector3(-17f, 6.5499997f, -26.6f), new Vector3(-17f, 9f, -21f), 15.2f, 0.3f, 4);
-            GableK(k, -24f, -23.65f, -26f, -16f, -21f, 6.6f, 8.8f, 2);
-            GableK(k, -10.35f, -10f, -26f, -16f, -21f, 6.6f, 8.8f, 2);
+            MapDraw.GableK(k, -24f, -23.65f, -26f, -16f, -21f, 6.6f, 8.8f, 2);
+            MapDraw.GableK(k, -10.35f, -10f, -26f, -16f, -21f, 6.6f, 8.8f, 2);
             MapDraw.B(k, -21.8f, 0.2f, -18.6f, -19.4f, 1.0500001f, -17.8f, 15);
             MapDraw.B(k, -15.5f, 0.2f, -21.8f, -14f, 0.95f, -20.3f, 11);
             MapDraw.B(k, -22.8f, 3.7f, -20f, -20.8f, 4.3f, -16.8f, 15);
@@ -229,8 +220,8 @@ namespace Strafth.Duels
             MapDraw.WallZ(k, -11.7f, -6.3f, 26.7f, 27f, 0.1f, 3f, 2);
             MapDraw.Ramp(k, new Vector3(23.5f, 2.95f, -5.6f), new Vector3(23.5f, 4.4f, -9f), 7.6f, 0.25f, 4);
             MapDraw.Ramp(k, new Vector3(23.5f, 2.95f, -12.4f), new Vector3(23.5f, 4.4f, -9f), 7.6f, 0.25f, 4);
-            GableK(k, 20f, 20.3f, -12f, -6f, -9f, 3f, 4.3f, 2);
-            GableK(k, 26.7f, 27f, -12f, -6f, -9f, 3f, 4.3f, 2);
+            MapDraw.GableK(k, 20f, 20.3f, -12f, -6f, -9f, 3f, 4.3f, 2);
+            MapDraw.GableK(k, 26.7f, 27f, -12f, -6f, -9f, 3f, 4.3f, 2);
             MapDraw.B(k, 25.8f, 0.1f, -11.6f, 26.6f, 1f, -10.6f, 13);
             MapDraw.B(k, 21f, 0.1f, -11.6f, 23f, 0.7f, -10.6f, 15);
         }

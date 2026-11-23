@@ -101,15 +101,11 @@ namespace Strafth.Duels
             // 0 playing, 1 knocked out and coming back, 2 out of lives
             public int State;
 
-
             public readonly int[] GunShots = new int[4];
-
 
             public readonly int[] GunHits = new int[4];
 
-
             public readonly int[] GunKos = new int[4];
-
 
             public readonly float[] GunDealt = new float[4];
         }
@@ -2518,7 +2514,7 @@ namespace Strafth.Duels
                     NtThreshold.SetValue(nt, 4f);
                     if (NtExtrapolation != null) NtExtrapolation.SetValue(nt, (ushort)0);
                 }
-                catch { }
+                catch (System.Exception fail) { Plugin.WarnOnce("DuelSession.Snap", fail); }
             }
         }
 
@@ -2533,7 +2529,7 @@ namespace Strafth.Duels
                     NtThreshold.SetValue(kv.Key, kv.Value.Threshold);
                     if (NtExtrapolation != null) NtExtrapolation.SetValue(kv.Key, kv.Value.Extrapolation);
                 }
-                catch { }
+                catch (System.Exception fail) { Plugin.WarnOnce("DuelSession.Unsnap", fail); }
             }
             snapped.Clear();
             snappedBodies.Clear();
@@ -2784,7 +2780,6 @@ namespace Strafth.Duels
             public bool On;
         }
 
-
         private sealed class BoostShot
         {
             public Vector3 Pos;
@@ -2794,268 +2789,169 @@ namespace Strafth.Duels
             public float Age;
         }
 
-
         private const float BeamRange = 32f;
-
 
         private const float BeamHit = 0.09f;
 
-
         private const float BeamTick = 0.0256f;
-
-
-
 
         private const float BeamFat = 0.14f;
 
-
         private const float BeamSend = 0.1f;
-
 
         private const float BeamShow = 0.05f;
 
-
         private const float DecayFloor = 4f;
-
-
-
 
         private const float DecayStep = 0.2f;
 
-
         private static readonly RaycastHit[] beamHits = new RaycastHit[24];
-
 
         private bool beaming;
 
-
         private float beamNextTick;
-
 
         private float beamNextSend;
 
-
         private float beamNextShow;
-
 
         private readonly Dictionary<ulong, float> beamDealt = new Dictionary<ulong, float>();
 
-
         private readonly Dictionary<ulong, BeamView> beams = new Dictionary<ulong, BeamView>();
-
 
         private static readonly RaycastHit[] beamBodies = new RaycastHit[16];
 
-
         private float nextDecay;
-
 
         private const int BeamPoints = 12;
 
-
         private static readonly Vector3[] beamPts = new Vector3[12];
-
 
         private readonly Dictionary<Weapon, KeyValuePair<Transform, Vector3>> barrels = new Dictionary<Weapon, KeyValuePair<Transform, Vector3>>();
 
-
         private const float HandToBarrel = 1.1f;
-
 
         private readonly Dictionary<ulong, Transform> hands = new Dictionary<ulong, Transform>();
 
-
         private static readonly FieldInfo FpArmsField = AccessTools.Field(typeof(PlayerSetup), "fpArms");
-
 
         private static readonly FieldInfo SetupCameras = AccessTools.Field(typeof(PlayerSetup), "cameras");
 
-
         private static AudioClip hum;
-
 
         private const float BoostSpeed = 70f;
 
-
         private const float BoostEvery = 0.8f;
-
 
         private const float BoostLife = 1.2f;
 
-
         private readonly List<BoostShot> boostShots = new List<BoostShot>();
-
 
         private readonly List<Weapon> unscoped = new List<Weapon>();
 
-
         private float boostReady;
-
 
         private const int RankEnd = 9;
 
-
         private const int RankFight = 8;
-
 
         private const int RankLife = 7;
 
-
         private const int RankMulti = 6;
-
 
         private const int RankStreak = 5;
 
-
         private const int RankLimit = 4;
-
 
         private const int RankKo = 4;
 
-
         private const int RankLead = 3;
-
 
         private const float ChainTime = 3f;
 
-
         private int seenKills;
-
 
         private int seenDeaths;
 
-
         private int streak;
-
 
         private int chain;
 
-
         private int leadState;
-
 
         private int limitCalled;
 
-
         private float lastKillAt;
-
 
         private bool minuteCalled;
 
-
         private readonly int[] gunShots = new int[4];
-
 
         private readonly int[] gunHits = new int[4];
 
-
         private double clockOffset;
-
 
         private bool clockSet;
 
-
         private static readonly FieldInfo CamTimer = AccessTools.Field(typeof(KillCam), "timer");
-
 
         private static readonly FieldInfo CamFree = AccessTools.Field(typeof(KillCam), "freeCam");
 
-
         private static readonly FieldInfo CamHp = AccessTools.Field(typeof(KillCam), "playerHpText");
-
 
         private static readonly FieldInfo CamName = AccessTools.Field(typeof(KillCam), "playerNameText");
 
-
         private static readonly FieldInfo CamSwitch = AccessTools.Field(typeof(KillCam), "switchCamText");
-
 
         private static readonly FieldInfo[] CamTexts = new FieldInfo[3] { CamHp, CamName, CamSwitch };
 
-
         private bool outCam;
-
 
         private GameObject outBody;
 
-
         private Camera outPlayerCam;
-
 
         private AudioListener outPlayerEar;
 
-
         private GameObject outGraphics;
-
 
         private const float BlastNear = 0.72f;
 
-
-
-
-
-
-
-
         private const float RocketSize = 0.12f;
-
 
         private readonly Dictionary<ulong, int> lastGun = new Dictionary<ulong, int>();
 
-
         private readonly HashSet<ulong> pendingHeads = new HashSet<ulong>();
-
 
         private Weapon emptyGun;
 
-
         private float emptySince;
-
-
-
-
-
-
-
 
         private const float BendRate = 12.5f;
 
-
         private const float BrakeRate = 0.25f;
-
 
         private const float SteerBuild = 1.1f;
 
-
         private float steerHeld;
-
 
         private Vector3 steerWish;
 
-
         private readonly HashSet<ulong> onGround = new HashSet<ulong>();
-
 
         private int groundSent = -1;
 
-
         private float groundAt = -10f;
-
 
         private float groundSentAt;
 
-
         private static readonly FieldInfo LeanLeft = AccessTools.Field(typeof(FirstPersonController), "isLeaningLeft");
-
 
         private static readonly FieldInfo LeanRight = AccessTools.Field(typeof(FirstPersonController), "isLeaningRight");
 
-
         private FirstPersonController leanOff;
 
-
         private const int BodyLayer = 2048;
-
 
         private static readonly Color[] PctStops = new Color[5]
         {
@@ -3066,21 +2962,15 @@ namespace Strafth.Duels
             new Color(0.45f, 0.02f, 0.02f)
         };
 
-
         private static readonly float[] PctAt = new float[5] { 0f, 50f, 100f, 150f, 220f };
-
 
         private readonly Dictionary<TextMeshProUGUI, string> tagTexts = new Dictionary<TextMeshProUGUI, string>();
 
-
         private readonly Dictionary<PlayerHealth, List<Collider>> mates = new Dictionary<PlayerHealth, List<Collider>>();
-
 
         private const int HitboxLayer = 11;
 
-
         public bool BoostOn { get; private set; }
-
 
         public static bool NoZoom
         {
@@ -3094,7 +2984,6 @@ namespace Strafth.Duels
             }
         }
 
-
         public static bool WatchLocked
         {
             get
@@ -3106,7 +2995,6 @@ namespace Strafth.Duels
                 return false;
             }
         }
-
 
         private bool OutOfLives
         {
@@ -3128,7 +3016,6 @@ namespace Strafth.Duels
             }
         }
 
-
         public ulong WatchedId
         {
             get
@@ -3147,7 +3034,6 @@ namespace Strafth.Duels
             }
         }
 
-
         private void BeamAwake()
         {
             Net.On("lgb", OnBeam);
@@ -3159,7 +3045,6 @@ namespace Strafth.Duels
                 }
             });
         }
-
 
         private void TickBeam(FirstPersonController p)
         {
@@ -3249,7 +3134,6 @@ namespace Strafth.Duels
             beamView.End = (beamView.Shown = arena.Local(end));
         }
 
-
         private void SendDealt()
         {
             if (beamDealt.Count == 0)
@@ -3269,7 +3153,6 @@ namespace Strafth.Duels
             beamDealt.Clear();
             Sounds.Body(gameToo: true);
         }
-
 
         private void StopBeam()
         {
@@ -3291,7 +3174,6 @@ namespace Strafth.Duels
                 }
             }
         }
-
 
         private ulong BeamAim(FirstPersonController p, Camera cam, out Vector3 end, out Vector3 reach)
         {
@@ -3334,7 +3216,6 @@ namespace Strafth.Duels
             return best;
         }
 
-
         private void HostDecay()
         {
             if (!Running || !Mode.Beam || Over || Frozen || Time.time < graceUntil || Time.time < nextDecay)
@@ -3355,7 +3236,6 @@ namespace Strafth.Duels
                 }
             }
         }
-
 
         private void HostBeam(ulong from, ulong vid, float dmg)
         {
@@ -3388,7 +3268,6 @@ namespace Strafth.Duels
             }
         }
 
-
         private void OnBeam(ulong from, string[] f)
         {
             if (arena == null || from == Net.Me || !roster.Contains(from) || f.Length == 0)
@@ -3413,7 +3292,6 @@ namespace Strafth.Duels
             beamView.Seen = Time.time;
         }
 
-
         private BeamView View(ulong id)
         {
             if (beams.TryGetValue(id, out var value) && value.Go != null)
@@ -3436,7 +3314,6 @@ namespace Strafth.Duels
             beams[id] = value;
             return value;
         }
-
 
         // The beam's width along it. Its width is in the world, so the parts close to you looked much bigger:
         // a beam hitting you up close (or yours on someone close) swelled up and seemed to lock on. Closer than
@@ -3480,7 +3357,6 @@ namespace Strafth.Duels
             lr.enabled = false;
             return lr;
         }
-
 
         private void DrawBeams()
         {
@@ -3625,7 +3501,6 @@ namespace Strafth.Duels
             }
         }
 
-
         private static GameObject[] SetupArms(PlayerSetup s)
         {
             if (!(FpArmsField != null))
@@ -3634,7 +3509,6 @@ namespace Strafth.Duels
             }
             return FpArmsField.GetValue(s) as GameObject[];
         }
-
 
         private Transform HandOf(ulong id, PlayerHealth ph)
         {
@@ -3677,7 +3551,6 @@ namespace Strafth.Duels
             }
             return value;
         }
-
 
         // Someone else's beam stops at the first player between their gun and where it reaches, you included, on
         // your screen: it never shows through anyone.
@@ -3759,7 +3632,6 @@ namespace Strafth.Duels
             return hand.position + aim * HandToBarrel;
         }
 
-
         private Vector3 Muzzle(Weapon w, Camera cam, FirstPersonController p, out Camera drawBy, out int layer)
         {
             drawBy = null;
@@ -3809,7 +3681,6 @@ namespace Strafth.Duels
             return cam.transform.position + cam.transform.right * 0.22f - cam.transform.up * 0.2f + cam.transform.forward * 0.5f;
         }
 
-
         // The gun's muzzle: the point its muzzle flash comes out of (the game's own muzzleFlashPoint, at the end of the
         // barrel), else the point its shots start from. Null when the gun or that point isn't showing.
         private static Transform MuzzlePoint(Weapon w)
@@ -3844,7 +3715,6 @@ namespace Strafth.Duels
             }
             return weaponCam;
         }
-
 
         private static KeyValuePair<Transform, Vector3> Barrel(Weapon w, Vector3 eye, Vector3 dir)
         {
@@ -3908,7 +3778,6 @@ namespace Strafth.Duels
             return new KeyValuePair<Transform, Vector3>(key, value);
         }
 
-
         private static bool Tip(Mesh mesh, Vector3 dir, out Vector3 tip)
         {
             tip = Vector3.zero;
@@ -3950,7 +3819,6 @@ namespace Strafth.Duels
             return true;
         }
 
-
         private void ClearBeams()
         {
             foreach (BeamView value in beams.Values)
@@ -3967,7 +3835,6 @@ namespace Strafth.Duels
             beaming = false;
         }
 
-
         private static AudioSource HumSource(GameObject go, bool yours)
         {
             AudioSource audioSource = go.AddComponent<AudioSource>();
@@ -3982,7 +3849,6 @@ namespace Strafth.Duels
             return audioSource;
         }
 
-
         private static void SetHum(BeamView v)
         {
             float low = Mathf.Min(1f, v.Level);
@@ -3996,7 +3862,6 @@ namespace Strafth.Duels
                 v.Hum2.volume = high;
             }
         }
-
 
         private static AudioClip HumClip()
         {
@@ -4021,7 +3886,6 @@ namespace Strafth.Duels
             return hum;
         }
 
-
         private void ResetBoost(bool on)
         {
             BoostOn = on;
@@ -4029,7 +3893,6 @@ namespace Strafth.Duels
             boostReady = 0f;
             Rescope();
         }
-
 
         private void TickBoost(FirstPersonController p)
         {
@@ -4068,7 +3931,6 @@ namespace Strafth.Duels
             }
         }
 
-
         private void TickBoostShots(FirstPersonController p)
         {
             float deltaTime = Time.deltaTime;
@@ -4082,7 +3944,6 @@ namespace Strafth.Duels
                 }
             }
         }
-
 
         private bool BoostFly(FirstPersonController p, BoostShot s, Vector3 step)
         {
@@ -4119,7 +3980,6 @@ namespace Strafth.Duels
             return true;
         }
 
-
         private void Unscope()
         {
             Weapon rightW = gear.RightW;
@@ -4129,7 +3989,6 @@ namespace Strafth.Duels
                 if (!unscoped.Contains(rightW)) unscoped.Add(rightW);
             }
         }
-
 
         private void Rescope()
         {
@@ -4143,7 +4002,6 @@ namespace Strafth.Duels
             unscoped.Clear();
         }
 
-
         public static bool ZoomPrefix(FirstPersonController __instance)
         {
             if (!NoZoom)
@@ -4154,7 +4012,6 @@ namespace Strafth.Duels
             return false;
         }
 
-
         private void ResetCallouts()
         {
             seenKills = (seenDeaths = (streak = (chain = (limitCalled = 0))));
@@ -4164,24 +4021,20 @@ namespace Strafth.Duels
             Announcer.Clear();
         }
 
-
         private static void Call(Announcer.Line line, int rank, string kind, float life = 3f)
         {
             Announcer.Say(line, rank, kind, life);
         }
-
 
         private void CallFight()
         {
             Call(Announcer.Line.Fight, RankFight, "fight", 1.5f);
         }
 
-
         private void CallEnd(bool won)
         {
             Call(won ? Announcer.Line.Victory : Announcer.Line.Defeat, RankEnd, "end", 6f);
         }
-
 
         private void AddStreak(int n)
         {
@@ -4201,14 +4054,12 @@ namespace Strafth.Duels
             }
         }
 
-
         private int Chain(int n)
         {
             chain = ((Time.time - lastKillAt <= ChainTime) ? (chain + n) : n);
             lastKillAt = Time.time;
             return chain;
         }
-
 
         private void TickCallouts()
         {
@@ -4320,7 +4171,6 @@ namespace Strafth.Duels
             }
         }
 
-
         private void CallDown(ulong victim, ulong killer, int lives)
         {
             if (Spectating || !roster.Contains(Net.Me))
@@ -4354,7 +4204,6 @@ namespace Strafth.Duels
             }
         }
 
-
         private int SidesLeft()
         {
             HashSet<ulong> sides = new HashSet<ulong>();
@@ -4368,7 +4217,6 @@ namespace Strafth.Duels
             }
             return sides.Count;
         }
-
 
         private bool Mine(Weapon w)
         {
@@ -4384,7 +4232,6 @@ namespace Strafth.Duels
             return false;
         }
 
-
         private static PlayerHealth HolderOf(Weapon w)
         {
             ItemBehaviour ib = w.GetComponent<ItemBehaviour>();
@@ -4395,7 +4242,6 @@ namespace Strafth.Duels
             return ib.playerPickup.GetComponent<PlayerHealth>();
         }
 
-
         public string ShownName(ulong id)
         {
             if (!TeamsOn)
@@ -4404,7 +4250,6 @@ namespace Strafth.Duels
             }
             return Game.PlainName(id);
         }
-
 
         public static Color TeamOutline(int team)
         {
@@ -4418,7 +4263,6 @@ namespace Strafth.Duels
             };
         }
 
-
         public static string TeamName(int team)
         {
             return team switch
@@ -4431,7 +4275,6 @@ namespace Strafth.Duels
             };
         }
 
-
         public int HealthShown(ulong id)
         {
             PlayerHealth ph = HealthOf(id);
@@ -4441,7 +4284,6 @@ namespace Strafth.Duels
             }
             return Mathf.Max(0, Mathf.CeilToInt(ph.sync___get_value_health() * 25f - 0.01f));
         }
-
 
         private int StartSpawn(ulong id)
         {
@@ -4534,7 +4376,6 @@ namespace Strafth.Duels
             return index % count;
         }
 
-
         private double SharedTime()
         {
             double unscaledTimeAsDouble = Time.unscaledTimeAsDouble;
@@ -4555,7 +4396,6 @@ namespace Strafth.Duels
             }
             return unscaledTimeAsDouble + clockOffset;
         }
-
 
         private void TickMovers(FirstPersonController p)
         {
@@ -4591,7 +4431,6 @@ namespace Strafth.Duels
             PushOut(p, cc);
         }
 
-
         private Arena.MovingPart Under(FirstPersonController p)
         {
             if (!Physics.Raycast(p.transform.position + Vector3.up * 0.3f, Vector3.down, out var hitInfo, 0.6f, -1, QueryTriggerInteraction.Ignore))
@@ -4608,7 +4447,6 @@ namespace Strafth.Duels
             return null;
         }
 
-
         private void PushOut(FirstPersonController p, CharacterController cc)
         {
             Bounds b = cc.bounds;
@@ -4622,7 +4460,6 @@ namespace Strafth.Duels
                 }
             }
         }
-
 
         private void TickOutCam(FirstPersonController p)
         {
@@ -4647,7 +4484,6 @@ namespace Strafth.Duels
                 }
             }
         }
-
 
         private void OutCam(bool on, FirstPersonController p = null)
         {
@@ -4759,7 +4595,6 @@ namespace Strafth.Duels
             }
         }
 
-
         private void KeepOutCam()
         {
             if (!outCam)
@@ -4790,7 +4625,6 @@ namespace Strafth.Duels
             }
         }
 
-
         private Transform FirstToWatch()
         {
             foreach (ulong id in roster)
@@ -4806,7 +4640,6 @@ namespace Strafth.Duels
             }
             return null;
         }
-
 
         public static void OutCamText(KillCam kc)
         {
@@ -4825,12 +4658,10 @@ namespace Strafth.Duels
             }
         }
 
-
         public static int GunIndex(GunKind k)
         {
             return Array.IndexOf(Kit, k);
         }
-
 
         private void TickAirControl(FirstPersonController p)
         {
@@ -4862,7 +4693,6 @@ namespace Strafth.Duels
             Knock.Steer(p, wish, BendRate * grip * Time.deltaTime, BrakeRate * grip * Time.deltaTime);
         }
 
-
         private static void Ring(Vector3 at, Vector3 normal, float size)
         {
             try
@@ -4885,11 +4715,8 @@ namespace Strafth.Duels
                 }
                 gameObject.AddComponent<PuffFade>().Size = size;
             }
-            catch
-            {
-            }
+            catch (System.Exception fail) { Plugin.WarnOnce("DuelSession.Ring", fail); }
         }
-
 
         private void ReportGround(FirstPersonController p)
         {
@@ -4909,7 +4736,6 @@ namespace Strafth.Duels
                 }
             }
         }
-
 
         private void NoLean(FirstPersonController p)
         {
@@ -4936,7 +4762,6 @@ namespace Strafth.Duels
             }
         }
 
-
         private void LeanBack()
         {
             FirstPersonController fpc = leanOff;
@@ -4953,7 +4778,6 @@ namespace Strafth.Duels
                 }
             }
         }
-
 
         public bool SmashShooterHit(Weapon w, PlayerHealth victim, string part)
         {
@@ -4980,7 +4804,6 @@ namespace Strafth.Duels
             return true;
         }
 
-
         private void SendHit(ulong victim, GunKind k, int count, Vector3 dir, float scale = 1f, bool head = false)
         {
             if (!SameTeam(Net.Me, victim))
@@ -4989,7 +4812,6 @@ namespace Strafth.Duels
                 Net.Send(host, "sh", victim, (int)k, count, dir.x.ToString("0.###", invariantCulture), dir.y.ToString("0.###", invariantCulture), dir.z.ToString("0.###", invariantCulture), scale.ToString("0.###", invariantCulture), head ? 1 : 0);
             }
         }
-
 
         private bool Fly(Rocket r, Vector3 step)
         {
@@ -5044,7 +4866,6 @@ namespace Strafth.Duels
             return true;
         }
 
-
         private void RocketBlast(Vector3 at, Vector3 mid, Vector3 dir, ulong direct)
         {
             bool directHit = direct != 0L && !SameTeam(Net.Me, direct);
@@ -5086,7 +4907,6 @@ namespace Strafth.Duels
             RocketJumpFrom(at, mid);
         }
 
-
         private bool Reaches(Vector3 mid, Vector3 feet)
         {
             if (!Sees(mid, feet + Vector3.up * 0.2f) && !Sees(mid, feet + Vector3.up * 0.9f))
@@ -5095,7 +4915,6 @@ namespace Strafth.Duels
             }
             return true;
         }
-
 
         private void RocketJumpFrom(Vector3 at, Vector3 mid)
         {
@@ -5117,7 +4936,6 @@ namespace Strafth.Duels
             }
         }
 
-
         public static Color Ramp(Color[] stops, float[] at, float v)
         {
             if (v <= at[0])
@@ -5133,7 +4951,6 @@ namespace Strafth.Duels
             }
             return stops[^1];
         }
-
 
         private void Untouchable(PlayerHealth ph, ulong id)
         {
@@ -5174,7 +4991,6 @@ namespace Strafth.Duels
             colBuf.Clear();
         }
 
-
         private void TouchableAll()
         {
             foreach (KeyValuePair<PlayerHealth, List<Collider>> mate in mates)
@@ -5190,82 +5006,57 @@ namespace Strafth.Duels
             mates.Clear();
         }
 
-
         private const float EaseTimeBig = 0.16f;
-
 
         private const float TeleportDist = 10f;
 
-
         private bool ggMelee;
-
 
         private readonly Dictionary<ulong, int> ggKnifeIds = new Dictionary<ulong, int>();
 
-
         private readonly Dictionary<ulong, int> ggGunIds = new Dictionary<ulong, int>();
-
 
         private readonly HashSet<ulong> ggKnifeOut = new HashSet<ulong>();
 
-
         private GameObject myKnife;
-
 
         private GameObject myGun;
 
-
         private bool knifeOut;
-
 
         private bool knifePending;
 
-
         private float knifeSeenAt = -1f;
-
 
         private float knifeAskedAt;
 
-
         private float nextGgHide;
-
 
         private float knifedAt = -10f;
 
-
         public const int LauncherShots = 3;
-
 
         public const float LauncherRefill = 1.5f;
 
-
         private GameObject lnGun;
-
 
         private int lnShots = 3;
 
-
         private int lnLastAmmo;
-
 
         private float lnNextBack;
 
-
         private float lnLastTimer;
-
 
         private bool lnLimited;
 
-
         private static readonly RaycastHit[] viewHits = new RaycastHit[16];
-
 
         private static readonly float[] viewTurns = new float[14]
         {
             0f, 25f, -25f, 50f, -50f, 75f, -75f, 100f, -100f, 130f,
             -130f, 160f, -160f, 180f
         };
-
 
         public static bool GunGameMelee
         {
@@ -5278,7 +5069,6 @@ namespace Strafth.Duels
                 return false;
             }
         }
-
 
         private bool FromMember(PredictedProjectile proj)
         {
@@ -5297,7 +5087,6 @@ namespace Strafth.Duels
                 return false;
             }
         }
-
 
         private void MeleeAwake()
         {
@@ -5348,7 +5137,6 @@ namespace Strafth.Duels
             });
         }
 
-
         private void MeleeReset()
         {
             ggKnifeIds.Clear();
@@ -5360,7 +5148,6 @@ namespace Strafth.Duels
             knifeAskedAt = 0f;
             nextGgHide = 0f;
         }
-
 
         private IEnumerator HostKnives()
         {
@@ -5429,7 +5216,6 @@ namespace Strafth.Duels
             }
         }
 
-
         private void SendKnife(ulong owner, GameObject[] kit)
         {
             NetworkObject networkObject = ((kit.Length != 0 && kit[0] != null) ? kit[0].GetComponent<NetworkObject>() : null);
@@ -5438,7 +5224,6 @@ namespace Strafth.Duels
                 SendEveryone("ggknife", owner, networkObject.ObjectId);
             }
         }
-
 
         private bool IsKnife(Weapon w)
         {
@@ -5459,7 +5244,6 @@ namespace Strafth.Duels
             return false;
         }
 
-
         private void LevelDown(ulong id, Line l, ulong by)
         {
             if (l.Level <= 0)
@@ -5476,7 +5260,6 @@ namespace Strafth.Duels
             }
         }
 
-
         private static int IdOf(GameObject go)
         {
             NetworkObject networkObject = ((go != null) ? go.GetComponent<NetworkObject>() : null);
@@ -5486,7 +5269,6 @@ namespace Strafth.Duels
             }
             return networkObject.ObjectId;
         }
-
 
         private void MeleeTick(FirstPersonController p)
         {
@@ -5529,7 +5311,6 @@ namespace Strafth.Duels
             }
         }
 
-
         private void TakeKnife()
         {
             if (!knifePending || !ggKnifeIds.TryGetValue(Net.Me, out var value))
@@ -5553,7 +5334,6 @@ namespace Strafth.Duels
                 }
             }
         }
-
 
         private void GgWield(bool knife)
         {
@@ -5592,12 +5372,10 @@ namespace Strafth.Duels
             SendSlot();
         }
 
-
         private void SendSlot()
         {
             SendEveryone("ggslot", Net.Me, knifeOut ? 1 : 0, IdOf(myGun), IdOf(myKnife));
         }
-
 
         private void PutKnifeAway(PlayerPickup pickup)
         {
@@ -5624,7 +5402,6 @@ namespace Strafth.Duels
             }
         }
 
-
         private void GunTaken(GameObject go)
         {
             if (ggMelee)
@@ -5639,7 +5416,6 @@ namespace Strafth.Duels
                 SendSlot();
             }
         }
-
 
         private void HideMelee()
         {
@@ -5660,7 +5436,6 @@ namespace Strafth.Duels
             }
         }
 
-
         private void MeleeShow(int id, bool show)
         {
             if (id >= 0 && show != !kitHidden.Contains(id) && ShowKitGun(id, show))
@@ -5676,7 +5451,6 @@ namespace Strafth.Duels
             }
         }
 
-
         private void LauncherReset()
         {
             lnGun = null;
@@ -5684,7 +5458,6 @@ namespace Strafth.Duels
             lnShots = 3;
             lnNextBack = 0f;
         }
-
 
         private void LauncherTick(FirstPersonController p)
         {
@@ -5745,7 +5518,6 @@ namespace Strafth.Duels
             lnLastTimer = timer;
         }
 
-
         private string LauncherLine()
         {
             if (!lnLimited || lnGun == null)
@@ -5754,7 +5526,6 @@ namespace Strafth.Duels
             }
             return "   shots " + lnShots + "/" + 3;
         }
-
 
         private void FeedKill(ulong victim, ulong killer, bool fell, string with = null)
         {
@@ -5774,7 +5545,6 @@ namespace Strafth.Duels
             bool vowel = weapon.Length > 0 && "aeiouAEIOU".IndexOf(weapon[0]) >= 0;
             Feed(name + " was killed with " + (vowel ? "an" : "a") + " <b><color=white>" + weapon + "</color></b> by " + FeedName(killer, victim: false));
         }
-
 
         // Which way a player faces on a spawn. Gun game: the mode's own direction if at least 6 m is open that way,
         // otherwise the turn (viewTurns) with the longest open view.

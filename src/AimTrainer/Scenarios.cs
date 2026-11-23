@@ -38,9 +38,9 @@ namespace Strafth.AimTrainer
         YangtseDuo,
         KusmaUneven,
         YangtseAirSwitch,
-        SmithShortPeek, // removed (2.0.0), kept so a saved pick still reads
+        SmithShortPeek, // removed, kept so a saved pick still reads
         FgLeap, // removed (2.0.1, fg double jump took its place), kept so a saved pick still reads
-        SilenzzioLeap, // removed (2.0.0), kept so a saved pick still reads
+        SilenzzioLeap, // removed, kept so a saved pick still reads
         FgPillars,
         FgRandom,
         YangtseSuperClose,
@@ -170,7 +170,7 @@ namespace Strafth.AimTrainer
                 Group = "clicking",
                 Kind = ScoreKind.Kills,
                 Gun = GunKind.Click,
-                // two silenzzios, each at half damage (2.0.5)
+                // two silenzzios, each at half damage
                 Dual = true,
                 HealthMult = 2f,
                 Rules = 2,
@@ -201,7 +201,7 @@ namespace Strafth.AimTrainer
                 Group = "clicking",
                 Kind = ScoreKind.Kills,
                 Gun = GunKind.Click,
-                // two silenzzios, each at half damage (2.0.5)
+                // two silenzzios, each at half damage
                 Dual = true,
                 HealthMult = 2f,
                 HalfW = 17f,
@@ -257,7 +257,7 @@ namespace Strafth.AimTrainer
                 Group = "clicking",
                 Kind = ScoreKind.Kills,
                 Gun = GunKind.FG,
-                // 2: steady flicks of 30 to 100 degrees, a still moment, then one steady strafe (1.9.8)
+                // 2: steady flicks of 30 to 100 degrees, a still moment, then one steady strafe
                 Rules = 2,
                 HalfW = 26f,
                 Back = 6f,
@@ -629,7 +629,7 @@ namespace Strafth.AimTrainer
             {
                 Id = ScenarioId.YangtseFloat,
                 Title = "yangtse float track",
-                // 2: only the head, bigger (2.0.1)
+                // 2: only the head, bigger
                 Rules = 2,
                 Float = true,
                 Group = "tracking",
@@ -963,7 +963,7 @@ namespace Strafth.AimTrainer
                 // three players drifting up and down in the air like yangtse float track, each kill a switch
                 Id = ScenarioId.YangtseAirSwitch,
                 Title = "yangtse air switching",
-                // 2: only the heads, bigger (2.0.1)
+                // 2: only the heads, bigger
                 Rules = 2,
                 Group = "switching",
                 Kind = ScoreKind.Clear,
@@ -1196,7 +1196,6 @@ namespace Strafth.AimTrainer
 
         // Tuned (no spread, no reloads, never runs out) but the gun still kicks like it does in a match.
         public static bool KeepsRecoil(GunKind g) { return g == GunKind.AR; }
-
 
         // Whether a headshot is worth more here, for the "headshot multiplier" tag and the headshots stat: it scores
         // more (the scenario's own multiplier), or it does more damage so the kill comes quicker.

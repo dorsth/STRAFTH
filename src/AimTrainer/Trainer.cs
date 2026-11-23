@@ -44,7 +44,6 @@ namespace Strafth.AimTrainer
             public int Shots,Hits,Kills;
             public float Points;
 
-
             public int HeadHits;
         }
 
@@ -55,10 +54,8 @@ namespace Strafth.AimTrainer
             public bool NewHigh;
             public int Kills;
 
-
             public float HeadRate;
         }
-
 
         private const float Duration = 60f;
 
@@ -529,7 +526,7 @@ namespace Strafth.AimTrainer
             UnstickZoom(localPlayer, pm);
             if (state == RunState.Countdown) SpawnNextInitial();
             // the countdown (3 2 1, or shorter) starts once the loading screen has faded out
-            // (nothing ticks or starts while it's still up: it used to play the "3" every frame of the fade)
+            // (nothing ticks or starts while it's still up, or the "3" plays every frame of the fade)
             bool covered = state == RunState.Countdown && Cover.Up;
             if (covered)
             {
@@ -658,13 +655,12 @@ namespace Strafth.AimTrainer
         private int pausesUsed;
         private bool toldNoPauses;
 
-
         private void LateUpdate()
         {
             // after every Update: the arena never keeps the home screen's 90 fps cap
             ArenaPatches.FrameCap();
-            try { SmoothBodies(); } catch { }
-            try { AimHeads(); } catch { }
+            try { SmoothBodies(); } catch (System.Exception fail) { Plugin.WarnOnce("Trainer.LateUpdate", fail); }
+            try { AimHeads(); } catch (System.Exception fail) { Plugin.WarnOnce("Trainer.LateUpdate", fail); }
             if (!Locked) return;
             var p = Game.LocalPlayer;
             if (p == null) return;
@@ -727,15 +723,11 @@ namespace Strafth.AimTrainer
             }
         }
 
-
         private const float LobbyRetryDelay = 5f;
-
 
         private float lobbyRetryAt;
 
-
         private int lobbyRetries;
-
 
         public ScenarioId? Current
         {
@@ -749,7 +741,6 @@ namespace Strafth.AimTrainer
             }
         }
 
-
         // a jump once it's back at full speed on its new strafe (a player jumps running, measured: about 8.5 at
         // takeoff), and mostly held the same way to the landing (0.53 s); now and then it switches side in the air
         private static void JumpSoon(Bot b, float t)
@@ -758,7 +749,6 @@ namespace Strafth.AimTrainer
             float air = UnityEngine.Random.value < 0.35f ? UnityEngine.Random.Range(0.15f, 0.4f) : UnityEngine.Random.Range(0.58f, 0.75f);
             b.SegEnd = Mathf.Max(b.SegEnd, b.JumpAt + air);
         }
-
 
         private void UpdateHud(float t)
         {
@@ -822,7 +812,6 @@ namespace Strafth.AimTrainer
             }
         }
 
-
         // Whether any part of a body standing there is on your screen with nothing of the arena in the way. Feet,
         // middle and head are each checked against the whole view (up and down too, not just left and right).
         internal static bool InSightOf(Arena arena, Vector3 feet)
@@ -849,14 +838,9 @@ namespace Strafth.AimTrainer
 
         private static readonly float[] SightHeights = new float[3] { 0.3f, 1.1f, 1.8f };
 
-
         private static readonly List<ParticleSystem> strayFx = new List<ParticleSystem>(16);
 
-
         private static readonly HashSet<GameObject> strayRoots = new HashSet<GameObject>();
-
-
-
 
         // Removes effect objects that got attached to a bot: every "(Clone)" under it that holds a particle system,
         // except what sits under the hat's spot.

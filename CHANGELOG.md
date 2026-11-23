@@ -1,5 +1,10 @@
 # STRAFTH changelog
 
+## 2.2.1
+- A problem is written to the log, once for each place. Before, 106 places skipped it without a word.
+- Five checks that could not fail are gone.
+- Code that was there two or three times is there once: the scroll bars of the menu, the stats box of the aim trainer and routes, and the stairs and roof pieces of the duel maps. Nothing you see changes.
+
 ## 2.2.0
 - The BepInEx console shows one line at start: its name, version and "Dorsth was here.". The dll's description says what it does.
 - Removed code that was no longer used. Nothing you see changes.

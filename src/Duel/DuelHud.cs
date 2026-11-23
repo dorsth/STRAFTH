@@ -60,8 +60,6 @@ namespace Strafth.Duels
         private sealed class LifeRow { public GameObject Root; public TextMeshProUGUI Name,Pct,Out; public readonly Image[] Pips = new Image[MaxPips]; 
 
             public RectTransform Rt;
-
-
 }
         private const int MaxPips = 5;
         private readonly LifeRow[] lifeRows = new LifeRow[8];
@@ -561,7 +559,7 @@ namespace Strafth.Duels
                     if (lowest < float.MaxValue) y = -((Screen.height - lowest) / scale + 12f);
                 }
             }
-            catch { }
+            catch (System.Exception fail) { Plugin.WarnOnce("DuelHud.AvoidFeed", fail); }
             if (Mathf.Abs(livesPanel.anchoredPosition.y - y) > 0.5f) livesPanel.anchoredPosition = new Vector2(-24f, y);
         }
 
@@ -811,7 +809,6 @@ namespace Strafth.Duels
             return t;
         }
 
-
         private sealed class TeamHead
         {
             public GameObject Root;
@@ -822,7 +819,6 @@ namespace Strafth.Duels
 
             public TextMeshProUGUI Left;
         }
-
 
         private sealed class HitNum
         {
@@ -838,7 +834,6 @@ namespace Strafth.Duels
 
             public float Side;
         }
-
 
         private sealed class StatBlock
         {
@@ -857,14 +852,12 @@ namespace Strafth.Duels
             public readonly TextMeshProUGUI[,] Cells = new TextMeshProUGUI[5, 4];
         }
 
-
         private static string WhiteTag { get { return "<color=#" + ColorUtility.ToHtmlStringRGB(UI.Txt) + ">"; } }
 
         private sealed class TeamTitle
         {
             public TextMeshProUGUI Name;
         }
-
 
         private sealed class Group
         {
@@ -873,47 +866,23 @@ namespace Strafth.Duels
             public readonly List<ulong> Ids = new List<ulong>();
         }
 
-
         private TextMeshProUGUI watched;
-
 
         private ulong shownWatched;
 
-
         private int shownWatchedPct;
-
 
         private int shownWatchedState;
 
-
         private readonly TeamHead[] teamHeads = new TeamHead[4];
-
-
-
-
-
-
-
 
         private readonly HitNum[] hitNums = new HitNum[16];
 
-
         private const float HitLife = 0.85f;
-
 
         private const float HitMerge = 0.3f;
 
-
         private float hitSide = 1f;
-
-
-
-
-
-
-
-
-
 
         private static readonly Color[] KnockStops = new Color[5]
         {
@@ -924,78 +893,37 @@ namespace Strafth.Duels
             new Color(0.6f, 0.04f, 0.04f)
         };
 
-
         private static readonly float[] KnockAt = new float[5] { 0f, 6f, 12f, 20f, 32f };
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
         private static readonly string[] StatHeads = new string[4] { "hits", "acc", "dmg", "ko" };
 
-
         private static readonly float[] WideW = new float[4] { 120f, 76f, 88f, 60f };
-
 
         private static readonly float[] NarrowW = new float[4] { 0f, 66f, 76f, 48f };
 
-
         private RectTransform stats;
-
 
         private RectTransform statsWin;
 
-
         private TextMeshProUGUI statsTitle;
-
 
         private TextMeshProUGUI statsSub;
 
-
         private TextMeshProUGUI statsWatchers;
-
 
         private TextMeshProUGUI totalLabel;
 
-
         private Image totalLine;
-
 
         private static Color GunTxt { get { return UI.Mix(0.7f); } }
 
-
         private readonly Image[] bands = new Image[5];
-
 
         private readonly RawImage[] icons = new RawImage[4];
 
-
         private readonly StatBlock[] blocks = new StatBlock[8];
 
-
         private readonly TeamTitle[] teamTitles = new TeamTitle[4];
-
 
         private void HitNumberIn(ulong victim, Vector3 at, float value)
         {
@@ -1041,12 +969,10 @@ namespace Strafth.Duels
             hitNum.Text.color = KnockColor(hitNum.Value);
         }
 
-
         public static Color KnockColor(float k)
         {
             return DuelSession.Ramp(KnockStops, KnockAt, k);
         }
-
 
         private void TickHitNumbersIn()
         {
@@ -1101,7 +1027,6 @@ namespace Strafth.Duels
             }
         }
 
-
         private void LifeLine(int r, ulong id, float y, bool teams)
         {
             LifeRow lifeRow = lifeRows[r];
@@ -1142,7 +1067,6 @@ namespace Strafth.Duels
             }
         }
 
-
         private int TeamLives(int team)
         {
             int lives = 0;
@@ -1155,7 +1079,6 @@ namespace Strafth.Duels
             }
             return lives;
         }
-
 
         private List<int> TeamOrder()
         {
@@ -1185,7 +1108,6 @@ namespace Strafth.Duels
             return teams;
         }
 
-
         private List<ulong> TeamPlayers(int team)
         {
             List<ulong> ids = new List<ulong>();
@@ -1205,7 +1127,6 @@ namespace Strafth.Duels
             });
             return ids;
         }
-
 
         private void BuildStats(RectTransform root)
         {
@@ -1280,7 +1201,6 @@ namespace Strafth.Duels
             stats.gameObject.SetActive(value: false);
         }
 
-
         private List<Group> Groups()
         {
             List<Group> groups = new List<Group>();
@@ -1319,7 +1239,6 @@ namespace Strafth.Duels
             }
             return groups;
         }
-
 
         private void FillStats()
         {
@@ -1481,7 +1400,6 @@ namespace Strafth.Duels
             }
         }
 
-
         private static string Short(int n)
         {
             CultureInfo invariantCulture = CultureInfo.InvariantCulture;
@@ -1495,7 +1413,6 @@ namespace Strafth.Duels
             }
             return (n / 1000).ToString(invariantCulture) + "k";
         }
-
 
         private void Block(StatBlock bl, ulong id, float x, float bw, float[] cw, bool mirrored, int rank, float yHead, float yLabels, float yTotal, float yGuns, float height)
         {
