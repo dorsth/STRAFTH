@@ -1,5 +1,8 @@
 # STRAFTH changelog
 
+## 2.2.2
+- Unused code is gone: the leap walls of an aim trainer scenario nothing used, and four values nothing read. Nothing you see changes.
+
 ## 2.2.1
 - A problem is written to the log, once for each place. Before, 106 places skipped it without a word.
 - Five checks that could not fail are gone.

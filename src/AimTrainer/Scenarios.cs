@@ -120,9 +120,6 @@ namespace Strafth.AimTrainer
         public bool FarBumps;
         // never lands: drifts up and down in the air (yangtse float track, yangtse air switching)
         public bool Float;
-        // two walls ahead: some players leap out from behind one, the rest leap around in the open (fg and silenzzio
-        // leap flicks)
-        public bool LeapWalls;
         // players strafe on the ground and now and then do one of the recorded double jumps (fg double jump)
         public bool DoubleJump;
         // a field of tall pillars between you and the players, who strafe behind and between them (fg pillar flicks)

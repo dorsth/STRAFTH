@@ -5034,10 +5034,6 @@ namespace Strafth.Duels
 
         private float knifedAt = -10f;
 
-        public const int LauncherShots = 3;
-
-        public const float LauncherRefill = 1.5f;
-
         private GameObject lnGun;
 
         private int lnShots = 3;

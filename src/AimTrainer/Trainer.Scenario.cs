@@ -113,8 +113,6 @@ namespace Strafth.AimTrainer
         private const float ColumnR = 0.75f, PillarRowZ = 13f, RunZ = 15f;
         // where a player behind a pillar at x is hidden, on its run line (seen from where you stand)
         private float BehindColumn(float x) { return x * (RunZ - cur.Start.z) / (PillarRowZ - cur.Start.z); }
-        // fg leap flicks: the two walls a player leaps out from behind
-        private static readonly float[] LeapWallX = { -9f, 9f };
 
         // The room for a scenario: floor and four walls, the peek cover, or the steps for evolved tracking.
         // the scenario the arena's room is built for right now (none after a new arena)
@@ -153,11 +151,6 @@ namespace Strafth.AimTrainer
             if (d.Columns)
             {
                 foreach (float cx in ColumnX) arena.DarkColumn(new Vector3(cx, 0f, PillarRowZ), ColumnR, 0f, h);
-            }
-            if (d.LeapWalls)
-            {
-                foreach (float wx in LeapWallX)
-                    arena.DarkBox(new Vector3(wx - LeapWallHalf, 0f, 11f), new Vector3(wx + LeapWallHalf, 3f, 12.5f));
             }
             if (d.Ramp)
             {
@@ -598,24 +591,6 @@ namespace Strafth.AimTrainer
         }
 
         private bool peekLeft;
-        // leap flicks: a wall with nobody behind it (or about to leap from it), false when both are taken
-        private bool WallFree(out float wx)
-        {
-            wx = 0f;
-            var free = new List<float>();
-            foreach (float x in LeapWallX)
-            {
-                bool taken = false;
-                foreach (var o in bots)
-                    if (!o.Dead && o.Leaper && !o.OutOfCover && o.T != null && Mathf.Abs(arena.Local(o.T.position).x - x) < 5f) taken = true;
-                if (!taken) free.Add(x);
-            }
-            // about half the players start behind a wall
-            if (free.Count == 0 || Random.value < 0.5f) return false;
-            wx = free[Random.Range(0, free.Count)];
-            return true;
-        }
-
         // Peeks: one player at a time, switching sections after every kill.
         private void PeekZone(out Vector2 min, out Vector2 max)
         {
@@ -629,7 +604,6 @@ namespace Strafth.AimTrainer
         {
             Vector2 zMin = d.ZoneMin, zMax = d.ZoneMax;
             if (d.Peek) PeekZone(out zMin, out zMax);
-            bool fromWall = false;
             int tier = 0;
             Vector3 l;
             if (d.Peek) l = new Vector3(Random.Range(zMin.x, zMax.x), 0f, Random.Range(zMin.y, zMax.y));
@@ -638,7 +612,6 @@ namespace Strafth.AimTrainer
             else if (d.Id == ScenarioId.RevolverAscended) l = StepSpot(d, out tier);
             // pillar flicks: behind the middle pillar
             else if (d.Columns) l = new Vector3(Random.Range(-0.25f, 0.25f), 0f, RunZ);
-            else if (d.LeapWalls && WallFree(out float wx)) { float z = Random.Range(14f, 15f); l = new Vector3(wx * (z - d.Start.z) / (11f - d.Start.z) + Random.Range(-0.8f, 0.8f), 0f, z); fromWall = true; }
             else l = PickSpot(d);
             bool tracking = d.Kind == ScoreKind.Track;
             // (a player that jumps away instead of dying never really dies: lots of health, a kill is a body's
@@ -653,8 +626,6 @@ namespace Strafth.AimTrainer
             b.Tier = b.TargetTier = tier;
             // leap peeks: waits behind its wall a moment before it leaps out
             if (d.Id == ScenarioId.RevolverLeap) b.NextAct = Clock + Random.Range(0.15f, 0.6f);
-            // leap flicks: behind a wall it waits a moment, then leaps out; in the open it leaps right away
-            if (d.LeapWalls) { b.OutOfCover = !fromWall; b.Leaper = fromWall; b.NextAct = Clock + (fromWall ? Random.Range(0.2f, 0.7f) : Random.Range(0.1f, 0.4f)); }
             // its gun's movement, like a player carrying it (fg pillar flicks keeps its full speed runs)
             if (!d.Columns) MoveOf(d.Gun, out b.MoveFactor, out b.JumpFactor);
             // yangtse float track and air switching: only a head, a little bigger than a player's, looking at you
@@ -671,7 +642,7 @@ namespace Strafth.AimTrainer
             // side to the other in the air takes it to a standstill sideways in about 0.2 s, and it can switch in the
             // air. Leaping players keep their leaps as they are (they barely steer); floating players a little
             // quicker than before (6, was 3.75), still floaty
-            bool leaps = d.Id == ScenarioId.LeapTracking || d.Id == ScenarioId.FrogKilla || d.Id == ScenarioId.RevolverLeap || d.LeapWalls
+            bool leaps = d.Id == ScenarioId.LeapTracking || d.Id == ScenarioId.FrogKilla || d.Id == ScenarioId.RevolverLeap
                 || (d.Id == ScenarioId.BounceHouse && b.Leaper);
             b.AirControl = d.Float ? 8f : leaps ? 1f : Bot.PlayerAir;
             b.BrakeUntil = 0f;

@@ -485,7 +485,6 @@ namespace Strafth.AimTrainer
                 break;
             default:
                 if (cur.Float) Hover(b, t, pp);
-                else if (cur.LeapWalls) { if (b.OutOfCover) Leap(b, t, pp); else LeapPeek(b, t, pp, 3f); }
                 else if (cur.DoubleJump) DoubleJumpMove(b, t, pp);
                 else DodgeMove(b, t, pp, cur.Move);
                 break;

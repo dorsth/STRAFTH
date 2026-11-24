@@ -287,10 +287,6 @@ namespace Strafth.Duels
 
         private static string[] names = Column(Sets[0].Guns, 1);
 
-        public const string KnifeId = "Stylus";
-
-        public const string KnifeName = "stylus";
-
         public static GunSet Picked()
         {
             string value = Cfg.GunGameGuns.Value;
