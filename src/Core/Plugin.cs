@@ -2,8 +2,6 @@
 // Core of the mod: loads the features, owns the menu window and the shared config.
 // A feature (like the aim trainer) plugs into the menu with its own tabs and settings, see Feature.cs.
 using System;
-using System.Collections.Generic;
-using System.IO;
 using System.Reflection;
 using BepInEx;
 using BepInEx.Bootstrap;
@@ -12,16 +10,12 @@ using BepInEx.Logging;
 using ComputerysModdingUtilities;
 using HarmonyLib;
 using UnityEngine;
-using FishNet.Connection;
 using Strafth.AimTrainer;
-using System.Collections;
-using System.Diagnostics;
-using System.Globalization;
 
 [assembly: AssemblyTitle("STRAFTH")]
 [assembly: AssemblyDescription("An aim trainer, a route trainer and five multiplayer modes for STRAFTAT.")]
-[assembly: AssemblyVersion("2.2.2.0")]
-[assembly: AssemblyFileVersion("2.2.0.0")]
+[assembly: AssemblyVersion("2.2.3.0")]
+[assembly: AssemblyFileVersion("2.2.3.0")]
 [assembly: StraftatMod(isVanillaCompatible: true)]
 
 namespace Strafth
@@ -32,7 +26,7 @@ namespace Strafth
     {
         public const string Guid = "dorsth.straftat.strafth";
         public const string Name = "STRAFTH";
-        public const string Version = "2.2.2";
+        public const string Version = "2.2.3";
 
         internal static ManualLogSource Log;
         internal static Harmony Harmony;
@@ -49,7 +43,7 @@ namespace Strafth
             CoreConfig.Bind(base.Config);
             // before anything reads them: the beta's scores moved aside, once
             FreshStart.Run();
-            Harmony = new Harmony("dorsth.straftat.strafth");
+            Harmony = new Harmony(Guid);
             CorePatches.Apply();
             Lobby.Apply();
             base.gameObject.AddComponent<Shell>();
@@ -69,7 +63,7 @@ namespace Strafth
                     Log.LogError(item.Name + " failed to load: " + ex);
                 }
             }
-            if (Chainloader.PluginInfos.ContainsKey("kestrel.straftat.modmenu"))
+            if (Chainloader.PluginInfos.ContainsKey(ModMenuBridge.Guid))
             {
                 try
                 {
@@ -142,16 +136,13 @@ namespace Strafth
         // way in, so it errors halfway and nothing loads. This waits for your player first, then lets it go on.
         private static MethodInfo enterScene;
         private static bool waitingToEnter,entering;
-        private static readonly FieldInfo LobbyInstance = AccessTools.Field(typeof(LobbyController), "Instance");
-        private static readonly FieldInfo LocalController = AccessTools.Field(typeof(LobbyController), "LocalPlayerController");
 
         private static bool LocalPlayerReady
         {
             get
             {
-                if (LobbyInstance == null || LocalController == null) return true;
-                var lc = LobbyInstance.GetValue(null) as LobbyController;
-                return lc != null && (LocalController.GetValue(lc) as UnityEngine.Object) != null;
+                var lc = LobbyController.Instance;
+                return lc != null && lc.LocalPlayerController != null;
             }
         }
 

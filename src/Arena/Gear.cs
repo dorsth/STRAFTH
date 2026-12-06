@@ -257,7 +257,7 @@ namespace Strafth
             catch (Exception e) { Plugin.Log.LogWarning("Drop failed: " + e.Message); }
         }
 
-        // Despawns a networked object if we're the server, otherwise just destroys our copy.
+        // A spawned networked object is despawned if we're the server (a client leaves it to the server); anything else is destroyed.
         public static void Despawn(GameObject go)
         {
             if (go == null) return;

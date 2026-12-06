@@ -287,7 +287,7 @@ namespace Strafth.Duels
         }
     }
 
-    // Vamp 1v1: first to 10, every kill moves you both to the next event, after a 3, 2, 1. Islands at range with
+    // Vamp 1v1: first to the round limit, every kill moves you both to the next event, after a 3, 2, 1. Islands at range with
     // nothing to hide behind (kusma, silenzzio, webley), a plain box, and close range rooms. Every layout looks the
     // same from both spawns (turned around), so neither side has the better one. Anyone else in the lobby with
     // STRAFTH watches.
@@ -511,8 +511,8 @@ namespace Strafth.Duels
         }
     }
 
-    // Instagib: every hit kills. Four rooms to pick from in the menu: crossfire for a few players, citadel and quarry
-    // for 3 to 4, bastion for 4 to 8. On the newer three every spawn is on the floor behind a wall of its own, so
+    // Instagib: every hit kills. Six rooms to pick from in the menu, among them crossfire for a few players, citadel
+    // and quarry for 3 to 4, bastion for 4 to 8. In citadel, quarry and bastion every spawn is on the floor behind a wall of its own, so
     // nobody standing in the open can see it, and a respawn takes a random one of the few spawns furthest from
     // everyone that nobody can see (see DuelSession.FarSpawn).
     internal static class InstagibMaps

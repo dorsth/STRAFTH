@@ -29,7 +29,7 @@ namespace Strafth
         }
 
         // Only in a match: the main menu, the lobby and the game's pause menu are drawn flat over the cameras, so no
-        // camera picture has them. The STRAFTH menu is solid there instead.
+        // camera picture has them. The STRAFTH menu blurs a copy of the whole screen there instead (ScreenResult).
         public static bool Usable { get { return Result != null && !Game.InMainMenu; } }
 
         public static bool Wanted { get { return Time.frameCount - wantedFrame <= 2; } }
@@ -68,7 +68,7 @@ namespace Strafth
 
         // Behind one panel: the blurred picture, cut to the panel's shape, kept on the panel's spot. Strength under 1
         // lets the sharp game show through the blur that much, so it looks less blurred.
-        public static void Behind(Image panel, float strength = 1f, float lift = 0f)
+        public static void Behind(Image panel, float strength = 1f)
         {
             if (panel == null) return;
             var holder = UI.Node("blur", panel.transform.parent);
@@ -86,23 +86,12 @@ namespace Strafth
             var f = holder.gameObject.AddComponent<Follower>();
             f.Panel = panel;
             f.Pic = pic;
-            // dark text: the blurred game under it is lightened a little, so the text still reads over a dark scene
-            // (a lobby, the home screen) and the menu keeps its colors over a light one
-            if (lift > 0f)
-            {
-                var l = UI.Node("lift", holder).gameObject.AddComponent<Image>();
-                l.color = new Color(1f, 1f, 1f, lift);
-                l.raycastTarget = false;
-                UI.Fill(l.rectTransform);
-                f.Lift = l;
-            }
         }
 
         private sealed class Follower : MonoBehaviour
         {
             public Image Panel;
             public RawImage Pic;
-            public Image Lift;
             private readonly Vector3[] corners = new Vector3[4];
             private Camera cam;
             private bool checkedCam;
@@ -117,7 +106,6 @@ namespace Strafth
                 if (on && cam == null) Want();
                 bool show = on && src != null && (cam != null || Usable);
                 if (Pic.enabled != show) Pic.enabled = show;
-                if (Lift != null && Lift.enabled != on) Lift.enabled = on;
                 if (!show) return;
                 var me = (RectTransform)transform;
                 var pr = Panel.rectTransform;
@@ -207,7 +195,7 @@ namespace Strafth
         private static void Process(Texture src, ref RenderTexture dst, bool flip, int rounds = 2)
         {
             // a quarter of the screen, blurred across and down `rounds` times: 2 for the hud panels (light, the game
-            // still reads through), 4 for the menu (frosted, smooth even over the home screen's sharp edges and text)
+            // still reads through), 5 for the menu (frosted, smooth even over the home screen's sharp edges and text)
             int w = Mathf.Max(8, src.width / 4), h = Mathf.Max(8, src.height / 4);
             if (dst == null || dst.width != w || dst.height != h)
             {

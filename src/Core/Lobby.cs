@@ -9,8 +9,6 @@ using FishNet;
 using HarmonyLib;
 using TMPro;
 using UnityEngine;
-using FishNet.Transporting;
-using FishySteamworks;
 
 namespace Strafth
 {
@@ -35,7 +33,6 @@ namespace Strafth
                 return;
             }
             LobbyGrid.Apply();
-            Patcher.Post(typeof(SteamLobby), "Start", T, "LobbyStartPostfix");
             Patcher.Pre(typeof(SteamLobby), "OnLobbyCreated", T, "LobbyCreatedPrefix");
             foreach (MethodInfo method in Patcher.Find((Type t, MethodInfo m) => t == typeof(ClientInstance) && m.Name.StartsWith("RpcLogic___UpdateOnClients", StringComparison.Ordinal)))
             {
@@ -81,12 +78,6 @@ namespace Strafth
             for (int i = 2; i <= MaxPlayers; i++) d.options.Add(new TMP_Dropdown.OptionData(i + " Players"));
             d.value = Mathf.Clamp(v, 0, MaxPlayers - 2);
             d.RefreshShownValue();
-        }
-
-        private static void LobbyStartPostfix(SteamLobby __instance)
-        {
-            try { Expand(__instance.MaxPlayersDropdown); }
-            catch (Exception e) { Plugin.Log.LogWarning("Lobby size dropdown: " + e.Message); }
         }
 
         private static void LobbyCreatedPrefix(SteamLobby __instance)
@@ -319,23 +310,16 @@ namespace Strafth
         // browser, so a bigger default hid normal lobbies until the host changed it.
         private const int DefaultPlayers = 2;
 
-        private static bool ToDefault(SteamLobby sl)
+        private static void ToDefault(SteamLobby sl)
         {
             TMP_Dropdown d = sl.MaxPlayersDropdown;
-            if (d == null)
-            {
-                return false;
-            }
+            if (d == null) return;
             Expand(d);
             int i = d.options.FindIndex((TMP_Dropdown.OptionData o) => o.text == DefaultPlayers + " Players");
-            if (i < 0)
-            {
-                return false;
-            }
+            if (i < 0) return;
             d.SetValueWithoutNotify(i);
             d.RefreshShownValue();
             sl.SetMaxPlayers(d);
-            return true;
         }
 
         private static readonly FieldInfo PrimaryMesh = AccessTools.Field(typeof(MatchPoitnsHUD), "primaryPointMesh");

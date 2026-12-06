@@ -221,8 +221,6 @@ namespace Strafth.AimTrainer
         private static readonly AccessTools.FieldRef<FirstPersonController, bool> LeanRight = AccessTools.FieldRefAccess<FirstPersonController, bool>("isLeaningRight");
         private static readonly MethodInfo EndSlide = AccessTools.Method(typeof(FirstPersonController), "EndSlide");
 
-        // Standing up straight: no slide, no crouch, no lean. At the start of every scenario (a new one or the same
-        // again), so nothing carries over from the last one.
         private static readonly AccessTools.FieldRef<FirstPersonController, bool> CrouchPress = AccessTools.FieldRefAccess<FirstPersonController, bool>("crouchPress");
         private static readonly AccessTools.FieldRef<FirstPersonController, Transform> LeanCamera = AccessTools.FieldRefAccess<FirstPersonController, Transform>("leanCamera");
 
@@ -337,7 +335,7 @@ namespace Strafth.AimTrainer
         // A bot dying writes nothing in the kill feed.
         private static bool WriteLogPrefix() { return Time.frameCount != BotKillFrame; }
 
-        // Bots never throw their hat when they die, it goes with them. Ragdoll off: no body, hat or blood at all.
+        // Bots never throw their hat when they die, it goes with them.
         private static bool ExplodePrefix(PlayerHealth __instance)
         {
             if (!Trainer.Active || !Game.IsBot(__instance))
@@ -371,7 +369,6 @@ namespace Strafth.AimTrainer
             }
         }
 
-        // Hats stay on when shot in the arena instead of flying off and lying around.
         private static bool stunToldOnce;
         private static void StunLookPrefix(PlayerSetup __instance, ref int __0)
         {
@@ -380,6 +377,7 @@ namespace Strafth.AimTrainer
             __0 = 0;
         }
 
+        // Hats stay on when shot in the arena instead of flying off and lying around.
         private static bool HatHitPrefix(GameObject __0) { return !(Trainer.Active && __0 != null && __0.CompareTag("Hat")); }
 
         private static readonly FieldInfo PauseMenuField = AccessTools.Field(typeof(PauseManager), "pauseMenu");

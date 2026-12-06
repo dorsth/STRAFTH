@@ -10,11 +10,9 @@ namespace Strafth.AimTrainer
     // play / aim trainer: the scenarios, each with its page, best score and last runs.
     internal static class TrainerPages
     {
-        public static void SetStatText(TextMeshProUGUI t, string v) { t.text = v; }
         // The page of one scenario, with play, group and back set up as if you'd clicked your way there.
         public static MenuPage ScenarioPageFor(ScenarioId id)
         {
-            var d = Scenarios.Get(id);
             var tab = ArenaFeature.PlayTab;
             MenuPage parent = new PlayPage { Tab = tab };
             parent = new SinglePlayerPage { Tab = tab, Parent = parent };
@@ -120,7 +118,7 @@ namespace Strafth.AimTrainer
         }
     }
 
-    // Title, what it is, how it scores, play. After a run: the result, and your last runs on a graph.
+    // Title, how it scores, play. After a run: the result, and your last runs on a graph.
     internal sealed class ScenarioPage : MenuPage
     {
         private readonly ScenarioId id;
@@ -149,7 +147,7 @@ namespace Strafth.AimTrainer
 
         public override void BuildSide(PageUI ui)
         {
-            const float W = Shell.SideW, Pad = 18f, RowH = 50f, Gap = 4f, MoreH = 74f;
+            const float W = Shell.SideW, Pad = 18f, RowH = 50f, Gap = 4f;
             ui.Text("leaderboard", 22f, UI.Txt, Pad, 16f, 180f, 34f);
             // top or friends, the picked one filled
             var friends = UI.Btn(ui.Root, "friends", 16f, () => { friendsOnly = true; ui.Rebuild(); }, filled: friendsOnly);
@@ -197,11 +195,11 @@ namespace Strafth.AimTrainer
             if (pinMe)
             {
                 // your own place first, with a line under it, then the top 20
-                y = BoardRow(ui, list, mine, y, rw, RowH, MoreH, me);
+                y = BoardRow(ui, list, mine, y, rw, RowH, me);
                 UI.At(UI.Panel(list, UI.Tint(0.12f)).rectTransform, 0f, y + 5f, rw, 1f);
                 y += 14f;
             }
-            foreach (var r in rows) { y = BoardRow(ui, list, r, y, rw, RowH, MoreH, me); y += Gap; }
+            foreach (var r in rows) { y = BoardRow(ui, list, r, y, rw, RowH, me); y += Gap; }
             if (!friendsOnly && mine == null && b.Total > 0)
             {
                 // not on it yet: said under the list when there's room
@@ -210,7 +208,7 @@ namespace Strafth.AimTrainer
         }
 
         // one place on the board: place, picture, name and accuracy, score. Clicked: the run's card floats beside it
-        private float BoardRow(PageUI ui, RectTransform list, Boards.Row r, float y, float w, float rowH, float moreH, ulong me)
+        private float BoardRow(PageUI ui, RectTransform list, Boards.Row r, float y, float w, float rowH, ulong me)
         {
             bool open = r.Steam == opened;
             bool you = r.Steam == me;
@@ -315,7 +313,7 @@ namespace Strafth.AimTrainer
                 UI.At(UI.Panel(c, UI.MenuRow, UI.RoundSmall).rectTransform, tx, ty, tw, TileH);
                 var v = UI.Stat(c, tiles[i].Key, tx + 12f, ty + 6f, tw - 20f, 17f, TextAlignmentOptions.TopLeft);
                 v.overflowMode = TextOverflowModes.Ellipsis;
-                SetStatText(v, tiles[i].Value);
+                v.text = tiles[i].Value;
                 // a long value gets smaller instead of cut off
                 v.enableAutoSizing = true; v.fontSizeMax = v.fontSize; v.fontSizeMin = v.fontSize * 0.6f;
             }
@@ -327,8 +325,6 @@ namespace Strafth.AimTrainer
             seal.material = Blur.AlphaOnly();
             UI.Fill(seal.rectTransform);
         }
-
-        private static void SetStatText(TextMeshProUGUI t, string v) { TrainerPages.SetStatText(t, v); }
 
         public override string[] Path
         {
@@ -365,16 +361,16 @@ namespace Strafth.AimTrainer
                 // the run, like your line on the scoreboard: small captions over the numbers
                 Image run = UI.Accent(ui.Root);
                 UI.At(run.rectTransform, 0f, y, 810f, 74f);
-                TrainerPages.SetStatText(UI.Stat(run.transform, "score", 20f, 10f, 160f, 28f), ArenaFeature.Fmt(result.Score));
+                UI.Stat(run.transform, "score", 20f, 10f, 160f, 28f).text = ArenaFeature.Fmt(result.Score);
                 float sx = 190f;
-                TrainerPages.SetStatText(UI.Stat(run.transform, "accuracy", sx, 10f, 110f, 22f), PageUI.Pct(result.Acc));
+                UI.Stat(run.transform, "accuracy", sx, 10f, 110f, 22f).text = PageUI.Pct(result.Acc);
                 sx += 120f;
                 if (d.Kind == ScoreKind.Kills || d.Kind == ScoreKind.Clear)
                 {
-                    TrainerPages.SetStatText(UI.Stat(run.transform, "kills", sx, 10f, 90f, 22f), result.Kills.ToString());
+                    UI.Stat(run.transform, "kills", sx, 10f, 90f, 22f).text = result.Kills.ToString();
                     sx += 100f;
                 }
-                if (Scenarios.Headshots(d)) TrainerPages.SetStatText(UI.Stat(run.transform, "headshots", sx, 10f, 110f, 22f), PageUI.Pct(result.HeadRate));
+                if (Scenarios.Headshots(d)) UI.Stat(run.transform, "headshots", sx, 10f, 110f, 22f).text = PageUI.Pct(result.HeadRate);
                 string vs = result.NewHigh ? "new best" : (result.PrevHigh < 0f ? "first run" : (result.Score >= result.PrevHigh ? "tied your best" : ArenaFeature.Fmt(result.PrevHigh - result.Score) + " under best"));
                 var vl = UI.Label(run.transform, vs, 20f, result.NewHigh ? UI.Txt : UI.Dim, TextAlignmentOptions.MidlineRight);
                 vl.enableWordWrapping = false;

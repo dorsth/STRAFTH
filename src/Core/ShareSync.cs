@@ -40,24 +40,24 @@ namespace Strafth
             for (int tries = 0; tries < 5; tries++)
             {
                 if (tries > 0) yield return new WaitForSecondsRealtime(5f * tries);
-                string token = AimTrainer.Leaderboard.PcToken();
+                string token = AimTrainer.Leaderboard.Token();
                 string ticket = null;
                 HAuthTicket handle = HAuthTicket.Invalid;
-                yield return AimTrainer.Leaderboard.WebTicket((t, h) => { ticket = t; handle = h; });
+                yield return AimTrainer.Leaderboard.SteamTicket((t, h) => { ticket = t; handle = h; });
                 var sb = new StringBuilder("{");
-                AimTrainer.Leaderboard.JsonField(sb, "steam", Net.Me.ToString(CultureInfo.InvariantCulture), true);
-                AimTrainer.Leaderboard.JsonField(sb, "token", token, true);
+                AimTrainer.Leaderboard.Field(sb, "steam", Net.Me.ToString(CultureInfo.InvariantCulture), true);
+                AimTrainer.Leaderboard.Field(sb, "token", token, true);
                 if (set)
                 {
-                    AimTrainer.Leaderboard.JsonField(sb, "aim", Cfg.ShareScores.Value ? "false" : "true", false);
-                    AimTrainer.Leaderboard.JsonField(sb, "routes", Routes.RouteTrainer.ShareTimes.Value ? "false" : "true", false);
+                    AimTrainer.Leaderboard.Field(sb, "aim", Cfg.ShareScores.Value ? "false" : "true", false);
+                    AimTrainer.Leaderboard.Field(sb, "routes", Routes.RouteTrainer.ShareTimes.Value ? "false" : "true", false);
                 }
                 if (ticket != null)
                 {
-                    AimTrainer.Leaderboard.JsonField(sb, "steamticket", ticket, true);
+                    AimTrainer.Leaderboard.Field(sb, "steamticket", ticket, true);
                     uint app = 0u;
                     try { app = SteamUtils.GetAppID().m_AppId; } catch (System.Exception fail) { Plugin.WarnOnce("ShareSync.Send", fail); }
-                    AimTrainer.Leaderboard.JsonField(sb, "appid", app.ToString(CultureInfo.InvariantCulture), false);
+                    AimTrainer.Leaderboard.Field(sb, "appid", app.ToString(CultureInfo.InvariantCulture), false);
                 }
                 sb.Length--;
                 sb.Append('}');

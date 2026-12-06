@@ -9,13 +9,6 @@ using FishNet.Object;
 using HarmonyLib;
 using Strafth.AimTrainer;
 using UnityEngine;
-using FishNet.Component.Transforming;
-using FishNet.Managing.Client;
-using FishNet.Managing.Timing;
-using TMPro;
-using UnityEngine.InputSystem;
-using UnityEngine.Rendering;
-using UnityEngine.SceneManagement;
 
 namespace Strafth.Duels
 {
@@ -240,7 +233,7 @@ namespace Strafth.Duels
             kitHidden.Clear();
             rockets.Clear();
             veiled.Clear();
-            SmashHud(on: false);
+            HudLock.Restore();
             OutCam(on: false);
             LeanBack();
         }
@@ -694,7 +687,8 @@ namespace Strafth.Duels
             FirstPersonController localPlayer = Game.LocalPlayer;
             if (localPlayer != null && !Spectating)
             {
-                SmashHud(on: true, localPlayer);
+                // the game's bare hud, no health or ammo counter: DuelHud draws the knockback percent
+                HudLock.Force(localPlayer);
             }
         }
 
@@ -894,7 +888,7 @@ namespace Strafth.Duels
                 int layerMask = ((ProjMask != null) ? ((LayerMask)ProjMask.GetValue(proj)).value : (-1));
                 float radius = Mathf.Max(0.2f, (ProjRadius != null) ? ((float)ProjRadius.GetValue(proj)) : 0.2f);
                 bool hit = false;
-                int n = Physics.OverlapSphereNonAlloc(at, 0.2f, nearBuf, 2048, QueryTriggerInteraction.Collide);
+                int n = Physics.OverlapSphereNonAlloc(at, 0.2f, nearBuf, BodyLayer, QueryTriggerInteraction.Collide);
                 for (int i = 0; i < n; i++)
                 {
                     Collider c = nearBuf[i];
@@ -1280,20 +1274,6 @@ namespace Strafth.Duels
                     hud.Say(ShownName(victim) + ((by != null) ? (" knocked out by " + by) : " fell") + ((lives > 0) ? "" : ", out"));
                 }
                 hud.BoardChanged();
-            }
-        }
-
-        // The game's minimal hud, with your knockback percent in place of "health : 100", colored from white through
-        // yellow, orange and red to dark red as it climbs. No ammo counter.
-        private static void SmashHud(bool on, FirstPersonController p = null)
-        {
-            if (on)
-            {
-                HudLock.Force(p);
-            }
-            else
-            {
-                HudLock.Restore();
             }
         }
 

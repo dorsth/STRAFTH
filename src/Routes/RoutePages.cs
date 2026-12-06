@@ -10,7 +10,6 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.Networking;
 using UnityEngine.UI;
-using UnityEngine.SceneManagement;
 using Strafth.AimTrainer;
 
 namespace Strafth.Routes
@@ -71,39 +70,39 @@ namespace Strafth.Routes
             // strafth.com takes one every 2 seconds
             float wait = 2.2f - (Time.realtimeSinceStartup - lastAt);
             if (wait > 0f) yield return new WaitForSecondsRealtime(wait);
-            string token = Leaderboard.PcToken();
+            string token = Leaderboard.Token();
             string me = Net.Me.ToString(CultureInfo.InvariantCulture);
             string name = "";
             try { name = SteamFriends.GetPersonaName(); } catch (System.Exception fail) { Plugin.WarnOnce("RoutePages.Send", fail); }
             string ticket = null;
             HAuthTicket handle = HAuthTicket.Invalid;
-            yield return Leaderboard.WebTicket((t, h) => { ticket = t; handle = h; });
+            yield return Leaderboard.SteamTicket((t, h) => { ticket = t; handle = h; });
             var sb = new StringBuilder("{");
-            Leaderboard.JsonField(sb, "steam", me, true);
-            Leaderboard.JsonField(sb, "token", token, true);
-            Leaderboard.JsonField(sb, "name", name, true);
-            Leaderboard.JsonField(sb, "version", Plugin.Version, true);
-            Leaderboard.JsonField(sb, "pool", pool, true);
-            Leaderboard.JsonField(sb, "map", map, true);
-            Leaderboard.JsonField(sb, "spawn", spawn.ToString(CultureInfo.InvariantCulture), false);
-            Leaderboard.JsonField(sb, "weapon", weapon, true);
-            Leaderboard.JsonField(sb, "ms", ms.ToString(CultureInfo.InvariantCulture), false);
-            Leaderboard.JsonField(sb, "pathz", Leaderboard.Zip(pathText) ?? "", true);
-            Leaderboard.JsonField(sb, "log", log ?? "", true);
+            Leaderboard.Field(sb, "steam", me, true);
+            Leaderboard.Field(sb, "token", token, true);
+            Leaderboard.Field(sb, "name", name, true);
+            Leaderboard.Field(sb, "version", Plugin.Version, true);
+            Leaderboard.Field(sb, "pool", pool, true);
+            Leaderboard.Field(sb, "map", map, true);
+            Leaderboard.Field(sb, "spawn", spawn.ToString(CultureInfo.InvariantCulture), false);
+            Leaderboard.Field(sb, "weapon", weapon, true);
+            Leaderboard.Field(sb, "ms", ms.ToString(CultureInfo.InvariantCulture), false);
+            Leaderboard.Field(sb, "pathz", Leaderboard.Gzip(pathText) ?? "", true);
+            Leaderboard.Field(sb, "log", log ?? "", true);
             // the training time counted since the last post (aim trainer and route trainer together), for the profile
             int trained = Trained.Unsent;
-            Leaderboard.JsonField(sb, "trained", trained.ToString(CultureInfo.InvariantCulture), false);
-            if (!string.IsNullOrEmpty(runTicket)) Leaderboard.JsonField(sb, "ticket", runTicket, true);
+            Leaderboard.Field(sb, "trained", trained.ToString(CultureInfo.InvariantCulture), false);
+            if (!string.IsNullOrEmpty(runTicket)) Leaderboard.Field(sb, "ticket", runTicket, true);
             if (ticket != null)
             {
-                Leaderboard.JsonField(sb, "steamticket", ticket, true);
+                Leaderboard.Field(sb, "steamticket", ticket, true);
                 uint app = 0u;
                 try { app = SteamUtils.GetAppID().m_AppId; } catch (System.Exception fail) { Plugin.WarnOnce("RoutePages.Send", fail); }
-                Leaderboard.JsonField(sb, "appid", app.ToString(CultureInfo.InvariantCulture), false);
+                Leaderboard.Field(sb, "appid", app.ToString(CultureInfo.InvariantCulture), false);
             }
             // (the log signed too, so it's the one this run made)
             string what = string.Join("|", me, pool, map, spawn.ToString(CultureInfo.InvariantCulture), weapon, ms.ToString(CultureInfo.InvariantCulture), RunLog.Sha(pathText), RunLog.Sha(log ?? ""));
-            Leaderboard.JsonField(sb, "sig", RunLog.Sign(token, what), true);
+            Leaderboard.Field(sb, "sig", RunLog.Sign(token, what), true);
             sb.Length--;
             sb.Append('}');
             string reply = null;

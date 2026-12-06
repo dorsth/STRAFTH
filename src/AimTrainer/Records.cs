@@ -39,7 +39,7 @@ namespace Strafth.AimTrainer
                 if (lines.Length > 0 && lines[0] == Version)
                 {
                     int cut = text.LastIndexOf(SigTag, StringComparison.Ordinal);
-                    string id = Leaderboard.InstallId();
+                    string id = Leaderboard.Token();
                     bool ok = cut >= 0 && id != null && text.Substring(cut + SigTag.Length).Trim() == RunLog.Sign(id, text.Substring(0, cut));
                     // signed with an id this pc used before (another mod manager profile's): fine, signed again below
                     if (!ok && cut >= 0)
@@ -129,7 +129,7 @@ namespace Strafth.AimTrainer
                 }
                 sb.Append(TimeTag).Append(Trained.Write()).Append('\n');
                 string body = sb.ToString();
-                string id = Leaderboard.InstallId();
+                string id = Leaderboard.Token();
                 if (id != null) body += SigTag + RunLog.Sign(id, body) + "\n";
                 File.WriteAllText(file, body);
             }

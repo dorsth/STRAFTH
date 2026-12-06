@@ -1,5 +1,4 @@
 // STRAFTH - a STRAFTAT mod (BepInEx 5). Dorsth was here.
-using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -398,7 +397,7 @@ namespace Strafth
         {
             ui.Crumb();
             ui.Header("smash: weapon keys");
-            string[] guns = new string[4] { "kusma", "smith", "shotgun", "rocket launcher" };
+            string[] guns = Cfg.SmashGuns;
             for (int i = 0; i < Cfg.SmashKeys.Length && i < guns.Length; i++)
             {
                 ui.Key(guns[i], "takes out the " + guns[i], Cfg.SmashKeys[i]);

@@ -1,7 +1,6 @@
 // STRAFTH - a STRAFTAT mod (BepInEx 5). Dorsth was here.
 using System;
 using System.Collections.Generic;
-using System.Text;
 using Steamworks;
 using TMPro;
 using UnityEngine;
@@ -104,7 +103,6 @@ namespace Strafth
         public void OnDrag(PointerEventData e) { Handle(e); }
     }
 
-    // Shows a short tip next to the cursor while it's over this.
     // The game's own menu sounds on STRAFTH's buttons, sliders and fields: a tick on hover, a press on mouse down and
     // a release on a click, the same clips and volume as the game's menus (PauseManager's menu clips).
     internal sealed class MenuSound : MonoBehaviour, IPointerEnterHandler, IPointerDownHandler
@@ -142,6 +140,7 @@ namespace Strafth
         }
     }
 
+    // Shows a short tip next to the cursor while it's over this.
     internal sealed class TipArea : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerMoveHandler
     {
         public string Text;
@@ -253,8 +252,6 @@ namespace Strafth
         // Mix(k) for a fill drawn over the menu's see-through background: the same color over the dark, but the
         // game shows through it like through the background (mint at k strength)
         public static Color Tint(float k) { return A(Txt, k); }
-        // the menu is a little see-through too, with the game blurred behind it
-        public const float GlassAlpha = 0.86f;
         // see-through panels are a darker tint than the solid ones, so the game shows through more without washing
         // the text out
         public static Color GlassTint = MintGlass;
@@ -326,8 +323,6 @@ namespace Strafth
             return v;
         }
 
-        // A see-through rounded panel: the menu window and the scoreboards have a thin mint edge, the hud panels that
-        // are always up (edge false) don't.
         // The stats box at the top of the screen in the aim trainer and on routes: three cells on see-through glass like
         // the tab scoreboard, the text stays solid.
         public const float HudStatsH = 68f, HudCellW = 140f;
@@ -368,11 +363,13 @@ namespace Strafth
             return count;
         }
 
-        public static Image Glass(Transform parent, float alpha = GlassAlpha, Color? color = null, bool edge = true)
+        // A see-through rounded panel: the menu window and the scoreboards have a thin mint edge, the hud panels that
+        // are always up (edge false) don't.
+        public static Image Glass(Transform parent, float alpha, bool edge = true)
         {
             // a light tint over the game hides it like fog at the same opacity a dark one lets it through: the
             // lighter the background, the less of it is laid over, so every color looks as see-through
-            Color tint = color ?? (alpha < 1f ? GlassTint : Bg);
+            Color tint = alpha < 1f ? GlassTint : Bg;
             if (alpha < 1f) alpha *= Mathf.Lerp(1f, 0.45f, Mathf.Clamp01(tint.grayscale * 1.6f));
             var bg = Panel(parent, A(tint, alpha), Round);
             if (edge)

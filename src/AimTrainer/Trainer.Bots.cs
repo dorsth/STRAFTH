@@ -6,16 +6,6 @@ using System.Text;
 using HarmonyLib;
 using UnityEngine;
 using Random = UnityEngine.Random;
-using FishNet;
-using FishNet.Object;
-using Strafth.Duels;
-using System.Collections;
-using System.Globalization;
-using TMPro;
-using UnityEngine.Rendering;
-using UnityEngine.Rendering.PostProcessing;
-using UnityEngine.SceneManagement;
-using UnityEngine.UI;
 
 namespace Strafth.AimTrainer
 {
@@ -218,8 +208,6 @@ namespace Strafth.AimTrainer
 
         private static bool Reusable() { return Cfg.BotSuit.Value != "random" && Cfg.BotHat.Value != "random"; }
 
-        // A bot that's done: kept for later if it can be, otherwise gone.
-        // fg random flicks: killed, the player jumps straight to a new spot with its health back, never gone
         // fg random flicks: how long the run to the next spot takes
         private const float DashTime = 0.1f;
 
@@ -261,6 +249,7 @@ namespace Strafth.AimTrainer
             b.Born = t;
         }
 
+        // A bot that's done: kept for later if it can be, otherwise gone.
         private void Retire(Bot b)
         {
             if (b == null)
@@ -387,7 +376,6 @@ namespace Strafth.AimTrainer
                         else if (health <= 0f)
                         {
                             bot.Dead = true;
-                            bot.DeadAt = t;
                             OnBotKilled(bot, t);
                         }
                         else if (bot.Immortal && health < bot.MaxHealth * 0.9f)
@@ -397,11 +385,8 @@ namespace Strafth.AimTrainer
                     }
                     if (bot.Dead)
                     {
-                        if (t - bot.DeadAt >= 0f)
-                        {
-                            Retire(bot);
-                            bots.RemoveAt(i);
-                        }
+                        Retire(bot);
+                        bots.RemoveAt(i);
                     }
                     else if (bot.Expire > 0f && t > bot.Expire && state == RunState.Running)
                     {
@@ -476,12 +461,8 @@ namespace Strafth.AimTrainer
                 break;
             case ScenarioId.LeapTracking:
             case ScenarioId.FrogKilla:
-                Leap(b, t, pp);
-                break;
-            // all of them leap
             case ScenarioId.BounceHouse:
-                if (b.Leaper) Leap(b, t, pp);
-                else DodgeMove(b, t, pp, cur.Move);
+                Leap(b, t, pp);
                 break;
             default:
                 if (cur.Float) Hover(b, t, pp);
@@ -645,9 +626,9 @@ namespace Strafth.AimTrainer
                 b.FaceMoveUntil = t + UnityEngine.Random.Range(0.04f, 0.1f);
                 b.SlideCurve = UnityEngine.Random.Range(55f, 110f) * (UnityEngine.Random.value < 0.5f ? -1f : 1f);
             }
-            b.Crouch = b.Sliding || t < b.CrouchUntil;
+            b.Crouch = b.Sliding;
             // into a slide jump it looks where it's going, like a player does; the rest of the time at you
-            b.FaceMove = (b.Mode == MoveMode.Slide && b.SlideJump && !b.SlideJumped) || t < b.FaceMoveUntil;
+            b.FaceMove = (b.Mode == MoveMode.Slide && !b.SlideJumped) || t < b.FaceMoveUntil;
             Vector3 along = ((b.Mode == MoveMode.Circle) ? (right * b.Sign) : b.SegDir);
             float radial = b.Radial;
             // a side slide stays a side slide, it isn't pulled toward or away from you
@@ -794,7 +775,6 @@ namespace Strafth.AimTrainer
                     b.SlideJumped = false;
                     b.SegEnd = t + 0.45f;
                 }
-                b.SlideJump = !b.SlideJumped;
                 b.SegSpeed = st.Speed;
                 return;
             }
@@ -882,9 +862,8 @@ namespace Strafth.AimTrainer
                 {
                     Jump(b);
                 }
-                b.CrouchUntil = 0f;
             }
-            b.Crouch = t < b.CrouchUntil;
+            b.Crouch = false;
             if ((b.Sign > 0 && pos.x > b.ZoneMax.x - b.EdgeAhead) || (b.Sign < 0 && pos.x < b.ZoneMin.x + b.EdgeAhead))
             {
                 b.Sign = -b.Sign;
@@ -896,7 +875,7 @@ namespace Strafth.AimTrainer
                 b.Tier = b.TargetTier;
             }
             b.Wish = new Vector3((b.SegSpeed > 0f) ? ((float)b.Sign) : 0f, 0f, zMove);
-            b.WishSpeed = (b.Crouch ? 5f : Mathf.Max(b.SegSpeed, (Mathf.Abs(zMove) > 0.1f) ? 8.5f : 0f));
+            b.WishSpeed = Mathf.Max(b.SegSpeed, (Mathf.Abs(zMove) > 0.1f) ? 8.5f : 0f);
         }
 
         // Leaps almost nonstop: a short slide into the next leap right after landing. Only big leaps, mostly
@@ -1107,7 +1086,7 @@ namespace Strafth.AimTrainer
         }
 
         // one frame of a recorded double jump: right onto where the recording was by now, its speed for the animation
-        private bool ClipStep(Bot b, float dt)
+        private bool ClipStep(Bot b)
         {
             float[] c = b.Clip;
             int n = c.Length / DoubleJumps.Stride;
@@ -1165,13 +1144,13 @@ namespace Strafth.AimTrainer
 
         private void Simulate(Bot b, float dt)
         {
-            if (b.Clip != null && ClipStep(b, dt)) return;
+            if (b.Clip != null && ClipStep(b)) return;
             Vector3 wish = b.Wish;
             wish.y = 0f;
             // (its gun's speed: an fg runs 7.4 where empty hands run 8.5)
             Vector3 target = ((wish.sqrMagnitude > 0.0001f) ? (wish.normalized * b.WishSpeed * b.MoveFactor) : Vector3.zero);
             float accel = (b.Grounded || b.Climb)
-                ? (target == Vector3.zero ? (Clock < b.BrakeUntil ? Bot.Brake : Bot.Decel) : Bot.Accel)
+                ? (target == Vector3.zero ? Bot.Decel : Bot.Accel)
                 : Bot.AirAccel * b.AirControl;
             b.Vel = Vector3.Lerp(b.Vel, target, 1f - Mathf.Exp((0f - accel) * dt));
             b.Vel.y = 0f;

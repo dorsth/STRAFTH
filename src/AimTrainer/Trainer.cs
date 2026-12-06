@@ -6,15 +6,6 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using Strafth.Duels;
 using System.Globalization;
-using FishNet.Object;
-using HarmonyLib;
-using System.Collections;
-using System.Reflection;
-using System.Text;
-using TMPro;
-using UnityEngine.Rendering;
-using UnityEngine.Rendering.PostProcessing;
-using UnityEngine.UI;
 
 namespace Strafth.AimTrainer
 {
@@ -110,7 +101,7 @@ namespace Strafth.AimTrainer
         {
             inMainMenu = SceneManager.GetActiveScene().name == "MainMenu";
             Skies.Forget();
-            RestoreHud();
+            HudLock.Restore();
             state = RunState.None;
             menuPause = halted = false;
             cur = null;
@@ -134,7 +125,7 @@ namespace Strafth.AimTrainer
             DrainPool();
             gear.Despawn();
             Skies.Restore();
-            RestoreHud();
+            HudLock.Restore();
             OnSceneChanged(default(Scene), default(Scene));
         }
 
@@ -367,7 +358,7 @@ namespace Strafth.AimTrainer
             arena = null;
             roomFor = null;
             Skies.Restore();
-            RestoreHud();
+            HudLock.Restore();
             Gear.RestoreTrails();
             cur = null;
             foreach (var d in debris) if (d.Key != null) Destroy(d.Key);
@@ -522,7 +513,7 @@ namespace Strafth.AimTrainer
                 Bodies.SweepHats(arena);
             }
             MaintainWeapons(localPlayer);
-            ForceMinimalHud(localPlayer);
+            HudLock.Force(localPlayer);
             UnstickZoom(localPlayer, pm);
             if (state == RunState.Countdown) SpawnNextInitial();
             // the countdown (3 2 1, or shorter) starts once the loading screen has faded out
@@ -614,10 +605,10 @@ namespace Strafth.AimTrainer
             return best;
         }
 
-        // Freezes the bots' animations along with the run.
         // when the running run was paused (real time), -1 while it isn't
         private float pausedSince = -1f;
 
+        // Freezes the bots' animations along with the run.
         private void SetHalted(bool on)
         {
             if (on == halted) return;
@@ -645,10 +636,6 @@ namespace Strafth.AimTrainer
             var pm = PauseManager.Instance;
             if (pm != null && pm.minimalistUi != null && pm.minimalistUi.activeSelf) pm.minimalistUi.SetActive(false);
         }
-
-        private void ForceMinimalHud(FirstPersonController p) { HudLock.Force(p); }
-
-        private void RestoreHud() { HudLock.Restore(); }
 
         // pauses a run can have, and how many this one has had
         private const int MaxPauses = 3;

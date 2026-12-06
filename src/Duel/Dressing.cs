@@ -6,7 +6,7 @@ using System.Collections.Generic;
 namespace Strafth.Duels
 {
     // What every multiplayer arena gets on top of its layout, whatever map it is, including ones added later:
-    // STRAFTH on the walls or in the sky, the jump pads, and a spot for spectators.
+    // the jump pads and a spot for spectators.
     internal static class Dressing
     {
         // A thin plate with an arrow on it for every jump pad, pointing where it throws you.

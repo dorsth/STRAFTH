@@ -23,7 +23,7 @@ namespace Strafth.Duels
         void Sign(Vector3 at, float yaw, string text, float size, Color color, Vector2 box);
         // a wall you can't see
         void Invisible(Vector3 min, Vector3 max);
-
+        // a flat eight sided shape: a is the distance from the middle to the middle of a side
         void Octagon(Vector3 center, float a, float y0, float y1, int mat);
     }
 
@@ -128,22 +128,15 @@ namespace Strafth.Duels
             finally { s = null; }
         }
 
-        // A point turned around the middle of the map, k quarter turns (0 or 2 here).
-        public static Vector3 Turn(Vector3 v, int k)
-        {
-            for (int i = 0; i < (k & 3); i++) v = new Vector3(v.z, v.y, -v.x);
-            return v;
-        }
-
         private static void B(int k, float x0, float y0, float z0, float x1, float y1, float z1, int m)
         {
-            Vector3 a = Turn(new Vector3(x0, y0, z0), k), b = Turn(new Vector3(x1, y1, z1), k);
+            Vector3 a = MapKit.Turn(new Vector3(x0, y0, z0), k), b = MapKit.Turn(new Vector3(x1, y1, z1), k);
             s.Box(Vector3.Min(a, b), Vector3.Max(a, b), m);
         }
 
         private static void Tn(int k, float cx, float cy, float cz, float yaw, float sx, float sy, float sz, int m)
         {
-            s.Turned(Turn(new Vector3(cx, cy, cz), k), yaw + 90f * k, new Vector3(sx, sy, sz), m);
+            s.Turned(MapKit.Turn(new Vector3(cx, cy, cz), k), yaw + 90f * k, new Vector3(sx, sy, sz), m);
         }
 
         // A wall along x (from x0 to x1, z0 to z1 thick, y0 to y1 high) with openings cut out of it: each one is
@@ -296,8 +289,8 @@ namespace Strafth.Duels
         // car parked on the side.
         private static void CulDeSac()
         {
-            Octagon(new Vector3(26f, 0f, 0f), 9.24f, -0.5f, 0.03f, 1);
-            Octagon(new Vector3(26f, 0f, 0f), 2.8f, 0f, 0.4f, 26);
+            s.Octagon(new Vector3(26f, 0f, 0f), 9.24f, -0.5f, 0.03f, 1);
+            s.Octagon(new Vector3(26f, 0f, 0f), 2.8f, 0f, 0.4f, 26);
             Tree(0, 26f, 0f, 0.4f, 4.2f, 2.6f);
             Sedan(0, 27.5f, -6.6f, 0f, 20, 0.03f);
             B(0, 15.6f, 0f, -8.9f, 15.9f, 0.75f, -8.6f, 17);
@@ -327,13 +320,6 @@ namespace Strafth.Duels
             B(0, -37.4f, 0f, 4.3f, -37.1f, 4.2f, 4.6f, 3);
             B(0, -37.4f, 4.2f, -5.2f, -37.1f, 7.4f, 5.2f, 8);
             s.Sign(new Vector3(-37.05f, 5.8f, 0f), 90f, "STRAFTH\n<size=60%>test site</size>", 1.8f, new Color(0.62f, 0.2f, 0.16f), new Vector2(10f, 3f));
-        }
-
-        // A flat eight sided shape, as four bars across it at 0, 45, 90 and 135 degrees (together they're exactly
-        // the shape). a is the distance from the middle to the middle of a side.
-        private static void Octagon(Vector3 c, float a, float y0, float y1, int m)
-        {
-            s.Octagon(c, a, y0, y1, m);
         }
 
         // A tree: a trunk and a block of leaves, both solid.
@@ -444,12 +430,12 @@ namespace Strafth.Duels
 
         private static void TiltK(int k, Vector3 from, Vector3 to, float width, float thick, int m)
         {
-            s.Tilt(Turn(from, k), Turn(to, k), width, thick, m);
+            s.Tilt(MapKit.Turn(from, k), MapKit.Turn(to, k), width, thick, m);
         }
 
         private static void GableK(int k, float x0, float x1, float z0, float z1, float apexZ, float y0, float y1, int m)
         {
-            Vector3 a = Turn(new Vector3(x0, 0f, z0), k), b = Turn(new Vector3(x1, 0f, z1), k), c = Turn(new Vector3(0f, 0f, apexZ), k);
+            Vector3 a = MapKit.Turn(new Vector3(x0, 0f, z0), k), b = MapKit.Turn(new Vector3(x1, 0f, z1), k), c = MapKit.Turn(new Vector3(0f, 0f, apexZ), k);
             s.Gable(Mathf.Min(a.x, b.x), Mathf.Max(a.x, b.x), Mathf.Min(a.z, b.z), Mathf.Max(a.z, b.z), c.z, y0, y1, m);
         }
 
@@ -469,7 +455,7 @@ namespace Strafth.Duels
                 Vector3 hi = Vector3.Max(Vector3.Max(p0 - side, p0 + side), Vector3.Max(p1 - side, p1 + side));
                 B(k, lo.x, from.y, lo.z, hi.x, from.y + rise * (i + 1) / n, hi.z, m);
             }
-            s.Slope(Turn(from - dir * step, k), Turn(new Vector3(to.x, to.y, to.z) - dir * step, k), width);
+            s.Slope(MapKit.Turn(from - dir * step, k), MapKit.Turn(new Vector3(to.x, to.y, to.z) - dir * step, k), width);
         }
 
         private static void Garage(int k, int walls, int car)

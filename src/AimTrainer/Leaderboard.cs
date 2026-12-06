@@ -11,16 +11,14 @@ using BepInEx.Configuration;
 using Steamworks;
 using UnityEngine;
 using UnityEngine.Networking;
-using BepInEx.Bootstrap;
-using System.IO.Compression;
 
 namespace Strafth.AimTrainer
 {
     // The public leaderboards on strafth.com. A finished trainer run is posted in the background (setting on by
     // default, in settings / general), under your Steam name. Only finished 60 second runs, never anything else.
     //
-    // Your Steam account is claimed on the board by a random id this install makes once and keeps in the config
-    // folder, so nobody else can post under your name once you have.
+    // Your Steam account is claimed on the board by a random id this install makes once and keeps in the game's
+    // saved settings (PlayerPrefs), so nobody else can post under your name once you have.
     internal static class Leaderboard
     {
         public const string Site = "https://strafth.com";
@@ -93,9 +91,6 @@ namespace Strafth.AimTrainer
             done(m != null && m.Success ? m.Groups[1].Value : null, reply != null && reply.Contains("\"banned\":true"));
         }
 
-        // a lower field of view makes players bigger on screen, which makes some scenarios easier
-        public const float MinFov = 90f;
-
         // runs whose "new record!" already played when they ended
         private static readonly HashSet<ScenarioId> saidRecord = new HashSet<ScenarioId>();
 
@@ -154,7 +149,7 @@ namespace Strafth.AimTrainer
             if (string.IsNullOrEmpty(ticket))
             {
                 lines[d.Id] = "waiting for strafth.com to post this run";
-                string url = "https://strafth.com/api/ticket?steam=" + me.ToString(CultureInfo.InvariantCulture) + "&scenario=" + d.Id;
+                string url = Site + "/api/ticket?steam=" + me.ToString(CultureInfo.InvariantCulture) + "&scenario=" + d.Id;
                 float giveUp = Time.realtimeSinceStartup + 600f;
                 int attempt = 0;
                 while (ticket == null && Time.realtimeSinceStartup < giveUp)
@@ -252,16 +247,8 @@ namespace Strafth.AimTrainer
             {
                 Shell.I.Rebuild();
             }
-            yield return Send(d.Id, json.ToString(), token, trained);
-            if (steamHandle != HAuthTicket.Invalid)
-            {
-                openTickets.Remove(steamHandle);
-                try
-                {
-                    SteamUser.CancelAuthTicket(steamHandle);
-                }
-                catch (System.Exception fail) { Plugin.WarnOnce("Leaderboard.PostWhenReady", fail); }
-            }
+            yield return Send(d.Id, json.ToString(), trained);
+            DoneWithTicket(steamHandle);
         }
 
         // ---------------------------------------------------------- Steam login ticket
@@ -271,7 +258,7 @@ namespace Strafth.AimTrainer
         private static readonly HashSet<HAuthTicket> webTicketsDone = new HashSet<HAuthTicket>();
 
         // Asks Steam for a ticket for strafth.com (hex), null when Steam doesn't give one within a few seconds.
-        private static IEnumerator SteamTicket(Action<string, HAuthTicket> done)
+        internal static IEnumerator SteamTicket(Action<string, HAuthTicket> done)
         {
             HAuthTicket h = HAuthTicket.Invalid;
             try
@@ -330,11 +317,8 @@ namespace Strafth.AimTrainer
         private const float MinGap = 46.5f;
         private static float lastPostAt = -999f;
 
-        // for the route trainer's posts (Routes/RoutePost.cs): the same install id, Steam ticket, gzip and JSON fields
-        internal static string PcToken() { return Token(); }
-        internal static string Zip(string text) { return Gzip(text); }
-        internal static void JsonField(StringBuilder sb, string key, string value, bool quote) { Field(sb, key, value, quote); }
-        internal static IEnumerator WebTicket(Action<string, HAuthTicket> done) { return SteamTicket(done); }
+        // A Steam ticket handed back once its post is done. The route trainer's posts (RoutePages.cs, ShareSync.cs)
+        // use this and the same install id, Steam ticket, gzip and JSON fields.
         internal static void DoneWithTicket(HAuthTicket h)
         {
             if (h == HAuthTicket.Invalid) return;
@@ -342,7 +326,7 @@ namespace Strafth.AimTrainer
             try { SteamUser.CancelAuthTicket(h); } catch (System.Exception fail) { Plugin.WarnOnce("Leaderboard.DoneWithTicket", fail); }
         }
 
-        private static string Gzip(string text)
+        internal static string Gzip(string text)
         {
             try
             {
@@ -382,21 +366,15 @@ namespace Strafth.AimTrainer
             catch { return 0f; }
         }
 
-        private static void Field(StringBuilder sb, string key, string value, bool quote)
+        internal static void Field(StringBuilder sb, string key, string value, bool quote)
         {
             sb.Append('"').Append(key).Append("\":");
             if (!quote) { sb.Append(value).Append(','); return; }
-            sb.Append('"');
-            foreach (char c in value ?? "")
-            {
-                if (c == '"' || c == '\\') sb.Append('\\').Append(c);
-                else if (c < 0x20) sb.Append("\\u").Append(((int)c).ToString("x4"));
-                else sb.Append(c);
-            }
-            sb.Append("\",");
+            RunLog.Str(sb, value);
+            sb.Append(',');
         }
 
-        private static IEnumerator Send(ScenarioId id, string body, string sentWith, int trained)
+        private static IEnumerator Send(ScenarioId id, string body, int trained)
         {
             UnityWebRequest req = null;
             string reply = null;
@@ -491,10 +469,6 @@ namespace Strafth.AimTrainer
 
         private static string token;
 
-        // This pc's id: what strafth.com knows your Steam account by (it's linked to the pc that posted first), and
-        // what the stats file is signed with.
-        public static string InstallId() { return Token(); }
-
         // Kept in the game's own saved settings, under a name every Dorsth mod shares (Straftat Tournaments logs a
         // one-way hash of it as the pc id). Those settings belong to the pc's user, not the game folder, so a reinstall
         // or a new mod manager profile keeps it. A new pc makes a new one, and strafth.com moves the account over when
@@ -520,7 +494,9 @@ namespace Strafth.AimTrainer
             catch { return null; }
         }
 
-        private static string Token()
+        // This pc's id: what strafth.com knows your Steam account by (it's linked to the pc that posted first), and
+        // what the stats file is signed with.
+        internal static string Token()
         {
             if (token != null) return token;
             // an older version's file (what this install posted with and signed its stats with) wins, once

@@ -20,12 +20,10 @@ namespace Strafth.Social
         public enum State { Loading, Ready, None, Failed }
 
         // what strafth.com sends
-#pragma warning disable CS0649
         [Serializable] public sealed class Best { public string scenario; public float score; public int rank; public int total; public int plays; }
         public sealed class RouteTime { public string Pool, Map, Weapon; public int Spawn, Ms, Rank, Total; }
         [Serializable] public sealed class BenchRow { public string steam; public int place; public float level; }
         [Serializable] public sealed class Hit { public string steam; public string name; }
-#pragma warning restore CS0649
 
         public sealed class Player
         {

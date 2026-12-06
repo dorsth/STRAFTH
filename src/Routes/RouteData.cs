@@ -161,7 +161,6 @@ namespace Strafth.Routes
         }
         // what each pool map's spawners hold, from strafth.com, so a map's weapons show before it's open
         public static readonly Dictionary<string, List<string>> MapItems = new Dictionary<string, List<string>>();
-        public static readonly Dictionary<string, string> Names = new Dictionary<string, string>();
         public static bool Loading, Failed;
         public static int Version;
         private static float loadedAt = -10000f;
@@ -218,14 +217,12 @@ namespace Strafth.Routes
                     yield break;
                 }
                 Maps.Clear();
-                Names.Clear();
                 Picked.Clear();
                 AddShipped();
                 MapItems.Clear();
                 foreach (string raw in req.downloadHandler.text.Split('\n'))
                 {
                     var f = raw.Trim().Split('|');
-                    if (f.Length >= 3 && f[0] == "P") Names[f[1]] = f[2];
                     // "W|map|item;item": what the map's spawners hold
                     if (f.Length >= 3 && f[0] == "W")
                     {

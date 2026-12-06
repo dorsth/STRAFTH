@@ -12,15 +12,12 @@ using UnityEngine.Networking;
 
 namespace Strafth.Routes
 {
-    // Ghosts on a route: a see-through body running a best run beside you, from the same spawn, on the same clock.
-    // Two at most: your own best (kept on this pc with its path when you set it, else read from strafth.com) and another
-    // player's (none by default; a name on the route's leaderboard in the menu picks theirs, again: none). Only on your
-    // screen, nothing in the game is touched: no collision, nobody else sees them.
+    // The ghost on a route: a see-through body running a best run beside you, from the same spawn, on the same clock.
+    // One at a time, none by default: a name on the route's leaderboard in the menu picks theirs, again: none. Your own
+    // name picks your best (kept on this pc with its path when you set it, else read from strafth.com). Only on your
+    // screen, nothing in the game is touched: no collision, nobody else sees it.
     internal static class Ghosts
     {
-        // (no setting: there's no ghost until you click someone on the route's leaderboard, and a second click takes it away)
-        public static void BindConfig(BepInEx.Configuration.ConfigFile c) { }
-
         // a run: its time, and where it was every few hundredths (metres). Runs from 2.0.5 on also have which way the
         // body faced and what its animations were doing (the same values the game sends other players), so the ghost
         // moves like the player did; older runs only have the path, and the ghost guesses the rest from it.
@@ -197,12 +194,6 @@ namespace Strafth.Routes
         private static readonly Dictionary<string, Run> fetched = new Dictionary<string, Run>();
         private static readonly HashSet<string> asking = new HashSet<string>();
 
-        public static ulong Picked(string pool, string map, int spawn, string weapon)
-        {
-            ulong s;
-            return picked.TryGetValue(RouteBoards.Key(pool, map, spawn, weapon), out s) ? s : 0UL;
-        }
-
         // a name clicked on the leaderboard: their ghost (the one already running, clicked again: no ghost). Their run is
         // asked for right away, so it's there for the next run (not only the one after)
         public static void Pick(string pool, string map, int spawn, string weapon, ulong steam)
@@ -224,7 +215,8 @@ namespace Strafth.Routes
         // the player whose ghost runs: the one picked (you too: your best), or nobody
         public static ulong Other(string pool, string map, int spawn, string weapon)
         {
-            return Picked(pool, map, spawn, weapon);
+            ulong s;
+            return picked.TryGetValue(RouteBoards.Key(pool, map, spawn, weapon), out s) ? s : 0UL;
         }
 
         private static Run Fetched(string pool, string map, int spawn, string weapon, ulong steam)
@@ -268,11 +260,10 @@ namespace Strafth.Routes
         // ---------------------------------------------------------- on the map
 
         private static Run mineRun, otherRun;
-        private static bool mineShown;
         private static string mineKey;
         private static string pool, map, weapon;
         private static int spawn = -1;
-        private static Body mineBody, otherBody;
+        private static Body otherBody;
         private static float height = 1.8f, radius = 0.35f;
         private static Vector3 offset = new Vector3(0f, 0.9f, 0f);
         // your player's body, as other players see it, copied once per player: the ghosts are made from it
@@ -300,8 +291,7 @@ namespace Strafth.Routes
                 if (template != null) UnityEngine.Object.Destroy(template);
                 template = Model.Copy(p);
                 templateOf = p.GetInstanceID();
-                // (bodies made from an older copy are made again)
-                if (mineBody != null) { mineBody.Destroy(); mineBody = null; }
+                // (a body made from an older copy is made again)
                 if (otherBody != null) { otherBody.Destroy(); otherBody = null; }
             }
             Refresh();
@@ -321,32 +311,20 @@ namespace Strafth.Routes
             // racing yourself: the raced ghost is your best, and your own ghost doesn't run twice
             Run other = self ? mineAny : vs != 0 ? Fetched(pool, map, spawn, weapon, vs) : null;
             otherRun = other;
-            // one ghost at a time: the one picked (you, someone else); yours doesn't run beside it
-            Run mine = null;
-            mineShown = false;
-            Show(ref mineBody, mine, false);
-            Show(ref otherBody, other, true);
+            // one ghost at a time: the one picked (you, someone else)
+            if (other == null) { if (otherBody != null) otherBody.Hide(); return; }
+            if (otherBody == null || !otherBody.Alive) otherBody = new Body();
+            otherBody.Set(other, height, radius);
         }
 
-        private static void Show(ref Body b, Run r, bool other)
-        {
-            if (r == null) { if (b != null) b.Hide(); return; }
-            if (b == null || !b.Alive) b = new Body(other);
-            b.Set(r, height, radius);
-        }
-
-        // every frame on the route: where the ghosts are at the run's time (0 through the countdown, at the spawn), or gone
+        // every frame on the route: where the ghost is at the run's time (0 through the countdown, at the spawn), or gone
         public static void Frame(bool on, float t)
         {
-            Run mine = mineShown ? mineRun : null;
-            Run other = otherRun;
-            if (mineBody != null) mineBody.Place(on && mine != null ? mine : null, t, offset);
-            if (otherBody != null) otherBody.Place(on && other != null ? other : null, t, offset);
+            if (otherBody != null) otherBody.Place(on ? otherRun : null, t);
         }
 
         public static void Clear()
         {
-            if (mineBody != null) mineBody.Hide();
             if (otherBody != null) otherBody.Hide();
         }
 
@@ -581,9 +559,9 @@ namespace Strafth.Routes
             private float lastT = -1f;
             public bool Alive { get { return root != null; } }
 
-            public Body(bool other)
+            public Body()
             {
-                color = other ? new Color(1f, 0.82f, 0.35f, 0.32f) : new Color(1f, 1f, 1f, 0.26f);
+                color = new Color(1f, 0.82f, 0.35f, 0.32f);
                 root = new GameObject("ST_RouteGhost");
                 UnityEngine.Object.DontDestroyOnLoad(root);
                 // (both white and faint; the name over it says whose it is)
@@ -631,7 +609,7 @@ namespace Strafth.Routes
                 lastT = -1f;
             }
 
-            public void Place(Run r, float t, Vector3 offset)
+            public void Place(Run r, float t)
             {
                 if (r == null || r != run) { if (root.activeSelf) root.SetActive(false); return; }
                 // a moment at the end, holding the weapon where it was picked up, then gone

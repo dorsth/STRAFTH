@@ -20,7 +20,6 @@ namespace Strafth
     internal static class LobbyGrid
     {
         private static readonly Type T = typeof(LobbyGrid);
-        private const int Max = 8;
 
         private static readonly AccessTools.FieldRef<LobbyController, Transform> HostSlot = AccessTools.FieldRefAccess<LobbyController, Transform>("hostPosition");
         private static readonly AccessTools.FieldRef<LobbyController, Transform> TabHostSlot = AccessTools.FieldRefAccess<LobbyController, Transform>("tabhostPosition");
@@ -110,7 +109,7 @@ namespace Strafth
 
         // ---------------------------------------------------------- where things go
 
-        // how many go on the top row, and how big everything is
+        // how many go on the top row and on the bottom one
         private static void Rows(int n, out int top, out int bottom)
         {
             if (n <= 5) { top = n; bottom = 0; }
@@ -158,7 +157,6 @@ namespace Strafth
             }
         }
 
-        // A player row in the lobby list or the tab screen: in its place in the grid. True when it's handled here.
         // Whether a player row sits in the tab screen (not the lobby). Its parent's name is read once per parent:
         // reading a name makes a new string, and this runs for every row every frame.
         private static Transform tabParent,lobbyParent;
@@ -172,6 +170,7 @@ namespace Strafth
             return tab;
         }
 
+        // A player row in the lobby list or the tab screen: in its place in the grid. True when it's handled here.
         public static bool Place(PlayerListItem item)
         {
             if (!on) return false;
@@ -305,7 +304,7 @@ namespace Strafth
         private static void Grow(LobbyController lc)
         {
             var p = lc.previews;
-            if (p == null || p.Length == 0 || p.Length >= Max) return;
+            if (p == null || p.Length == 0 || p.Length >= Lobby.MaxPlayers) return;
             AboubiPreviewLobby template = null;
             foreach (var x in p) if (x != null) { template = x; break; }
             if (template == null) return;
@@ -317,8 +316,8 @@ namespace Strafth
                 Vector3 h = PreviewHome(p[i]);
                 homes[i] = h != Vector3.zero ? h : p[i].transform.position;
             }
-            var grown = new AboubiPreviewLobby[Max];
-            for (int i = 0; i < Max; i++)
+            var grown = new AboubiPreviewLobby[Lobby.MaxPlayers];
+            for (int i = 0; i < Lobby.MaxPlayers; i++)
             {
                 if (i < p.Length && p[i] != null) { grown[i] = p[i]; continue; }
                 var go = UnityEngine.Object.Instantiate(template.gameObject, template.transform.parent);

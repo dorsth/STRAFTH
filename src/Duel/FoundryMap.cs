@@ -300,7 +300,7 @@ namespace Strafth.Duels
 
         private static void Drum(int k, float x, float z, float a, float h)
         {
-            MapDraw.S.Octagon(MapDraw.Turn(new Vector3(x, 0f, z), k), a, 0f, h, 7);
+            MapDraw.S.Octagon(MapKit.Turn(new Vector3(x, 0f, z), k), a, 0f, h, 7);
         }
 
         private static void Press(int k, float cx, float cz)

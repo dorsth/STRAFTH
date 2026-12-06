@@ -5,8 +5,8 @@ using System;
 
 namespace Strafth
 {
-    // A fixed set of skies made in code, the same for everyone. Uses the procedural sky shader when the game has it,
-    // otherwise a drawn gradient.
+    // A fixed set of skies made in code, the same for everyone. Drawn onto a six sided skybox when the game has that
+    // shader, otherwise a drawn gradient on the panoramic one, otherwise the procedural sky shader.
     internal static class Skies
     {
         private sealed class Preset

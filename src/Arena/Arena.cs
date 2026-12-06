@@ -298,8 +298,8 @@ namespace Strafth
             return go;
         }
 
-        // A box that can be switched on and off (the screen between the islands during the countdown). Like Decor
-        // it doesn't count toward the layout's size.
+        // A box that can be switched on and off (the screen between the islands during the countdown). It doesn't
+        // count toward the layout's size.
         public GameObject Panel(Vector3 min, Vector3 max)
         {
             return Loose(min, max, null);

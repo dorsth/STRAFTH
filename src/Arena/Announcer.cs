@@ -2,20 +2,6 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
-using FishNet;
-using FishNet.Component.Transforming;
-using FishNet.Managing.Client;
-using FishNet.Managing.Timing;
-using FishNet.Object;
-using HarmonyLib;
-using Strafth.AimTrainer;
-using System.Collections;
-using System.Globalization;
-using System.Reflection;
-using TMPro;
-using UnityEngine.InputSystem;
-using UnityEngine.Rendering;
-using UnityEngine.SceneManagement;
 
 namespace Strafth
 {

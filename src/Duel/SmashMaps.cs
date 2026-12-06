@@ -8,7 +8,7 @@ namespace Strafth.Duels
 {
     // Smash, after Kovaak's Smash Quake mod: no health, every hit adds to your knockback percent and launches
     // you away, the higher it is the further you fly. Knock everyone else off the arena. Five lives each, the last
-    // one standing wins. Three arenas over the void, 55 to 75m across with 8 spawns each.
+    // one standing wins. Arenas over the void with 8 spawns each.
     internal static class SmashMaps
     {
         public static readonly ModeDef Def = new ModeDef

@@ -18,7 +18,8 @@ namespace Strafth
         public static ConfigEntry<bool> CountdownHundredths;
         public static ConfigEntry<float> Volume,GunVolume;
         public static ConfigEntry<string> BotSuit,BotHat,Sky,HitSound,HeadSound,KillSound,Event,InstagibMap,SmashMap;
-        // smash: the key for each of the four guns
+        // smash: the four guns, and the key for each
+        public static readonly string[] SmashGuns = { "kusma", "smith", "shotgun", "rocket launcher" };
         public static ConfigEntry<KeyboardShortcut>[] SmashKeys;
         public static ConfigEntry<int> InstagibMinutes,InstagibFrags,DuelRounds;
         public static ConfigEntry<bool> SmashTeams;
@@ -101,11 +102,10 @@ namespace Strafth
             DuelRounds = c.Bind("Multiplayer", "Vamp 1v1 first to", 10, new ConfigDescription("Rounds to win, 10 to 30.", new AcceptableValueRange<int>(10, 30)));
             LgRounds = c.Bind("Multiplayer", "Vamp LG 1v1 rounds to win", 5, new ConfigDescription("Rounds to win, 5 to 20.", new AcceptableValueRange<int>(5, 20)));
             InstagibFrags = c.Bind("Multiplayer", "Instagib frag limit", 30, new ConfigDescription("Kills to win, 20 to 50.", new AcceptableValueRange<int>(20, 50)));
-            string[] smashGuns = new string[4] { "kusma", "smith", "shotgun", "rocket launcher" };
-            SmashKeys = new ConfigEntry<KeyboardShortcut>[smashGuns.Length];
-            for (int i = 0; i < smashGuns.Length; i++)
+            SmashKeys = new ConfigEntry<KeyboardShortcut>[SmashGuns.Length];
+            for (int i = 0; i < SmashGuns.Length; i++)
             {
-                SmashKeys[i] = c.Bind("Smash keys", "Slot " + (i + 1) + " " + smashGuns[i], new KeyboardShortcut((KeyCode)(49 + i)), "Takes out the " + smashGuns[i] + " in smash.");
+                SmashKeys[i] = c.Bind("Smash keys", "Slot " + (i + 1) + " " + SmashGuns[i], new KeyboardShortcut((KeyCode)(49 + i)), "Takes out the " + SmashGuns[i] + " in smash.");
             }
             GunGameKeys = new ConfigEntry<KeyboardShortcut>[2]
             {

@@ -96,13 +96,6 @@ namespace Strafth
                 w.timeBetweenFire *= 2.2f;
                 Game.SetField(w, "playerKnockback", 0f);
                 break;
-            case GunKind.Sniper:
-            case GunKind.Smith:
-            case GunKind.Revolver:
-            case GunKind.FG:
-            case GunKind.Kusma:
-            case GunKind.Flamberge:
-                break;
             }
         }
 

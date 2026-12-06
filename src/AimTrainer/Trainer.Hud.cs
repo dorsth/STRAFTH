@@ -142,8 +142,7 @@ namespace Strafth.AimTrainer
             return upArrow;
         }
 
-        // the fill goes up to your best score and is full once you pass it; the number is your best, then how far
-        // over it you are
+        // the fill goes up to your best score and is full once you pass it
         private void UpdatePb(bool running)
         {
             float high = running && cur != null ? Records.Get(cur.Id).High : -1f;

@@ -1,12 +1,11 @@
 // STRAFTH - a STRAFTAT mod (BepInEx 5). Dorsth was here.
 using System.Collections.Generic;
 using UnityEngine;
-using System.Globalization;
 
 namespace Strafth.AimTrainer
 {
-    // Saved in the config and the scores file by name. Ids of retired scenarios (CircleClicking, Flick, FarStrafes, Duel,
-    // KusmaBounce, AirFlick) stay so old files still read.
+    // Saved in the config and the scores file by name. Ids of retired scenarios (KusmaBounce, AirFlick) stay so old
+    // files still read.
     internal enum ScenarioId { 	GroundClicking,
         PasuClicking,
         SmithClicking,
@@ -47,7 +46,6 @@ namespace Strafth.AimTrainer
         FgDoubleJump,
         KusmaUnevenFar
 }
-    // Duel is retired, kept so old scores still read
     internal enum ScoreKind { 	Kills,
         Clear,
         Track
@@ -76,7 +74,7 @@ namespace Strafth.AimTrainer
     {
         // a player strafing on the ground at full speed covers 8.5m a second, bots never go faster than that
         public float Speed = Bot.GroundSpeed,TapMin = 0.14f,TapMax = 0.5f;
-        public float Long,Circle,Slide,Jump,Crouch,Walk;
+        public float Long,Circle,Slide,Jump,Walk;
         // part of the slides that go toward or away from you instead of to the side
         public float SlideAny;
         // part of the slides held for a second or two, no jump at the end
@@ -156,8 +154,7 @@ namespace Strafth.AimTrainer
         };
 
         // Speeds are capped at real ground strafing speed (Bot.GroundSpeed), so the movement tuning here is about
-        // how often they change direction, jump and slide. Taps got longer and jumps rarer across the board, the
-        // clicking, peek and tracking ones the most: they were too hard.
+        // how often they change direction, jump and slide.
         public static readonly ScenarioDef[] All = new ScenarioDef[]
         {
             new ScenarioDef
@@ -217,7 +214,6 @@ namespace Strafth.AimTrainer
                     Circle = 0.14f,
                     Slide = 0.07f,
                     Jump = 0.4f,
-                    Crouch = 0.02f,
                     Walk = 0.08f,
                     SideSlides = true
                 }
@@ -244,7 +240,6 @@ namespace Strafth.AimTrainer
                     Long = 0.22f,
                     Circle = 0.5f,
                     Jump = 0.14f,
-                    Crouch = 0.03f
                 }
             },
             new ScenarioDef
@@ -289,7 +284,6 @@ namespace Strafth.AimTrainer
                     Circle = 0.1f,
                     Slide = 0.02f,
                     Jump = 0.05f,
-                    Crouch = 0.04f,
                     Walk = 0.22f
                 }
             },
@@ -321,7 +315,6 @@ namespace Strafth.AimTrainer
                     Circle = 0.28f,
                     Slide = 0.02f,
                     Jump = 0.06f,
-                    Crouch = 0.04f,
                     Walk = 0.25f
                 }
             },
@@ -353,7 +346,6 @@ namespace Strafth.AimTrainer
                     Circle = 0.28f,
                     Slide = 0.02f,
                     Jump = 0.06f,
-                    Crouch = 0.04f,
                     Walk = 0.25f
                 }
             },
@@ -431,7 +423,6 @@ namespace Strafth.AimTrainer
                     Slide = 0.45f,
                     SlideAny = 0.45f,
                     Jump = 0.25f,
-                    Crouch = 0.02f
                 }
             },
             new ScenarioDef
@@ -461,7 +452,6 @@ namespace Strafth.AimTrainer
                     Slide = 0.2f,
                     SlideAny = 0.3f,
                     Jump = 0.06f,
-                    Crouch = 0.03f,
                     Walk = 0.06f
                 }
             },
@@ -516,7 +506,6 @@ namespace Strafth.AimTrainer
                     Circle = 0.18f,
                     Slide = 0.05f,
                     Jump = 0.12f,
-                    Crouch = 0.06f,
                     SideSlides = true
                 }
             },
@@ -542,7 +531,6 @@ namespace Strafth.AimTrainer
                     Long = 0.08f,
                     Circle = 0.12f,
                     Jump = 0.1f,
-                    Crouch = 0.05f,
                     Walk = 0.08f
                 }
             },
@@ -568,7 +556,6 @@ namespace Strafth.AimTrainer
                     TapMin = 0.2f,
                     TapMax = 0.65f,
                     Long = 0.2f,
-                    Crouch = 0.04f
                 }
             },
             new ScenarioDef
@@ -669,7 +656,6 @@ namespace Strafth.AimTrainer
                     Circle = 0.14f,
                     Slide = 0.05f,
                     Jump = 0.1f,
-                    Crouch = 0.05f,
                     Walk = 0.12f,
                     SideSlides = true
                 }
@@ -724,7 +710,6 @@ namespace Strafth.AimTrainer
                     Circle = 0.2f,
                     Slide = 0.08f,
                     Jump = 0.14f,
-                    Crouch = 0.06f,
                     Walk = 0.08f
                 }
             },
@@ -751,7 +736,6 @@ namespace Strafth.AimTrainer
                     Circle = 0.18f,
                     Slide = 0.05f,
                     Jump = 0.12f,
-                    Crouch = 0.05f,
                     Walk = 0.12f
                 }
             },
@@ -780,7 +764,6 @@ namespace Strafth.AimTrainer
                     Slide = 0.12f,
                     SlideAny = 0.15f,
                     LongSlide = 0.6f,
-                    Crouch = 0.03f,
                     Smooth = true
                 }
             },
@@ -808,7 +791,6 @@ namespace Strafth.AimTrainer
                     Long = 0.18f,
                     Circle = 0.14f,
                     Slide = 0.06f,
-                    Crouch = 0.04f,
                     LeapScale = 0.8f,
                     Smooth = true
                 }
@@ -838,7 +820,6 @@ namespace Strafth.AimTrainer
                     Circle = 0.15f,
                     Slide = 0.08f,
                     Jump = 0.12f,
-                    Crouch = 0.05f,
                     Smooth = true
                 }
             },
@@ -866,7 +847,6 @@ namespace Strafth.AimTrainer
                     Circle = 0.1f,
                     Slide = 0.04f,
                     Jump = 0.1f,
-                    Crouch = 0.1f,
                     Walk = 0.25f
                 }
             },
@@ -893,7 +873,6 @@ namespace Strafth.AimTrainer
                     Circle = 0.15f,
                     Slide = 0.05f,
                     Jump = 0.12f,
-                    Crouch = 0.08f,
                     Walk = 0.15f
                 }
             },
@@ -923,7 +902,6 @@ namespace Strafth.AimTrainer
                     Circle = 0.14f,
                     Slide = 0.04f,
                     Jump = 0.06f,
-                    Crouch = 0.03f,
                     Smooth = true,
                     SideSlides = true
                 }
@@ -1116,7 +1094,7 @@ namespace Strafth.AimTrainer
                 lines.Add("small accuracy penalty");
                 break;
             case ScoreKind.Track:
-                lines.Add(Fmt(10f) + " per hit");
+                lines.Add(Fmt(Trainer.PerHit) + " per hit");
                 lines.Add("no accuracy penalty");
                 break;
             }

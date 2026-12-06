@@ -1,7 +1,6 @@
 // STRAFTH - a STRAFTAT mod (BepInEx 5). Dorsth was here.
 using System;
 using System.Collections;
-using System.Collections.Generic;
 using System.Reflection;
 using FishNet;
 using FishNet.Object;
@@ -111,7 +110,7 @@ namespace Strafth.AimTrainer
                 yield return null;
                 if (go == null || arena == null || Game.LocalPlayer == null) { Gear.Despawn(go); grantFailures++; granting = false; yield break; }
 
-                SetUpWeapon(go.GetComponent<Weapon>(), kind);
+                GunTags.Tag(go.GetComponent<Weapon>(), kind);
                 gear.Set(go, right);
                 if (!Gear.Equip(pickup, go, right)) ok = false;
                 yield return null;
@@ -156,8 +155,5 @@ namespace Strafth.AimTrainer
             }
             if (Mathf.Abs(step.y) > 0.00001f) p.transform.rotation *= Quaternion.Euler(0f, step.y, 0f);
         }
-
-        // Once per spawned gun: the changes its kind gets (see GunTags).
-        internal static void SetUpWeapon(Weapon w, GunKind kind) { GunTags.Tag(w, kind); }
     }
 }

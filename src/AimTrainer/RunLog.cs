@@ -1,5 +1,4 @@
 // STRAFTH - a STRAFTAT mod (BepInEx 5). Dorsth was here.
-using System;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
@@ -248,7 +247,7 @@ namespace Strafth.AimTrainer
         // angles in hundredths of a degree
         private static int C(float deg) { return Mathf.RoundToInt(deg * 100f); }
 
-        private static void Str(StringBuilder sb, string s)
+        internal static void Str(StringBuilder sb, string s)
         {
             sb.Append('"');
             foreach (char c in s ?? "")

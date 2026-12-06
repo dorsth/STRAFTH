@@ -166,7 +166,7 @@ namespace Strafth
             int count;
             try
             {
-                count = SteamNetworkingMessages.ReceiveMessagesOnChannel(74711, inbox, inbox.Length);
+                count = SteamNetworkingMessages.ReceiveMessagesOnChannel(Channel, inbox, inbox.Length);
             }
             catch
             {
@@ -202,7 +202,7 @@ namespace Strafth
         private static void Dispatch(ulong from, string text)
         {
             string[] parts = text.Split('|');
-            if (parts.Length >= 2 && !(parts[0] != "STRAFTH1") && handlers.TryGetValue(parts[1], out var handler))
+            if (parts.Length >= 2 && parts[0] == Tag && handlers.TryGetValue(parts[1], out var handler))
             {
                 string[] fields = new string[parts.Length - 2];
                 Array.Copy(parts, 2, fields, 0, fields.Length);

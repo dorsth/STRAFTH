@@ -119,8 +119,6 @@ namespace Strafth
         public const float SideW = 360f, SideGap = 10f;
         private static bool sideShown;
         // the window stays where it is when the side panel comes up (no push), the panel slides out from under it
-        private static float shift;
-        private static float Shift { get { return 0f; } }
         private static bool sideWasShown;
 
         // Where the menu opens when nothing is going on: your profile the first time each launch, then the page you
@@ -459,12 +457,9 @@ namespace Strafth
 
         private void TryAvatar()
         {
-            avatarRetry = Time.unscaledTime + 1f;
-            string n;
-            var t = UI.Avatar(out n);
-            if (!string.IsNullOrEmpty(n)) steamName = n;
+            TryAvatarQuiet();
             // built again once the mouse is up, never under a drag
-            if (t != null) { avatar = t; RebuildWhenReleased(); }
+            if (avatar != null) RebuildWhenReleased();
         }
 
         private void Build()
@@ -488,7 +483,7 @@ namespace Strafth
             Vector2 anchorMin = (rectTransform2.anchorMax = new Vector2(0.5f, 0.5f));
             rectTransform2.anchorMin = anchorMin;
             rectTransform2.sizeDelta = new Vector2(1080f, 680f);
-            rectTransform2.anchoredPosition = ClampSpot(Spot()) - new Vector2(shift, 0f);
+            rectTransform2.anchoredPosition = ClampSpot(Spot());
             glass.raycastTarget = true;
             // the top bar moves the window
             var dragBar = UI.Panel(rectTransform2, new Color(0f, 0f, 0f, 0f));
@@ -496,11 +491,10 @@ namespace Strafth
             UI.At(dragBar.rectTransform, 0f, 0f, 1080f, 72f);
             var drag = dragBar.gameObject.AddComponent<WindowDrag>();
             drag.Window = rectTransform2;
-            // dragged by the window, kept as the middle of the window and its panel
-            drag.Clamp = p => ClampSpot(p + new Vector2(shift, 0f)) - new Vector2(shift, 0f);
-            drag.Moving = p => spot = p + new Vector2(shift, 0f);
-            drag.Moved = p => SaveSpot(p + new Vector2(shift, 0f));
-            drag.Center = new Vector2(-Shift, 0f);
+            drag.Clamp = p => ClampSpot(p);
+            drag.Moving = p => spot = p;
+            drag.Moved = p => SaveSpot(p);
+            drag.Center = Vector2.zero;
             // your picture and name open your profile
             Image meLit = page.Tab != null && !page.Tab.InNav ? UI.Accent(rectTransform2) : null;
             var meButton = UI.Btn(rectTransform2, null, 20f, OpenProfile);
@@ -643,19 +637,15 @@ namespace Strafth
             }
             if (scrolledPage != page) { scrolledPage = page; scrolledTo = 0f; }
             RectTransform sidePanel = sideShown ? BuildSide(rectTransform2) : null;
-            // the panel slides out from behind the window as the window moves over to make room (and back when it's
-            // gone): a fifth of a second, then the slide switches itself off
+            // the panel slides out from behind the window: a fifth of a second, then the slide switches itself off
             bool sideNew = sideShown && !sideWasShown;
             sideWasShown = sideShown;
-            if (sideNew || !Mathf.Approximately(shift, Shift))
+            if (sideNew)
             {
                 var slide = rectTransform2.gameObject.AddComponent<SideSlide>();
                 slide.Window = rectTransform2;
                 slide.Side = sidePanel;
-                slide.From = shift;
-                slide.To = Shift;
                 slide.Spot = () => ClampSpot(Spot());
-                slide.Set = v => shift = v;
             }
             // last on the window: makes it solid in the menu's picture (see Blur.AlphaOnly)
             var seal = UI.Panel(rectTransform2, Color.white, UI.Round);
@@ -947,7 +937,7 @@ namespace Strafth
 
         private const float ControlX = 250f,RightEdge = 794f;
 
-        // A full width clickable row with an optional value on the right, and an optional tip on hover.
+        // A full width clickable row with an optional value on the right. The tip isn't shown, it only goes into the menu's search.
         public Button Row(string left, string right, UnityAction onClick, bool selected = false, string tip = null, Color? rightColor = null)
         {
             if (Recorded != null && !Unlisted) Recorded.Add(left + (tip != null ? "\n" + tip : ""));
@@ -1473,14 +1463,11 @@ namespace Strafth
         }
     }
 
-    // The side panel's way in and out: the window glides over by half the panel's width while the panel slides out
-    // from under its edge and fades in. Only runs while it moves.
+    // The side panel's way in: it slides out from under the window's edge and fades in. Only runs while it moves.
     internal sealed class SideSlide : MonoBehaviour
     {
         public RectTransform Window, Side;
-        public float From, To;
         public Func<Vector2> Spot;
-        public Action<float> Set;
         private float t;
         private CanvasGroup fade;
         private const float Time_ = 0.2f, Tuck = 40f;
@@ -1497,9 +1484,7 @@ namespace Strafth
         {
             t = Mathf.Min(1f, t + dt / Time_);
             float e = 1f - (1f - t) * (1f - t) * (1f - t);
-            float now = Mathf.Lerp(From, To, e);
-            Set(now);
-            if (Window != null) Window.anchoredPosition = new Vector2(Spot().x - now, Window.anchoredPosition.y);
+            if (Window != null) Window.anchoredPosition = new Vector2(Spot().x, Window.anchoredPosition.y);
             if (Side != null)
             {
                 Side.anchoredPosition = new Vector2(Shell.W + Shell.SideGap - Tuck * (1f - e), Side.anchoredPosition.y);

@@ -69,7 +69,6 @@ namespace Strafth.Routes
             KeysHud = c.Bind("Route trainer", "Keys hud", true, "The keys you press at the bottom on a route.");
             SpeedHud = c.Bind("Route trainer", "Speed hud", true, "Your speed at the bottom on a route.");
             ShareTimes = c.Bind("Route trainer", "Share times", true, "Post your route times to the route times on strafth.com, under your Steam name. Separate from sharing aim trainer scores.");
-            Ghosts.BindConfig(c);
             CountdownCfg = c.Bind("Route trainer", "Countdown", 3, new BepInEx.Configuration.ConfigDescription("Seconds of countdown before a route starts, 1 to 3, or 0 to start right away.", new BepInEx.Configuration.AcceptableValueRange<int>(0, 3)));
         }
 
@@ -126,12 +125,6 @@ namespace Strafth.Routes
         public static List<string> Weapons(RoutePool.MapEntry e, IEnumerable<string> items)
         {
             var set = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (string raw in items)
-            {
-                string n = raw, to;
-                if (e != null && e.Swaps.TryGetValue(n, out to)) n = to;
-                if (!string.IsNullOrEmpty(n)) set.Add(n);
-            }
             // where the map has a weapon on two spawners or more: a route to two of it, one in each hand, and on the maps
             // where it matters which one you go for, a route to each (Spots)
             var count = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
@@ -140,6 +133,7 @@ namespace Strafth.Routes
                 string n = raw, to;
                 if (e != null && e.Swaps.TryGetValue(n, out to)) n = to;
                 if (string.IsNullOrEmpty(n)) continue;
+                set.Add(n);
                 int c;
                 count.TryGetValue(n, out c);
                 count[n] = c + 1;
@@ -188,18 +182,13 @@ namespace Strafth.Routes
             try
             {
                 var sm = SpawnerManager.Instance;
-                if (sm != null && swapsChanged && !SwapsAre(sm, e))
-                {
-                    sm.sync___set_value_randomiseWeapons(false, true);
-                    sm.sync___set_value_swapGuns(e.Swaps.Count > 0, true);
-                    sm.SyncRandomSettings(new Dictionary<string, string>(e.Swaps));
-                }
+                if (sm != null && swapsChanged && !SwapsAre(sm, e)) SetSwaps(sm, e);
             }
             catch (Exception ex) { Plugin.Log.LogWarning("Routes: couldn't set the cup's weapon swaps (" + ex.Message + ")"); }
             // every try: all weapons fresh from their spawners, like at the start of a round. A melee still on its
             // spawner stays, also the first time (setting the swaps as you come onto the map made the map's own melee
             // new, and only the map's own has no collision, so the light/heavy cancel works with it)
-            ResetItems(all: true, keepMelee: true);
+            ResetItems();
             Props.Reset();
         }
 
@@ -221,9 +210,16 @@ namespace Strafth.Routes
             catch (System.Exception fail) { Plugin.WarnOnce("RouteTrainer.NoteHands", fail); }
         }
 
+        private static void SetSwaps(SpawnerManager sm, RoutePool.MapEntry e)
+        {
+            sm.sync___set_value_randomiseWeapons(false, true);
+            sm.sync___set_value_swapGuns(e.Swaps.Count > 0, true);
+            sm.SyncRandomSettings(new Dictionary<string, string>(e.Swaps));
+        }
+
         // A melee made while you're on the map doesn't act like the one the map loads with (dropped at your feet it
         // shoves you, the light/heavy cancel doesn't work), so a melee that's still on its spawner is kept, not made new.
-        private static void ResetItems(bool all, bool keepMelee = true)
+        private static void ResetItems()
         {
             if (!InstanceFinder.IsServer || SpawnerItem == null) return;
             NoteHands();
@@ -246,12 +242,12 @@ namespace Strafth.Routes
                     keep.Add(own);
                     continue;
                 }
-                // still sitting on its spawner: stays (unless the swaps changed)
+                // a melee still sitting on its spawner: stays (unless the swaps changed)
                 bool held = ib != null && inHands.Contains(ib.gameObject);
                 // (a weapon floats above its pad and bobs half a metre: within two metres counts as on it)
                 bool onSpawner = ib != null && !held && !ib.isTaken && ib.rootObject == null && (ib.transform.position - s.transform.position).sqrMagnitude < 4f;
                 // (one the cup swaps for another weapon goes, so the spawner makes the swapped one)
-                if (onSpawner && !Melees.Swapped(ib) && (!all || (keepMelee && ib.GetComponent<MeleeWeapon>() != null))) { keep.Add(ib); continue; }
+                if (onSpawner && !Melees.Swapped(ib) && ib.GetComponent<MeleeWeapon>() != null) { keep.Add(ib); continue; }
                 if (ib != null && !held) Remove(ib);
                 SpawnerItem.SetValue(s, null);
                 try { s.Spawn(); } catch (Exception ex) { Plugin.Log.LogInfo("Routes: a spawner didn't spawn (" + ex.Message + ")"); }
@@ -331,8 +327,7 @@ namespace Strafth.Routes
             if (e == null) { Game.Notify(why); return; }
             if (Map != e.Map) { Pool = e.Pool; Map = e.Map; }
             armed = true;
-            // a melee was made new since the map opened: the map is opened again, so every melee is the map's own
-            // (only that one has no collision and lets you cancel with it), and the route starts once it's there
+            // no player yet (dead, or still coming in): the run starts when you spawn
             var p = Game.LocalPlayer;
             if (p == null) { againOnSpawn = true; return; }
             var spawns = Spawns(Pool);
@@ -405,9 +400,7 @@ namespace Strafth.Routes
                 var e = RoutePool.Find(Pool, mapName) ?? RoutePool.ForScene(mapName);
                 var sm = SpawnerManager.Instance;
                 if (e == null || sm == null) return;
-                sm.sync___set_value_randomiseWeapons(false, true);
-                sm.sync___set_value_swapGuns(e.Swaps.Count > 0, true);
-                sm.SyncRandomSettings(new Dictionary<string, string>(e.Swaps));
+                SetSwaps(sm, e);
             }
             catch (Exception ex) { Plugin.Log.LogInfo("Routes: swaps on load " + ex.Message); }
         }
@@ -631,7 +624,7 @@ namespace Strafth.Routes
             goAt = Time.realtimeSinceStartup;
             // every weapon made new on the go, the way a round starts: each one is its spawner's first, turning from the
             // same pose every try whatever the countdown was (a melee still on its spawner stays as it is)
-            ResetItems(all: true, keepMelee: true);
+            ResetItems();
             nextSample = 0f;
             Sample(p, 0f);
             RouteCheck.Begin(p);
@@ -1445,7 +1438,7 @@ namespace Strafth.Routes
                     var info = Harmony.GetPatchInfo(m);
                     if (info == null) continue;
                     foreach (string owner in info.Owners)
-                        if (owner != "dorsth.straftat.strafth" && !found.Contains(owner)) found.Add(owner);
+                        if (owner != Plugin.Guid && !found.Contains(owner)) found.Add(owner);
                 }
             }
             catch (System.Exception fail) { Plugin.WarnOnce("RouteTrainer.Hooks", fail); }

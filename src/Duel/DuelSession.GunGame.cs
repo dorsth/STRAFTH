@@ -7,16 +7,6 @@ using FishNet.Object;
 using Strafth.AimTrainer;
 using UnityEngine;
 using Object = UnityEngine.Object;
-using FishNet.Component.Transforming;
-using FishNet.Managing.Client;
-using FishNet.Managing.Timing;
-using HarmonyLib;
-using System.Globalization;
-using System.Reflection;
-using TMPro;
-using UnityEngine.InputSystem;
-using UnityEngine.Rendering;
-using UnityEngine.SceneManagement;
 
 namespace Strafth.Duels
 {
@@ -351,13 +341,7 @@ namespace Strafth.Duels
         // The top line in gun game: your gun and the next one, the time left. Spectators see who's in front.
         private string GgTopLine()
         {
-            string clock = "";
-            if (timeLimit > 0f)
-            {
-                float played = Mathf.Max(0f, Time.time - startedAt - 3f);
-                int left = Mathf.Max(0, Mathf.CeilToInt(timeLimit - played));
-                clock = left / 60 + ":" + (left % 60).ToString("00", CultureInfo.InvariantCulture);
-            }
+            string clock = ClockText();
             if (Spectating || !roster.Contains(Net.Me))
             {
                 ulong leader = GgLeader();

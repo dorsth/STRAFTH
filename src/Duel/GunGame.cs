@@ -3,14 +3,13 @@ using System.Collections.Generic;
 using Strafth.AimTrainer;
 using TMPro;
 using UnityEngine;
-using Object = UnityEngine.Object;
 using System;
 using UnityEngine.Rendering;
 
 namespace Strafth.Duels
 {
     // Gun game: the ladder of guns, and the golden impetus at the top of it. The rules are in
-    // DuelSession.GunGame.cs, the map in NuketownMap.cs.
+    // DuelSession.GunGame.cs, the maps in the *Map.cs files.
     internal static class GunGame
     {
         public static int Count => names.Length;
@@ -395,7 +394,7 @@ namespace Strafth.Duels
         }
     }
 
-    // The gun game mode and its map.
+    // The gun game mode and its maps.
     internal static class GunGameMaps
     {
         public static readonly ModeDef Def = new ModeDef

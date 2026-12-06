@@ -20,7 +20,7 @@ using FishNet.Managing.Client;
 
 namespace Strafth.Duels
 {
-    // The multiplayer modes (vamp playground, vamp 1v1, instagib, smash) for the players in your game who have
+    // The multiplayer modes (vamp 1v1, vamp lg, instagib, smash, gun game) for the players in your game who have
     // STRAFTH. The host (whoever hosts explore mode) runs it: picks the spot, hands out the guns, keeps score,
     // decides kills and when the match is over. Every player builds the arena on their own side, the same way the
     // trainer does, with their own visuals settings.
@@ -924,7 +924,7 @@ namespace Strafth.Duels
             }
             foreach (ulong item in roster)
             {
-                SetHealth(item, Mode.Smash ? 4000f : MaxHealth);
+                SetHealth(item, Mode.Smash ? SmashHealth : MaxHealth);
             }
             foreach (ulong spec in specs)
             {
@@ -1267,7 +1267,7 @@ namespace Strafth.Duels
             gear.HideNew(gameObject);
             if (!Mode.GunGame)
             {
-                Trainer.SetUpWeapon(gameObject.GetComponent<Weapon>(), Stage.Gun);
+                GunTags.Tag(gameObject.GetComponent<Weapon>(), Stage.Gun);
             }
             else if (GunGame.IsImpetus(gameObject.GetComponent<Weapon>()))
             {
@@ -1314,7 +1314,7 @@ namespace Strafth.Duels
             else if (timeLimit > 0f && Time.time - startedAt >= timeLimit + CountdownTime) EndMatch(Leader());
         }
 
-        // The other players on your side: their guns play at your gun volume (or not at all in the vamp modes) and
+        // The other players on your side: their guns play at your gun volume (quieter in the vamp modes) and
         // leave no blood, and they get the outline from your visuals settings.
         private readonly List<PlayerSetup> outlined = new List<PlayerSetup>();
         private readonly HashSet<Weapon> tended = new HashSet<Weapon>();
@@ -1419,8 +1419,7 @@ namespace Strafth.Duels
         public void NoteImpact(Weapon w) { if (Active && gear.Holds(w)) ownImpactFrame = Time.frameCount; }
         public bool MuteImpactNow { get { return Active && Mode.Vamp > 0f && Time.frameCount - ownImpactFrame > 2; } }
 
-        // Your own shot, before the gun works out the hit. Counts it for accuracy, and remembers how the player it's
-        // about to hit looks, since a killing hit hides them on your side right after (see Spare).
+        // Your own shot, before the gun works out the hit: counted for accuracy.
         public void OnShot(Weapon w, Vector3 origin, Vector3 dir)
         {
             // the game checks this shot's hit right after: the other players where you see them
@@ -1978,13 +1977,7 @@ namespace Strafth.Duels
             }
             if (Mode.Smash) return Stage.Name + "   " + AliveCount() + " left";
             if (Mode.GunGame) return GgTopLine();
-            string s = "";
-            if (timeLimit > 0f)
-            {
-                float elapsed = Mathf.Max(0f, Time.time - startedAt - CountdownTime);
-                int left = Mathf.Max(0, Mathf.CeilToInt(timeLimit - elapsed));
-                s = (left / 60) + ":" + (left % 60).ToString("00", CultureInfo.InvariantCulture);
-            }
+            string s = ClockText();
             if (killLimit > 0) s += (s.Length > 0 ? "   " : "") + "first to " + killLimit;
             return s;
         }
@@ -2130,7 +2123,7 @@ namespace Strafth.Duels
             }
         }
 
-        // Everyone's line, sent to everyone: "id:kills:deaths:shots:hits:pct:lives:state" joined by commas.
+        // Everyone's line, sent to everyone: "id:kills:deaths:shots:hits:pct:lives:state:guns:level:assists" joined by commas.
         private void SendBoard()
         {
             boardDirtyAt = -1f;
@@ -2731,7 +2724,6 @@ namespace Strafth.Duels
                 hud.Show(on: false);
             }
             HudLock.Restore();
-            SmashHud(on: false);
             ResetBoost(on: false);
             ClearBeams();
         }
@@ -3104,7 +3096,6 @@ namespace Strafth.Duels
                     hits++;
                     beamDealt.TryGetValue(target, out var value);
                     beamDealt[target] = value + BeamHit;
-                    // (no hit sparks for now)
                 }
             }
             if (Time.time >= beamNextSend)
@@ -3255,7 +3246,7 @@ namespace Strafth.Duels
             if (!(hp <= 0f) && !(shooter.sync___get_value_health() <= 0f))
             {
                 float taken = Mathf.Min(dmg, hp);
-                shooter.sync___set_value_health(Mathf.Min(8f, shooter.sync___get_value_health() + taken * Mode.Vamp), asServer: true);
+                shooter.sync___set_value_health(Mathf.Min(FullHealth, shooter.sync___get_value_health() + taken * Mode.Vamp), asServer: true);
                 lastHit[vid] = new KeyValuePair<ulong, float>(from, Time.time);
                 if (hp - dmg > 0f)
                 {
@@ -3322,7 +3313,7 @@ namespace Strafth.Duels
         private static readonly Keyframe[] widthKeys = new Keyframe[12];
         private static readonly AnimationCurve widthCurve = new AnimationCurve();
         private const float BeamFullWidthAt = 8f;
-        // how thick the beam is drawn (1 was the first size)
+        // how thick the beam is drawn
         private const float BeamSize = 0.7f;
 
         private static AnimationCurve BeamWidths(Vector3 eye, float floor)
@@ -4021,19 +4012,14 @@ namespace Strafth.Duels
             Announcer.Clear();
         }
 
-        private static void Call(Announcer.Line line, int rank, string kind, float life = 3f)
-        {
-            Announcer.Say(line, rank, kind, life);
-        }
-
         private void CallFight()
         {
-            Call(Announcer.Line.Fight, RankFight, "fight", 1.5f);
+            Announcer.Say(Announcer.Line.Fight, RankFight, "fight", 1.5f);
         }
 
         private void CallEnd(bool won)
         {
-            Call(won ? Announcer.Line.Victory : Announcer.Line.Defeat, RankEnd, "end", 6f);
+            Announcer.Say(won ? Announcer.Line.Victory : Announcer.Line.Defeat, RankEnd, "end", 6f);
         }
 
         private void AddStreak(int n)
@@ -4042,15 +4028,15 @@ namespace Strafth.Duels
             streak += n;
             if (was < 15 && streak >= 15)
             {
-                Call(Announcer.Line.Streak15, RankStreak, "streak");
+                Announcer.Say(Announcer.Line.Streak15, RankStreak, "streak");
             }
             else if (was < 10 && streak >= 10)
             {
-                Call(Announcer.Line.Streak10, RankStreak, "streak");
+                Announcer.Say(Announcer.Line.Streak10, RankStreak, "streak");
             }
             else if (was < 5 && streak >= 5)
             {
-                Call(Announcer.Line.Streak5, RankStreak, "streak");
+                Announcer.Say(Announcer.Line.Streak5, RankStreak, "streak");
             }
         }
 
@@ -4081,11 +4067,11 @@ namespace Strafth.Duels
                 {
                     if (chainNow >= 3)
                     {
-                        Call(Announcer.Line.MultiKill, RankMulti, "multi");
+                        Announcer.Say(Announcer.Line.MultiKill, RankMulti, "multi");
                     }
                     else if (chainNow == 2)
                     {
-                        Call(Announcer.Line.DoubleKill, RankMulti, "multi");
+                        Announcer.Say(Announcer.Line.DoubleKill, RankMulti, "multi");
                     }
                 }
                 AddStreak(n);
@@ -4115,12 +4101,12 @@ namespace Strafth.Duels
                     switch (lead)
                     {
                     case 1:
-                        Call(Announcer.Line.TakenLead, RankLead, "lead");
+                        Announcer.Say(Announcer.Line.TakenLead, RankLead, "lead");
                         break;
                     case -1:
                         if (leadState == 1)
                         {
-                            Call(Announcer.Line.LostLead, RankLead, "lead");
+                            Announcer.Say(Announcer.Line.LostLead, RankLead, "lead");
                         }
                         break;
                     }
@@ -4134,12 +4120,12 @@ namespace Strafth.Duels
                 if (left == 0 && (limitCalled & 2) == 0)
                 {
                     limitCalled |= 3;
-                    Call(Announcer.Line.OneFragLeft, RankLimit, "limit");
+                    Announcer.Say(Announcer.Line.OneFragLeft, RankLimit, "limit");
                 }
                 else if (left > 0 && left <= 4 && (limitCalled & 1) == 0)
                 {
                     limitCalled |= 1;
-                    Call(Announcer.Line.FiveFragsLeft, RankLimit, "limit");
+                    Announcer.Say(Announcer.Line.FiveFragsLeft, RankLimit, "limit");
                 }
             }
             else if (killLimit > 0 && !Mode.Rounds)
@@ -4148,12 +4134,12 @@ namespace Strafth.Duels
                 if (left == 1 && (limitCalled & 2) == 0)
                 {
                     limitCalled |= 3;
-                    Call(Announcer.Line.OneFragLeft, RankLimit, "limit");
+                    Announcer.Say(Announcer.Line.OneFragLeft, RankLimit, "limit");
                 }
                 else if (left > 1 && left <= 5 && killLimit > 5 && (limitCalled & 1) == 0)
                 {
                     limitCalled |= 1;
-                    Call(Announcer.Line.FiveFragsLeft, RankLimit, "limit");
+                    Announcer.Say(Announcer.Line.FiveFragsLeft, RankLimit, "limit");
                 }
             }
             if (!(timeLimit > 60f) || minuteCalled || countdownTick >= 0)
@@ -4166,7 +4152,7 @@ namespace Strafth.Duels
                 minuteCalled = true;
                 if (timeLeft > 50f)
                 {
-                    Call(Announcer.Line.OneMinute, RankLimit, "time");
+                    Announcer.Say(Announcer.Line.OneMinute, RankLimit, "time");
                 }
             }
         }
@@ -4183,22 +4169,22 @@ namespace Strafth.Duels
                 chain = 0;
                 if (lives == 1)
                 {
-                    Call(Announcer.Line.LastLife, RankLife, "life");
+                    Announcer.Say(Announcer.Line.LastLife, RankLife, "life");
                 }
             }
             else if (killer == Net.Me && SidesLeft() > 1)
             {
                 if (Chain(1) >= 2)
                 {
-                    Call(Announcer.Line.DoubleKnockout, RankMulti, "multi");
+                    Announcer.Say(Announcer.Line.DoubleKnockout, RankMulti, "multi");
                 }
                 else if (lives <= 0)
                 {
-                    Call(Announcer.Line.Eliminated, RankStreak, "multi");
+                    Announcer.Say(Announcer.Line.Eliminated, RankStreak, "multi");
                 }
                 else
                 {
-                    Call(Announcer.Line.Knockout, RankKo, "multi");
+                    Announcer.Say(Announcer.Line.Knockout, RankKo, "multi");
                 }
                 AddStreak(1);
             }

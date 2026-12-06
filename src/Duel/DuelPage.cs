@@ -46,7 +46,7 @@ namespace Strafth.Duels
                     ui.Rebuild();
                 }, filled: true);
                 UI.At((RectTransform)button.transform, 620f, y + 4f, 190f, 54f);
-                button.gameObject.AddComponent<TipArea>().Text = (duel.IsHost ? "end the match for everyone, all players go back to the STRAFTH box" : "leave the match and go back to the STRAFTH box, the others keep playing");
+                button.gameObject.AddComponent<TipArea>().Text = (duel.IsHost ? ArenaFeature.EndMatchTip : ArenaFeature.LeaveMatchTip);
             }
             else if (canHost && !DuelSession.Active && DuelSession.CanHost(out why))
             {

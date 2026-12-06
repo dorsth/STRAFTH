@@ -141,13 +141,12 @@ namespace Strafth.Social
             return list;
         }
 
-        // a few numbers at a glance: from strafth.com, or what this pc knows while it can't say
         private List<KeyValuePair<string, string>> Tiles(Profiles.Player p, List<Profiles.RouteTime> routes)
         {
             // at a glance, how good: the average place as a share of each board, in the aim trainer and on the routes, and
             // the #1s of each, apart; how much: the time trained. From strafth.com; "-" for what isn't there yet
             const string none = "-";
-            int boards = 0, best = 0, top10 = 0, runs = 0, firsts = 0;
+            int boards = 0, runs = 0, firsts = 0;
             float share = 0f;
             if (p != null && p.State == Profiles.State.Ready)
             {
@@ -157,8 +156,6 @@ namespace Strafth.Social
                     boards++;
                     share += (float)b.rank / b.total;
                     runs += b.plays;
-                    if (best == 0 || b.rank < best) best = b.rank;
-                    if (b.rank <= 10) top10++;
                     if (b.rank == 1) firsts++;
                 }
             }
@@ -192,7 +189,6 @@ namespace Strafth.Social
             };
         }
 
-        // their times on the route trainer's routes (the picked ones), best place first, each opening its map
         // their times on the routes the route trainer has (the picked ones), best place first
         private static List<Profiles.RouteTime> RouteTimes(Profiles.Player p)
         {

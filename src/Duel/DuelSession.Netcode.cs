@@ -2,25 +2,12 @@
 using System.Collections.Generic;
 using System.Globalization;
 using UnityEngine;
-using FishNet;
-using FishNet.Component.Transforming;
-using FishNet.Managing.Client;
-using FishNet.Managing.Timing;
-using FishNet.Object;
-using HarmonyLib;
-using Strafth.AimTrainer;
 using System;
-using System.Collections;
-using System.Reflection;
-using TMPro;
-using UnityEngine.InputSystem;
-using UnityEngine.Rendering;
-using UnityEngine.SceneManagement;
 
 namespace Strafth.Duels
 {
-    // STRAFTH's own netcode, in every STRAFTH multiplayer mode. On by default; the host can turn it off for the whole
-    // match in the mode's options, so everyone plays by the same rule (shots count where the shooter sees the target).
+    // STRAFTH's own netcode. Off for now (NetcodeMode): every STRAFTH mode plays on the game's own netcode and none of
+    // this runs. Kept for when it is switched on again. How it works:
     //
     // STRAFTAT moves other players with FishNet's network transform: their position goes to the lobby host and on to
     // you at the game's tick rate, and is shown from a buffer that keeps them a couple of ticks in the past, with no
@@ -34,7 +21,7 @@ namespace Strafth.Duels
     // where they are now: the last message moved on by their speed for the time it took to arrive. When a new
     // message disagrees with the guess (they changed direction), the difference is eased out over a few frames
     // instead of jumping. Every shot (the game's guns and the lightning beam alike) checks its hit against exactly
-    // what you see. If messages stop (a player without STRAFTH 1.7.3), the game's own movement takes over again.
+    // what you see. If messages stop, the game's own movement takes over again.
     //
     // A guess never goes into walls: the player's body (above the height of a step) is swept from where they last were to the guess,
     // and stops at whatever is in the way, sliding along it. Without that, a player running into a wall was guessed

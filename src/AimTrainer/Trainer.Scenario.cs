@@ -114,10 +114,10 @@ namespace Strafth.AimTrainer
         // where a player behind a pillar at x is hidden, on its run line (seen from where you stand)
         private float BehindColumn(float x) { return x * (RunZ - cur.Start.z) / (PillarRowZ - cur.Start.z); }
 
-        // The room for a scenario: floor and four walls, the peek cover, or the steps for evolved tracking.
         // the scenario the arena's room is built for right now (none after a new arena)
         private ScenarioId? roomFor;
 
+        // The room for a scenario: floor and four walls, the peek cover, or the steps for evolved tracking.
         private void BuildRoom(ScenarioDef d)
         {
             arena.Begin();
@@ -224,8 +224,6 @@ namespace Strafth.AimTrainer
         // yangtse duo ts: the two players are never more than this many degrees apart from where you stand
         public const float DuoAngle = 40f;
 
-        public bool Hurts(PlayerHealth h) { return true; }
-
         public void OnShot(Weapon w, Vector3 origin, Vector3 dir)
         {
             if (!IsTrainerWeapon(w))
@@ -298,7 +296,7 @@ namespace Strafth.AimTrainer
         private int initialLeft;
 
         // The first player right away, the others one a frame while the countdown runs, so a (re)start builds them over
-        // a few frames instead of all in one. With the countdown off they all come at once, as before.
+        // a few frames instead of all in one. With the countdown off they all come at once.
         private void SpawnInitial()
         {
             initialLeft = 0;
@@ -499,7 +497,7 @@ namespace Strafth.AimTrainer
                     }
                 }
                 // yangtse duo ts: the new player shows up near the other one (both on screen), not anywhere around you
-                if (inRange && d.Id == ScenarioId.YangtseDuo && i < 30)
+                if (inRange && d.Id == ScenarioId.YangtseDuo)
                 {
                     foreach (Bot bot in bots)
                     {
@@ -634,18 +632,15 @@ namespace Strafth.AimTrainer
             if (d.DoubleJump) b.NextAct = Clock + Random.Range(0.4f, 1.1f);
             // pillar flicks: off to the left or the right pillar in a moment
             if (d.Columns) { b.Sign = Random.value < 0.5f ? -1 : 1; b.LeapTravel = BehindColumn(ColumnX[b.Sign < 0 ? 0 : 2]); b.NextAct = Clock + Random.Range(0.05f, 0.2f); }
-            // bounce house: every one of them leaps
-            if (d.Id == ScenarioId.BounceHouse) b.Leaper = true;
             b.Gravity = d.Float ? 0f : 1f;
             // steering in the air. Jumps and slide jumps out of strafing: as a player does it, measured from a
-            // recording (28 Oct 2026): a quarter of the ground's (AirAccel x 4.1, about 3.1), so switching from one
+            // recording: a quarter of the ground's (AirAccel x 4.1, about 3.1), so switching from one
             // side to the other in the air takes it to a standstill sideways in about 0.2 s, and it can switch in the
-            // air. Leaping players keep their leaps as they are (they barely steer); floating players a little
-            // quicker than before (6, was 3.75), still floaty
+            // air. Leaping players barely steer; floating players a little quicker (6), still
+            // floaty
             bool leaps = d.Id == ScenarioId.LeapTracking || d.Id == ScenarioId.FrogKilla || d.Id == ScenarioId.RevolverLeap
-                || (d.Id == ScenarioId.BounceHouse && b.Leaper);
+                || d.Id == ScenarioId.BounceHouse;
             b.AirControl = d.Float ? 8f : leaps ? 1f : Bot.PlayerAir;
-            b.BrakeUntil = 0f;
             b.EdgeAhead = Random.Range(1.5f, 3.2f);
             b.HoverFloor = b.T.position.y;
             if (d.Float) { b.LeapPhase = 0; b.NextAct = Clock + Random.Range(0.3f, 1f); }
@@ -884,8 +879,7 @@ namespace Strafth.AimTrainer
                 b.HatName = reused ? takenHat : Cfg.BotHat.Value;
                 b.Hat = b.Setup != null ? b.Setup.hat : null;
                 Bodies.Outline(b.Setup, Cfg.Outlines.Value);
-                // a fresh body shows for a frame or two in its default pose, and catching up to its spot:
-                // keep it from being drawn until it's settled (without touching what the game turns on or off)
+                // a fresh body shows for a frame or two in its default pose, and catching up to its spot.
                 // one walk after the outfit is on (a hat brings its own parts): the arms' script off, every sound muted,
                 // and the body kept from being drawn until it's settled
                 b.Unseen = new List<Renderer>();

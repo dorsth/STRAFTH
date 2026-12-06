@@ -1,5 +1,8 @@
 # STRAFTH changelog
 
+## 2.2.3
+- Code cleanup: code that could not run, code that was there twice, methods that only passed a call on to another one, unused lines at the top of files and comments that no longer fit are gone. Nothing you see changes.
+
 ## 2.2.2
 - Unused code is gone: the leap walls of an aim trainer scenario nothing used, and four values nothing read. Nothing you see changes.
 

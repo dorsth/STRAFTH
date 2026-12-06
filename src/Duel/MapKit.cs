@@ -33,6 +33,7 @@ namespace Strafth.Duels
             };
         }
 
+        // A point turned around the middle of the map, k quarter turns.
         public static Vector3 Turn(Vector3 v, int k)
         {
             for (int i = 0; i < (k & 3); i++)

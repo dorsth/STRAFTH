@@ -7,7 +7,7 @@ using Random = UnityEngine.Random;
 
 namespace Strafth.AimTrainer
 {
-    // Small synthesized sounds made of struck wood and soft drums rather than arcade beeps. Five choices each, after
+    // Small synthesized sounds made of struck wood and soft drums rather than arcade beeps. Nine choices each, after
     // "default": the game's own hit, headshot and kill sounds, which is what you get unless you pick another.
     internal static class Sounds
     {
@@ -140,13 +140,7 @@ namespace Strafth.AimTrainer
             var bytes = Convert.FromBase64String(base64);
             var d = new float[bytes.Length / 2];
             for (int i = 0; i < d.Length; i++) d[i] = (short)(bytes[2 * i] | (bytes[2 * i + 1] << 8)) / 32768f;
-            float peak = 0.0001f;
-            foreach (var x in d) peak = Mathf.Max(peak, Mathf.Abs(x));
-            float norm = 0.95f / (float)Math.Tanh(drive);
-            for (int i = 0; i < d.Length; i++) d[i] = (float)Math.Tanh(d[i] / peak * drive) * norm;
-            var c = AudioClip.Create(name, d.Length, 1, 44100, false);
-            c.SetData(d, 0);
-            return c;
+            return Clip(name, d, drive);
         }
 
         public static void Init(GameObject host)

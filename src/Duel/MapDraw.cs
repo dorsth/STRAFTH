@@ -9,35 +9,30 @@ namespace Strafth.Duels
     {
         public static IMapSink S;
 
-        public static Vector3 Turn(Vector3 v, int k)
-        {
-            return NuketownMap.Turn(v, k);
-        }
-
         public static void B(int k, float x0, float y0, float z0, float x1, float y1, float z1, int m)
         {
-            Vector3 lhs = Turn(new Vector3(x0, y0, z0), k);
-            Vector3 rhs = Turn(new Vector3(x1, y1, z1), k);
+            Vector3 lhs = MapKit.Turn(new Vector3(x0, y0, z0), k);
+            Vector3 rhs = MapKit.Turn(new Vector3(x1, y1, z1), k);
             S.Box(Vector3.Min(lhs, rhs), Vector3.Max(lhs, rhs), m);
         }
 
         // A gable end, turned k quarter turns like the rest of the map.
         public static void GableK(int k, float x0, float x1, float z0, float z1, float apexZ, float y0, float y1, int m)
         {
-            Vector3 a = Turn(new Vector3(x0, 0f, z0), k);
-            Vector3 b = Turn(new Vector3(x1, 0f, z1), k);
-            Vector3 apex = Turn(new Vector3(0f, 0f, apexZ), k);
+            Vector3 a = MapKit.Turn(new Vector3(x0, 0f, z0), k);
+            Vector3 b = MapKit.Turn(new Vector3(x1, 0f, z1), k);
+            Vector3 apex = MapKit.Turn(new Vector3(0f, 0f, apexZ), k);
             S.Gable(Mathf.Min(a.x, b.x), Mathf.Max(a.x, b.x), Mathf.Min(a.z, b.z), Mathf.Max(a.z, b.z), apex.z, y0, y1, m);
         }
 
         public static void Tn(int k, float cx, float cy, float cz, float yaw, float sx, float sy, float sz, int m)
         {
-            S.Turned(Turn(new Vector3(cx, cy, cz), k), yaw + 90f * (float)k, new Vector3(sx, sy, sz), m);
+            S.Turned(MapKit.Turn(new Vector3(cx, cy, cz), k), yaw + 90f * (float)k, new Vector3(sx, sy, sz), m);
         }
 
         public static void Ramp(int k, Vector3 from, Vector3 to, float width, float thick, int m)
         {
-            S.Tilt(Turn(from, k), Turn(to, k), width, thick, m);
+            S.Tilt(MapKit.Turn(from, k), MapKit.Turn(to, k), width, thick, m);
         }
 
         public static void WallX(int k, float x0, float x1, float z0, float z1, float y0, float y1, int m, params float[] holes)
@@ -128,7 +123,7 @@ namespace Strafth.Duels
                 Vector3 hi = Vector3.Max(Vector3.Max(p0 - half, p0 + half), Vector3.Max(p1 - half, p1 + half));
                 B(k, lo.x, from.y, lo.z, hi.x, from.y + rise * (float)(i + 1) / (float)steps, hi.z, m);
             }
-            S.Slope(Turn(from - dir * stepLen, k), Turn(to - dir * stepLen, k), width);
+            S.Slope(MapKit.Turn(from - dir * stepLen, k), MapKit.Turn(to - dir * stepLen, k), width);
         }
 
         public static void RailX(int k, float x0, float x1, float z, float y, int m)

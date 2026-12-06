@@ -14,9 +14,8 @@ namespace Strafth.AimTrainer
         // the game's speedometer, and the game's own input ramp): turning around, 8.4 to nearly 0 in about 0.05 s,
         // then 90% of full speed the other way after 0.2 s. Letting go, the speed dies off slower (Decel).
         public const float Accel = 15f, Decel = 9f;
-        // a stop the way players do it, a tap of the other key: 8.5 to nearly 0 in about 0.05 s (BrakeUntil)
+        // how hard it brakes in the last metre before the edge of its zone
         public const float Brake = 60f;
-        public float BrakeUntil;
         // how far ahead of the edge of its zone it turns around: a new distance every strafe, so it doesn't turn
         // at the same invisible line every time
         public float EdgeAhead = 2.2f;
@@ -48,14 +47,14 @@ namespace Strafth.AimTrainer
         // from your crosshair it was then, and whether your crosshair has been on it since
         public float SeenAt = -1f,SeenAngle;
         public bool Acquired;
-        public float DeadAt,Expire = -1f;
+        public float Expire = -1f;
         public Vector2 ZoneMin,ZoneMax;
 
         public Vector3 Vel,Impact,Wish;
         public float WishSpeed,VY,AnimSpeed,StandHeight;
         public Vector3 StandCenter;
         public bool Grounded = true,Crouch,Sliding,Frozen = true;
-        public float CrouchUntil,AirSince;
+        public float AirSince;
 
         public MoveMode Mode;
         public int Sign = 1;
@@ -93,10 +92,6 @@ namespace Strafth.AimTrainer
 
         // facing where it's going (into a slide jump) instead of at you
         public bool FaceMove;
-        // this slide ends in a jump
-        public bool SlideJump;
-        // bounce house: one of the two that leap
-        public bool Leaper;
         // yangtse float track: gravity and steering in the air against a player's (1 is normal)
         public float Gravity = 1f,AirControl = 1f;
         // yangtse float track: the floor's height where it spawned, to float over
