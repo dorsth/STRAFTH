@@ -128,6 +128,10 @@ namespace Strafth.AimTrainer
             foreach (var x in d) peak = Mathf.Max(peak, Mathf.Abs(x));
             float norm = 0.95f / (float)Math.Tanh(drive);
             for (int i = 0; i < d.Length; i++) d[i] = (float)Math.Tanh(d[i] / peak * drive) * norm;
+            // every sound fades to nothing over its last quarter, 150 ms at most: one that stops while it still rings
+            // (the bass drop did, a fifth of full volume) ends in a click
+            int fade = Mathf.Min(d.Length / 4, (int)(0.15f * Rate));
+            for (int i = 1; i <= fade; i++) d[d.Length - i] *= 0.5f - 0.5f * Mathf.Cos(Mathf.PI * (i - 1) / fade);
             var c = AudioClip.Create(name, d.Length, 1, Rate, false);
             c.SetData(d, 0);
             return c;

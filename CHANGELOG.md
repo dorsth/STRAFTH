@@ -1,5 +1,8 @@
 # STRAFTH changelog
 
+## 2.2.4
+- The bass drop kill sound clicked when it stopped. It fades out now, and so does every other hit, headshot and kill sound that stopped while it still rang (deep kick, pop, bell, low bell).
+
 ## 2.2.3
 - Code cleanup: code that could not run, code that was there twice, methods that only passed a call on to another one, unused lines at the top of files and comments that no longer fit are gone. Nothing you see changes.
 
