@@ -1,5 +1,8 @@
 # STRAFTH changelog
 
+## 2.2.8
+- New README with moving pictures of the menu, the aim trainer and the route trainer, and a table of the multiplayer modes. Nothing in the mod changed.
+
 ## 2.2.7
 - Code cleanup: code that was there two or more times has one place now, and long lists are written on fewer lines. Nothing you see changes.
 

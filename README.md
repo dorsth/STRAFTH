@@ -2,41 +2,59 @@
 
 An aim trainer, a route trainer and five multiplayer modes for STRAFTAT, with player profiles on [strafth.com](https://strafth.com).
 
-## Features
+Press **F7** in game, also in the main menu.
 
-- Aim trainer: 34 scenarios for clicking, tracking and switching, against real player hitboxes that dodge like players
-- 60 second runs, a graph of your last 10 with your best
-- Benchmarks: 18 scenarios, nine ranks from postman to aboubi, shown on your profile
-- Route trainer: timed routes from spawn to a weapon on the 1v1 and 2v2 tournament maps, with ghosts from the leaderboard
-- Leaderboards and profiles on [strafth.com](https://strafth.com)
-- Friends list with invite and join, and a player search
-- Multiplayer modes with your lobby: gun game, vamp 1v1, vamp lg 1v1, instagib and smash
-- Your own floor, walls, sky, bot outfits, viewmodel, trails, hitmarker and colors in the arena
-- Your own hit, headshot and kill sounds
-- No gore in the arena
+![The STRAFTH menu](https://raw.githubusercontent.com/dorsth/STRAFTH/main/screenshots/menu.webp)
 
-## Installing
+## Aim trainer
 
-### With a mod manager
+- **34 scenarios** for clicking, tracking and switching, against real player hitboxes that dodge like players.
+- **60 second runs.** After a run you see a graph of your last 10 with your best.
+- **Benchmarks.** 18 scenarios and nine ranks, from postman to aboubi. Your rank shows on your profile.
+- **Your own arena.** Floor, walls, sky, bot outfits, viewmodel, trails, hitmarker and colors. Your own hit, headshot and kill sounds. No gore.
 
-1. Install [r2modman](https://thunderstore.io/c/straftat/p/ebkr/r2modman/) or another mod manager.
-2. Click **Install with Mod Manager** on this page.
-3. Start the game through the mod manager.
+Play, aim trainer, pick a scenario, press play. **F8** plays it again.
 
-### Manual
+![A scenario in the aim trainer](https://raw.githubusercontent.com/dorsth/STRAFTH/main/screenshots/aim-trainer.webp)
 
-1. Install [BepInExPack](https://thunderstore.io/c/straftat/p/BepInEx/BepInExPack/).
-2. Click **Manual Download** on this page.
-3. Extract the zip into the game folder.
-4. Start the game.
+## Route trainer
 
-## Using it
+Timed routes from spawn to a weapon on the 1v1 and 2v2 tournament maps, with ghosts from the leaderboard.
 
-Press **F7** to open the menu, also in the main menu. Every key can be changed in settings.
+Play, route trainer, pick a map and a route.
 
-- Aim trainer: play, aim trainer, pick a scenario, press play. **F8** plays it again
-- Route trainer: play, route trainer, pick a map and a route
-- Multiplayer: play, multiplayer, pick a mode, press start. Everyone needs STRAFTH, on the same version
+![A run in the route trainer](https://raw.githubusercontent.com/dorsth/STRAFTH/main/screenshots/route-trainer.webp)
+
+## Multiplayer
+
+Five modes to play with your lobby. Play, multiplayer, pick a mode, press start. Everyone needs STRAFTH, on the same version.
+
+| Mode | How it plays |
+|---|---|
+| **Gun game** | Every kill gives you the next gun. The first kill with the golden impetus wins. Two assists count as a kill. |
+| **Vamp 1v1** | First to the round limit. Each kill ends the round, and the next one starts on a new event. The host picks who plays. |
+| **Vamp LG 1v1** | First to the round limit with the lightning gun on a small platform. Your hits heal you. |
+| **Instagib** | Every hit kills, with the smith. First to the frag limit, or most kills when time runs out. |
+| **Smash** | Hits raise your percent, and the higher it is the further you fly. Last one standing wins. Double jump in the air. |
+
+## Profiles
+
+Leaderboards and profiles are on [strafth.com](https://strafth.com). In game there is a friends list with invite and join, and a player search.
+
+## Keys
+
+| Key | Action |
+|---|---|
+| F7 | Open the menu |
+| F8 | Play the scenario again |
+
+Every key can be changed in settings.
+
+## Install
+
+Install with a mod manager, [r2modman](https://thunderstore.io/c/straftat/p/ebkr/r2modman/) or the Thunderstore Mod Manager, and start the game through it. BepInEx is installed for you.
+
+Manual: install [BepInExPack](https://thunderstore.io/c/straftat/p/BepInEx/BepInExPack/), then extract the zip into the game folder.
 
 ## Privacy
 
