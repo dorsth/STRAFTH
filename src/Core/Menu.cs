@@ -273,7 +273,7 @@ namespace Strafth
         {
             if (Ban.Stop()) return;
             bool wasOpen = open;
-            open = true;
+            open = true; Updates.Covers(true);
             if (!wasOpen) { index = null; query = ""; }
             page = target ?? RootOf(Tabs[0]);
             if (page.Tab == null) page.Tab = Tabs[0];
@@ -423,7 +423,7 @@ namespace Strafth
         public void Close(bool byUser)
         {
             if (!open) return;
-            open = false;
+            open = false; Updates.Covers(false);
             lastPage = page;
             Rebinding = null;
             sideWasShown = false;

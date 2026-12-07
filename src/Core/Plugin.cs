@@ -26,7 +26,7 @@ namespace Strafth
     {
         public const string Guid = "dorsth.straftat.strafth";
         public const string Name = "STRAFTH";
-        public const string Version = "2.2.4";
+        public const string Version = "2.2.5";
 
         internal static ManualLogSource Log;
         internal static Harmony Harmony;
