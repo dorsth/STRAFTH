@@ -2,7 +2,7 @@
 
 An aim trainer, a route trainer and five multiplayer modes for STRAFTAT, with player profiles on [strafth.com](https://strafth.com).
 
-Press **F7** in game, also in the main menu.
+Press **F7** to open the menu, in game or in the main menu.
 
 ![The STRAFTH menu](https://raw.githubusercontent.com/dorsth/STRAFTH/main/screenshots/menu.webp)
 
@@ -45,7 +45,7 @@ Leaderboards and profiles are on [strafth.com](https://strafth.com). In game the
 
 | Key | Action |
 |---|---|
-| F7 | Open the menu |
+| F7 | Open or close the menu |
 | F8 | Restart the scenario |
 
 Every key can be changed in settings.

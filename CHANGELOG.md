@@ -1,5 +1,8 @@
 # STRAFTH changelog
 
+## 2.3.1
+- README: the line about the menu key reads "Press F7 to open the menu, in game or in the main menu." The key table says F7 opens or closes the menu. Nothing in the mod changed.
+
 ## 2.3.0
 - README: F8 "restarts" the scenario. Before, it said "plays it again". Nothing in the mod changed.
 
