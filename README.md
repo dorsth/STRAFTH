@@ -13,7 +13,7 @@ Press **F7** in game, also in the main menu.
 - **Benchmarks.** 18 scenarios and nine ranks, from postman to aboubi. Your rank shows on your profile.
 - **Your own arena.** Floor, walls, sky, bot outfits, viewmodel, trails, hitmarker and colors. Your own hit, headshot and kill sounds. No gore.
 
-Play, aim trainer, pick a scenario, press play. **F8** plays it again.
+Play, aim trainer, pick a scenario, press play. **F8** restarts it.
 
 ![A scenario in the aim trainer](https://raw.githubusercontent.com/dorsth/STRAFTH/main/screenshots/aim-trainer.webp)
 
@@ -46,7 +46,7 @@ Leaderboards and profiles are on [strafth.com](https://strafth.com). In game the
 | Key | Action |
 |---|---|
 | F7 | Open the menu |
-| F8 | Play the scenario again |
+| F8 | Restart the scenario |
 
 Every key can be changed in settings.
 

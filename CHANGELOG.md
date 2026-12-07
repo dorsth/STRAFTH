@@ -1,5 +1,8 @@
 # STRAFTH changelog
 
+## 2.3.0
+- README: F8 "restarts" the scenario. Before, it said "plays it again". Nothing in the mod changed.
+
 ## 2.2.9
 - README: the three moving pictures are sharper and smoother. They are 1280 wide at 30 frames a second now, like the clips on strafth.com. Nothing in the mod changed.
 
