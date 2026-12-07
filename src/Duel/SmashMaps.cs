@@ -202,7 +202,21 @@ namespace Strafth.Duels
                         new Vector3(-15.5f, 5f, 35f),
                         new Vector3(15.5f, 5f, -35f)
                     },
-                    Pads = CascadePads(),
+                    Pads = new Pad[2]
+                    {
+                        new Pad
+                        {
+                            Center = new Vector3(11f, -6f, 0f),
+                            Half = new Vector2(1f, 1f),
+                            Launch = new Vector3(-7.25f, 28f, 0f)
+                        },
+                        new Pad
+                        {
+                            Center = new Vector3(-11f, -6f, 0f),
+                            Half = new Vector2(1f, 1f),
+                            Launch = new Vector3(7.25f, 28f, 0f)
+                        }
+                    },
                     Build = Cascade
                 },
                 new Stage
@@ -410,12 +424,10 @@ namespace Strafth.Duels
         private static void Spire(Arena a)
         {
             a.Begin();
-            float[] xs = new float[2] { 1f, -1f };
-            foreach (float sx in xs)
+            foreach (float sx in new float[] { 1f, -1f })
             {
                 Shapes.Slab(a, 17f * sx, -11f, 27f * sx, 11f, 0f, 2.5f);
-                float[] zs = new float[2] { 1f, -1f };
-                foreach (float sz in zs)
+                foreach (float sz in new float[] { 1f, -1f })
                 {
                     a.Box(new Vector3((sx > 0f) ? 19f : (-20f), 0f, (sz > 0f) ? 4f : (-5.5f)), new Vector3((sx > 0f) ? 20f : (-19f), 1.6f, (sz > 0f) ? 5.5f : (-4f)));
                     Shapes.Slab(a, 23.5f * sx, 5f * sz, 27f * sx, 14f * sz, 2.5f, 1f);
@@ -437,8 +449,7 @@ namespace Strafth.Duels
         private static Pad[] SpirePads()
         {
             List<Pad> pads = new List<Pad>();
-            float[] xs = new float[2] { 1f, -1f };
-            foreach (float sx in xs)
+            foreach (float sx in new float[] { 1f, -1f })
             {
                 pads.Add(new Pad
                 {
@@ -452,8 +463,7 @@ namespace Strafth.Duels
                     Half = new Vector2(1f, 1f),
                     Launch = new Vector3(-7f * sx, 17f, 0f)
                 });
-                float[] zs = new float[2] { 1f, -1f };
-                foreach (float sz in zs)
+                foreach (float sz in new float[] { 1f, -1f })
                 {
                     pads.Add(new Pad
                     {
@@ -469,12 +479,10 @@ namespace Strafth.Duels
         private static void Strata(Arena a)
         {
             a.Begin();
-            float[] xs = new float[2] { 1f, -1f };
-            foreach (float sx in xs)
+            foreach (float sx in new float[] { 1f, -1f })
             {
                 Shapes.Slab(a, 16f * sx, -22f, 32f * sx, 22f, 0f, 3f);
-                float[] zs = new float[2] { 1f, -1f };
-                foreach (float sz in zs)
+                foreach (float sz in new float[] { 1f, -1f })
                 {
                     a.Box(new Vector3((sx > 0f) ? 24f : (-30f), 0f, (sz > 0f) ? 12f : (-18f)), new Vector3((sx > 0f) ? 30f : (-24f), 6f, (sz > 0f) ? 18f : (-12f)));
                     a.Ramp(new Vector3(25.5f * sx, 0f, 1f * sz), new Vector3(25.5f * sx, 6f, 12f * sz), 3f);
@@ -495,8 +503,7 @@ namespace Strafth.Duels
         private static Pad[] StrataPads()
         {
             List<Pad> pads = new List<Pad>();
-            float[] xs = new float[2] { 1f, -1f };
-            foreach (float sx in xs)
+            foreach (float sx in new float[] { 1f, -1f })
             {
                 pads.Add(new Pad
                 {
@@ -504,8 +511,7 @@ namespace Strafth.Duels
                     Half = new Vector2(0.8f, 0.8f),
                     Launch = new Vector3(0f, 25f, -6.8f * sx)
                 });
-                float[] zs = new float[2] { 1f, -1f };
-                foreach (float sz in zs)
+                foreach (float sz in new float[] { 1f, -1f })
                 {
                     pads.Add(new Pad
                     {
@@ -543,11 +549,9 @@ namespace Strafth.Duels
                     a.Ramp(inner - side * 1.6f + Vector3.up * 1.3f, inner + side * 1.6f + Vector3.up * 1.3f, 0.8f, 1.3f);
                 }
             }
-            float[] xs = new float[2] { 1f, -1f };
-            foreach (float sx in xs)
+            foreach (float sx in new float[] { 1f, -1f })
             {
-                float[] zs = new float[2] { 1f, -1f };
-                foreach (float sz in zs)
+                foreach (float sz in new float[] { 1f, -1f })
                 {
                     Shapes.Slab(a, 12f * sx, 12f * sz, 19f * sx, 19f * sz, 6f, 1.5f);
                     a.Box(new Vector3((sx > 0f) ? 16.5f : (-18f), 6f, (sz > 0f) ? 16.5f : (-18f)), new Vector3((sx > 0f) ? 18f : (-16.5f), 7.3f, (sz > 0f) ? 18f : (-16.5f)));
@@ -583,11 +587,9 @@ namespace Strafth.Duels
         private static Pad[] OrbitPads()
         {
             List<Pad> pads = new List<Pad>();
-            float[] xs = new float[2] { 1f, -1f };
-            foreach (float sx in xs)
+            foreach (float sx in new float[] { 1f, -1f })
             {
-                float[] zs = new float[2] { 1f, -1f };
-                foreach (float sz in zs)
+                foreach (float sz in new float[] { 1f, -1f })
                 {
                     pads.Add(new Pad
                     {
@@ -620,16 +622,14 @@ namespace Strafth.Duels
         private static void Cascade(Arena a)
         {
             a.Begin();
-            float[] xs = new float[2] { 1f, -1f };
-            foreach (float sx in xs)
+            foreach (float sx in new float[] { 1f, -1f })
             {
                 Shapes.Slab(a, -12f, 40f * sx, 12f, 50f * sx, 10f, 5f);
                 a.Box(new Vector3(-6f, 10f, (sx > 0f) ? 40f : (-40.8f)), new Vector3(-2f, 11.2f, (sx > 0f) ? 40.8f : (-40f)));
                 a.Box(new Vector3(2f, 10f, (sx > 0f) ? 40f : (-40.8f)), new Vector3(6f, 11.2f, (sx > 0f) ? 40.8f : (-40f)));
                 Shapes.Slab(a, -18f, 30f * sx, 18f, 40f * sx, 5f, 5f);
                 Shapes.Slab(a, -24f, 18f * sx, 24f, 30f * sx, 0f, 3f);
-                float[] zs = new float[2] { 1f, -1f };
-                foreach (float sz in zs)
+                foreach (float sz in new float[] { 1f, -1f })
                 {
                     a.Ramp(new Vector3(9f * sz, 5f, 30f * sx), new Vector3(9f * sz, 10f, 40f * sx), 3f);
                     a.Ramp(new Vector3(14f * sz, 0f, 20f * sx), new Vector3(14f * sz, 5f, 30f * sx), 3.5f);
@@ -651,31 +651,11 @@ namespace Strafth.Duels
             a.End();
         }
 
-        private static Pad[] CascadePads()
-        {
-            return new Pad[2]
-            {
-                new Pad
-                {
-                    Center = new Vector3(11f, -6f, 0f),
-                    Half = new Vector2(1f, 1f),
-                    Launch = new Vector3(-7.25f, 28f, 0f)
-                },
-                new Pad
-                {
-                    Center = new Vector3(-11f, -6f, 0f),
-                    Half = new Vector2(1f, 1f),
-                    Launch = new Vector3(7.25f, 28f, 0f)
-                }
-            };
-        }
-
         private static void Scaffold(Arena a)
         {
             a.Begin();
             Shapes.Slab(a, -20f, -14f, 20f, 14f, 0f, 2.5f);
-            float[] xs = new float[2] { 1f, -1f };
-            foreach (float sx in xs)
+            foreach (float sx in new float[] { 1f, -1f })
             {
                 float x = ((sx > 0f) ? 11.4f : (-12.6f));
                 float x2 = ((sx > 0f) ? 12.6f : (-11.4f));
@@ -683,16 +663,14 @@ namespace Strafth.Duels
                 a.Box(new Vector3(x, 0f, 4f), new Vector3(x2, 4f, 5.2f));
                 a.Box(new Vector3(x, 4f, -5.2f), new Vector3(x2, 4.8f, 5.2f));
                 a.Box(new Vector3((sx > 0f) ? 16f : (-17.2f), 0f, -1.5f), new Vector3((sx > 0f) ? 17.2f : (-16f), 1.4f, 1.5f));
-                float[] zs = new float[2] { 1f, -1f };
-                foreach (float sz in zs)
+                foreach (float sz in new float[] { 1f, -1f })
                 {
                     a.Box(new Vector3((sx > 0f) ? 19.2f : (-20f), -11f, (sz > 0f) ? 10f : (-10.8f)), new Vector3((sx > 0f) ? 20f : (-19.2f), -2.5f, (sz > 0f) ? 10.8f : (-10f)));
                 }
             }
             Shapes.Quad(a, new Vector3(4.5f, 0f, 3f), new Vector3(5.7f, 1.4f, 4.2f));
             Shapes.Slab(a, -6f, -6f, 6f, 6f, 10f, 1.2f);
-            xs = new float[2] { 1f, -1f };
-            foreach (float sx in xs)
+            foreach (float sx in new float[] { 1f, -1f })
             {
                 Shapes.Slab(a, 30f * sx, -11f, 40f * sx, 11f, 5f);
                 float x3 = ((sx > 0f) ? 30.6f : (-31.8f));
@@ -701,16 +679,14 @@ namespace Strafth.Duels
                 a.Box(new Vector3(x3, 5f, 9.5f), new Vector3(x4, 9f, 10.7f));
                 a.Box(new Vector3(x3, 9f, -10.7f), new Vector3(x4, 9.8f, 10.7f));
                 a.Box(new Vector3((sx > 0f) ? 35.5f : (-36.5f), 5f, -2f), new Vector3((sx > 0f) ? 36.5f : (-35.5f), 6.4f, 2f));
-                float[] zs = new float[2] { 1f, -1f };
-                foreach (float sz in zs)
+                foreach (float sz in new float[] { 1f, -1f })
                 {
                     a.Box(new Vector3((sx > 0f) ? 30f : (-30.8f), -11f, (sz > 0f) ? 1f : (-1.8f)), new Vector3((sx > 0f) ? 30.8f : (-30f), 3f, (sz > 0f) ? 1.8f : (-1f)));
                     Shapes.Stairs(a, new Vector3(20f * sx, 0f, 7f * sz), new Vector3(30f * sx, 5f, 7f * sz), 3f);
                 }
                 a.Box(new Vector3(-0.7f, 0f, (sx > 0f) ? 10.3f : (-11.7f)), new Vector3(0.7f, 4.2f, (sx > 0f) ? 11.7f : (-10.3f)));
                 Shapes.Slab(a, -4f, 8.5f * sx, 4f, 13.5f * sx, 5f, 0.8f);
-                zs = new float[2] { 1f, -1f };
-                foreach (float sz in zs)
+                foreach (float sz in new float[] { 1f, -1f })
                 {
                     Shapes.Stairs(a, new Vector3(14f * sz, 0f, 11f * sx), new Vector3(4f * sz, 5f, 11f * sx), 2.5f);
                 }
@@ -723,8 +699,7 @@ namespace Strafth.Duels
                     a.Box(new Vector3(z - 0.45f, -11f, 24f * sx - 0.45f), new Vector3(z + 0.45f, 4.4f, 24f * sx + 0.45f));
                 }
                 Shapes.Slab(a, -16f, 17f * sx, 16f, 22f * sx, -6f, 1.5f);
-                zs = new float[2] { 1f, -1f };
-                foreach (float sz in zs)
+                foreach (float sz in new float[] { 1f, -1f })
                 {
                     a.Box(new Vector3((sz > 0f) ? 5f : (-6.2f), -6f, (sx > 0f) ? 18.5f : (-20f)), new Vector3((sz > 0f) ? 6.2f : (-5f), -4.6f, (sx > 0f) ? 20f : (-18.5f)));
                 }
@@ -735,11 +710,9 @@ namespace Strafth.Duels
         private static Pad[] ScaffoldPads()
         {
             List<Pad> pads = new List<Pad>();
-            float[] xs = new float[2] { 1f, -1f };
-            foreach (float sx in xs)
+            foreach (float sx in new float[] { 1f, -1f })
             {
-                float[] zs = new float[2] { 1f, -1f };
-                foreach (float sz in zs)
+                foreach (float sz in new float[] { 1f, -1f })
                 {
                     pads.Add(new Pad
                     {
@@ -772,14 +745,12 @@ namespace Strafth.Duels
                 MapKit.TBox(a, i, new Vector3(2.5f, -10f, 16f), new Vector3(16f, 5f, 20f));
                 MapKit.TBox(a, i, new Vector3(-2.5f, 3.5f, 16f), new Vector3(2.5f, 5f, 20f));
                 MapKit.TBox(a, i, new Vector3(-2.5f, -10f, 16f), new Vector3(2.5f, 0f, 20f));
-                float[] xs = new float[5] { 7.4f, 12.6f, 15f, -7.4f, -15f };
-                foreach (float x in xs)
+                foreach (float x in new float[] { 7.4f, 12.6f, 15f, -7.4f, -15f })
                 {
                     MapKit.TBox(a, i, new Vector3(x - 0.6f, 5f, 19.2f), new Vector3(x + 0.6f, 6.3f, 20f));
                 }
                 MapKit.TStairs(a, i, new Vector3(5f, 0f, 14.75f), new Vector3(16f, 5f, 14.75f), 2.5f);
-                xs = new float[2] { 1f, -1f };
-                foreach (float z in xs)
+                foreach (float z in new float[] { 1f, -1f })
                 {
                     MapKit.TBox(a, i, new Vector3(Mathf.Min(2.5f * z, 6f * z), -3f, 20f), new Vector3(Mathf.Max(2.5f * z, 6f * z), 8f, 23f));
                     MapKit.TBox(a, i, new Vector3(Mathf.Min(4.6f * z, 6f * z), 8f, 22.2f), new Vector3(Mathf.Max(4.6f * z, 6f * z), 9.2f, 23f));
@@ -836,8 +807,7 @@ namespace Strafth.Duels
                 MapKit.TBox(a, i, new Vector3(-14f, 0f, 4f), new Vector3(-13f, 1.4f, 8f));
                 MapKit.TSlab(a, i, -11f, 34f, 11f, 46f, 0f, 3f);
                 MapKit.TBox(a, i, new Vector3(-11f, 0f, 43f), new Vector3(11f, 2.5f, 46f));
-                float[] xs = new float[2] { 1f, -1f };
-                foreach (float sx in xs)
+                foreach (float sx in new float[] { 1f, -1f })
                 {
                     MapKit.TRamp(a, i, new Vector3(9.5f * sx, 0f, 39f), new Vector3(9.5f * sx, 2.5f, 43f), 2.5f);
                 }
@@ -938,8 +908,7 @@ namespace Strafth.Duels
             {
                 MapKit.TSlab(a, i, -6.2f, 10.6f, 6.2f, 15f, 0f, 2f);
                 MapKit.TSlab(a, i, -4.5f, 33.5f, 4.5f, 40.5f, 0f, 3f);
-                float[] degs = new float[2] { 30f, 60f };
-                foreach (float deg in degs)
+                foreach (float deg in new float[] { 30f, 60f })
                 {
                     Vector3 rim = Polar(37f, deg, 1.5f);
                     MapKit.TSlab(a, i, rim.x - 2.25f, rim.z - 2.25f, rim.x + 2.25f, rim.z + 2.25f, 1.5f, 2.5f);
@@ -980,8 +949,7 @@ namespace Strafth.Duels
         private static Mover[] ClockworkMovers()
         {
             List<Mover> movers = new List<Mover>();
-            float[] radii = new float[4] { 18.5f, 22.5f, 26.5f, 30.5f };
-            foreach (float r in radii)
+            foreach (float r in new float[] { 18.5f, 22.5f, 26.5f, 30.5f })
             {
                 float rr2 = r;
                 movers.Add(new Mover
@@ -995,8 +963,7 @@ namespace Strafth.Duels
                     }
                 });
             }
-            radii = new float[3] { 19.5f, 24f, 28.5f };
-            foreach (float r in radii)
+            foreach (float r in new float[] { 19.5f, 24f, 28.5f })
             {
                 float rr = r;
                 movers.Add(new Mover
@@ -1053,8 +1020,48 @@ namespace Strafth.Duels
                 Vector3.zero,
                 new Vector3(0f, 0f, 1.5f)
             };
-            stage.Pads = GalleonPads();
-            stage.Movers = GalleonMovers();
+            stage.Pads = new Pad[3]
+            {
+                new Pad
+                {
+                    Center = new Vector3(0f, 0f, 8f),
+                    Half = new Vector2(0.8f, 0.8f),
+                    Launch = new Vector3(0f, 25f, -4.94f)
+                },
+                new Pad
+                {
+                    Center = new Vector3(0f, 0f, 18.2f),
+                    Half = new Vector2(0.6f, 0.6f),
+                    Launch = new Vector3(0f, 24f, -3.09f)
+                },
+                new Pad
+                {
+                    Center = new Vector3(6f, 3.5f, -19f),
+                    Half = new Vector2(0.7f, 0.7f),
+                    Launch = new Vector3(-4.05f, 20f, -0.99f)
+                }
+            };
+            stage.Movers = new Mover[3]
+            {
+                new Mover
+                {
+                    Min = new Vector3(13.5f, -2f, -4.5f),
+                    Max = new Vector3(20.5f, -1f, 4.5f),
+                    At = (double t) => new Vector3(0f, 0f, (float)(24.0 * Math.Sin(Math.PI * 2.0 * t / 26.0)))
+                },
+                new Mover
+                {
+                    Min = new Vector3(-20.5f, -2f, -4.5f),
+                    Max = new Vector3(-13.5f, -1f, 4.5f),
+                    At = (double t) => new Vector3(0f, 0f, (float)(-24.0 * Math.Sin(Math.PI * 2.0 * t / 26.0)))
+                },
+                new Mover
+                {
+                    Min = new Vector3(-3f, -8f, 1.5f),
+                    Max = new Vector3(3f, -7f, 6.5f),
+                    At = (double t) => new Vector3((float)(30.0 * Math.Sin(Math.PI * 2.0 * t / 22.0)), 0f, 0f)
+                }
+            };
             stage.Build = Galleon;
             return stage;
         }
@@ -1080,11 +1087,9 @@ namespace Strafth.Duels
             a.Box(new Vector3(-0.8f, 3.5f, -20.8f), new Vector3(0.8f, 16f, -19.2f));
             a.Box(new Vector3(-2.8f, 10.4f, -22.8f), new Vector3(2.8f, 11f, -17.2f));
             a.Ramp(new Vector3(0f, 3f, 35.5f), new Vector3(0f, 8f, 46f), 1.2f);
-            float[] xs = new float[3] { -6f, 6f, 17f };
-            foreach (float x in xs)
+            foreach (float x in new float[] { -6f, 6f, 17f })
             {
-                float[] zs = new float[2] { 1f, -1f };
-                foreach (float sz in zs)
+                foreach (float sz in new float[] { 1f, -1f })
                 {
                     a.Box(new Vector3((sz > 0f) ? 7.4f : (-8.6f), 0f, x - 1f), new Vector3((sz > 0f) ? 8.6f : (-7.4f), 1.1f, x + 1f));
                 }
@@ -1092,54 +1097,5 @@ namespace Strafth.Duels
             a.End();
         }
 
-        private static Pad[] GalleonPads()
-        {
-            return new Pad[3]
-            {
-                new Pad
-                {
-                    Center = new Vector3(0f, 0f, 8f),
-                    Half = new Vector2(0.8f, 0.8f),
-                    Launch = new Vector3(0f, 25f, -4.94f)
-                },
-                new Pad
-                {
-                    Center = new Vector3(0f, 0f, 18.2f),
-                    Half = new Vector2(0.6f, 0.6f),
-                    Launch = new Vector3(0f, 24f, -3.09f)
-                },
-                new Pad
-                {
-                    Center = new Vector3(6f, 3.5f, -19f),
-                    Half = new Vector2(0.7f, 0.7f),
-                    Launch = new Vector3(-4.05f, 20f, -0.99f)
-                }
-            };
-        }
-
-        private static Mover[] GalleonMovers()
-        {
-            return new Mover[3]
-            {
-                new Mover
-                {
-                    Min = new Vector3(13.5f, -2f, -4.5f),
-                    Max = new Vector3(20.5f, -1f, 4.5f),
-                    At = (double t) => new Vector3(0f, 0f, (float)(24.0 * Math.Sin(Math.PI * 2.0 * t / 26.0)))
-                },
-                new Mover
-                {
-                    Min = new Vector3(-20.5f, -2f, -4.5f),
-                    Max = new Vector3(-13.5f, -1f, 4.5f),
-                    At = (double t) => new Vector3(0f, 0f, (float)(-24.0 * Math.Sin(Math.PI * 2.0 * t / 26.0)))
-                },
-                new Mover
-                {
-                    Min = new Vector3(-3f, -8f, 1.5f),
-                    Max = new Vector3(3f, -7f, 6.5f),
-                    At = (double t) => new Vector3((float)(30.0 * Math.Sin(Math.PI * 2.0 * t / 22.0)), 0f, 0f)
-                }
-            };
-        }
     }
 }

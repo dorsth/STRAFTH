@@ -51,40 +51,11 @@ namespace Strafth.Duels
         {
             switch (k)
             {
-            case GunKind.Kusma:
-            {
-                Knockback result = default(Knockback);
-                result.Gain = 1.5f;
-                result.Base = 0.75f;
-                result.Growth = 0.0165f;
-                return result;
-            }
-            case GunKind.Smith:
-            {
-                Knockback result = default(Knockback);
-                result.Gain = 12f;
-                result.Base = 5f;
-                result.Growth = 0.088f;
-                return result;
-            }
-            case GunKind.Shotgun:
-            {
-                Knockback result = default(Knockback);
-                result.Gain = 1.75f;
-                result.Base = 1.1f;
-                result.Growth = 0.02f;
-                return result;
-            }
-            case GunKind.Rocket:
-            {
-                Knockback result = default(Knockback);
-                result.Gain = 13f;
-                result.Base = 8f;
-                result.Growth = 0.14f;
-                return result;
-            }
-            default:
-                return default(Knockback);
+            case GunKind.Kusma: return new Knockback { Gain = 1.5f, Base = 0.75f, Growth = 0.0165f };
+            case GunKind.Smith: return new Knockback { Gain = 12f, Base = 5f, Growth = 0.088f };
+            case GunKind.Shotgun: return new Knockback { Gain = 1.75f, Base = 1.1f, Growth = 0.02f };
+            case GunKind.Rocket: return new Knockback { Gain = 13f, Base = 8f, Growth = 0.14f };
+            default: return default(Knockback);
             }
         }
 
@@ -212,10 +183,7 @@ namespace Strafth.Duels
             pendingHits.Clear();
             pendingKinds.Clear();
             pendingHeads.Clear();
-            for (int i = 0; i < myKit.Length; i++)
-            {
-                myKit[i] = null;
-            }
+            Array.Clear(myKit, 0, myKit.Length);
             kitPending = (localDown = false);
             kitSeenAt = -1f;
             mySlot = 0;
@@ -252,8 +220,7 @@ namespace Strafth.Duels
                 }
             }
             List<NetworkObject> made = new List<NetworkObject>();
-            ulong[] ids = roster.ToArray();
-            foreach (ulong id in ids)
+            foreach (ulong id in roster.ToArray())
             {
                 GameObject[] kit = new GameObject[Kit.Length];
                 Vector3 position = arena.World(Stage.Spawns[StartSpawn(id)]) + Vector3.up;
@@ -282,22 +249,7 @@ namespace Strafth.Duels
                 }
                 hostKits[id] = kit;
             }
-            for (int i = 0; i < 120; i++)
-            {
-                bool allSpawned = true;
-                foreach (NetworkObject no in made)
-                {
-                    if (no != null && !no.IsSpawned)
-                    {
-                        allSpawned = false;
-                    }
-                }
-                if (allSpawned)
-                {
-                    break;
-                }
-                yield return null;
-            }
+            for (int i = 0; i < 120 && !AllSpawned(made); i++) yield return null;
             RefreshGunList();
             foreach (Weapon gunWeapon in gunWeapons)
             {
@@ -414,8 +366,7 @@ namespace Strafth.Duels
             var old = gear.Right;
             if (old != null && old != go)
             {
-                var ow = old.GetComponent<Weapon>();
-                if (ow != null) { ow.inRightHand = false; ow.inLeftHand = false; ow.isClicked = false; }
+                LetGo(old.GetComponent<Weapon>());
             }
             mySlot = slot;
             wielding[Net.Me] = slot;
@@ -969,8 +920,7 @@ namespace Strafth.Duels
             }
             List<Renderer> renderers = new List<Renderer>();
             List<Light> lights = new List<Light>();
-            Renderer[] all = proj.GetComponentsInChildren<Renderer>(includeInactive: true);
-            foreach (Renderer r in all)
+            foreach (Renderer r in proj.GetComponentsInChildren<Renderer>(includeInactive: true))
             {
                 if (!r.forceRenderingOff)
                 {
@@ -978,8 +928,7 @@ namespace Strafth.Duels
                     renderers.Add(r);
                 }
             }
-            Light[] allLights = proj.GetComponentsInChildren<Light>(includeInactive: true);
-            foreach (Light l in allLights)
+            foreach (Light l in proj.GetComponentsInChildren<Light>(includeInactive: true))
             {
                 if (l.enabled)
                 {
@@ -1331,14 +1280,7 @@ namespace Strafth.Duels
             }
         }
 
-        private static CustomAddForce ForceOf(FirstPersonController p)
-        {
-            if (!(p.customForceScript != null))
-            {
-                return p.GetComponent<CustomAddForce>();
-            }
-            return p.customForceScript;
-        }
+        private static CustomAddForce ForceOf(FirstPersonController p) { return p.customForceScript != null ? p.customForceScript : p.GetComponent<CustomAddForce>(); }
 
         public static void Scale(FirstPersonController p, float keep)
         {

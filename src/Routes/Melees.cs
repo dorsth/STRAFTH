@@ -39,7 +39,7 @@ namespace Strafth.Routes
         private static readonly List<Home> homes = new List<Home>();
         private static int scene = int.MinValue;
         private static readonly FieldInfo TempRb = AccessTools.Field(typeof(ItemBehaviour), "tempRb");
-        private static readonly FieldInfo GroundMov = AccessTools.Field(typeof(ItemBehaviour), "groundMov");
+        internal static readonly FieldInfo GroundMov = AccessTools.Field(typeof(ItemBehaviour), "groundMov");
         private static readonly FieldInfo StartPos = AccessTools.Field(typeof(ItemBehaviour), "initialLocalPosition");
         private static readonly FieldInfo FireTimer = AccessTools.Field(typeof(MeleeWeapon), "fireTimer");
 

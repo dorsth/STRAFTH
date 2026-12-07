@@ -31,19 +31,7 @@ namespace Strafth.Duels
                 gameObject.transform.localPosition = center + Vector3.up * 0.14f;
                 float y = Mathf.Atan2(pad.Launch.x, pad.Launch.z) * 57.29578f;
                 gameObject.transform.localRotation = Quaternion.Euler(90f, y, 0f);
-                TextMeshPro textMeshPro = gameObject.AddComponent<TextMeshPro>();
-                if (UI.Font != null)
-                {
-                    textMeshPro.font = UI.Font;
-                }
-                textMeshPro.fontStyle = UI.Style;
-                textMeshPro.text = "^";
-                textMeshPro.fontSize = Mathf.Min(pad.Half.x, pad.Half.y) * 22f;
-                textMeshPro.color = ArrowOn(PadTint);
-                textMeshPro.alignment = TextAlignmentOptions.Center;
-                textMeshPro.enableWordWrapping = false;
-                textMeshPro.rectTransform.sizeDelta = new Vector2(pad.Half.x * 2f, pad.Half.y * 2f);
-                arrows.Add(textMeshPro);
+                arrows.Add(UI.WorldText(gameObject, "^", Mathf.Min(pad.Half.x, pad.Half.y) * 22f, ArrowOn(PadTint), new Vector2(pad.Half.x * 2f, pad.Half.y * 2f)));
             }
         }
 

@@ -426,22 +426,12 @@ namespace Strafth.AimTrainer
             for (int i = 0; i < 24; i++)
             {
                 Vector3 spot;
-                if (d.Id == ScenarioId.FgFlick)
+                bool flick = d.Id == ScenarioId.FgFlick;
+                if (flick || (d.FlickMax > 0f && state == RunState.Running))
                 {
-                    // a flick of 30 to 100 degrees from where you aim, either side, at a distance in its range; a spot
-                    // outside the arena is tried again rather than pushed in (that would change the flick)
-                    float angle = yaw + (UnityEngine.Random.value < 0.5f ? -1f : 1f) * UnityEngine.Random.Range(30f, 100f);
-                    Vector3 want = me + Quaternion.Euler(0f, angle, 0f) * Vector3.forward * UnityEngine.Random.Range(d.MinDist, d.MaxDist);
-                    spot = Clamp(want, d.ZoneMin, d.ZoneMax);
-                    if (i < 20 && new Vector2(spot.x - want.x, spot.z - want.z).sqrMagnitude > 0.25f)
-                    {
-                        continue;
-                    }
-                }
-                else if (d.FlickMax > 0f && state == RunState.Running)
-                {
-                    // off to one side of where you aim, at any distance in its range; outside the arena: tried again
-                    float angle = yaw + (UnityEngine.Random.value < 0.5f ? -1f : 1f) * UnityEngine.Random.Range(d.FlickMin, d.FlickMax);
+                    // off to one side of where you aim (the flick scenario: 30 to 100 degrees), at a distance in its
+                    // range; a spot outside the arena is tried again rather than pushed in (that would change the flick)
+                    float angle = yaw + (UnityEngine.Random.value < 0.5f ? -1f : 1f) * UnityEngine.Random.Range(flick ? 30f : d.FlickMin, flick ? 100f : d.FlickMax);
                     Vector3 want = me + Quaternion.Euler(0f, angle, 0f) * Vector3.forward * UnityEngine.Random.Range(d.MinDist, d.MaxDist);
                     spot = Clamp(want, d.ZoneMin, d.ZoneMax);
                     if (i < 20 && new Vector2(spot.x - want.x, spot.z - want.z).sqrMagnitude > 0.25f) continue;
@@ -648,7 +638,7 @@ namespace Strafth.AimTrainer
             b.Born = Clock;
             if (state == RunState.Running)
             {
-                bool seen = InSight(pos);
+                bool seen = InSightOf(arena, pos);
                 // (fg pillar flicks: no sound, they come out from behind the pillar one after another)
                 if (!seen && !d.Columns) SpawnSound(pos);
                 RunLog.Spawn(RunTime, seen);
@@ -661,12 +651,6 @@ namespace Strafth.AimTrainer
                 }
             }
             return b;
-        }
-
-        // Whether you can see a spot: in front of you and nothing of the arena in the way.
-        private bool InSight(Vector3 feet)
-        {
-            return InSightOf(arena, feet);
         }
 
         private static readonly FieldInfo SlideClipField = AccessTools.Field(typeof(FirstPersonController), "groundSlideClip");

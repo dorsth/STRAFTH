@@ -159,214 +159,67 @@ namespace Strafth.AimTrainer
         {
             new ScenarioDef
             {
-                Id = ScenarioId.GroundClicking,
-                Title = "silenzzio ground strafes",
-                Group = "clicking",
-                Kind = ScoreKind.Kills,
-                Gun = GunKind.Click,
+                Id = ScenarioId.GroundClicking, Title = "silenzzio ground strafes", Group = "clicking", Kind = ScoreKind.Kills, Gun = GunKind.Click,
                 // two silenzzios, each at half damage
-                Dual = true,
-                HealthMult = 2f,
-                Rules = 2,
-                HalfW = 22f,
-                Back = 6f,
-                Front = 34f,
-                ZoneMin = new Vector2(-18f, 10f),
-                ZoneMax = new Vector2(18f, 30f),
-                MinDist = 12f,
-                MaxDist = 30f,
+                Dual = true, HealthMult = 2f, Rules = 2,
+                HalfW = 22f, Back = 6f, Front = 34f, ZoneMin = new Vector2(-18f, 10f), ZoneMax = new Vector2(18f, 30f), MinDist = 12f, MaxDist = 30f,
                 Count = 3,
-                Move = new Dodge
-                {
-                    TapMin = 0.24f,
-                    TapMax = 0.75f,
-                    Long = 0.22f,
-                    Circle = 0.1f,
-                    Walk = 0.18f,
-                    MinFlip = 0.35f,
-                    ByRange = 0.2f,
-                    HoldRange = true
-                }
+                Move = new Dodge { TapMin = 0.24f, TapMax = 0.75f, Long = 0.22f, Circle = 0.1f, Walk = 0.18f, MinFlip = 0.35f, ByRange = 0.2f, HoldRange = true }
             },
             new ScenarioDef
             {
-                Id = ScenarioId.PasuClicking,
-                Title = "silenzzio jump strafes",
-                Group = "clicking",
-                Kind = ScoreKind.Kills,
-                Gun = GunKind.Click,
+                Id = ScenarioId.PasuClicking, Title = "silenzzio jump strafes", Group = "clicking", Kind = ScoreKind.Kills, Gun = GunKind.Click,
                 // two silenzzios, each at half damage
-                Dual = true,
-                HealthMult = 2f,
-                HalfW = 17f,
-                Back = 6f,
-                Front = 25f,
-                ZoneMin = new Vector2(-13f, 6f),
-                ZoneMax = new Vector2(13f, 21f),
-                MinDist = 7f,
-                MaxDist = 20f,
+                Dual = true, HealthMult = 2f,
+                HalfW = 17f, Back = 6f, Front = 25f, ZoneMin = new Vector2(-13f, 6f), ZoneMax = new Vector2(13f, 21f), MinDist = 7f, MaxDist = 20f,
                 Count = 2,
-                Move = new Dodge
-                {
-                    TapMin = 0.2f,
-                    TapMax = 0.6f,
-                    Long = 0.14f,
-                    Circle = 0.14f,
-                    Slide = 0.07f,
-                    Jump = 0.4f,
-                    Walk = 0.08f,
-                    SideSlides = true
-                }
+                Move = new Dodge { TapMin = 0.2f, TapMax = 0.6f, Long = 0.14f, Circle = 0.14f, Slide = 0.07f, Jump = 0.4f, Walk = 0.08f, SideSlides = true }
             },
             new ScenarioDef
             {
-                Id = ScenarioId.FgTargets,
-                Title = "fg circle strafes",
-                Group = "clicking",
-                Kind = ScoreKind.Kills,
-                Gun = GunKind.FG,
-                HalfW = 26f,
-                Back = 6f,
-                Front = 30f,
-                ZoneMin = new Vector2(-22f, 2f),
-                ZoneMax = new Vector2(22f, 26f),
-                MinDist = 9f,
-                MaxDist = 20f,
+                Id = ScenarioId.FgTargets, Title = "fg circle strafes", Group = "clicking", Kind = ScoreKind.Kills, Gun = GunKind.FG,
+                HalfW = 26f, Back = 6f, Front = 30f, ZoneMin = new Vector2(-22f, 2f), ZoneMax = new Vector2(22f, 26f), MinDist = 9f, MaxDist = 20f,
                 Count = 2,
-                Move = new Dodge
-                {
-                    TapMin = 0.35f,
-                    TapMax = 0.8f,
-                    Long = 0.22f,
-                    Circle = 0.5f,
-                    Jump = 0.14f,
-                }
+                Move = new Dodge { TapMin = 0.35f, TapMax = 0.8f, Long = 0.22f, Circle = 0.5f, Jump = 0.14f }
             },
             new ScenarioDef
             {
-                Id = ScenarioId.FgFlick,
-                Title = "fg reflex flicks",
-                Group = "clicking",
-                Kind = ScoreKind.Kills,
-                Gun = GunKind.FG,
+                Id = ScenarioId.FgFlick, Title = "fg reflex flicks", Group = "clicking", Kind = ScoreKind.Kills, Gun = GunKind.FG,
                 // 2: steady flicks of 30 to 100 degrees, a still moment, then one steady strafe
                 Rules = 2,
-                HalfW = 26f,
-                Back = 6f,
-                Front = 26f,
-                ZoneMin = new Vector2(-23f, 1f),
-                ZoneMax = new Vector2(23f, 23f),
-                MinDist = 10f,
-                MaxDist = 18f,
+                HalfW = 26f, Back = 6f, Front = 26f, ZoneMin = new Vector2(-23f, 1f), ZoneMax = new Vector2(23f, 23f), MinDist = 10f, MaxDist = 18f,
                 // still for a moment, then one steady strafe at this speed (Trainer.FlickMove)
                 Move = new Dodge { Speed = 5f }
             },
             new ScenarioDef
             {
-                Id = ScenarioId.SmithClicking,
-                Title = "smith ground strafes",
-                Group = "clicking",
-                Kind = ScoreKind.Kills,
-                Gun = GunKind.Smith,
-                HalfW = 22f,
-                Back = 6f,
-                Front = 28f,
-                ZoneMin = new Vector2(-18f, 8f),
-                ZoneMax = new Vector2(18f, 24f),
-                MinDist = 9f,
-                MaxDist = 24f,
+                Id = ScenarioId.SmithClicking, Title = "smith ground strafes", Group = "clicking", Kind = ScoreKind.Kills, Gun = GunKind.Smith,
+                HalfW = 22f, Back = 6f, Front = 28f, ZoneMin = new Vector2(-18f, 8f), ZoneMax = new Vector2(18f, 24f), MinDist = 9f, MaxDist = 24f,
                 Count = 3,
-                Move = new Dodge
-                {
-                    TapMin = 0.25f,
-                    TapMax = 0.8f,
-                    Long = 0.28f,
-                    Circle = 0.1f,
-                    Slide = 0.02f,
-                    Jump = 0.05f,
-                    Walk = 0.22f
-                }
+                Move = new Dodge { TapMin = 0.25f, TapMax = 0.8f, Long = 0.28f, Circle = 0.1f, Slide = 0.02f, Jump = 0.05f, Walk = 0.22f }
             },
             new ScenarioDef
             {
-                Id = ScenarioId.SmithPeek,
-                Title = "smith peeks",
-                Group = "clicking",
-                Kind = ScoreKind.Kills,
-                Gun = GunKind.Smith,
-                HalfW = 20f,
-                Back = 8f,
-                Front = 28f,
-                ZoneMin = new Vector2(-17f, 8f),
-                ZoneMax = new Vector2(17f, 26f),
-                MinDist = 4f,
-                MaxDist = 30f,
-                Count = 1,
-                Start = new Vector3(0f, 0f, -3f),
-                Peek = true,
-                Free = true,
-                OneShot = true,
-                HeadMult = 1.5f,
-                Move = new Dodge
-                {
-                    TapMin = 0.4f,
-                    TapMax = 0.95f,
-                    Long = 0.3f,
-                    Circle = 0.28f,
-                    Slide = 0.02f,
-                    Jump = 0.06f,
-                    Walk = 0.25f
-                }
+                Id = ScenarioId.SmithPeek, Title = "smith peeks", Group = "clicking", Kind = ScoreKind.Kills, Gun = GunKind.Smith,
+                HalfW = 20f, Back = 8f, Front = 28f, ZoneMin = new Vector2(-17f, 8f), ZoneMax = new Vector2(17f, 26f), MinDist = 4f, MaxDist = 30f,
+                Count = 1, Start = new Vector3(0f, 0f, -3f), Peek = true, Free = true, OneShot = true, HeadMult = 1.5f,
+                Move = new Dodge { TapMin = 0.4f, TapMax = 0.95f, Long = 0.3f, Circle = 0.28f, Slide = 0.02f, Jump = 0.06f, Walk = 0.25f }
             },
             new ScenarioDef
             {
-                Id = ScenarioId.RevolverPeek,
-                Title = "revolver peeks",
-                Group = "clicking",
-                Kind = ScoreKind.Kills,
-                Gun = GunKind.Revolver,
-                Dual = true,
-                OneShot = true,
-                HalfW = 20f,
-                Back = 8f,
-                Front = 28f,
-                ZoneMin = new Vector2(-17f, 8f),
-                ZoneMax = new Vector2(17f, 26f),
-                MinDist = 4f,
-                MaxDist = 30f,
-                Count = 1,
-                Start = new Vector3(0f, 0f, -3f),
-                Peek = true,
-                Free = true,
-                Move = new Dodge
-                {
-                    TapMin = 0.4f,
-                    TapMax = 0.95f,
-                    Long = 0.3f,
-                    Circle = 0.28f,
-                    Slide = 0.02f,
-                    Jump = 0.06f,
-                    Walk = 0.25f
-                }
+                Id = ScenarioId.RevolverPeek, Title = "revolver peeks", Group = "clicking", Kind = ScoreKind.Kills, Gun = GunKind.Revolver,
+                Dual = true, OneShot = true,
+                HalfW = 20f, Back = 8f, Front = 28f, ZoneMin = new Vector2(-17f, 8f), ZoneMax = new Vector2(17f, 26f), MinDist = 4f, MaxDist = 30f,
+                Count = 1, Start = new Vector3(0f, 0f, -3f), Peek = true, Free = true,
+                Move = new Dodge { TapMin = 0.4f, TapMax = 0.95f, Long = 0.3f, Circle = 0.28f, Slide = 0.02f, Jump = 0.06f, Walk = 0.25f }
             },
             new ScenarioDef
             {
                 // one player at a time hides behind a wall straight ahead, then leaps out to the left or right like
                 // ar leaptrack's players and keeps leaping: flick to it and kill it, one hit kills
-                Id = ScenarioId.RevolverLeap,
-                Title = "revolver leap flicks",
-                Group = "clicking",
-                Kind = ScoreKind.Kills,
-                Gun = GunKind.Revolver,
-                Dual = true,
-                OneShot = true,
-                HalfW = 22f,
-                Back = 6f,
-                Front = 24f,
-                ZoneMin = new Vector2(-19f, 13f),
-                ZoneMax = new Vector2(19f, 21f),
-                MinDist = 7f,
-                MaxDist = 17f,
+                Id = ScenarioId.RevolverLeap, Title = "revolver leap flicks", Group = "clicking", Kind = ScoreKind.Kills, Gun = GunKind.Revolver,
+                Dual = true, OneShot = true,
+                HalfW = 22f, Back = 6f, Front = 24f, ZoneMin = new Vector2(-19f, 13f), ZoneMax = new Vector2(19f, 21f), MinDist = 7f, MaxDist = 17f,
                 Count = 1,
                 // a little in front of the middle: 9 m from the wall
                 Start = new Vector3(0f, 0f, 2f),
@@ -376,607 +229,195 @@ namespace Strafth.AimTrainer
             {
                 // kusma ascended's steps with three players, each staying on its own step, strafing left and right on
                 // the ground; never three on one step
-                Id = ScenarioId.RevolverAscended,
-                Title = "revolver ascended",
-                Group = "clicking",
-                Kind = ScoreKind.Kills,
-                Gun = GunKind.Revolver,
+                Id = ScenarioId.RevolverAscended, Title = "revolver ascended", Group = "clicking", Kind = ScoreKind.Kills, Gun = GunKind.Revolver,
                 Dual = true,
-                HalfW = 16f,
-                Back = 6f,
-                Front = 28f,
-                WallH = 13f,
-                ZoneMin = new Vector2(-13f, 12.5f),
-                ZoneMax = new Vector2(13f, 23.4f),
-                MinDist = 0f,
+                HalfW = 16f, Back = 6f, Front = 28f, WallH = 13f, ZoneMin = new Vector2(-13f, 12.5f), ZoneMax = new Vector2(13f, 23.4f), MinDist = 0f,
                 MaxDist = 999f,
-                Tiers = true,
-                Count = 3,
-                Move = new Dodge
-                {
-                    TapMin = 0.25f,
-                    TapMax = 0.7f,
-                    Long = 0.2f,
-                }
+                Tiers = true, Count = 3,
+                Move = new Dodge { TapMin = 0.25f, TapMax = 0.7f, Long = 0.2f }
             },
             new ScenarioDef
             {
-                Id = ScenarioId.SawedFlat,
-                Title = "double sawed off flat",
-                Group = "clicking",
-                Kind = ScoreKind.Track,
-                Gun = GunKind.SawedOff,
+                Id = ScenarioId.SawedFlat, Title = "double sawed off flat", Group = "clicking", Kind = ScoreKind.Track, Gun = GunKind.SawedOff,
                 Dual = true,
-                HalfW = 12.6f,
-                Back = 5.4f,
-                Front = 14.4f,
-                ZoneMin = new Vector2(-9.9f, 2.7f),
-                ZoneMax = new Vector2(9.9f, 11.7f),
-                MinDist = 3.6f,
+                HalfW = 12.6f, Back = 5.4f, Front = 14.4f, ZoneMin = new Vector2(-9.9f, 2.7f), ZoneMax = new Vector2(9.9f, 11.7f), MinDist = 3.6f,
                 MaxDist = 8.1f,
-                Move = new Dodge
-                {
-                    TapMin = 0.12f,
-                    TapMax = 0.32f,
-                    Long = 0.03f,
-                    Circle = 0.06f,
-                    Slide = 0.45f,
-                    SlideAny = 0.45f,
-                    Jump = 0.25f,
-                }
+                Move = new Dodge { TapMin = 0.12f, TapMax = 0.32f, Long = 0.03f, Circle = 0.06f, Slide = 0.45f, SlideAny = 0.45f, Jump = 0.25f }
             },
             new ScenarioDef
             {
-                Id = ScenarioId.SawedRamp,
-                Title = "double sawed off ramp",
-                Group = "clicking",
-                Kind = ScoreKind.Track,
-                Gun = GunKind.SawedOff,
-                Dual = true,
-                Ramp = true,
-                HalfW = 12.6f,
-                Back = 5.4f,
-                Front = 14.4f,
-                WallH = 15f,
-                ZoneMin = new Vector2(-9.9f, 2.7f),
-                ZoneMax = new Vector2(9.9f, 11.7f),
-                MinDist = 3.6f,
-                MaxDist = 8.1f,
+                Id = ScenarioId.SawedRamp, Title = "double sawed off ramp", Group = "clicking", Kind = ScoreKind.Track, Gun = GunKind.SawedOff,
+                Dual = true, Ramp = true,
+                HalfW = 12.6f, Back = 5.4f, Front = 14.4f, WallH = 15f, ZoneMin = new Vector2(-9.9f, 2.7f), ZoneMax = new Vector2(9.9f, 11.7f),
+                MinDist = 3.6f, MaxDist = 8.1f,
                 Start = new Vector3(0f, RampHeight(0f) + 0.05f, 0f),
-                Move = new Dodge
-                {
-                    TapMin = 0.12f,
-                    TapMax = 0.35f,
-                    Long = 0.05f,
-                    Circle = 0.15f,
-                    Slide = 0.2f,
-                    SlideAny = 0.3f,
-                    Jump = 0.06f,
-                    Walk = 0.06f
-                }
+                Move = new Dodge { TapMin = 0.12f, TapMax = 0.35f, Long = 0.05f, Circle = 0.15f, Slide = 0.2f, SlideAny = 0.3f, Jump = 0.06f, Walk = 0.06f }
             },
             new ScenarioDef
             {
-                Id = ScenarioId.CloseStrafes,
-                Title = "yangtse close strafes",
-                Group = "tracking",
-                Kind = ScoreKind.Track,
-                Gun = GunKind.Yangtse,
+                Id = ScenarioId.CloseStrafes, Title = "yangtse close strafes", Group = "tracking", Kind = ScoreKind.Track, Gun = GunKind.Yangtse,
                 HeadMult = 2f,
-                HalfW = 14f,
-                Back = 6f,
-                Front = 16f,
-                ZoneMin = new Vector2(-11f, 3f),
-                ZoneMax = new Vector2(11f, 13f),
-                MinDist = 5f,
-                MaxDist = 8f,
-                Move = new Dodge
-                {
-                    TapMin = 0.18f,
-                    TapMax = 0.55f,
-                    Long = 0.05f,
-                    Circle = 0.16f,
-                    Slide = 0.05f,
-                    Jump = 0.08f,
-                    Walk = 0.08f,
-                    Smooth = true,
-                    SideSlides = true
-                }
+                HalfW = 14f, Back = 6f, Front = 16f, ZoneMin = new Vector2(-11f, 3f), ZoneMax = new Vector2(11f, 13f), MinDist = 5f, MaxDist = 8f,
+                Move = new Dodge { TapMin = 0.18f, TapMax = 0.55f, Long = 0.05f, Circle = 0.16f, Slide = 0.05f, Jump = 0.08f, Walk = 0.08f, Smooth = true, SideSlides = true }
             },
             new ScenarioDef
             {
-                Id = ScenarioId.Tracking,
-                Title = "yangtse mid strafes",
-                Group = "tracking",
-                Kind = ScoreKind.Track,
-                Gun = GunKind.Yangtse,
+                Id = ScenarioId.Tracking, Title = "yangtse mid strafes", Group = "tracking", Kind = ScoreKind.Track, Gun = GunKind.Yangtse,
                 HeadMult = 2f,
-                HalfW = 18f,
-                Back = 6f,
-                Front = 24f,
-                ZoneMin = new Vector2(-15f, 7f),
-                ZoneMax = new Vector2(15f, 21f),
-                MinDist = 9f,
-                MaxDist = 16f,
-                Move = new Dodge
-                {
-                    TapMin = 0.22f,
-                    TapMax = 0.65f,
-                    Long = 0.07f,
-                    Circle = 0.18f,
-                    Slide = 0.05f,
-                    Jump = 0.12f,
-                    SideSlides = true
-                }
+                HalfW = 18f, Back = 6f, Front = 24f, ZoneMin = new Vector2(-15f, 7f), ZoneMax = new Vector2(15f, 21f), MinDist = 9f, MaxDist = 16f,
+                Move = new Dodge { TapMin = 0.22f, TapMax = 0.65f, Long = 0.07f, Circle = 0.18f, Slide = 0.05f, Jump = 0.12f, SideSlides = true }
             },
             new ScenarioDef
             {
-                Id = ScenarioId.KusmaStrafes,
-                Title = "kusma far strafes",
-                Group = "tracking",
-                Kind = ScoreKind.Track,
-                Gun = GunKind.Kusma,
+                Id = ScenarioId.KusmaStrafes, Title = "kusma far strafes", Group = "tracking", Kind = ScoreKind.Track, Gun = GunKind.Kusma,
                 HeadMult = 2f,
-                HalfW = 24f,
-                Back = 6f,
-                Front = 38f,
-                ZoneMin = new Vector2(-20f, 18f),
-                ZoneMax = new Vector2(20f, 35f),
-                MinDist = 20f,
-                MaxDist = 32f,
-                Move = new Dodge
-                {
-                    TapMin = 0.22f,
-                    TapMax = 0.7f,
-                    Long = 0.08f,
-                    Circle = 0.12f,
-                    Jump = 0.1f,
-                    Walk = 0.08f
-                }
+                HalfW = 24f, Back = 6f, Front = 38f, ZoneMin = new Vector2(-20f, 18f), ZoneMax = new Vector2(20f, 35f), MinDist = 20f, MaxDist = 32f,
+                Move = new Dodge { TapMin = 0.22f, TapMax = 0.7f, Long = 0.08f, Circle = 0.12f, Jump = 0.1f, Walk = 0.08f }
             },
             new ScenarioDef
             {
-                Id = ScenarioId.EvolvedTracking,
-                Title = "kusma ascended",
-                Group = "tracking",
-                Kind = ScoreKind.Track,
-                Gun = GunKind.Kusma,
+                Id = ScenarioId.EvolvedTracking, Title = "kusma ascended", Group = "tracking", Kind = ScoreKind.Track, Gun = GunKind.Kusma,
                 HeadMult = 2f,
-                HalfW = 16f,
-                Back = 6f,
-                Front = 28f,
-                WallH = 13f,
-                ZoneMin = new Vector2(-13f, 12.5f),
-                ZoneMax = new Vector2(13f, 23.4f),
-                MinDist = 0f,
+                HalfW = 16f, Back = 6f, Front = 28f, WallH = 13f, ZoneMin = new Vector2(-13f, 12.5f), ZoneMax = new Vector2(13f, 23.4f), MinDist = 0f,
                 MaxDist = 999f,
                 Tiers = true,
-                Move = new Dodge
-                {
-                    TapMin = 0.2f,
-                    TapMax = 0.65f,
-                    Long = 0.2f,
-                }
+                Move = new Dodge { TapMin = 0.2f, TapMax = 0.65f, Long = 0.2f }
             },
             new ScenarioDef
             {
-                Id = ScenarioId.LeapTracking,
-                Title = "ar leaptrack",
-                Group = "tracking",
-                Kind = ScoreKind.Track,
-                Gun = GunKind.AR,
-                HalfW = 23.4f,
-                Back = 14.4f,
-                Front = 27f,
-                WallH = 13f,
-                ZoneMin = new Vector2(-20.7f, -11.7f),
-                ZoneMax = new Vector2(20.7f, 24.3f),
-                MinDist = 5.4f,
-                MaxDist = 19.8f,
-                Move = new Dodge
-                {
-                    TapMin = 0.18f,
-                    TapMax = 0.5f,
-                    Jump = 0.08f
-                }
+                Id = ScenarioId.LeapTracking, Title = "ar leaptrack", Group = "tracking", Kind = ScoreKind.Track, Gun = GunKind.AR,
+                HalfW = 23.4f, Back = 14.4f, Front = 27f, WallH = 13f, ZoneMin = new Vector2(-20.7f, -11.7f), ZoneMax = new Vector2(20.7f, 24.3f),
+                MinDist = 5.4f, MaxDist = 19.8f,
+                Move = new Dodge { TapMin = 0.18f, TapMax = 0.5f, Jump = 0.08f }
             },
             new ScenarioDef
             {
-                Id = ScenarioId.GroundPlaza,
-                Title = "ar ground plaza",
-                Group = "tracking",
-                Kind = ScoreKind.Track,
-                Gun = GunKind.AR,
-                HeadMult = 2f,
-                Rules = 2,
-                HalfW = 26f,
-                Back = 6f,
-                Front = 30f,
-                ZoneMin = new Vector2(-22f, 8f),
-                ZoneMax = new Vector2(22f, 26f),
-                MinDist = 10f,
-                MaxDist = 19f,
-                Centered = true,
-                Stay = 12.75f,
-                Gap = 3f,
-                Move = new Dodge
-                {
-                    Speed = 8f,
-                    TapMin = 0.2f,
-                    TapMax = 0.55f,
-                    Long = 0.1f,
-                    Circle = 0.06f,
-                    Smooth = true
-                }
+                Id = ScenarioId.GroundPlaza, Title = "ar ground plaza", Group = "tracking", Kind = ScoreKind.Track, Gun = GunKind.AR,
+                HeadMult = 2f, Rules = 2,
+                HalfW = 26f, Back = 6f, Front = 30f, ZoneMin = new Vector2(-22f, 8f), ZoneMax = new Vector2(22f, 26f), MinDist = 10f, MaxDist = 19f,
+                Centered = true, Stay = 12.75f, Gap = 3f,
+                Move = new Dodge { Speed = 8f, TapMin = 0.2f, TapMax = 0.55f, Long = 0.1f, Circle = 0.06f, Smooth = true }
             },
             new ScenarioDef
             {
-                Id = ScenarioId.YangtseFloat,
-                Title = "yangtse float track",
+                Id = ScenarioId.YangtseFloat, Title = "yangtse float track",
                 // 2: only the head, bigger
-                Rules = 2,
-                Float = true,
-                Group = "tracking",
-                Kind = ScoreKind.Track,
-                Gun = GunKind.Yangtse,
-                Dual = true,
-                HeadMult = 2f,
-                HalfW = 20f,
-                Back = 6f,
-                Front = 22f,
-                WallH = 14f,
-                ZoneMin = new Vector2(-17f, 6f),
-                ZoneMax = new Vector2(17f, 19f),
-                MinDist = 7f,
+                Rules = 2, Float = true,
+                Group = "tracking", Kind = ScoreKind.Track, Gun = GunKind.Yangtse,
+                Dual = true, HeadMult = 2f,
+                HalfW = 20f, Back = 6f, Front = 22f, WallH = 14f, ZoneMin = new Vector2(-17f, 6f), ZoneMax = new Vector2(17f, 19f), MinDist = 7f,
                 MaxDist = 16f,
                 Move = new Dodge { TapMin = 0.22f, TapMax = 0.7f }
             },
             new ScenarioDef
             {
-                Id = ScenarioId.Switching,
-                Title = "smg speed switching",
-                Group = "switching",
-                Kind = ScoreKind.Clear,
-                Gun = GunKind.Track,
-                HalfW = 19.8f,
-                Back = 5.4f,
-                Front = 20.7f,
-                ZoneMin = new Vector2(-17.1f, 5.4f),
-                ZoneMax = new Vector2(17.1f, 18f),
-                MinDist = 6.3f,
+                Id = ScenarioId.Switching, Title = "smg speed switching", Group = "switching", Kind = ScoreKind.Clear, Gun = GunKind.Track,
+                HalfW = 19.8f, Back = 5.4f, Front = 20.7f, ZoneMin = new Vector2(-17.1f, 5.4f), ZoneMax = new Vector2(17.1f, 18f), MinDist = 6.3f,
                 MaxDist = 17.1f,
-                Count = 3,
+                Count = 3, Dual = true, Spread = 10.8f,
+                Move = new Dodge { TapMin = 0.2f, TapMax = 0.65f, Long = 0.18f, Circle = 0.14f, Slide = 0.05f, Jump = 0.1f, Walk = 0.12f, SideSlides = true }
+            },
+            new ScenarioDef
+            {
+                Id = ScenarioId.FrogKilla, Title = "smg frog killa", Group = "switching", Kind = ScoreKind.Clear, Gun = GunKind.Track,
                 Dual = true,
-                Spread = 10.8f,
-                Move = new Dodge
-                {
-                    TapMin = 0.2f,
-                    TapMax = 0.65f,
-                    Long = 0.18f,
-                    Circle = 0.14f,
-                    Slide = 0.05f,
-                    Jump = 0.1f,
-                    Walk = 0.12f,
-                    SideSlides = true
-                }
+                HalfW = 19.8f, Back = 5.4f, Front = 19.8f, WallH = 13f, ZoneMin = new Vector2(-17f, 2.5f), ZoneMax = new Vector2(17f, 17f),
+                MinDist = 4f, MaxDist = 13f,
+                Count = 4, Spread = 6f,
+                Move = new Dodge { TapMin = 0.18f, TapMax = 0.5f, Jump = 0.08f, LeapScale = 0.6f }
             },
             new ScenarioDef
             {
-                Id = ScenarioId.FrogKilla,
-                Title = "smg frog killa",
-                Group = "switching",
-                Kind = ScoreKind.Clear,
-                Gun = GunKind.Track,
-                Dual = true,
-                HalfW = 19.8f,
-                Back = 5.4f,
-                Front = 19.8f,
-                WallH = 13f,
-                ZoneMin = new Vector2(-17f, 2.5f),
-                ZoneMax = new Vector2(17f, 17f),
-                MinDist = 4f,
-                MaxDist = 13f,
-                Count = 4,
-                Spread = 6f,
-                Move = new Dodge
-                {
-                    TapMin = 0.18f,
-                    TapMax = 0.5f,
-                    Jump = 0.08f,
-                    LeapScale = 0.6f
-                }
+                Id = ScenarioId.KusmaSwitch, Title = "kusma reactive switching", Group = "switching", Kind = ScoreKind.Clear, Gun = GunKind.Kusma,
+                HalfW = 20f, Back = 6f, Front = 18f, ZoneMin = new Vector2(-17f, 1f), ZoneMax = new Vector2(17f, 15f), MinDist = 5f, MaxDist = 14f,
+                Count = 3, Spread = 7f,
+                Move = new Dodge { TapMin = 0.16f, TapMax = 0.5f, Long = 0.14f, Circle = 0.2f, Slide = 0.08f, Jump = 0.14f, Walk = 0.08f }
             },
             new ScenarioDef
             {
-                Id = ScenarioId.KusmaSwitch,
-                Title = "kusma reactive switching",
-                Group = "switching",
-                Kind = ScoreKind.Clear,
-                Gun = GunKind.Kusma,
-                HalfW = 20f,
-                Back = 6f,
-                Front = 18f,
-                ZoneMin = new Vector2(-17f, 1f),
-                ZoneMax = new Vector2(17f, 15f),
-                MinDist = 5f,
-                MaxDist = 14f,
-                Count = 3,
-                Spread = 7f,
-                Move = new Dodge
-                {
-                    TapMin = 0.16f,
-                    TapMax = 0.5f,
-                    Long = 0.14f,
-                    Circle = 0.2f,
-                    Slide = 0.08f,
-                    Jump = 0.14f,
-                    Walk = 0.08f
-                }
-            },
-            new ScenarioDef
-            {
-                Id = ScenarioId.Switch360,
-                Title = "kusma 360 switching",
-                Group = "switching",
-                Kind = ScoreKind.Clear,
-                Gun = GunKind.Kusma,
-                HalfW = 18f,
-                Back = 18f,
-                Front = 18f,
-                ZoneMin = new Vector2(-15f, -15f),
-                ZoneMax = new Vector2(15f, 15f),
-                MinDist = 5f,
-                MaxDist = 13f,
+                Id = ScenarioId.Switch360, Title = "kusma 360 switching", Group = "switching", Kind = ScoreKind.Clear, Gun = GunKind.Kusma,
+                HalfW = 18f, Back = 18f, Front = 18f, ZoneMin = new Vector2(-15f, -15f), ZoneMax = new Vector2(15f, 15f), MinDist = 5f, MaxDist = 13f,
                 Count = 5,
-                Move = new Dodge
-                {
-                    TapMin = 0.18f,
-                    TapMax = 0.55f,
-                    Long = 0.16f,
-                    Circle = 0.18f,
-                    Slide = 0.05f,
-                    Jump = 0.12f,
-                    Walk = 0.12f
-                }
+                Move = new Dodge { TapMin = 0.18f, TapMax = 0.55f, Long = 0.16f, Circle = 0.18f, Slide = 0.05f, Jump = 0.12f, Walk = 0.12f }
             },
             new ScenarioDef
             {
-                Id = ScenarioId.TwoTargets,
-                Title = "ar two targets",
-                Group = "switching",
-                Kind = ScoreKind.Clear,
-                Gun = GunKind.AR,
-                HalfW = 22f,
-                Back = 6f,
-                Front = 26f,
-                ZoneMin = new Vector2(-18f, 7f),
-                ZoneMax = new Vector2(18f, 22f),
-                MinDist = 8f,
-                MaxDist = 20f,
-                Count = 2,
-                Spread = 8f,
-                Move = new Dodge
-                {
-                    TapMin = 0.18f,
-                    TapMax = 0.9f,
-                    Long = 0.25f,
-                    Circle = 0.12f,
-                    Slide = 0.12f,
-                    SlideAny = 0.15f,
-                    LongSlide = 0.6f,
-                    Smooth = true
-                }
+                Id = ScenarioId.TwoTargets, Title = "ar two targets", Group = "switching", Kind = ScoreKind.Clear, Gun = GunKind.AR,
+                HalfW = 22f, Back = 6f, Front = 26f, ZoneMin = new Vector2(-18f, 7f), ZoneMax = new Vector2(18f, 22f), MinDist = 8f, MaxDist = 20f,
+                Count = 2, Spread = 8f,
+                Move = new Dodge { TapMin = 0.18f, TapMax = 0.9f, Long = 0.25f, Circle = 0.12f, Slide = 0.12f, SlideAny = 0.15f, LongSlide = 0.6f, Smooth = true }
             },
             new ScenarioDef
             {
-                Id = ScenarioId.BounceHouse,
-                Title = "ar bounce house",
-                Group = "switching",
-                Kind = ScoreKind.Clear,
-                Gun = GunKind.AR,
-                HalfW = 22f,
-                Back = 6f,
-                Front = 26f,
-                WallH = 13f,
-                ZoneMin = new Vector2(-19f, 4f),
-                ZoneMax = new Vector2(19f, 23f),
-                MinDist = 6f,
+                Id = ScenarioId.BounceHouse, Title = "ar bounce house", Group = "switching", Kind = ScoreKind.Clear, Gun = GunKind.AR,
+                HalfW = 22f, Back = 6f, Front = 26f, WallH = 13f, ZoneMin = new Vector2(-19f, 4f), ZoneMax = new Vector2(19f, 23f), MinDist = 6f,
                 MaxDist = 19f,
-                Count = 4,
-                Spread = 6f,
-                Move = new Dodge
-                {
-                    TapMin = 0.2f,
-                    TapMax = 0.65f,
-                    Long = 0.18f,
-                    Circle = 0.14f,
-                    Slide = 0.06f,
-                    LeapScale = 0.8f,
-                    Smooth = true
-                }
+                Count = 4, Spread = 6f,
+                Move = new Dodge { TapMin = 0.2f, TapMax = 0.65f, Long = 0.18f, Circle = 0.14f, Slide = 0.06f, LeapScale = 0.8f, Smooth = true }
             },
             new ScenarioDef
             {
-                Id = ScenarioId.YangtseDuo,
-                Title = "yangtse duo ts",
-                Group = "switching",
-                Kind = ScoreKind.Clear,
-                Gun = GunKind.Yangtse,
+                Id = ScenarioId.YangtseDuo, Title = "yangtse duo ts", Group = "switching", Kind = ScoreKind.Clear, Gun = GunKind.Yangtse,
                 Dual = true,
-                HalfW = 20f,
-                Back = 6f,
-                Front = 20f,
-                ZoneMin = new Vector2(-15f, 6f),
-                ZoneMax = new Vector2(15f, 17f),
-                MinDist = 7f,
-                MaxDist = 15f,
-                Count = 2,
-                Spread = 9f,
-                Move = new Dodge
-                {
-                    TapMin = 0.16f,
-                    TapMax = 0.55f,
-                    Long = 0.15f,
-                    Circle = 0.15f,
-                    Slide = 0.08f,
-                    Jump = 0.12f,
-                    Smooth = true
-                }
+                HalfW = 20f, Back = 6f, Front = 20f, ZoneMin = new Vector2(-15f, 6f), ZoneMax = new Vector2(15f, 17f), MinDist = 7f, MaxDist = 15f,
+                Count = 2, Spread = 9f,
+                Move = new Dodge { TapMin = 0.16f, TapMax = 0.55f, Long = 0.15f, Circle = 0.15f, Slide = 0.08f, Jump = 0.12f, Smooth = true }
             },
             new ScenarioDef
             {
-                Id = ScenarioId.SniperMoving,
-                Title = "m2000 far strafes",
-                Group = "clicking",
-                Kind = ScoreKind.Kills,
-                Gun = GunKind.Sniper,
-                HalfW = 26f,
-                Back = 6f,
-                Front = 70f,
-                WallH = 10f,
-                ZoneMin = new Vector2(-22f, 28f),
-                ZoneMax = new Vector2(22f, 66f),
-                MinDist = 28f,
+                Id = ScenarioId.SniperMoving, Title = "m2000 far strafes", Group = "clicking", Kind = ScoreKind.Kills, Gun = GunKind.Sniper,
+                HalfW = 26f, Back = 6f, Front = 70f, WallH = 10f, ZoneMin = new Vector2(-22f, 28f), ZoneMax = new Vector2(22f, 66f), MinDist = 28f,
                 MaxDist = 68f,
                 Count = 2,
-                Move = new Dodge
-                {
-                    TapMin = 0.25f,
-                    TapMax = 0.9f,
-                    Long = 0.25f,
-                    Circle = 0.1f,
-                    Slide = 0.04f,
-                    Jump = 0.1f,
-                    Walk = 0.25f
-                }
+                Move = new Dodge { TapMin = 0.25f, TapMax = 0.9f, Long = 0.25f, Circle = 0.1f, Slide = 0.04f, Jump = 0.1f, Walk = 0.25f }
             },
             new ScenarioDef
             {
-                Id = ScenarioId.Quickscopes,
-                Title = "m2000 close quickscopes",
-                Group = "clicking",
-                Kind = ScoreKind.Kills,
-                Gun = GunKind.Sniper,
-                HalfW = 18f,
-                Back = 18f,
-                Front = 18f,
-                ZoneMin = new Vector2(-15f, -15f),
-                ZoneMax = new Vector2(15f, 15f),
-                MinDist = 6f,
-                MaxDist = 15f,
+                Id = ScenarioId.Quickscopes, Title = "m2000 close quickscopes", Group = "clicking", Kind = ScoreKind.Kills, Gun = GunKind.Sniper,
+                HalfW = 18f, Back = 18f, Front = 18f, ZoneMin = new Vector2(-15f, -15f), ZoneMax = new Vector2(15f, 15f), MinDist = 6f, MaxDist = 15f,
                 Count = 4,
-                Move = new Dodge
-                {
-                    TapMin = 0.2f,
-                    TapMax = 0.7f,
-                    Long = 0.2f,
-                    Circle = 0.15f,
-                    Slide = 0.05f,
-                    Jump = 0.12f,
-                    Walk = 0.15f
-                }
+                Move = new Dodge { TapMin = 0.2f, TapMax = 0.7f, Long = 0.2f, Circle = 0.15f, Slide = 0.05f, Jump = 0.12f, Walk = 0.15f }
             },
             new ScenarioDef
             {
                 // kusma at close range over hills and dips: the player strafes fast over them, so it bobs up and
                 // down as it goes
-                Id = ScenarioId.KusmaUneven,
-                Title = "kusma uneven strafes",
-                Group = "tracking",
-                Kind = ScoreKind.Track,
-                Gun = GunKind.Kusma,
-                HeadMult = 2f,
-                Bumps = true,
-                HalfW = 17f,
-                Back = 6f,
-                Front = 19f,
-                ZoneMin = new Vector2(-14f, 4f),
-                ZoneMax = new Vector2(14f, 15f),
-                MinDist = 5f,
-                MaxDist = 10f,
-                Move = new Dodge
-                {
-                    TapMin = 0.16f,
-                    TapMax = 0.45f,
-                    Long = 0.06f,
-                    Circle = 0.14f,
-                    Slide = 0.04f,
-                    Jump = 0.06f,
-                    Smooth = true,
-                    SideSlides = true
-                }
+                Id = ScenarioId.KusmaUneven, Title = "kusma uneven strafes", Group = "tracking", Kind = ScoreKind.Track, Gun = GunKind.Kusma,
+                HeadMult = 2f, Bumps = true,
+                HalfW = 17f, Back = 6f, Front = 19f, ZoneMin = new Vector2(-14f, 4f), ZoneMax = new Vector2(14f, 15f), MinDist = 5f, MaxDist = 10f,
+                Move = new Dodge { TapMin = 0.16f, TapMax = 0.45f, Long = 0.06f, Circle = 0.14f, Slide = 0.04f, Jump = 0.06f, Smooth = true, SideSlides = true }
             },
             new ScenarioDef
             {
                 // kusma uneven strafes far away, on its own ground: many small hills with holes between them, and
                 // a simpler strafe (side to side, now and then a long one, no circles, slides or jumps)
-                Id = ScenarioId.KusmaUnevenFar,
-                Title = "kusma uneven far strafes",
-                Group = "tracking",
-                Kind = ScoreKind.Track,
-                Gun = GunKind.Kusma,
-                HeadMult = 2f,
-                FarBumps = true,
-                HalfW = 24f,
-                Back = 6f,
-                Front = 38f,
-                ZoneMin = new Vector2(-20f, 18f),
-                ZoneMax = new Vector2(20f, 35f),
-                MinDist = 20f,
-                MaxDist = 32f,
-                Move = new Dodge
-                {
-                    TapMin = 0.28f,
-                    TapMax = 0.8f,
-                    Long = 0.1f,
-                    MinFlip = 0.22f,
-                    SmoothChance = 0.2f
-                }
+                Id = ScenarioId.KusmaUnevenFar, Title = "kusma uneven far strafes", Group = "tracking", Kind = ScoreKind.Track, Gun = GunKind.Kusma,
+                HeadMult = 2f, FarBumps = true,
+                HalfW = 24f, Back = 6f, Front = 38f, ZoneMin = new Vector2(-20f, 18f), ZoneMax = new Vector2(20f, 35f), MinDist = 20f, MaxDist = 32f,
+                Move = new Dodge { TapMin = 0.28f, TapMax = 0.8f, Long = 0.1f, MinFlip = 0.22f, SmoothChance = 0.2f }
             },
             new ScenarioDef
             {
                 // three players drifting up and down in the air like yangtse float track, each kill a switch
-                Id = ScenarioId.YangtseAirSwitch,
-                Title = "yangtse air switching",
+                Id = ScenarioId.YangtseAirSwitch, Title = "yangtse air switching",
                 // 2: only the heads, bigger
                 Rules = 2,
-                Group = "switching",
-                Kind = ScoreKind.Clear,
-                Gun = GunKind.Yangtse,
-                Dual = true,
-                Float = true,
-                HalfW = 20f,
-                Back = 6f,
-                Front = 22f,
-                WallH = 14f,
-                ZoneMin = new Vector2(-17f, 6f),
-                ZoneMax = new Vector2(17f, 19f),
-                MinDist = 7f,
+                Group = "switching", Kind = ScoreKind.Clear, Gun = GunKind.Yangtse,
+                Dual = true, Float = true,
+                HalfW = 20f, Back = 6f, Front = 22f, WallH = 14f, ZoneMin = new Vector2(-17f, 6f), ZoneMax = new Vector2(17f, 19f), MinDist = 7f,
                 MaxDist = 16f,
-                Count = 3,
-                Spread = 7f,
+                Count = 3, Spread = 7f,
                 Move = new Dodge { TapMin = 0.22f, TapMax = 0.7f }
             },
             new ScenarioDef
             {
                 // fg against two players that strafe on the ground and double jump: real double jumps, recorded
                 // and played back as they were (DoubleJumps.cs)
-                Id = ScenarioId.FgDoubleJump,
-                Title = "fg double jump",
-                Group = "clicking",
-                Kind = ScoreKind.Kills,
-                Gun = GunKind.FG,
+                Id = ScenarioId.FgDoubleJump, Title = "fg double jump", Group = "clicking", Kind = ScoreKind.Kills, Gun = GunKind.FG,
                 DoubleJump = true,
-                HalfW = 24f,
-                Back = 6f,
-                Front = 26f,
-                WallH = 13f,
-                ZoneMin = new Vector2(-21f, 5f),
-                ZoneMax = new Vector2(21f, 22f),
-                MinDist = 8f,
+                HalfW = 24f, Back = 6f, Front = 26f, WallH = 13f, ZoneMin = new Vector2(-21f, 5f), ZoneMax = new Vector2(21f, 22f), MinDist = 8f,
                 MaxDist = 20f,
-                Count = 2,
-                Spread = 7f,
+                Count = 2, Spread = 7f,
                 Move = new Dodge { TapMin = 0.18f, TapMax = 0.5f }
             },
             new ScenarioDef
@@ -984,78 +425,31 @@ namespace Strafth.AimTrainer
                 // like fireworks flick horizontal: three round pillars ahead. Players come out from behind the middle
                 // one one after another, fast, a few at a time, each running straight at full speed to the left or the
                 // right pillar and gone behind it. Kill them on the way
-                Id = ScenarioId.FgPillars,
-                Title = "fg pillar flicks",
-                Group = "clicking",
-                Kind = ScoreKind.Kills,
-                Gun = GunKind.FG,
+                Id = ScenarioId.FgPillars, Title = "fg pillar flicks", Group = "clicking", Kind = ScoreKind.Kills, Gun = GunKind.FG,
                 Columns = true,
-                HalfW = 16f,
-                Back = 6f,
-                Front = 22f,
-                WallH = 9f,
-                ZoneMin = new Vector2(-12f, 14f),
-                ZoneMax = new Vector2(12f, 17f),
-                MinDist = 0f,
+                HalfW = 16f, Back = 6f, Front = 22f, WallH = 9f, ZoneMin = new Vector2(-12f, 14f), ZoneMax = new Vector2(12f, 17f), MinDist = 0f,
                 MaxDist = 999f,
-                Count = 3,
-                Spread = 0f,
+                Count = 3, Spread = 0f,
                 Move = new Dodge()
             },
             new ScenarioDef
             {
                 // one player, off to the side of where you aim, close by to mid range, strafing. Killed, it doesn't
                 // go away: it runs to another spot in a tenth of a second, unhittable on the way (flick to it again)
-                Id = ScenarioId.FgRandom,
-                Title = "fg random flicks",
-                Group = "clicking",
-                Kind = ScoreKind.Kills,
-                Gun = GunKind.FG,
-                HalfW = 26f,
-                Back = 6f,
-                Front = 26f,
-                ZoneMin = new Vector2(-23f, 1f),
-                ZoneMax = new Vector2(23f, 23f),
-                MinDist = 5f,
-                MaxDist = 15f,
-                FlickMin = 15f,
-                FlickMax = 70f,
-                Teleport = true,
-                Move = new Dodge
-                {
-                    TapMin = 0.25f,
-                    TapMax = 0.7f,
-                    Long = 0.1f,
-                    Walk = 0.05f
-                }
+                Id = ScenarioId.FgRandom, Title = "fg random flicks", Group = "clicking", Kind = ScoreKind.Kills, Gun = GunKind.FG,
+                HalfW = 26f, Back = 6f, Front = 26f, ZoneMin = new Vector2(-23f, 1f), ZoneMax = new Vector2(23f, 23f), MinDist = 5f, MaxDist = 15f,
+                FlickMin = 15f, FlickMax = 70f, Teleport = true,
+                Move = new Dodge { TapMin = 0.25f, TapMax = 0.7f, Long = 0.1f, Walk = 0.05f }
             },
             new ScenarioDef
             {
                 // one player strafing on the ground right in front of you, closer than yangtse close strafes. Never
                 // jumps or slides
-                Id = ScenarioId.YangtseSuperClose,
-                Title = "yangtse super close strafes",
-                Group = "tracking",
-                Kind = ScoreKind.Track,
+                Id = ScenarioId.YangtseSuperClose, Title = "yangtse super close strafes", Group = "tracking", Kind = ScoreKind.Track,
                 Gun = GunKind.Yangtse,
                 HeadMult = 2f,
-                HalfW = 12f,
-                Back = 6f,
-                Front = 12f,
-                ZoneMin = new Vector2(-9f, 1.5f),
-                ZoneMax = new Vector2(9f, 8f),
-                MinDist = 2.5f,
-                MaxDist = 4.5f,
-                Move = new Dodge
-                {
-                    TapMin = 0.2f,
-                    TapMax = 0.6f,
-                    Long = 0.06f,
-                    Circle = 0.1f,
-                    Walk = 0.06f,
-                    Smooth = true,
-                    HoldRange = true
-                }
+                HalfW = 12f, Back = 6f, Front = 12f, ZoneMin = new Vector2(-9f, 1.5f), ZoneMax = new Vector2(9f, 8f), MinDist = 2.5f, MaxDist = 4.5f,
+                Move = new Dodge { TapMin = 0.2f, TapMax = 0.6f, Long = 0.06f, Circle = 0.1f, Walk = 0.06f, Smooth = true, HoldRange = true }
             }
         };
 

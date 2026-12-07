@@ -183,12 +183,7 @@ namespace Strafth.Social
         {
             defsLoading = true;
             string body = null;
-            using (var req = UnityWebRequest.Get(AimTrainer.Leaderboard.Site + "/api/scenarios"))
-            {
-                req.timeout = 10;
-                yield return req.SendWebRequest();
-                if (req.result == UnityWebRequest.Result.Success) body = req.downloadHandler.text;
-            }
+            yield return AimTrainer.Leaderboard.Fetch(AimTrainer.Leaderboard.Site + "/api/scenarios", text => body = text, 10);
             defsLoading = false;
             defsAt = Time.unscaledTime;
             if (body != null)
@@ -353,12 +348,7 @@ namespace Strafth.Social
             Searching = true;
             Version++;
             string body = null;
-            using (var req = UnityWebRequest.Get(AimTrainer.Leaderboard.Site + "/api/search?q=" + UnityWebRequest.EscapeURL(q)))
-            {
-                req.timeout = 10;
-                yield return req.SendWebRequest();
-                if (req.result == UnityWebRequest.Result.Success) body = req.downloadHandler.text;
-            }
+            yield return AimTrainer.Leaderboard.Fetch(AimTrainer.Leaderboard.Site + "/api/search?q=" + UnityWebRequest.EscapeURL(q), text => body = text, 10);
             Searching = false;
             SearchFor = q;
             SearchFailed = body == null;

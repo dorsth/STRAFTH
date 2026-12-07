@@ -87,25 +87,15 @@ namespace Strafth.Duels
 
         // The first eight spread over the whole map, for the start. Then the rest. Every spot has its twin turned
         // around the middle right after it.
-        public static readonly Vector3[] Spawns = new Vector3[16]
-        {
+        public static readonly Vector3[] Spawns = MapKit.Twins(
             new Vector3(-20f, 0f, -28f),
-            new Vector3(20f, 0f, 28f),
             new Vector3(30f, 0f, -14f),
-            new Vector3(-30f, 0f, 14f),
             new Vector3(-30f, 0.03f, -3f),
-            new Vector3(30f, 0.03f, 3f),
             new Vector3(-24f, 0f, -11f),
-            new Vector3(24f, 0f, 11f),
             new Vector3(24f, 0f, -28f),
-            new Vector3(-24f, 0f, 28f),
             new Vector3(11f, 0f, -18f),
-            new Vector3(-11f, 0f, 18f),
             new Vector3(-29f, 0f, -27f),
-            new Vector3(29f, 0f, 27f),
-            new Vector3(-22f, 0.03f, -3f),
-            new Vector3(22f, 0.03f, 3f)
-        };
+            new Vector3(-22f, 0.03f, -3f));
 
         // ---------------------------------------------------------- building
 
@@ -299,15 +289,8 @@ namespace Strafth.Duels
         // The other end: concrete barriers across the street, rocks behind them, and the sign.
         private static void DeadEnd()
         {
-            Vector2[] spots = new Vector2[3]
+            foreach (Vector2 spot in new Vector2[] { new Vector2(-6f, -3.2f), new Vector2(-1.4f, 1.4f), new Vector2(3.2f, 6f) })
             {
-                new Vector2(-6f, -3.2f),
-                new Vector2(-1.4f, 1.4f),
-                new Vector2(3.2f, 6f)
-            };
-            for (int i = 0; i < spots.Length; i++)
-            {
-                Vector2 spot = spots[i];
                 B(0, -33.6f, 0f, spot.x, -32.8f, 0.45f, spot.y, 2);
                 B(0, -33.45f, 0.45f, spot.x, -32.95f, 1.05f, spot.y, 2);
             }
@@ -524,24 +507,20 @@ namespace Strafth.Duels
             B(k, -35.1f, 0f, -21.4f, -34.75f, 0.9f, -20.2f, 15);
             B(k, -31.25f, 0f, -21.4f, -30.9f, 0.9f, -20.2f, 15);
             B(k, -33.15f, 0.4f, -16f, -32.85f, 0.6f, -14.6f, 24);
-            float[] xs = new float[2] { 18f, 22f };
-            foreach (float x in xs)
+            foreach (float x in new float[] { 18f, 22f })
             {
-                float[] zs = new float[2] { -26f, -24f };
-                foreach (float z in zs)
+                foreach (float z in new float[] { -26f, -24f })
                 {
                     B(k, x - 0.07f, 0f, z - 0.07f, x + 0.07f, 2.4f, z + 0.07f, 24);
                 }
             }
-            xs = new float[2] { 18f, 22f };
-            foreach (float x in xs)
+            foreach (float x in new float[] { 18f, 22f })
             {
                 B(k, x - 0.07f, 2.4f, -26.07f, x + 0.07f, 2.55f, -23.93f, 24);
             }
             B(k, 17.93f, 2.55f, -25.08f, 22.07f, 2.7f, -24.92f, 24);
             B(k, 19.2f, 0.5f, -25.25f, 20f, 0.58f, -24.75f, 3);
-            xs = new float[2] { 19.3f, 19.9f };
-            foreach (float x in xs)
+            foreach (float x in new float[] { 19.3f, 19.9f })
             {
                 B(k, x - 0.02f, 0.58f, -25.02f, x + 0.02f, 2.55f, -24.98f, 24);
             }
@@ -573,12 +552,7 @@ namespace Strafth.Duels
             B(k, cx - 0.95f, y + 0.42f, cz - 2.3f, cx + 0.95f, y + 1.15f, cz + 2.3f, paint);
             B(k, cx - 0.95f + 0.1f, y + 1.15f, cz - 1.1f, cx + 0.95f - 0.1f, y + 1.8f, cz + 1f, 25);
             B(k, cx - 0.95f + 0.06f, y + 1.8f, cz - 1.15f, cx + 0.95f - 0.06f, y + 1.9f, cz + 1.05f, paint);
-            float[] zs = new float[2]
-            {
-                cz - 1.5f,
-                cz + 1.5f
-            };
-            foreach (float z in zs)
+            foreach (float z in new float[] { cz - 1.5f, cz + 1.5f })
             {
                 B(k, cx - 0.95f - 0.04f, y, z - 0.38f, cx - 0.95f + 0.25f, y + 0.76f, z + 0.38f, 15);
                 B(k, cx + 0.95f - 0.25f, y, z - 0.38f, cx + 0.95f + 0.04f, y + 0.76f, z + 0.38f, 15);
@@ -587,8 +561,7 @@ namespace Strafth.Duels
 
         private static void Wheels(int k, float xa, float xb, float cz, float w, float d, float y = 0f)
         {
-            float[] xs = new float[2] { xa, xb };
-            foreach (float x in xs)
+            foreach (float x in new float[] { xa, xb })
             {
                 B(k, x - d * 0.5f, y, cz - w - 0.04f, x + d * 0.5f, y + d, cz - w + 0.25f, 15);
                 B(k, x - d * 0.5f, y, cz + w - 0.25f, x + d * 0.5f, y + d, cz + w + 0.04f, 15);

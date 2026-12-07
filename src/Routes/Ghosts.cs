@@ -228,7 +228,7 @@ namespace Strafth.Routes
             if (asking.Add(k))
             {
                 string url = Leaderboard.Site + "/api/routes/ghost?pool=" + pool + "&map=" + Uri.EscapeDataString(map) + "&spawn=" + spawn + "&weapon=" + Uri.EscapeDataString(weapon) + "&steam=" + steam.ToString(CultureInfo.InvariantCulture);
-                Plugin.I.StartCoroutine(Fetch(url, text =>
+                Plugin.I.StartCoroutine(Leaderboard.Fetch(url, text =>
                 {
                     asking.Remove(k);
                     Run got = null;
@@ -245,16 +245,6 @@ namespace Strafth.Routes
                 }));
             }
             return null;
-        }
-
-        private static IEnumerator Fetch(string url, Action<string> done)
-        {
-            using (var req = UnityWebRequest.Get(url))
-            {
-                req.timeout = 15;
-                yield return req.SendWebRequest();
-                done(req.result == UnityWebRequest.Result.Success ? req.downloadHandler.text : null);
-            }
         }
 
         // ---------------------------------------------------------- on the map

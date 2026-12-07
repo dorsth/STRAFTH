@@ -5,47 +5,10 @@ namespace Strafth.Duels
 {
     internal static class SubwayMap
     {
-        public const float HalfX = 32f;
+        public const float HalfX = 32f,HalfZ = 14f,WallH = 8f,Ceiling = 18f;
 
-        public const float HalfZ = 14f;
-
-        public const float WallH = 8f;
-
-        public const float Ceiling = 18f;
-
-        public const int Tile = 0;
-
-        public const int Wall = 1;
-
-        public const int Band = 2;
-
-        public const int PitFloor = 3;
-
-        public const int Rail = 4;
-
-        public const int Wood = 5;
-
-        public const int Train = 6;
-
-        public const int Stripe = 7;
-
-        public const int Glass = 8;
-
-        public const int Dark = 9;
-
-        public const int Edge = 10;
-
-        public const int Light = 11;
-
-        public const int Steel = 12;
-
-        public const int Seat = 13;
-
-        public const int Vending = 14;
-
-        public const int Ceil = 15;
-
-        public const int Kiosk = 16;
+        public const int Tile = 0,Wall = 1,Band = 2,PitFloor = 3,Rail = 4,Wood = 5,Train = 6,Stripe = 7,Glass = 8,Dark = 9,Edge = 10,Light = 11,
+            Steel = 12,Seat = 13,Vending = 14,Ceil = 15,Kiosk = 16;
 
         public static readonly Color[][] Palette = new Color[17][]
         {
@@ -74,25 +37,15 @@ namespace Strafth.Duels
             "hazard|metal", "plain+glow", "metal", "fabric", "paint", "slabs", "paint"
         };
 
-        public static readonly Vector3[] Spawns = new Vector3[16]
-        {
+        public static readonly Vector3[] Spawns = MapKit.Twins(
             new Vector3(-19f, 0f, -9.8f),
-            new Vector3(19f, 0f, 9.8f),
             new Vector3(30f, 4f, -6f),
-            new Vector3(-30f, 4f, 6f),
             new Vector3(-8f, 0f, -2f),
-            new Vector3(8f, 0f, 2f),
             new Vector3(11f, 0f, -10.5f),
-            new Vector3(-11f, 0f, 10.5f),
             new Vector3(-30f, -1.2f, -0.3f),
-            new Vector3(30f, -1.2f, 0.3f),
             new Vector3(16f, 0f, -5.8f),
-            new Vector3(-16f, 0f, 5.8f),
             new Vector3(-12f, 0f, -10.5f),
-            new Vector3(12f, 0f, 10.5f),
-            new Vector3(26.5f, 4f, 10.5f),
-            new Vector3(-26.5f, 4f, -10.5f)
-        };
+            new Vector3(26.5f, 4f, 10.5f));
 
         public static void Build(IMapSink sink)
         {
@@ -138,8 +91,7 @@ namespace Strafth.Duels
 
         private static void TrainCar(int k)
         {
-            float[] xs = new float[2] { -13.5f, -2f };
-            foreach (float x in xs)
+            foreach (float x in new float[] { -13.5f, -2f })
             {
                 MapDraw.B(k, x - 1.2f, -1.0400001f, -3.1000001f, x + 1.2f, -0.3f, -0.90000004f, 9);
             }
@@ -149,35 +101,18 @@ namespace Strafth.Duels
             MapDraw.B(k, -16f, 0f, -3.2800002f, -15.88f, 2.6f, -0.72f, 6);
             MapDraw.B(k, 1.88f, 0f, -3.2800002f, 2f, 2.6f, -0.72f, 6);
             MapDraw.B(k, -16.05f, 2.6f, -3.45f, 2.05f, 2.8999999f, -0.55f, 6);
-            Vector2[] spots = new Vector2[4]
+            foreach (Vector2 spot in new Vector2[] { new Vector2(-15.6f, -13.6f), new Vector2(-11.4f, -8.1f), new Vector2(-5.9f, -2.6f), new Vector2(-0.4f, 1.6f) })
             {
-                new Vector2(-15.6f, -13.6f),
-                new Vector2(-11.4f, -8.1f),
-                new Vector2(-5.9f, -2.6f),
-                new Vector2(-0.4f, 1.6f)
-            };
-            for (int i = 0; i < spots.Length; i++)
-            {
-                Vector2 spot = spots[i];
                 MapDraw.B(k, spot.x, 1f, -3.43f, spot.y, 1.9f, -3.4f, 8);
                 MapDraw.B(k, spot.x, 1f, -0.6f, spot.y, 1.9f, -0.57000005f, 8);
             }
             MapDraw.B(k, -16f, 0.55f, -0.6f, 2f, 0.75f, -0.56f, 7);
-            spots = new Vector2[4]
+            foreach (Vector2 spot in new Vector2[] { new Vector2(-15.8f, -13.6f), new Vector2(-11.4f, -8.1f), new Vector2(-5.9f, -2.6f), new Vector2(-0.4f, 1.6f) })
             {
-                new Vector2(-15.8f, -13.6f),
-                new Vector2(-11.4f, -8.1f),
-                new Vector2(-5.9f, -2.6f),
-                new Vector2(-0.4f, 1.6f)
-            };
-            for (int i = 0; i < spots.Length; i++)
-            {
-                Vector2 spot = spots[i];
                 MapDraw.B(k, spot.x, 0.55f, -3.44f, spot.y, 0.75f, -3.4f, 7);
             }
             MapDraw.B(k, -15.5f, 0f, -1.22f, 1.5f, 0.45f, -0.72f, 13);
-            xs = new float[3] { -12.5f, -7f, -1.5f };
-            foreach (float x in xs)
+            foreach (float x in new float[] { -12.5f, -7f, -1.5f })
             {
                 MapDraw.B(k, x - 0.04f, 0f, -2.24f, x + 0.04f, 2.6f, -2.16f, 12);
             }
@@ -197,8 +132,7 @@ namespace Strafth.Duels
 
         private static void PlatformProps(int k)
         {
-            float[] xs = new float[3] { -27f, -4f, 8f };
-            foreach (float x in xs)
+            foreach (float x in new float[] { -27f, -4f, 8f })
             {
                 MapDraw.B(k, x - 1.2f, 0f, -12.4f, x + 1.2f, 0.45f, -11.9f, 5);
                 MapDraw.B(k, x - 1.2f, 0.45f, -12.4f, x + 1.2f, 0.95f, -12.3f, 5);
@@ -208,8 +142,7 @@ namespace Strafth.Duels
             MapDraw.B(k, 2.6f, 0f, -13.6f, 3.2f, 1f, -13f, 12);
             MapDraw.B(k, -1.5f, 0f, -12f, 1.5f, 2.6f, -9.5f, 16);
             MapDraw.B(k, -1.7f, 2.6f, -12.2f, 1.7f, 2.8f, -9.3f, 1);
-            xs = new float[2] { -14f, 17f };
-            foreach (float x in xs)
+            foreach (float x in new float[] { -14f, 17f })
             {
                 MapDraw.B(k, x - 0.7f, 0f, -9.6f, x + 0.7f, 1.9f, -9.4f, 2);
                 MapDraw.B(k, x - 0.75f, 0f, -9.7f, x - 0.65f, 1.95f, -9.3f, 12);
@@ -227,8 +160,7 @@ namespace Strafth.Duels
         {
             MapDraw.B(k, -32f, 1.2f, -14f, 32f, 1.6f, -13.95f, 2);
             MapDraw.B(k, 31.95f, -1.2f, -3.9f, 32f, 2.4f, 0f, 9);
-            float[] xs = new float[2] { -18f, 4f };
-            foreach (float x in xs)
+            foreach (float x in new float[] { -18f, 4f })
             {
                 MapDraw.B(k, x, 2.8f, -14f, x + 5f, 3.8f, -13.94f, 2);
             }
@@ -237,8 +169,7 @@ namespace Strafth.Duels
         private static void TicketHall(int k)
         {
             MapDraw.B(k, 24f, 3.7f, -14f, 32f, 4f, 14f, 0);
-            float[] zs = new float[4] { -13f, -4.6f, 4.6f, 13f };
-            foreach (float z in zs)
+            foreach (float z in new float[] { -13f, -4.6f, 4.6f, 13f })
             {
                 MapDraw.B(k, 24.1f, 0f, z - 0.3f, 24.7f, 3.7f, z + 0.3f, 1);
             }

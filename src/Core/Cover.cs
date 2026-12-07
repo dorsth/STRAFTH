@@ -66,21 +66,16 @@ namespace Strafth
             // it, with the text made light enough to read on that
             Color back = UI.Deep(UI.Bg), text = UI.LightOf(UI.Txt);
             var bg = UI.Panel(root, back, null);
-            bg.raycastTarget = false;
             UI.Fill(bg.rectTransform);
 
             var title = UI.Label(root, "STRAFTH", 72f, text, TextAlignmentOptions.Center);
             var trt = title.rectTransform;
-            trt.anchorMin = trt.anchorMax = new Vector2(0.5f, 0.5f);
-            trt.sizeDelta = new Vector2(900f, 100f);
-            trt.anchoredPosition = new Vector2(0f, 20f);
+            UI.Pin(trt, new Vector2(0.5f, 0.5f), 0f, 20f, 900f, 100f);
 
             var sub = UI.Label(root, "loading", 20f, Color.Lerp(back, text, 0.5f), TextAlignmentOptions.Center);
             UI.Secondary(sub);
             var srt = sub.rectTransform;
-            srt.anchorMin = srt.anchorMax = new Vector2(0.5f, 0.5f);
-            srt.sizeDelta = new Vector2(600f, 30f);
-            srt.anchoredPosition = new Vector2(0f, -44f);
+            UI.Pin(srt, new Vector2(0.5f, 0.5f), 0f, -44f, 600f, 30f);
             canvas.gameObject.SetActive(false);
         }
 

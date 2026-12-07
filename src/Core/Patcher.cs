@@ -35,11 +35,26 @@ namespace Strafth
             catch (Exception e) { Plugin.Log.LogWarning("Patch failed on " + m.DeclaringType?.Name + "." + m.Name + ": " + e.Message); }
         }
 
+        // A transpiler; a method that isn't there is left alone without a word, as these two patches always did.
+        public static void Transpile(Type target, string method, Type host, string transpiler, string what)
+        {
+            var m = AccessTools.Method(target, method);
+            if (m == null) return;
+            try { Plugin.Harmony.Patch(m, null, null, new HarmonyMethod(AccessTools.Method(host, transpiler))); }
+            catch (Exception e) { Plugin.Log.LogWarning(what + " patch failed: " + e.Message); }
+        }
+
         // Every method declared on the game's types that matches, for the network methods the game's build tools
         // generate with a number on the end (RpcLogic___KillServer_1722911636) and repeat on every gun class.
         public static IEnumerable<MethodInfo> Find(Func<Type, MethodInfo, bool> match)
         {
             foreach (var m in GameMethods) if (match(m.DeclaringType, m)) yield return m;
+        }
+
+        // the same patch on every game method that matches
+        public static void All(Func<Type, MethodInfo, bool> match, Type host, string prefix, string postfix = null, int priority = -1)
+        {
+            foreach (var m in Find(match)) Patch(m, host, prefix, postfix, priority);
         }
 
         // every method declared on the game's types, gathered once

@@ -34,14 +34,8 @@ namespace Strafth
             }
             LobbyGrid.Apply();
             Patcher.Pre(typeof(SteamLobby), "OnLobbyCreated", T, "LobbyCreatedPrefix");
-            foreach (MethodInfo method in Patcher.Find((Type t, MethodInfo m) => t == typeof(ClientInstance) && m.Name.StartsWith("RpcLogic___UpdateOnClients", StringComparison.Ordinal)))
-            {
-                Patcher.Patch(method, T, "UpdateOnClientsPrefix", null);
-            }
-            foreach (MethodInfo method in Patcher.Find((Type t, MethodInfo m) => t == typeof(ClientInstance) && (m.Name.StartsWith("RpcLogic___RunIntoLobby", StringComparison.Ordinal) || m.Name.StartsWith("RpcLogic___MenuAnimationObservers", StringComparison.Ordinal) || m.Name.StartsWith("RpcLogic___DressAboubiObservers", StringComparison.Ordinal))))
-            {
-                Patcher.Patch(method, T, "PreviewPrefix", null);
-            }
+            Patcher.All((Type t, MethodInfo m) => t == typeof(ClientInstance) && m.Name.StartsWith("RpcLogic___UpdateOnClients", StringComparison.Ordinal), T, "UpdateOnClientsPrefix", null);
+            Patcher.All((Type t, MethodInfo m) => t == typeof(ClientInstance) && (m.Name.StartsWith("RpcLogic___RunIntoLobby", StringComparison.Ordinal) || m.Name.StartsWith("RpcLogic___MenuAnimationObservers", StringComparison.Ordinal) || m.Name.StartsWith("RpcLogic___DressAboubiObservers", StringComparison.Ordinal)), T, "PreviewPrefix", null);
             Patcher.Pre(typeof(PlayerListItem), "Update", T, "ListItemPrefix");
             Patcher.Post(typeof(PlayerListItem), "Start", T, "ListItemStartPostfix");
             MethodInfo updateVisuals = AccessTools.Method(typeof(MatchPoitnsHUD), "UpdateVisuals", new Type[2]
@@ -53,19 +47,7 @@ namespace Strafth
             {
                 Patcher.Patch(updateVisuals, T, "PointsPrefix", null);
             }
-            MethodInfo nextRound = AccessTools.Method(typeof(RoundManager), "NextRoundCall");
-            if (!(nextRound != null))
-            {
-                return;
-            }
-            try
-            {
-                Plugin.Harmony.Patch(nextRound, null, null, new HarmonyMethod(AccessTools.Method(T, "RoundArraysTranspiler")));
-            }
-            catch (Exception ex)
-            {
-                Plugin.Log.LogWarning("End of round screen patch failed: " + ex.Message);
-            }
+            Patcher.Transpile(typeof(RoundManager), "NextRoundCall", T, "RoundArraysTranspiler", "End of round screen");
         }
 
         // ---------------------------------------------------------- the dropdown and the transport

@@ -22,72 +22,13 @@ namespace Strafth
 
         private static readonly Preset[] all = new Preset[7]
         {
-            new Preset
-            {
-                Name = "clear day",
-                Exposure = 1.3f,
-                Atmosphere = 1f,
-                Tint = new Color(0.5f, 0.55f, 0.6f),
-                Ground = new Color(0.37f, 0.35f, 0.33f),
-                Top = new Color(0.28f, 0.5f, 0.85f),
-                Horizon = new Color(0.75f, 0.85f, 0.95f),
-                Bottom = new Color(0.35f, 0.34f, 0.32f)
-            },
-            new Preset
-            {
-                Name = "sunset",
-                Exposure = 1f,
-                Atmosphere = 2.4f,
-                Tint = new Color(0.85f, 0.5f, 0.4f),
-                Ground = new Color(0.3f, 0.25f, 0.24f),
-                Top = new Color(0.25f, 0.25f, 0.5f),
-                Horizon = new Color(0.98f, 0.55f, 0.3f),
-                Bottom = new Color(0.22f, 0.17f, 0.16f)
-            },
-            new Preset
-            {
-                Name = "overcast",
-                Exposure = 0.9f,
-                Atmosphere = 0.4f,
-                Tint = new Color(0.55f, 0.55f, 0.55f),
-                Ground = new Color(0.3f, 0.3f, 0.3f),
-                Top = new Color(0.55f, 0.57f, 0.6f),
-                Horizon = new Color(0.72f, 0.73f, 0.74f),
-                Bottom = new Color(0.3f, 0.3f, 0.3f)
-            },
-            new Preset
-            {
-                Name = "night",
-                Exposure = 0.15f,
-                Atmosphere = 0.6f,
-                Tint = new Color(0.2f, 0.25f, 0.4f),
-                Ground = new Color(0.08f, 0.08f, 0.1f),
-                Top = new Color(0.02f, 0.03f, 0.07f),
-                Horizon = new Color(0.1f, 0.13f, 0.22f),
-                Bottom = new Color(0.04f, 0.04f, 0.05f)
-            },
-            new Preset
-            {
-                Name = "hazy clouds",
-                Clouds = true
-            },
-            new Preset
-            {
-                Name = "dark clouds",
-                Clouds = true,
-                Dark = true
-            },
-            new Preset
-            {
-                Name = "blackout",
-                Exposure = 0f,
-                Atmosphere = 0f,
-                Tint = Color.black,
-                Ground = Color.black,
-                Top = Color.black,
-                Horizon = Color.black,
-                Bottom = Color.black
-            }
+            new Preset { Name = "clear day", Exposure = 1.3f, Atmosphere = 1f, Tint = new Color(0.5f, 0.55f, 0.6f), Ground = new Color(0.37f, 0.35f, 0.33f), Top = new Color(0.28f, 0.5f, 0.85f), Horizon = new Color(0.75f, 0.85f, 0.95f), Bottom = new Color(0.35f, 0.34f, 0.32f) },
+            new Preset { Name = "sunset", Exposure = 1f, Atmosphere = 2.4f, Tint = new Color(0.85f, 0.5f, 0.4f), Ground = new Color(0.3f, 0.25f, 0.24f), Top = new Color(0.25f, 0.25f, 0.5f), Horizon = new Color(0.98f, 0.55f, 0.3f), Bottom = new Color(0.22f, 0.17f, 0.16f) },
+            new Preset { Name = "overcast", Exposure = 0.9f, Atmosphere = 0.4f, Tint = new Color(0.55f, 0.55f, 0.55f), Ground = new Color(0.3f, 0.3f, 0.3f), Top = new Color(0.55f, 0.57f, 0.6f), Horizon = new Color(0.72f, 0.73f, 0.74f), Bottom = new Color(0.3f, 0.3f, 0.3f) },
+            new Preset { Name = "night", Exposure = 0.15f, Atmosphere = 0.6f, Tint = new Color(0.2f, 0.25f, 0.4f), Ground = new Color(0.08f, 0.08f, 0.1f), Top = new Color(0.02f, 0.03f, 0.07f), Horizon = new Color(0.1f, 0.13f, 0.22f), Bottom = new Color(0.04f, 0.04f, 0.05f) },
+            new Preset { Name = "hazy clouds", Clouds = true },
+            new Preset { Name = "dark clouds", Clouds = true, Dark = true },
+            new Preset { Name = "blackout", Exposure = 0f, Atmosphere = 0f, Tint = Color.black, Ground = Color.black, Top = Color.black, Horizon = Color.black, Bottom = Color.black }
         };
 
         private static readonly Dictionary<string, Material> made = new Dictionary<string, Material>();

@@ -561,8 +561,7 @@ namespace Strafth
                 heldReloads.Clear();
                 return;
             }
-            Weapon[] guns = new Weapon[2] { RightW, LeftW };
-            foreach (Weapon weapon in guns)
+            foreach (Weapon weapon in new Weapon[2] { RightW, LeftW })
             {
                 if (weapon == null || !weapon.isReloading || heldReloads.ContainsKey(weapon)) continue;
                 heldReloads[weapon] = weapon.animator != null ? weapon.animator.speed : 1f;
@@ -573,8 +572,7 @@ namespace Strafth
 
         public void FreshMags()
         {
-            Weapon[] guns = new Weapon[2] { RightW, LeftW };
-            foreach (Weapon weapon in guns)
+            foreach (Weapon weapon in new Weapon[2] { RightW, LeftW })
             {
                 if (!(weapon == null) && weapon.reloadWeapon)
                 {

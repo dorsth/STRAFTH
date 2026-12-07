@@ -19,43 +19,19 @@ namespace Strafth
 
         public static void Apply()
         {
-            foreach (MethodInfo target in Patcher.Find((Type t, MethodInfo m) => IsWeapon(t) && m.Name == "ShootServer" && Patcher.Takes(m, typeof(float), typeof(Vector3), typeof(Vector3))))
-            {
-                Patcher.Patch(target, T, "ShootPrefix", null);
-            }
-            foreach (MethodInfo target in Patcher.Find((Type t, MethodInfo m) => IsWeapon(t) && m.Name.StartsWith("RpcLogic___ShootObserversEffect", StringComparison.Ordinal)))
-            {
-                Patcher.Patch(target, T, "ShotEffectPrefix", null);
-            }
-            foreach (MethodInfo target in Patcher.Find((Type t, MethodInfo m) => m.Name == "KillServer" && Patcher.Takes(m, typeof(PlayerHealth))))
-            {
-                Patcher.Patch(target, T, "KillPrefix", null);
-            }
-            foreach (MethodInfo target in Patcher.Find((Type t, MethodInfo m) => m.Name.StartsWith("RpcLogic___KillServer", StringComparison.Ordinal) && Patcher.Takes(m, typeof(PlayerHealth))))
-            {
-                Patcher.Patch(target, T, "KillLogicPrefix", null);
-            }
-            foreach (MethodInfo target in Patcher.Find((Type t, MethodInfo m) => IsWeapon(t) && m.Name.StartsWith("RpcLogic___GiveDamage", StringComparison.Ordinal) && Patcher.Takes(m, typeof(float), typeof(PlayerHealth))))
-            {
-                Patcher.Patch(target, T, "DamagePrefix", null);
-            }
-            foreach (MethodInfo target in Patcher.Find((Type t, MethodInfo m) => t == typeof(PlayerHealth) && m.Name.StartsWith("RpcLogic___RemoveHealth", StringComparison.Ordinal) && Patcher.Takes(m, typeof(float))))
-            {
-                Patcher.Patch(target, T, "RemoveHealthPrefix", null);
-            }
-            foreach (MethodInfo sk in Patcher.Find((Type t, MethodInfo m) => t == typeof(PlayerHealth) && m.Name.StartsWith("RpcLogic___SetKiller", StringComparison.Ordinal) && Patcher.Takes(m, typeof(Transform))))
-            {
-                Patcher.Patch(sk, T, "SetKillerPrefix", null);
-            }
+            Patcher.All((Type t, MethodInfo m) => IsWeapon(t) && m.Name == "ShootServer" && Patcher.Takes(m, typeof(float), typeof(Vector3), typeof(Vector3)), T, "ShootPrefix", null);
+            Patcher.All((Type t, MethodInfo m) => IsWeapon(t) && m.Name.StartsWith("RpcLogic___ShootObserversEffect", StringComparison.Ordinal), T, "ShotEffectPrefix", null);
+            Patcher.All((Type t, MethodInfo m) => m.Name == "KillServer" && Patcher.Takes(m, typeof(PlayerHealth)), T, "KillPrefix", null);
+            Patcher.All((Type t, MethodInfo m) => m.Name.StartsWith("RpcLogic___KillServer", StringComparison.Ordinal) && Patcher.Takes(m, typeof(PlayerHealth)), T, "KillLogicPrefix", null);
+            Patcher.All((Type t, MethodInfo m) => IsWeapon(t) && m.Name.StartsWith("RpcLogic___GiveDamage", StringComparison.Ordinal) && Patcher.Takes(m, typeof(float), typeof(PlayerHealth)), T, "DamagePrefix", null);
+            Patcher.All((Type t, MethodInfo m) => t == typeof(PlayerHealth) && m.Name.StartsWith("RpcLogic___RemoveHealth", StringComparison.Ordinal) && Patcher.Takes(m, typeof(float)), T, "RemoveHealthPrefix", null);
+            Patcher.All((Type t, MethodInfo m) => t == typeof(PlayerHealth) && m.Name.StartsWith("RpcLogic___SetKiller", StringComparison.Ordinal) && Patcher.Takes(m, typeof(Transform)), T, "SetKillerPrefix", null);
             Patcher.Pre(typeof(PlayerHealth), "Explode", T, "ExplodePrefix");
             RealNames.Patch();
             ModLists.Patch();
             Patcher.Pre(typeof(PlayerHealth), "DisablePlayerObjectWhenKilled", T, "DisablePrefix");
             Patcher.Pre(typeof(Weapon), "FriendlyFireCheck", T, "FriendlyFirePrefix");
-            foreach (MethodInfo target in Patcher.Find((Type t, MethodInfo m) => IsWeapon(t) && m.Name == "RemoveAmmo" && m.GetParameters().Length == 0))
-            {
-                Patcher.Patch(target, T, "SkipForArenaGun", null);
-            }
+            Patcher.All((Type t, MethodInfo m) => IsWeapon(t) && m.Name == "RemoveAmmo" && m.GetParameters().Length == 0, T, "SkipForArenaGun", null);
             string[] cameraKicks = new string[3] { "CameraAnimation", "CameraRevolverAnimation", "AltCameraRevolverAnimation" };
             foreach (string method in cameraKicks)
             {
@@ -70,36 +46,21 @@ namespace Strafth
             Patcher.Pre(typeof(PlayerPickup), "HandleDrop", T, "SkipInArena");
             Patcher.Pre(typeof(PlayerPickup), "HandleInteraction", T, "SkipInArena");
             Patcher.Pre(typeof(PlayerHealth), "Update", T, "HealthUpdatePrefix");
-            foreach (MethodInfo target in Patcher.Find((Type t, MethodInfo m) => typeof(Shotgun).IsAssignableFrom(t) && m.Name == "ShootServer" && Patcher.Takes(m, typeof(float), typeof(Vector3), typeof(Vector3))))
-            {
-                Patcher.Patch(target, T, "PelletPrefix", null, 800);
-            }
-            foreach (MethodInfo target in Patcher.Find((Type t, MethodInfo m) => IsWeapon(t) && m.Name == "GiveDamage" && Patcher.Takes(m, typeof(float), typeof(PlayerHealth), typeof(string))))
-            {
-                Patcher.Patch(target, T, "GiveDamagePrefix", null, 800);
-            }
+            Patcher.All((Type t, MethodInfo m) => typeof(Shotgun).IsAssignableFrom(t) && m.Name == "ShootServer" && Patcher.Takes(m, typeof(float), typeof(Vector3), typeof(Vector3)), T, "PelletPrefix", null, 800);
+            Patcher.All((Type t, MethodInfo m) => IsWeapon(t) && m.Name == "GiveDamage" && Patcher.Takes(m, typeof(float), typeof(PlayerHealth), typeof(string)), T, "GiveDamagePrefix", null, 800);
             Patcher.Pre(typeof(PredictedProjectile), "HandleCollision", T, "ProjectilePrefix");
             Patcher.Post(typeof(PredictedProjectile), "Initialize", T, "ProjectileMadePostfix");
             Patcher.Pre(typeof(DualLauncher), "ServerFire", T, "LauncherFirePrefix");
             Patcher.Pre(typeof(DualLauncher), "Fire", T, "LauncherShotPrefix");
-            foreach (MethodInfo target in Patcher.Find((Type t, MethodInfo m) => IsWeapon(t) && m.Name.StartsWith("RpcLogic___SpawnBulletTrail_", StringComparison.Ordinal)))
-            {
-                Patcher.Patch(target, typeof(Gear), "TrailPrefix", "TrailPostfix");
-            }
-            foreach (MethodInfo target in Patcher.Find((Type t, MethodInfo m) => IsWeapon(t) && m.Name.StartsWith("RpcLogic___SpawnVFX", StringComparison.Ordinal)))
-            {
-                Patcher.Patch(target, T, "ImpactPrefix", null);
-            }
+            Patcher.All((Type t, MethodInfo m) => IsWeapon(t) && m.Name.StartsWith("RpcLogic___SpawnBulletTrail_", StringComparison.Ordinal), typeof(Gear), "TrailPrefix", "TrailPostfix");
+            Patcher.All((Type t, MethodInfo m) => IsWeapon(t) && m.Name.StartsWith("RpcLogic___SpawnVFX", StringComparison.Ordinal), T, "ImpactPrefix", null);
             Patcher.Pre(typeof(BulletSound), "Start", T, "BulletSoundPrefix");
             Patcher.Pre(typeof(Suppression), "SuppressionTrigger", T, "WhizPrefix");
             Patcher.Pre(typeof(FirstPersonController), "HandleTaunt", T, "SkipTaunt");
             Patcher.Pre(typeof(FirstPersonController), "SetZoom", typeof(DuelSession), "ZoomPrefix");
             Patcher.Pre(typeof(FirstPersonController), "SetZoomToggle", typeof(DuelSession), "ZoomPrefix");
             Patcher.Pre(typeof(FirstPersonController), "AboubiPlayServer", T, "SkipTaunt");
-            foreach (MethodInfo target in Patcher.Find((Type t, MethodInfo m) => t == typeof(FirstPersonController) && m.Name.StartsWith("RpcLogic___AboubiPlay", StringComparison.Ordinal)))
-            {
-                Patcher.Patch(target, T, "SkipTaunt", null);
-            }
+            Patcher.All((Type t, MethodInfo m) => t == typeof(FirstPersonController) && m.Name.StartsWith("RpcLogic___AboubiPlay", StringComparison.Ordinal), T, "SkipTaunt", null);
             Patcher.Pre(typeof(EjectedCaseScript), "OnParticleCollision", T, "SkipInArena");
             Patcher.Post(typeof(EjectedCaseScript), "Awake", T, "CasingPostfix");
             Patcher.Post(typeof(SceneMotor), "Update", T, "SceneMotorPostfix");
@@ -362,12 +323,12 @@ namespace Strafth
             else if (boxHud) { boxHud = false; HudLock.Restore(); }
             // no game speedometer anywhere in STRAFTH: the trainer, every multiplayer mode, the box and route maps (the
             // route hud has its own)
-            if (inBox || InArena || Routes.RouteTrainer.OnMapNow) Speedo.Hide();
+            if (inBox || InArena || Routes.RouteTrainer.OnRouteMap()) Speedo.Hide();
             else Speedo.Show();
             HomeBox.Tick();
             NoSway.Tick(DuelSession.Active && DuelSession.I.Mode.Id == DuelMode.VampLg1v1);
             // (and on a route trainer map, like the trainer)
-            if (InArena || inBox || Routes.RouteTrainer.OnMapNow)
+            if (InArena || inBox || Routes.RouteTrainer.OnRouteMap())
             {
                 if (ExploreText == null) return;
                 var go = ExploreText.GetValue(__instance) as GameObject;

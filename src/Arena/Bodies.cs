@@ -46,8 +46,7 @@ namespace Strafth
             {
                 block = new MaterialPropertyBlock();
             }
-            GameObject[] list = parts;
-            foreach (GameObject gameObject in list)
+            foreach (GameObject gameObject in parts)
             {
                 if (gameObject == null)
                 {

@@ -90,9 +90,8 @@ namespace Strafth
         // the game works out a player's name when they join and when they change their name's colors: fixed again after
         public static void Patch()
         {
-            foreach (var m in Patcher.Find((t, m) => t == typeof(ClientInstance) &&
-                (m.Name.StartsWith("RpcLogic___AddNewPlayer_", StringComparison.Ordinal) || m.Name.StartsWith("RpcLogic___UpdateNameGradientClient_", StringComparison.Ordinal))))
-                Patcher.Patch(m, typeof(RealNames), null, nameof(NamedPostfix));
+            Patcher.All((t, m) => t == typeof(ClientInstance) &&
+                (m.Name.StartsWith("RpcLogic___AddNewPlayer_", StringComparison.Ordinal) || m.Name.StartsWith("RpcLogic___UpdateNameGradientClient_", StringComparison.Ordinal)), typeof(RealNames), null, nameof(NamedPostfix));
         }
 
         private static void NamedPostfix(ClientInstance __instance)

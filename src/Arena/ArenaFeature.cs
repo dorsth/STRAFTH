@@ -24,7 +24,7 @@ namespace Strafth
             VisualsTab = new MenuTab("visuals", () => new VisualsPage(), 30);
             AudioTab = new MenuTab("audio", () => new AudioPage(), 40);
             Cfg.Bind(config);
-            Records.Load(StatsPath());
+            Records.Load(Path.Combine(Paths.ConfigPath, Plugin.Guid + ".aimtrainer.stats.txt"));
             Trained.TakeOld(Path.Combine(Paths.ConfigPath, Plugin.Guid + ".aimtrainer.time.txt"));
             Looks.Init();
             ArenaPatches.Apply();
@@ -36,11 +36,6 @@ namespace Strafth
             host.AddComponent<DuelSession>();
             Routes.RouteTrainer.BindConfig(config);
             host.AddComponent<Routes.RouteTrainer>();
-        }
-
-        private static string StatsPath()
-        {
-            return Path.Combine(Paths.ConfigPath, Plugin.Guid + ".aimtrainer.stats.txt");
         }
 
         public override IEnumerable<MenuTab> Tabs()
@@ -153,10 +148,7 @@ namespace Strafth
             ui.Link("floor", Cfg.Floor.Texture.Value.ToLowerInvariant(), () => Child(new SurfacePage(Cfg.Floor, "floor")));
             ui.Link("walls", Cfg.Wall.Texture.Value.ToLowerInvariant(), () => Child(new SurfacePage(Cfg.Wall, "walls")));
             ui.Link("sky", Cfg.Sky.Value, () => Child(new SkyPage()));
-            ui.HexColor("jump pads", Dressing.PadTint, delegate(Color c)
-            {
-                Dressing.PadTint = c;
-            });
+            ui.HexColor("jump pads", Dressing.PadTint, c => { Dressing.PadTint = c; });
             // the players you shoot at
             ui.Header("players");
             // the aim trainer's bots only: real players in multiplayer keep their own outfit and hat
@@ -184,16 +176,8 @@ namespace Strafth
                 }
                 Retune();
             });
-            ui.Toggle("bullet trails", "your own trails, faded", Cfg.Trails.Value, delegate(bool v)
-            {
-                Cfg.Trails.Value = v;
-                Retune();
-            });
-            ui.Toggle("hitmarker", "a mark on your crosshair when you hit", Cfg.Hitmarker.Value, delegate(bool v)
-            {
-                Cfg.Hitmarker.Value = v;
-                Retune();
-            });
+            ui.Toggle("bullet trails", "your own trails, faded", Cfg.Trails.Value, v => { Cfg.Trails.Value = v; Retune(); });
+            ui.Toggle("hitmarker", "a mark on your crosshair when you hit", Cfg.Hitmarker.Value, v => { Cfg.Hitmarker.Value = v; Retune(); });
             ui.Header("menu and hud");
             ui.Link("colors", Theme.IsDefault ? "default" : "custom", () => Child(new MenuColorPage()));
         }
@@ -214,42 +198,16 @@ namespace Strafth
         {
             ui.Crumb();
             ui.Header("menu");
-            ui.ColorPicker("text", Theme.Text, c =>
-            {
-                Cfg.MenuColor.Value = Theme.Hex(c);
-                Theme.Apply();
-                Shell.I.RebuildWhenReleased();
-            });
-            ui.ColorPicker("background", Theme.Back, c =>
-            {
-                Cfg.MenuBackground.Value = Theme.Hex(c);
-                Theme.Apply();
-                Shell.I.RebuildWhenReleased();
-            });
+            ui.ColorPicker("text", Theme.Text, c => { Cfg.MenuColor.Value = Theme.Hex(c); Theme.Apply(); Shell.I.RebuildWhenReleased(); });
+            ui.ColorPicker("background", Theme.Back, c => { Cfg.MenuBackground.Value = Theme.Hex(c); Theme.Apply(); Shell.I.RebuildWhenReleased(); });
             // the hud's own pair; the huds that are up take a change right away
             ui.Header("hud");
-            ui.ColorPicker("text", Theme.HudText, c =>
-            {
-                Cfg.HudColor.Value = Theme.Hex(c);
-                UI.HudVersion++;
-            }, "hud text");
-            ui.ColorPicker("background", Theme.HudBack, c =>
-            {
-                Cfg.HudBackground.Value = Theme.Hex(c);
-                UI.HudVersion++;
-            }, "hud background");
+            ui.ColorPicker("text", Theme.HudText, c => { Cfg.HudColor.Value = Theme.Hex(c); UI.HudVersion++; }, "hud text");
+            ui.ColorPicker("background", Theme.HudBack, c => { Cfg.HudBackground.Value = Theme.Hex(c); UI.HudVersion++; }, "hud background");
             // the pb bar's two colors: on pace for your best, and behind it
             ui.Header("pb bar");
-            ui.ColorPicker("on pace", Theme.OnPace, c =>
-            {
-                Cfg.PbOnPace.Value = Theme.Hex(c);
-                UI.HudVersion++;
-            }, "pb bar on pace");
-            ui.ColorPicker("behind", Theme.Behind, c =>
-            {
-                Cfg.PbBehind.Value = Theme.Hex(c);
-                UI.HudVersion++;
-            }, "pb bar behind");
+            ui.ColorPicker("on pace", Theme.OnPace, c => { Cfg.PbOnPace.Value = Theme.Hex(c); UI.HudVersion++; }, "pb bar on pace");
+            ui.ColorPicker("behind", Theme.Behind, c => { Cfg.PbBehind.Value = Theme.Hex(c); UI.HudVersion++; }, "pb bar behind");
             ui.Unlisted = true;
             ui.Row("reset", "default colors", () => { Theme.Reset(); ui.Rebuild(); });
         }
@@ -302,12 +260,7 @@ namespace Strafth
             {
                 string name = n;
                 bool sel = name == Cfg.Sky.Value;
-                ui.Row(name, null, () =>
-                {
-                    Cfg.Sky.Value = name;
-                    Arena.SkyChanged();
-                    ui.Rebuild();
-                }, sel);
+                ui.Row(name, null, () => { Cfg.Sky.Value = name; Arena.SkyChanged(); ui.Rebuild(); }, sel);
             }
         }
     }
@@ -322,39 +275,13 @@ namespace Strafth
         {
             ui.Crumb();
             ui.Header("sounds");
-            ui.Pick("hit", Cfg.HitSound.Value, delegate(int st)
-            {
-                Cfg.HitSound.Value = ArenaFeature.Step(new List<string>(Sounds.HitNames), Cfg.HitSound.Value, st);
-                Sounds.Preview(0);
-                ui.Rebuild();
-            });
-            ui.Pick("headshot", Cfg.HeadSound.Value, delegate(int st)
-            {
-                Cfg.HeadSound.Value = ArenaFeature.Step(new List<string>(Sounds.HeadNames), Cfg.HeadSound.Value, st);
-                Sounds.Preview(1);
-                ui.Rebuild();
-            });
-            ui.Pick("kill", Cfg.KillSound.Value, delegate(int st)
-            {
-                Cfg.KillSound.Value = ArenaFeature.Step(new List<string>(Sounds.KillNames), Cfg.KillSound.Value, st);
-                Sounds.Preview(2);
-                ui.Rebuild();
-            });
+            ui.Pick("hit", Cfg.HitSound.Value, st => { Cfg.HitSound.Value = ArenaFeature.Step(new List<string>(Sounds.HitNames), Cfg.HitSound.Value, st); Sounds.Preview(0); ui.Rebuild(); });
+            ui.Pick("headshot", Cfg.HeadSound.Value, st => { Cfg.HeadSound.Value = ArenaFeature.Step(new List<string>(Sounds.HeadNames), Cfg.HeadSound.Value, st); Sounds.Preview(1); ui.Rebuild(); });
+            ui.Pick("kill", Cfg.KillSound.Value, st => { Cfg.KillSound.Value = ArenaFeature.Step(new List<string>(Sounds.KillNames), Cfg.KillSound.Value, st); Sounds.Preview(2); ui.Rebuild(); });
             ui.Header("volume");
-            ui.Slider("hit sounds", 0f, 1f, Cfg.Volume.Value, PageUI.Pct, delegate(float x)
-            {
-                Cfg.Volume.Value = x;
-            });
-            ui.Slider("guns", 0f, 1f, Cfg.GunVolume.Value, PageUI.Pct, delegate(float x)
-            {
-                Cfg.GunVolume.Value = x;
-                VisualsPage.Retune();
-            });
-            ui.Slider("announcer", 0f, 1f, Cfg.AnnouncerVolume.Value, PageUI.Pct, delegate(float x)
-            {
-                Cfg.AnnouncerVolume.Value = x;
-                Announcer.Preview();
-            });
+            ui.Slider("hit sounds", 0f, 1f, Cfg.Volume.Value, PageUI.Pct, x => { Cfg.Volume.Value = x; });
+            ui.Slider("guns", 0f, 1f, Cfg.GunVolume.Value, PageUI.Pct, x => { Cfg.GunVolume.Value = x; VisualsPage.Retune(); });
+            ui.Slider("announcer", 0f, 1f, Cfg.AnnouncerVolume.Value, PageUI.Pct, x => { Cfg.AnnouncerVolume.Value = x; Announcer.Preview(); });
             ui.Toggle("welcome voice", null, Cfg.WelcomeVoice.Value, v => Cfg.WelcomeVoice.Value = v);
         }
     }
@@ -398,14 +325,8 @@ namespace Strafth
                 ui.Key(guns[i], "takes out the " + guns[i], Cfg.SmashKeys[i]);
             }
             ui.Header("smash: hud");
-            ui.Toggle("knockback numbers", "how hard each hit launches", Cfg.HitNumbers.Value, delegate(bool v)
-            {
-                Cfg.HitNumbers.Value = v;
-            });
-            ui.Toggle("detailed scoreboard", "stats for every gun", Cfg.SmashDetailed.Value, delegate(bool v)
-            {
-                Cfg.SmashDetailed.Value = v;
-            });
+            ui.Toggle("knockback numbers", "how hard each hit launches", Cfg.HitNumbers.Value, v => { Cfg.HitNumbers.Value = v; });
+            ui.Toggle("detailed scoreboard", "stats for every gun", Cfg.SmashDetailed.Value, v => { Cfg.SmashDetailed.Value = v; });
             ui.Header("gun game: keys with melee demotion on");
             ui.Key("main weapon", "takes out your gun", Cfg.GunGameKeys[0]);
             ui.Key("melee", "takes out your stylus", Cfg.GunGameKeys[1]);

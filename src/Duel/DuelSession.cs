@@ -311,17 +311,8 @@ namespace Strafth.Duels
             return got;
         }
 
-        // everyone in the match, players and spectators
-        private IEnumerable<ulong> Everyone
-        {
-            get
-            {
-                foreach (var id in roster) yield return id;
-                foreach (var id in specs) if (!roster.Contains(id)) yield return id;
-            }
-        }
-
-        // Everyone, put in one list kept for it, for loops that only send (nothing in them may call this again)
+        // Everyone in the match, players and spectators, in one list kept for it, for loops that only send (nothing in
+        // them may call this again)
         private readonly List<ulong> sendTo = new List<ulong>();
         private List<ulong> SendList()
         {
@@ -334,6 +325,24 @@ namespace Strafth.Duels
         private void SendEveryone(string kind, params object[] fields)
         {
             foreach (var id in SendList()) Net.Send(id, kind, fields);
+        }
+
+        private void SendOthers(string kind, params object[] fields)
+        {
+            foreach (var id in SendList()) if (id != Net.Me) Net.Send(id, kind, fields);
+        }
+
+        // a gun that leaves the hand without the game's own drop
+        private static void LetGo(Weapon w)
+        {
+            if (w != null) { w.inRightHand = false; w.inLeftHand = false; w.isClicked = false; }
+        }
+
+        // host: one of the guns handed out as a kit (the smash guns, the gun game stylus)
+        private bool InKits(GameObject go)
+        {
+            foreach (var kit in hostKits.Values) foreach (var piece in kit) if (piece != null && piece == go) return true;
+            return false;
         }
 
         // ---------------------------------------------------------- lobby
@@ -654,35 +663,26 @@ namespace Strafth.Duels
             StartCoroutine(HostSetup());
         }
 
+        // the steam ids of a comma list, what isn't one left out
+        private static List<ulong> Ids(string list)
+        {
+            List<ulong> ids = new List<ulong>();
+            foreach (string s in list.Split(','))
+            {
+                ulong id = ULong(s);
+                if (id != 0L) ids.Add(id);
+            }
+            return ids;
+        }
+
         private void OnStart(ulong from, string[] f)
         {
             if (Ban.Banned || f.Length < 6 || from != Game.HostSteamId)
             {
                 return;
             }
-            List<ulong> players = new List<ulong>();
-            string[] ids = f[5].Split(',');
-            for (int i = 0; i < ids.Length; i++)
-            {
-                ulong id = ULong(ids[i]);
-                if (id != 0L)
-                {
-                    players.Add(id);
-                }
-            }
-            List<ulong> watchers = new List<ulong>();
-            if (f.Length > 8)
-            {
-                ids = f[8].Split(',');
-                for (int j = 0; j < ids.Length; j++)
-                {
-                    ulong id = ULong(ids[j]);
-                    if (id != 0L)
-                    {
-                        watchers.Add(id);
-                    }
-                }
-            }
+            List<ulong> players = Ids(f[5]);
+            List<ulong> watchers = f.Length > 8 ? Ids(f[8]) : new List<ulong>();
             int mySlot = players.IndexOf(Net.Me);
             if (mySlot < 0 && !watchers.Contains(Net.Me))
             {
@@ -727,10 +727,8 @@ namespace Strafth.Duels
             }
             shots = (hits = 0);
             sentShots = (sentHits = -1);
-            for (int k = 0; k < 4; k++)
-            {
-                gunShots[k] = (gunHits[k] = 0);
-            }
+            Array.Clear(gunShots, 0, 4);
+            Array.Clear(gunHits, 0, 4);
             pendingGun = -1;
             nextGunCheck = Time.time + 5f;
             startedAt = Time.time;
@@ -807,8 +805,7 @@ namespace Strafth.Duels
                 Stage.Build(arena);
                 if (Stage.Movers != null)
                 {
-                    Mover[] movers = Stage.Movers;
-                    foreach (Mover mover in movers)
+                    foreach (Mover mover in Stage.Movers)
                     {
                         arena.Mover(mover.Min, mover.Max, mover.At);
                     }
@@ -880,7 +877,7 @@ namespace Strafth.Duels
                 screen.SetActive(value: false);
             }
             Sounds.Go();
-            CallFight();
+            Announcer.Say(Announcer.Line.Fight, RankFight, "fight", 1.5f);
         }
 
         // During the countdown: the game counts as paused (no shooting), the cursor stays locked.
@@ -912,8 +909,7 @@ namespace Strafth.Duels
             }
             else
             {
-                ulong[] players = roster.ToArray();
-                foreach (ulong id in players)
+                foreach (ulong id in roster.ToArray())
                 {
                     yield return GiveGun(id);
                 }
@@ -933,8 +929,7 @@ namespace Strafth.Duels
             SendBoard();
             if (Mode.GunGame)
             {
-                ulong[] players2 = roster.ToArray();
-                foreach (ulong id in players2)
+                foreach (ulong id in roster.ToArray())
                 {
                     PrepareNext(id);
                 }
@@ -1340,8 +1335,7 @@ namespace Strafth.Duels
                 return;
             }
             nextScan = Time.time + ((Time.time - startedAt < 10f) ? 0.5f : 3f);
-            Weapon[] weapons = UnityEngine.Object.FindObjectsOfType<Weapon>();
-            foreach (Weapon weapon in weapons)
+            foreach (Weapon weapon in UnityEngine.Object.FindObjectsOfType<Weapon>())
             {
                 if (!tended.Contains(weapon))
                 {
@@ -1360,8 +1354,7 @@ namespace Strafth.Duels
             {
                 return;
             }
-            PlayerPickup[] pickups = UnityEngine.Object.FindObjectsOfType<PlayerPickup>();
-            foreach (PlayerPickup playerPickup in pickups)
+            foreach (PlayerPickup playerPickup in UnityEngine.Object.FindObjectsOfType<PlayerPickup>())
             {
                 PlayerSetup setup = playerPickup.GetComponent<PlayerSetup>();
                 if (!(setup == null) && !outlined.Contains(setup))
@@ -1896,7 +1889,7 @@ namespace Strafth.Duels
             if ((winner != 0L || team > 0) && roster.Contains(Net.Me))
             {
                 Sounds.MatchEnd(won);
-                CallEnd(won);
+                Announcer.Say(won ? Announcer.Line.Victory : Announcer.Line.Defeat, RankEnd, "end", 6f);
             }
         }
 
@@ -2084,8 +2077,7 @@ namespace Strafth.Duels
             if (w == null || arena == null) return false;
             if (gear.Holds(w)) return true;
             foreach (var go in guns.Values) if (go != null && go == w.gameObject) return true;
-            foreach (var kit in hostKits.Values) foreach (var go in kit) if (go != null && go == w.gameObject) return true;
-            return false;
+            return InKits(w.gameObject);
         }
 
         // Whether this duel gun gets the trainer's tuning (no reloads): by its kind when it has one.
@@ -2142,13 +2134,7 @@ namespace Strafth.Duels
                 }
             }
             string msg = string.Join(",", rows);
-            foreach (ulong to in SendList())
-            {
-                if (to != Net.Me)
-                {
-                    Net.Send(to, "board", msg);
-                }
-            }
+            SendOthers("board", msg);
             if (hud != null)
             {
                 hud.BoardChanged();
@@ -2374,26 +2360,11 @@ namespace Strafth.Duels
             {
                 Transform transform = fpc.transform;
                 CharacterController cc = fpc.GetComponent<CharacterController>();
-                int wasOn;
-                if (cc != null)
-                {
-                    wasOn = (cc.enabled ? 1 : 0);
-                    if (wasOn != 0)
-                    {
-                        cc.enabled = false;
-                    }
-                }
-                else
-                {
-                    wasOn = 0;
-                }
+                bool wasOn = cc != null && cc.enabled;
+                if (wasOn) cc.enabled = false;
                 transform.SetPositionAndRotation(spot, rotation);
-                if (wasOn != 0)
-                {
-                    cc.enabled = true;
-                }
-                NetworkTransform[] componentsInChildren = fpc.GetComponentsInChildren<NetworkTransform>(includeInactive: true);
-                foreach (NetworkTransform networkTransform in componentsInChildren)
+                if (wasOn) cc.enabled = true;
+                foreach (NetworkTransform networkTransform in fpc.GetComponentsInChildren<NetworkTransform>(includeInactive: true))
                 {
                     if (!(networkTransform.transform != transform))
                     {
@@ -2546,7 +2517,7 @@ namespace Strafth.Duels
         public void HostEnd()
         {
             if (!IsHost) return;
-            foreach (var id in SendList()) if (id != Net.Me) Net.Send(id, "end");
+            SendOthers("end");
             Leave(true);
         }
 
@@ -2634,8 +2605,7 @@ namespace Strafth.Duels
                 }
                 foreach (KeyValuePair<ulong, GameObject[]> hostKit in hostKits)
                 {
-                    GameObject[] kit = hostKit.Value;
-                    foreach (GameObject piece in kit)
+                    foreach (GameObject piece in hostKit.Value)
                     {
                         if (piece != null && piece != gear.Right)
                         {
@@ -2964,49 +2934,11 @@ namespace Strafth.Duels
 
         public bool BoostOn { get; private set; }
 
-        public static bool NoZoom
-        {
-            get
-            {
-                if (I != null && I.arena != null)
-                {
-                    return I.BoostOn;
-                }
-                return false;
-            }
-        }
+        public static bool NoZoom { get { return I != null && I.arena != null && I.BoostOn; } }
 
-        public static bool WatchLocked
-        {
-            get
-            {
-                if (I != null)
-                {
-                    return I.outCam;
-                }
-                return false;
-            }
-        }
+        public static bool WatchLocked { get { return I != null && I.outCam; } }
 
-        private bool OutOfLives
-        {
-            get
-            {
-                if (Mode.Smash)
-                {
-                    if (!Spectating)
-                    {
-                        return LineOf(Net.Me).State == 2;
-                    }
-                    return false;
-                }
-                if (Mode.Rounds)
-                {
-                    return Spectating;
-                }
-                return false;
-            }
-        }
+        private bool OutOfLives { get { return Mode.Smash ? !Spectating && LineOf(Net.Me).State == 2 : Mode.Rounds && Spectating; } }
 
         public ulong WatchedId
         {
@@ -3157,13 +3089,7 @@ namespace Strafth.Duels
             {
                 return;
             }
-            foreach (ulong to in SendList())
-            {
-                if (to != Net.Me)
-                {
-                    Net.Send(to, "lgb", 0);
-                }
-            }
+            SendOthers("lgb", 0);
         }
 
         private ulong BeamAim(FirstPersonController p, Camera cam, out Vector3 end, out Vector3 reach)
@@ -3492,14 +3418,7 @@ namespace Strafth.Duels
             }
         }
 
-        private static GameObject[] SetupArms(PlayerSetup s)
-        {
-            if (!(FpArmsField != null))
-            {
-                return null;
-            }
-            return FpArmsField.GetValue(s) as GameObject[];
-        }
+        private static GameObject[] SetupArms(PlayerSetup s) { return FpArmsField != null ? FpArmsField.GetValue(s) as GameObject[] : null; }
 
         private Transform HandOf(ulong id, PlayerHealth ph)
         {
@@ -3515,8 +3434,7 @@ namespace Strafth.Duels
             GameObject[] arms = ((setup != null) ? SetupArms(setup) : null);
             Vector3 position = ph.transform.position;
             float lowest = float.MaxValue;
-            Animator[] componentsInChildren = ph.GetComponentsInChildren<Animator>(includeInactive: true);
-            foreach (Animator an in componentsInChildren)
+            foreach (Animator an in ph.GetComponentsInChildren<Animator>(includeInactive: true))
             {
                 if (an == null || !an.isHuman)
                 {
@@ -3713,8 +3631,7 @@ namespace Strafth.Duels
             Vector3 value = Vector3.zero;
             float best = float.MinValue;
             Transform muzzleFlashPoint = w.muzzleFlashPoint;
-            MeshFilter[] componentsInChildren = w.GetComponentsInChildren<MeshFilter>(includeInactive: false);
-            foreach (MeshFilter meshFilter in componentsInChildren)
+            foreach (MeshFilter meshFilter in w.GetComponentsInChildren<MeshFilter>(includeInactive: false))
             {
                 MeshRenderer mr = meshFilter.GetComponent<MeshRenderer>();
                 Mesh sharedMesh = meshFilter.sharedMesh;
@@ -3733,12 +3650,7 @@ namespace Strafth.Duels
                     continue;
                 }
                 Vector3 dir2 = transform.InverseTransformDirection(dir);
-                float reach;
-                if (sharedMesh.isReadable && Tip(sharedMesh, dir2, out var tip))
-                {
-                    reach = Vector3.Dot(transform.TransformPoint(tip) - eye, dir);
-                }
-                else
+                if (!sharedMesh.isReadable || !Tip(sharedMesh, dir2, out var tip))
                 {
                     Bounds b = sharedMesh.bounds;
                     tip = b.center;
@@ -3757,8 +3669,8 @@ namespace Strafth.Duels
                     {
                         tip.z += Mathf.Sign(dir2.z) * b.extents.z;
                     }
-                    reach = Vector3.Dot(transform.TransformPoint(tip) - eye, dir);
                 }
+                float reach = Vector3.Dot(transform.TransformPoint(tip) - eye, dir);
                 if (!(reach <= best))
                 {
                     best = reach;
@@ -4012,16 +3924,6 @@ namespace Strafth.Duels
             Announcer.Clear();
         }
 
-        private void CallFight()
-        {
-            Announcer.Say(Announcer.Line.Fight, RankFight, "fight", 1.5f);
-        }
-
-        private void CallEnd(bool won)
-        {
-            Announcer.Say(won ? Announcer.Line.Victory : Announcer.Line.Defeat, RankEnd, "end", 6f);
-        }
-
         private void AddStreak(int n)
         {
             int was = streak;
@@ -4114,29 +4016,15 @@ namespace Strafth.Duels
                 leadState = lead;
             }
             // gun game: the golden impetus is the last frag, five guns before it five frags left
-            if (gg)
+            if (gg || (killLimit > 0 && !Mode.Rounds))
             {
-                int left = GunGame.Last - kills;
-                if (left == 0 && (limitCalled & 2) == 0)
-                {
-                    limitCalled |= 3;
-                    Announcer.Say(Announcer.Line.OneFragLeft, RankLimit, "limit");
-                }
-                else if (left > 0 && left <= 4 && (limitCalled & 1) == 0)
-                {
-                    limitCalled |= 1;
-                    Announcer.Say(Announcer.Line.FiveFragsLeft, RankLimit, "limit");
-                }
-            }
-            else if (killLimit > 0 && !Mode.Rounds)
-            {
-                int left = killLimit - kills;
+                int left = gg ? GunGame.Last + 1 - kills : killLimit - kills;
                 if (left == 1 && (limitCalled & 2) == 0)
                 {
                     limitCalled |= 3;
                     Announcer.Say(Announcer.Line.OneFragLeft, RankLimit, "limit");
                 }
-                else if (left > 1 && left <= 5 && killLimit > 5 && (limitCalled & 1) == 0)
+                else if (left > 1 && left <= 5 && (gg || killLimit > 5) && (limitCalled & 1) == 0)
                 {
                     limitCalled |= 1;
                     Announcer.Say(Announcer.Line.FiveFragsLeft, RankLimit, "limit");
@@ -4206,36 +4094,18 @@ namespace Strafth.Duels
 
         private bool Mine(Weapon w)
         {
-            if (gear.Holds(w))
-            {
-                return true;
-            }
+            if (gear.Holds(w)) return true;
             PlayerHealth holder = HolderOf(w);
-            if (holder != null)
-            {
-                return Game.SteamOf(holder) == Net.Me;
-            }
-            return false;
+            return holder != null && Game.SteamOf(holder) == Net.Me;
         }
 
         private static PlayerHealth HolderOf(Weapon w)
         {
             ItemBehaviour ib = w.GetComponent<ItemBehaviour>();
-            if (!(ib != null) || !(ib.playerPickup != null))
-            {
-                return null;
-            }
-            return ib.playerPickup.GetComponent<PlayerHealth>();
+            return ib != null && ib.playerPickup != null ? ib.playerPickup.GetComponent<PlayerHealth>() : null;
         }
 
-        public string ShownName(ulong id)
-        {
-            if (!TeamsOn)
-            {
-                return Game.NameOf(id);
-            }
-            return Game.PlainName(id);
-        }
+        public string ShownName(ulong id) { return TeamsOn ? Game.PlainName(id) : Game.NameOf(id); }
 
         public static Color TeamOutline(int team)
         {
@@ -4264,11 +4134,7 @@ namespace Strafth.Duels
         public int HealthShown(ulong id)
         {
             PlayerHealth ph = HealthOf(id);
-            if (!(ph != null))
-            {
-                return 0;
-            }
-            return Mathf.Max(0, Mathf.CeilToInt(ph.sync___get_value_health() * 25f - 0.01f));
+            return ph != null ? Mathf.Max(0, Mathf.CeilToInt(ph.sync___get_value_health() * 25f - 0.01f)) : 0;
         }
 
         private int StartSpawn(ulong id)
@@ -4458,8 +4324,7 @@ namespace Strafth.Duels
             {
                 return;
             }
-            GameObject[] kit = myKit;
-            foreach (GameObject gameObject in kit)
+            foreach (GameObject gameObject in myKit)
             {
                 Weapon weapon = ((gameObject != null) ? gameObject.GetComponent<Weapon>() : null);
                 if (weapon != null && (weapon.inRightHand || weapon.inLeftHand))
@@ -4538,8 +4403,7 @@ namespace Strafth.Duels
                     {
                         CamFree.SetValue(killCam, false);
                     }
-                    FieldInfo[] camTexts = CamTexts;
-                    foreach (FieldInfo fi in camTexts)
+                    foreach (FieldInfo fi in CamTexts)
                     {
                         TextMeshProUGUI label = ((fi != null) ? (fi.GetValue(killCam) as TextMeshProUGUI) : null);
                         if (label != null)
@@ -4633,8 +4497,7 @@ namespace Strafth.Duels
             {
                 return;
             }
-            FieldInfo[] camTexts = CamTexts;
-            foreach (FieldInfo fi in camTexts)
+            foreach (FieldInfo fi in CamTexts)
             {
                 TextMeshProUGUI label = ((fi != null) ? (fi.GetValue(kc) as TextMeshProUGUI) : null);
                 if (label != null && label.text.Length > 0)
@@ -4895,11 +4758,7 @@ namespace Strafth.Duels
 
         private bool Reaches(Vector3 mid, Vector3 feet)
         {
-            if (!Sees(mid, feet + Vector3.up * 0.2f) && !Sees(mid, feet + Vector3.up * 0.9f))
-            {
-                return Sees(mid, feet + Vector3.up * 1.6f);
-            }
-            return true;
+            return Sees(mid, feet + Vector3.up * 0.2f) || Sees(mid, feet + Vector3.up * 0.9f) || Sees(mid, feet + Vector3.up * 1.6f);
         }
 
         private void RocketJumpFrom(Vector3 at, Vector3 mid)
@@ -5040,17 +4899,7 @@ namespace Strafth.Duels
             -130f, 160f, -160f, 180f
         };
 
-        public static bool GunGameMelee
-        {
-            get
-            {
-                if (Active && I.Mode.GunGame)
-                {
-                    return I.ggMelee;
-                }
-                return false;
-            }
-        }
+        public static bool GunGameMelee { get { return Active && I.Mode.GunGame && I.ggMelee; } }
 
         private bool FromMember(PredictedProjectile proj)
         {
@@ -5131,6 +4980,12 @@ namespace Strafth.Duels
             nextGgHide = 0f;
         }
 
+        private static bool AllSpawned(List<NetworkObject> made)
+        {
+            foreach (var n in made) if (n != null && !n.IsSpawned) return false;
+            return true;
+        }
+
         private IEnumerator HostKnives()
         {
             GameObject prefab = GunGame.KnifePrefab();
@@ -5140,8 +4995,7 @@ namespace Strafth.Duels
                 yield break;
             }
             List<NetworkObject> made = new List<NetworkObject>();
-            ulong[] players = roster.ToArray();
-            foreach (ulong id in players)
+            foreach (ulong id in roster.ToArray())
             {
                 try
                 {
@@ -5159,27 +5013,11 @@ namespace Strafth.Duels
                     Plugin.Log.LogError("Gun game stylus failed: " + ex);
                 }
             }
-            for (int i = 0; i < 120; i++)
-            {
-                bool allSpawned = true;
-                foreach (NetworkObject n in made)
-                {
-                    if (n != null && !n.IsSpawned)
-                    {
-                        allSpawned = false;
-                    }
-                }
-                if (allSpawned)
-                {
-                    break;
-                }
-                yield return null;
-            }
+            for (int i = 0; i < 120 && !AllSpawned(made); i++) yield return null;
             RefreshGunList();
             foreach (KeyValuePair<ulong, GameObject[]> kit in hostKits)
             {
-                GameObject[] pieces = kit.Value;
-                foreach (GameObject piece in pieces)
+                foreach (GameObject piece in kit.Value)
                 {
                     if (piece != null)
                     {
@@ -5207,24 +5045,7 @@ namespace Strafth.Duels
             }
         }
 
-        private bool IsKnife(Weapon w)
-        {
-            if (w == null || !Mode.GunGame)
-            {
-                return false;
-            }
-            foreach (GameObject[] value in hostKits.Values)
-            {
-                foreach (GameObject gameObject in value)
-                {
-                    if (gameObject != null && gameObject == w.gameObject)
-                    {
-                        return true;
-                    }
-                }
-            }
-            return false;
-        }
+        private bool IsKnife(Weapon w) { return w != null && Mode.GunGame && InKits(w.gameObject); }
 
         private void LevelDown(ulong id, Line l, ulong by)
         {
@@ -5245,11 +5066,7 @@ namespace Strafth.Duels
         private static int IdOf(GameObject go)
         {
             NetworkObject networkObject = ((go != null) ? go.GetComponent<NetworkObject>() : null);
-            if (!(networkObject != null))
-            {
-                return -1;
-            }
-            return networkObject.ObjectId;
+            return networkObject != null ? networkObject.ObjectId : -1;
         }
 
         private void MeleeTick(FirstPersonController p)
@@ -5327,16 +5144,7 @@ namespace Strafth.Duels
                 return;
             }
             GameObject right = gear.Right;
-            if (right != null && right != wanted)
-            {
-                Weapon held = right.GetComponent<Weapon>();
-                if (held != null)
-                {
-                    held.inRightHand = false;
-                    held.inLeftHand = false;
-                    held.isClicked = false;
-                }
-            }
+            if (right != null && right != wanted) LetGo(right.GetComponent<Weapon>());
             knifeOut = knife;
             gear.Forget();
             gear.Set(wanted, right: true);
@@ -5365,13 +5173,7 @@ namespace Strafth.Duels
             {
                 return;
             }
-            Weapon component = myKnife.GetComponent<Weapon>();
-            if (component != null)
-            {
-                component.inRightHand = false;
-                component.inLeftHand = false;
-                component.isClicked = false;
-            }
+            LetGo(myKnife.GetComponent<Weapon>());
             try
             {
                 pickup.sync___set_value_hasObjectInHand(value: false, asServer: true);
@@ -5540,8 +5342,7 @@ namespace Strafth.Duels
             Vector3 origin = arena.World(spawn) + Vector3.up * 1.6f;
             float best = yaw;
             float bestDist = -1f;
-            float[] turns = viewTurns;
-            foreach (float turn in turns)
+            foreach (float turn in viewTurns)
             {
                 float tryYaw = yaw + turn;
                 Vector3 direction = Quaternion.Euler(0f, tryYaw, 0f) * Vector3.forward;

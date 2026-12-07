@@ -104,28 +104,9 @@ namespace Strafth.Duels
 
         // Built on first use: a plain static array here would be filled in while the maps are still setting
         // themselves up, and come out with an empty slot.
+        // (vamp playground is out of the menu for now; instagib bounce is instagib's "bounce" option)
         private static ModeDef[] all;
-        public static ModeDef[] All
-        {
-            get
-            {
-                object lockObj = all;
-                if (lockObj == null)
-                {
-                    // (vamp playground is out of the menu for now; instagib bounce is instagib's "bounce" option)
-                    lockObj = new ModeDef[5]
-                    {
-                        Vamp1v1Maps.Def,
-                        VampLgMaps.Def,
-                        InstagibMaps.Def,
-                        SmashMaps.Def,
-                        GunGameMaps.Def
-                    };
-                    all = (ModeDef[])lockObj;
-                }
-                return (ModeDef[])lockObj;
-            }
-        }
+        public static ModeDef[] All { get { return all ?? (all = new ModeDef[] { Vamp1v1Maps.Def, VampLgMaps.Def, InstagibMaps.Def, SmashMaps.Def, GunGameMaps.Def }); } }
 
         public static ModeDef Get(DuelMode id)
         {
@@ -139,30 +120,9 @@ namespace Strafth.Duels
         // Facing the middle of the room.
         public static float Yaw(Vector3 spawn) { return Mathf.Atan2(-spawn.x, -spawn.z) * Mathf.Rad2Deg; }
 
-        public bool Bounce;
-
-        public bool Beam;
-
-        public bool Instagib
-        {
-            get
-            {
-                if (Id != DuelMode.Instagib)
-                {
-                    return Id == DuelMode.InstagibBounce;
-                }
-                return true;
-            }
-        }
-
-        public ConfigEntry<int> RoundsSetting()
-        {
-            if (!Beam)
-            {
-                return Cfg.DuelRounds;
-            }
-            return Cfg.LgRounds;
-        }
+        public bool Bounce, Beam;
+        public bool Instagib { get { return Id == DuelMode.Instagib || Id == DuelMode.InstagibBounce; } }
+        public ConfigEntry<int> RoundsSetting() { return Beam ? Cfg.LgRounds : Cfg.DuelRounds; }
     }
 
     // Builders the maps share.
@@ -308,14 +268,14 @@ namespace Strafth.Duels
                     Name = "kusma islands", Rec = "large", Gun = GunKind.Kusma, Half = new Vector3(12f, 10f, 26f), Open = true,
                     SpawnOffsets = IslandOffsets,
                     Spawns = new[] { new Vector3(0f, 0f, 18f), new Vector3(0f, 0f, -18f) },
-                    Build = KusmaIslands,
+                    Build = a => Islands(a, 8f, 14f, 22f),
                 },
                 new Stage
                 {
                     Name = "silenzzio islands", Rec = "large", Gun = GunKind.Click, Half = new Vector3(11f, 10f, 22f), Open = true,
                     SpawnOffsets = IslandOffsets,
                     Spawns = new[] { new Vector3(0f, 0f, 14.5f), new Vector3(0f, 0f, -14.5f) },
-                    Build = SilenzzioIslands,
+                    Build = a => Islands(a, 7f, 11f, 18f),
                 },
                 new Stage
                 {
@@ -352,7 +312,7 @@ namespace Strafth.Duels
                     Name = "webley islands", Rec = "large", Gun = GunKind.Webley, Half = new Vector3(11f, 10f, 21f), Open = true,
                     SpawnOffsets = IslandOffsets,
                     Spawns = new[] { new Vector3(0f, 0f, 13.5f), new Vector3(0f, 0f, -13.5f) },
-                    Build = WebleyIslands,
+                    Build = a => Islands(a, 7f, 10f, 17f),
                 },
                 new Stage
                 {
@@ -374,30 +334,13 @@ namespace Strafth.Duels
             }
         }
 
-        // Two flat islands 36m apart over the void. No cover: you stand and fight at range or fall.
-        private static void KusmaIslands(Arena a)
+        // Two flat islands over the void, from near to far on each side of the middle (kusma 36m apart from spawn to
+        // spawn, silenzzio 29m, webley 27m). No cover: you stand and fight at range or fall.
+        private static void Islands(Arena a, float halfW, float near, float far)
         {
             a.Begin();
-            Shapes.Slab(a, -8f, 14f, 8f, 22f, 0f);
-            Shapes.Slab(a, -8f, -22f, 8f, -14f, 0f);
-            a.End();
-        }
-
-        // The same at silenzzio range, 29m apart.
-        private static void SilenzzioIslands(Arena a)
-        {
-            a.Begin();
-            Shapes.Slab(a, -7f, 11f, 7f, 18f, 0f);
-            Shapes.Slab(a, -7f, -18f, 7f, -11f, 0f);
-            a.End();
-        }
-
-        // The same for the webley, 27m apart.
-        private static void WebleyIslands(Arena a)
-        {
-            a.Begin();
-            Shapes.Slab(a, -7f, 10f, 7f, 17f, 0f);
-            Shapes.Slab(a, -7f, -17f, 7f, -10f, 0f);
+            Shapes.Slab(a, -halfW, near, halfW, far, 0f);
+            Shapes.Slab(a, -halfW, -far, halfW, -near, 0f);
             a.End();
         }
 
@@ -589,7 +532,15 @@ namespace Strafth.Duels
                     Spawns = QuarrySpawns,
                     Build = Quarry
                 },
-                AtriumStage(),
+                new Stage
+                {
+                    Name = "atrium",
+                    Rec = "medium",
+                    Gun = GunKind.Smith,
+                    Half = new Vector3(30f, 7f, 24f),
+                    Spawns = AtriumSpawns(),
+                    Build = Atrium
+                },
                 new Stage
                 {
                     Name = "bastion",
@@ -599,7 +550,15 @@ namespace Strafth.Duels
                     Spawns = BastionSpawns,
                     Build = Bastion
                 },
-                CanyonStage()
+                new Stage
+                {
+                    Name = "canyon",
+                    Rec = "large",
+                    Gun = GunKind.Smith,
+                    Half = new Vector3(42f, 9f, 34f),
+                    Spawns = CanyonSpawns(),
+                    Build = Canyon
+                }
             }
         };
 
@@ -752,19 +711,6 @@ namespace Strafth.Duels
             Stages = Def.Stages
         };
 
-        private static Stage AtriumStage()
-        {
-            return new Stage
-            {
-                Name = "atrium",
-                Rec = "medium",
-                Gun = GunKind.Smith,
-                Half = new Vector3(30f, 7f, 24f),
-                Spawns = AtriumSpawns(),
-                Build = Atrium
-            };
-        }
-
         private static Vector3[] AtriumSpawns()
         {
             Vector3[] raw = new Vector3[8]
@@ -828,19 +774,6 @@ namespace Strafth.Duels
             a.End();
         }
 
-        private static Stage CanyonStage()
-        {
-            return new Stage
-            {
-                Name = "canyon",
-                Rec = "large",
-                Gun = GunKind.Smith,
-                Half = new Vector3(42f, 9f, 34f),
-                Spawns = CanyonSpawns(),
-                Build = Canyon
-            };
-        }
-
         private static Vector3[] CanyonSpawns()
         {
             Vector3[] raw = new Vector3[5]
@@ -870,19 +803,16 @@ namespace Strafth.Duels
             a.Room(40f, 32f, 32f, 16f);
             a.Box(new Vector3(-41f, 16f, -33f), new Vector3(41f, 17f, 33f));
             a.Roofed = true;
-            float[] xs = new float[2] { 1f, -1f };
-            foreach (float sx in xs)
+            foreach (float sx in new float[] { 1f, -1f })
             {
                 Shapes.Slab(a, -40f, 9f * sx, 40f, 32f * sx, 3f, 3f);
                 Shapes.Slab(a, -40f, 24f * sx, 40f, 32f * sx, 6f, 3f);
-                float[] zs = new float[2] { 1f, -1f };
-                foreach (float sz in zs)
+                foreach (float sz in new float[] { 1f, -1f })
                 {
                     Shapes.SolidStairs(a, new Vector3(24f * sz, 0f, 3f * sx), new Vector3(24f * sz, 3f, 9f * sx), 3f);
                 }
                 Shapes.SolidStairs(a, new Vector3(0f, 3f, 17f * sx), new Vector3(0f, 6f, 24f * sx), 4f);
-                zs = new float[2] { 1f, -1f };
-                foreach (float sz in zs)
+                foreach (float sz in new float[] { 1f, -1f })
                 {
                     float z = 11f * sz;
                     Shapes.Slab(a, z - 3f, 9f * sx, z + 3f, 15f * sx, 6f, 3f);
@@ -890,8 +820,7 @@ namespace Strafth.Duels
                     a.Box(new Vector3(Mathf.Min(4f * sz, 20f * sz), 6f, Mathf.Min(24f * sx, 24.4f * sx)), new Vector3(Mathf.Max(4f * sz, 20f * sz), 7.1f, Mathf.Max(24f * sx, 24.4f * sx)));
                 }
             }
-            xs = new float[2] { 1f, -1f };
-            foreach (float sx in xs)
+            foreach (float sx in new float[] { 1f, -1f })
             {
                 a.Box(new Vector3(11f * sx - 1.5f, 5.4f, -9f), new Vector3(11f * sx + 1.5f, 6f, 9f));
             }

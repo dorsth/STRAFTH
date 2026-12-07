@@ -186,27 +186,11 @@ namespace Strafth
                     Rebuild();
                     return;
                 }
-                if (allKeys == null)
+                if (allKeys == null) allKeys = (KeyCode[])Enum.GetValues(typeof(KeyCode));
+                foreach (KeyCode keyCode in allKeys)
                 {
-                    allKeys = (KeyCode[])Enum.GetValues(typeof(KeyCode));
-                }
-                KeyCode[] keys = allKeys;
-                foreach (KeyCode keyCode in keys)
-                {
-                    switch (keyCode)
-                    {
-                    case KeyCode.None:
-                    case KeyCode.Escape:
-                    case KeyCode.Mouse0:
-                    case KeyCode.Mouse1:
-                    case KeyCode.Mouse2:
-                    case KeyCode.Mouse3:
-                    case KeyCode.Mouse4:
-                    case KeyCode.Mouse5:
-                    case KeyCode.Mouse6:
-                        continue;
-                    }
-                    if (keyCode < KeyCode.JoystickButton0 && KeyDown(keyCode))
+                    // a key of the keyboard: the mouse buttons and the controller come after it in the list
+                    if (keyCode != KeyCode.None && keyCode != KeyCode.Escape && keyCode < KeyCode.Mouse0 && KeyDown(keyCode))
                     {
                         Rebinding.Value = new KeyboardShortcut(keyCode);
                         Rebinding = null;
@@ -967,7 +951,6 @@ namespace Strafth
             UI.Edge(box, UI.A(c, 0.55f));
             var r = UI.Label(box.transform, text, size, c, TextAlignmentOptions.Center);
             r.enableWordWrapping = false;
-            r.raycastTarget = false;
             float w = r.GetPreferredValues(text).x + size * 1.3f;
             UI.Fill(r.rectTransform);
             r.margin = Vector4.zero;
@@ -1245,23 +1228,6 @@ namespace Strafth
             return x + 2f;
         }
 
-        // a Steam picture, or a soft square until Steam has it
-        public void Face(Texture2D face, float x, float y, float size)
-        {
-            if (face != null)
-            {
-                var img = UI.Node("face", Root).gameObject.AddComponent<RawImage>();
-                img.texture = face;
-                img.raycastTarget = false;
-                UI.At(img.rectTransform, x, y, size, size);
-            }
-            else
-            {
-                var ph = UI.Panel(Root, UI.Tint(0.1f), UI.RoundSmall);
-                UI.At(ph.rectTransform, x, y, size, size);
-            }
-        }
-
         // A player on a row: picture, name (with a small tag after it, like "strafth"), what they're doing on the
         // right, and buttons. Clicking the row opens them.
         public void Person(Texture2D face, string name, string right, UnityAction open, IList<RowButton> buttons = null, string tag = null)
@@ -1270,7 +1236,7 @@ namespace Strafth
             Bar();
             var row = UI.Btn(Root, "", 22f, open);
             UI.At((RectTransform)row.transform, 0f, Y, CW, RowHeight);
-            Face(face, 8f, Y + 6f, 34f);
+            UI.Face(Root, face, 8f, Y + 6f, 34f);
             float bx = RowButtons(buttons, Y, RowHeight, row);
             float nameX = 54f;
             float rightW = 0f;
@@ -1309,7 +1275,7 @@ namespace Strafth
             UI.At(UI.Panel(Root, UI.MenuRow, UI.RoundSmall).rectTransform, 0f, Y, CW, H);
             // the picture as a button (a profile: their page on strafth.com), lit around it on hover
             if (onFace != null) UI.At((RectTransform)UI.Btn(Root, null, 16f, onFace).transform, 6f, Y + 6f, 68f, 68f);
-            Face(face, 10f, Y + 10f, 60f);
+            UI.Face(Root, face, 10f, Y + 10f, 60f);
             float bx = RowButtons(buttons, Y, H);
             var t = Text(title ?? "", 26f, UI.Txt, 86f, Y + 12f, bx - 86f - 12f, 32f);
             t.enableWordWrapping = false;

@@ -34,12 +34,7 @@ namespace Strafth.Routes
 
         private static IEnumerator GetTicket()
         {
-            using (var req = UnityWebRequest.Get(Leaderboard.Site + "/api/routes/ticket"))
-            {
-                req.timeout = 10;
-                yield return req.SendWebRequest();
-                if (req.result == UnityWebRequest.Result.Success) ticket = req.downloadHandler.text.Trim();
-            }
+            return Leaderboard.Fetch(Leaderboard.Site + "/api/routes/ticket", text => { if (text != null) ticket = text.Trim(); }, 10);
         }
 
         public static void Post(string pool, string map, int spawn, string weapon, int ms, string pathText, string log)
@@ -93,13 +88,7 @@ namespace Strafth.Routes
             int trained = Trained.Unsent;
             Leaderboard.Field(sb, "trained", trained.ToString(CultureInfo.InvariantCulture), false);
             if (!string.IsNullOrEmpty(runTicket)) Leaderboard.Field(sb, "ticket", runTicket, true);
-            if (ticket != null)
-            {
-                Leaderboard.Field(sb, "steamticket", ticket, true);
-                uint app = 0u;
-                try { app = SteamUtils.GetAppID().m_AppId; } catch (System.Exception fail) { Plugin.WarnOnce("RoutePages.Send", fail); }
-                Leaderboard.Field(sb, "appid", app.ToString(CultureInfo.InvariantCulture), false);
-            }
+            Leaderboard.TicketFields(sb, ticket, "RoutePages.Send");
             // (the log signed too, so it's the one this run made)
             string what = string.Join("|", me, pool, map, spawn.ToString(CultureInfo.InvariantCulture), weapon, ms.ToString(CultureInfo.InvariantCulture), RunLog.Sha(pathText), RunLog.Sha(log ?? ""));
             Leaderboard.Field(sb, "sig", RunLog.Sign(token, what), true);
@@ -125,7 +114,8 @@ namespace Strafth.Routes
             }
             sending = false;
             if (handle != HAuthTicket.Invalid) Leaderboard.DoneWithTicket(handle);
-            int rank = Num(reply, "rank"), total = Num(reply, "total");
+            Leaderboard.Num(reply, "rank", out int rank);
+            Leaderboard.Num(reply, "total", out int total);
             bool improved = reply != null && reply.Contains("\"improved\":true");
             if (reply != null && (reply.Contains("\"held\":true") || (rank > 0 && total > 0))) Trained.Sent(trained);
             if (reply != null && reply.Contains("\"held\":true")) Line = "strafth.com: held for a look before it goes on the leaderboard";
@@ -144,14 +134,6 @@ namespace Strafth.Routes
             RouteBoards.Get(pool, map, spawn, weapon, fresh: true);
             RouteBoards.GetMap(pool, map, fresh: true);
             if (Shell.IsOpen) Shell.I.Rebuild();
-        }
-
-        private static int Num(string json, string key)
-        {
-            if (string.IsNullOrEmpty(json)) return 0;
-            var m = System.Text.RegularExpressions.Regex.Match(json, "\"" + key + "\":(\\d+)");
-            int v;
-            return m.Success && int.TryParse(m.Groups[1].Value, out v) ? v : 0;
         }
 
         private static string Err(string json)

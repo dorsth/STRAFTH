@@ -55,8 +55,9 @@ namespace Strafth.Routes
         public const float HoldFor = 1f;
 
         public static string Result;
-
-        public static bool Running { get { return I != null && (I.st == St.Countdown || I.st == St.Running); } }
+        // The game's own hud is off on a route map: no health or ammo (like the aim trainer), and no speedometer of the
+        // game's (the route hud shows your speed under the keys). Put back as it was when you leave.
+        private static bool gameHudOff;
 
         // settings, route trainer
         public static BepInEx.Configuration.ConfigEntry<bool> TimerHud, KeysHud, SpeedHud, ShareTimes;
@@ -499,8 +500,6 @@ namespace Strafth.Routes
             ShowHud(Map != null && OnRouteMap());
         }
 
-        public static bool OnMapNow { get { return OnRouteMap(); } }
-
         // the open scene's name, read again only when the scene changes (its name is a new string each time it's asked)
         private static int nameHandle = int.MinValue;
         private static string sceneName;
@@ -515,7 +514,7 @@ namespace Strafth.Routes
         }
 
         // on the route's map, and not in the aim trainer, a duel or the STRAFTH box there (those open on the same map)
-        private static bool OnRouteMap()
+        public static bool OnRouteMap()
         {
             return armed && Map != null && !Game.InMainMenu && Game.InExploration && SceneName == Map && !ModeLocks.InStrafth;
         }
@@ -546,13 +545,13 @@ namespace Strafth.Routes
             if (!OnRouteMap())
             {
                 if (hudCanvas != null && hudCanvas.gameObject.activeSelf) ShowHud(false);
-                GameHud.Restore();
+                if (gameHudOff) { gameHudOff = false; HudLock.Restore(); }
                 // left for the aim trainer or a duel: the run ends there
                 if (st != St.Idle) { st = St.Idle; againOnSpawn = false; }
                 Ghosts.Clear();
                 return;
             }
-            if (p != null) GameHud.Apply(p);
+            if (p != null) { gameHudOff = true; HudLock.Force(p); }
             // back from the aim trainer or a duel on this map: the route hud again
             if (appliedFor != null && (hudCanvas == null || !hudCanvas.gameObject.activeSelf)) ShowHud(true);
             // the cup's weapons as soon as you're on the map, before the first run
@@ -626,17 +625,16 @@ namespace Strafth.Routes
             // same pose every try whatever the countdown was (a melee still on its spawner stays as it is)
             ResetItems();
             nextSample = 0f;
-            Sample(p, 0f);
+            Sample(path, p, 0f);
             RouteCheck.Begin(p);
             NoteRouteItems();
             RoutePost.AskTicket();
             // what's in your hands when it starts doesn't count as picked up
-            Held(p, null);
+            Held(p, null, out _);
         }
 
         // Through the countdown the weapons on their spawners stand still in the pose a spawner gives them (their own
         // script, which turns and bobs them, held off). On the go they're all made new anyway.
-        private static readonly FieldInfo BobTween = AccessTools.Field(typeof(ItemBehaviour), "groundMov");
         private static readonly Dictionary<ItemBehaviour, Vector3> stillAt = new Dictionary<ItemBehaviour, Vector3>();
         private static ItemSpawner[] stillSpawners;
         private static float stillScanAt;
@@ -671,7 +669,7 @@ namespace Strafth.Routes
                         try
                         {
                             DG.Tweening.ShortcutExtensions.DOPause(t);
-                            var bob = BobTween != null ? BobTween.GetValue(ib) as DG.Tweening.Tween : null;
+                            var bob = Melees.GroundMov != null ? Melees.GroundMov.GetValue(ib) as DG.Tweening.Tween : null;
                             if (bob != null && DG.Tweening.TweenExtensions.IsActive(bob)) DG.Tweening.TweenExtensions.Pause(bob);
                         }
                         catch (System.Exception fail) { Plugin.WarnOnce("RouteTrainer.LateUpdate", fail); }
@@ -695,7 +693,7 @@ namespace Strafth.Routes
                 {
                     if (ib.GetComponent<MeleeWeapon>() == null && !ib.isTaken && ib.rootObject == null) ib.enabled = true;
                     DG.Tweening.ShortcutExtensions.DOPlay(ib.transform);
-                    var bob = BobTween != null ? BobTween.GetValue(ib) as DG.Tweening.Tween : null;
+                    var bob = Melees.GroundMov != null ? Melees.GroundMov.GetValue(ib) as DG.Tweening.Tween : null;
                     if (bob != null && DG.Tweening.TweenExtensions.IsActive(bob)) DG.Tweening.TweenExtensions.Play(bob);
                 }
                 catch (System.Exception fail) { Plugin.WarnOnce("RouteTrainer.LetGo", fail); }
@@ -775,7 +773,7 @@ namespace Strafth.Routes
                 if (!gotItems.Contains(got)) gotItems.Add(got);
                 gotItems.RemoveAll(g => g == null || !InHands(p, g));
                 // the route's weapon in as many hands as it asks for (2x: one in each hand)
-                if (gotItems.Count >= Need(Weapon)) { pickGo = got; pickT = t; holdPath.Length = 0; Sample(p, t); }
+                if (gotItems.Count >= Need(Weapon)) { pickGo = got; pickT = t; holdPath.Length = 0; Sample(path, p, t); }
             }
         }
 
@@ -823,8 +821,6 @@ namespace Strafth.Routes
         private int lastMs = -1;
 
         private readonly StringBuilder holdPath = new StringBuilder();
-
-        private void Sample(FirstPersonController p, float t) { Sample(path, p, t); }
 
         // a sample every SampleEvery, taken at the moment of the frame it falls in (so where you were and when match;
         // a long stall is filled in at the steps it skipped, so the path has no gap the site turns away)
@@ -880,8 +876,6 @@ namespace Strafth.Routes
             catch (Exception ex) { Plugin.Log.LogInfo("Routes: couldn't read the spawners (" + ex.Message + ")"); }
         }
 
-        private bool Held(FirstPersonController p, string weapon) { GameObject g; return Held(p, weapon, out g); }
-
         private static bool InHands(FirstPersonController p, GameObject go)
         {
             try
@@ -923,7 +917,7 @@ namespace Strafth.Routes
 
         private void Finish(FirstPersonController p, float t)
         {
-            Sample(p, t);
+            Sample(path, p, t);
             st = St.Done;
             int ms = Mathf.RoundToInt(t * 1000f);
             int had = RouteRecords.Best(Pool, Map, Spawn, Weapon);
@@ -976,19 +970,14 @@ namespace Strafth.Routes
             hudLine = UI.Label(root, "", 20f, UI.Mix(0.75f), TextAlignmentOptions.Center);
             UI.Secondary(hudLine);
             var lrt = hudLine.rectTransform;
-            lrt.anchorMin = lrt.anchorMax = new Vector2(0.5f, 1f);
-            lrt.pivot = new Vector2(0.5f, 1f);
-            lrt.sizeDelta = new Vector2(800f, 32f);
-            lrt.anchoredPosition = new Vector2(0f, -18f - UI.HudStatsH - 12f);
+            UI.Pin(lrt, new Vector2(0.5f, 1f), 0f, -18f - UI.HudStatsH - 12f, 800f, 32f, pivot: true);
 
             hudCount = UI.HudCount(root);
 
             // the second's hold of the weapon: a thin bar under the crosshair that fills up
             var track = UI.Panel(root, UI.Tint(0.22f), UI.RoundSmall);
             var trt = track.rectTransform;
-            trt.anchorMin = trt.anchorMax = trt.pivot = new Vector2(0.5f, 0.5f);
-            trt.sizeDelta = new Vector2(90f, 6f);
-            trt.anchoredPosition = new Vector2(0f, -42f);
+            UI.Pin(trt, new Vector2(0.5f, 0.5f), 0f, -42f, 90f, 6f, pivot: true);
             hudHold = track.gameObject;
             var fill = UI.Panel(track.transform, UI.Txt, UI.RoundSmall);
             hudHoldFill = fill.rectTransform;
@@ -1008,7 +997,6 @@ namespace Strafth.Routes
         private const float KeyS = 50f, KeyGap = 4f, SpeedH = 34f;
         private Image[] keyBox;
         private GameObject keysRoot;
-        private GameObject[] keyGroup;
         private bool keysShown = true;
         private TextMeshProUGUI[] keyText;
         private TextMeshProUGUI hudSpeed;
@@ -1042,8 +1030,6 @@ namespace Strafth.Routes
             Key(box, 6, "CROUCH", 0f, step * 2f, half);
             Key(box, 7, "JUMP", half + KeyGap, step * 2f, half);
             hudSpeed = UI.Label(box, "", 22f, UI.Txt, TextAlignmentOptions.Center);
-            keyGroup = new GameObject[8];
-            for (int k = 0; k < 8; k++) keyGroup[k] = keyBox[k].gameObject;
             UI.At(hudSpeed.rectTransform, 0f, keysH + 2f, w, SpeedH - 2f);
             shownKeys = -1;
             shownSpeed = int.MinValue;
@@ -1054,7 +1040,6 @@ namespace Strafth.Routes
             var img = UI.Panel(parent, keyOff);
             UI.At(img.rectTransform, x, y, w, KeyS);
             var t = UI.Label(img.transform, label, label.Length > 1 ? 15f : 20f, keyTxt, TextAlignmentOptions.Center);
-            t.raycastTarget = false;
             UI.Fill(t.rectTransform);
             t.margin = Vector4.zero;
             keyBox[i] = img;
@@ -1066,7 +1051,7 @@ namespace Strafth.Routes
             if (keyBox == null) return;
             bool keys = KeysHud.Value, speed = SpeedHud.Value;
             if (keysRoot.activeSelf != (keys || speed)) keysRoot.SetActive(keys || speed);
-            if (keys != keysShown) { keysShown = keys; foreach (var g in keyGroup) g.SetActive(keys); }
+            if (keys != keysShown) { keysShown = keys; foreach (var b in keyBox) b.gameObject.SetActive(keys); }
             if (hudSpeed.gameObject.activeSelf != speed) hudSpeed.gameObject.SetActive(speed);
             int bits = 0;
             try
@@ -1250,26 +1235,6 @@ namespace Strafth.Routes
                 }
                 catch (Exception ex) { Plugin.Log.LogInfo("Routes: a door didn't reset (" + ex.Message + ")"); }
             }
-        }
-    }
-
-    // The game's own hud on a route map: no health or ammo (like the aim trainer), and no speedometer of the game's
-    // (the route hud shows your speed under the keys). Put back as it was when you leave.
-    internal static class GameHud
-    {
-        private static bool on;
-
-        public static void Apply(FirstPersonController p)
-        {
-            on = true;
-            HudLock.Force(p);
-        }
-
-        public static void Restore()
-        {
-            if (!on) return;
-            on = false;
-            HudLock.Restore();
         }
     }
 

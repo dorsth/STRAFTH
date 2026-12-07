@@ -26,10 +26,27 @@ namespace Strafth.AimTrainer
         // the line under a run's result: where it placed, or why it wasn't posted
         private static readonly Dictionary<ScenarioId, string> lines = new Dictionary<ScenarioId, string>();
 
+        private static void Say(ScenarioId id, string text)
+        {
+            lines[id] = text;
+            if (Shell.IsOpen) Shell.I.Rebuild();
+        }
+
         public static string LineFor(ScenarioId id)
         {
             string s;
             return lines.TryGetValue(id, out s) ? s : null;
+        }
+
+        // GET: the text of the answer, or null when it failed
+        public static IEnumerator Fetch(string url, Action<string> done, int timeout = 15)
+        {
+            using (var req = UnityWebRequest.Get(url))
+            {
+                req.timeout = timeout;
+                yield return req.SendWebRequest();
+                done(req.result == UnityWebRequest.Result.Success ? req.downloadHandler.text : null);
+            }
         }
 
         // The scenario's board on the website.
@@ -172,11 +189,7 @@ namespace Strafth.AimTrainer
                 }
                 if (ticket == null)
                 {
-                    lines[d.Id] = "not posted: strafth.com couldn't be reached";
-                    if (Shell.IsOpen)
-                    {
-                        Shell.I.Rebuild();
-                    }
+                    Say(d.Id, "not posted: strafth.com couldn't be reached");
                     yield break;
                 }
                 gotAt = Time.realtimeSinceStartup;
@@ -185,22 +198,14 @@ namespace Strafth.AimTrainer
             float ticketWait = RunWait - (Time.realtimeSinceStartup - gotAt);
             if (ticketWait > 0f)
             {
-                lines[d.Id] = "posting to strafth.com in " + Mathf.CeilToInt(ticketWait) + "s";
-                if (Shell.IsOpen)
-                {
-                    Shell.I.Rebuild();
-                }
+                Say(d.Id, "posting to strafth.com in " + Mathf.CeilToInt(ticketWait) + "s");
                 yield return new WaitForSecondsRealtime(ticketWait);
             }
             // and never two posts within 46.5 s of each other
             float postGap = MinGap - (Time.realtimeSinceStartup - lastPostAt);
             if (postGap > 0f)
             {
-                lines[d.Id] = "posting to strafth.com in " + Mathf.CeilToInt(postGap) + "s";
-                if (Shell.IsOpen)
-                {
-                    Shell.I.Rebuild();
-                }
+                Say(d.Id, "posting to strafth.com in " + Mathf.CeilToInt(postGap) + "s");
                 yield return new WaitForSecondsRealtime(postGap);
             }
             string steamTicket = null;
@@ -211,17 +216,7 @@ namespace Strafth.AimTrainer
                 steamHandle = h;
             });
             StringBuilder json = new StringBuilder(head);
-            if (steamTicket != null)
-            {
-                Field(json, "steamticket", steamTicket, quote: true);
-                uint appId = 0u;
-                try
-                {
-                    appId = SteamUtils.GetAppID().m_AppId;
-                }
-                catch (System.Exception fail) { Plugin.WarnOnce("Leaderboard.PostWhenReady", fail); }
-                Field(json, "appid", appId.ToString(CultureInfo.InvariantCulture), quote: false);
-            }
+            TicketFields(json, steamTicket, "Leaderboard.PostWhenReady");
             string scoreText = score.ToString("0.###", CultureInfo.InvariantCulture);
             string accText = Mathf.Clamp01(acc).ToString("0.#####", CultureInfo.InvariantCulture);
             string logHash = RunLog.Sha(log ?? "");
@@ -242,11 +237,7 @@ namespace Strafth.AimTrainer
             Field(json, "sig", RunLog.Sign(token, what), quote: true);
             json.Length--;
             json.Append('}');
-            lines[d.Id] = "posting to strafth.com";
-            if (Shell.IsOpen)
-            {
-                Shell.I.Rebuild();
-            }
+            Say(d.Id, "posting to strafth.com");
             yield return Send(d.Id, json.ToString(), trained);
             DoneWithTicket(steamHandle);
         }
@@ -385,8 +376,7 @@ namespace Strafth.AimTrainer
                 {
                     if (reply == null || !reply.Contains("came too soon")) break;
                     if (!Num(reply, "wait", out int secs)) secs = 46;
-                    lines[id] = "posting to strafth.com in " + Mathf.Clamp(secs, 1, 60) + "s";
-                    if (Shell.IsOpen) Shell.I.Rebuild();
+                    Say(id, "posting to strafth.com in " + Mathf.Clamp(secs, 1, 60) + "s");
                     yield return new WaitForSecondsRealtime(Mathf.Clamp(secs, 1, 60) + 1f);
                     reply = null;
                 }
@@ -395,8 +385,7 @@ namespace Strafth.AimTrainer
                 {
                     if (attempt > 0)
                     {
-                        lines[id] = "strafth.com didn't answer, trying again";
-                        if (Shell.IsOpen) Shell.I.Rebuild();
+                        Say(id, "strafth.com didn't answer, trying again");
                         yield return new WaitForSecondsRealtime(10f * attempt);
                     }
                     if (req != null) req.Dispose();
@@ -438,8 +427,7 @@ namespace Strafth.AimTrainer
                 if (!m.Success) Plugin.Log.LogInfo("Leaderboard: " + (req.error ?? "no answer"));
             }
             req.Dispose();
-            lines[id] = line;
-            if (Shell.IsOpen) Shell.I.Rebuild();
+            Say(id, line);
         }
 
         // the scenarios you hold first place on, as far as this game has seen
@@ -459,7 +447,17 @@ namespace Strafth.AimTrainer
             Cfg.FirstOn.Value = string.Join(",", held);
         }
 
-        private static bool Num(string json, string key, out int v)
+        // the steam ticket and the app it is for, when steam gave one
+        public static void TicketFields(StringBuilder json, string steamTicket, string where)
+        {
+            if (steamTicket == null) return;
+            Field(json, "steamticket", steamTicket, quote: true);
+            uint appId = 0u;
+            try { appId = SteamUtils.GetAppID().m_AppId; } catch (System.Exception fail) { Plugin.WarnOnce(where, fail); }
+            Field(json, "appid", appId.ToString(CultureInfo.InvariantCulture), quote: false);
+        }
+
+        public static bool Num(string json, string key, out int v)
         {
             v = 0;
             if (string.IsNullOrEmpty(json)) return false;

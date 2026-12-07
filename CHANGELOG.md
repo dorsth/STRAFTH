@@ -1,5 +1,8 @@
 # STRAFTH changelog
 
+## 2.2.7
+- Code cleanup: code that was there two or more times has one place now, and long lists are written on fewer lines. Nothing you see changes.
+
 ## 2.2.6
 - The blood sparks option is gone. Hits in the aim trainer and in duels show no blood and no sparks, as they did with the option off.
 

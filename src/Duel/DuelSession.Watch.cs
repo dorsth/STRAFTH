@@ -54,7 +54,7 @@ namespace Strafth.Duels
                 var ib = w.GetComponent<ItemBehaviour>();
                 if (ib != null && ib.playerPickup != null && !held.ContainsKey(ib.playerPickup)) held[ib.playerPickup] = w;
             }
-            foreach (var id in new List<ulong>(Everyone))
+            foreach (var id in new List<ulong>(SendList()))
             {
                 if (id == Net.Me) continue;
                 var ph = HealthOf(id);

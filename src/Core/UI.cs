@@ -331,10 +331,7 @@ namespace Strafth
         {
             var panel = Glass(root, HudGlassAlpha, edge: false);
             var rt = panel.rectTransform;
-            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 1f);
-            rt.pivot = new Vector2(0.5f, 1f);
-            rt.anchoredPosition = new Vector2(0f, -18f);
-            rt.sizeDelta = new Vector2(HudCellW * 3f, HudStatsH);
+            Pin(rt, new Vector2(0.5f, 1f), 0f, -18f, HudCellW * 3f, HudStatsH, pivot: true);
             return panel;
         }
 
@@ -357,9 +354,7 @@ namespace Strafth
             count.enableWordWrapping = false;
             count.richText = true;
             var rt = count.rectTransform;
-            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
-            rt.sizeDelta = new Vector2(400f, 220f);
-            rt.anchoredPosition = new Vector2(0f, 140f);
+            Pin(rt, new Vector2(0.5f, 0.5f), 0f, 140f, 400f, 220f);
             return count;
         }
 
@@ -444,8 +439,7 @@ namespace Strafth
             if (Font == null)
             {
                 int best = 0;
-                TMP_FontAsset[] all = fonts;
-                foreach (TMP_FontAsset f in all)
+                foreach (TMP_FontAsset f in fonts)
                 {
                     if (!(f == null))
                     {
@@ -597,6 +591,16 @@ namespace Strafth
             return rt;
         }
 
+        // On one point of its parent (0 to 1 each way): w by h, x and y away from that point. With pivot, its own same
+        // point is what sits there, not its middle.
+        public static void Pin(RectTransform rt, Vector2 anchor, float x, float y, float w, float h, bool pivot = false)
+        {
+            rt.anchorMin = rt.anchorMax = anchor;
+            if (pivot) rt.pivot = anchor;
+            rt.anchoredPosition = new Vector2(x, y);
+            rt.sizeDelta = new Vector2(w, h);
+        }
+
         public static RectTransform Fill(RectTransform rt, float pad = 0f)
         {
             rt.anchorMin = Vector2.zero;
@@ -711,18 +715,9 @@ namespace Strafth
             img.raycastTarget = true;
             var b = img.gameObject.AddComponent<Button>();
             var cb = b.colors;
-            if (filled)
-            {
-                cb.normalColor = new Color(1f, 1f, 1f, 0.85f);
-                cb.highlightedColor = Color.white;
-                cb.pressedColor = new Color(1f, 1f, 1f, 0.65f);
-            }
-            else
-            {
-                cb.normalColor = new Color(1f, 1f, 1f, 0f);
-                cb.highlightedColor = Color.white;
-                cb.pressedColor = new Color(1f, 1f, 1f, 0.6f);
-            }
+            cb.normalColor = new Color(1f, 1f, 1f, filled ? 0.85f : 0f);
+            cb.highlightedColor = Color.white;
+            cb.pressedColor = new Color(1f, 1f, 1f, filled ? 0.65f : 0.6f);
             cb.selectedColor = cb.normalColor;
             cb.fadeDuration = 0.06f;
             b.navigation = new Navigation { mode = Navigation.Mode.None };
@@ -963,6 +958,31 @@ namespace Strafth
                     for (int dy = -thick + 1; dy < thick; dy++)
                         Put(px, w, h, Mathf.RoundToInt(p.x) + dx, Mathf.RoundToInt(p.y) + dy, c);
             }
+        }
+
+        // Text in the world (a sign, the arrow on a pad): the menu's font, centered, on one line.
+        public static TextMeshPro WorldText(GameObject go, string text, float size, Color color, Vector2 box)
+        {
+            var t = go.AddComponent<TextMeshPro>();
+            if (Font != null) t.font = Font;
+            t.fontStyle = Style;
+            t.text = text;
+            t.fontSize = size;
+            t.color = color;
+            t.alignment = TextAlignmentOptions.Center;
+            t.enableWordWrapping = false;
+            t.rectTransform.sizeDelta = box;
+            return t;
+        }
+
+        // a Steam picture, or a soft square until Steam has it
+        public static void Face(Transform parent, Texture2D face, float x, float y, float size)
+        {
+            if (face == null) { At(Panel(parent, Tint(0.1f), RoundSmall).rectTransform, x, y, size, size); return; }
+            var img = Node("face", parent).gameObject.AddComponent<RawImage>();
+            img.texture = face;
+            img.raycastTarget = false;
+            At(img.rectTransform, x, y, size, size);
         }
 
         public static Texture2D Avatar(out string name)

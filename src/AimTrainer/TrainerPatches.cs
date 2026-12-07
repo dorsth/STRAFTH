@@ -99,21 +99,17 @@ namespace Strafth.AimTrainer
             Patcher.Pre(typeof(PlayerValues), "Update", T, nameof(SkipBotUpdate));
 
             // the game's hit sounds stay on "default", otherwise the trainer plays its own
-            foreach (var m in Patcher.Find((t, m) => typeof(Weapon).IsAssignableFrom(t) && m.Name == "LocalSound" && Patcher.Takes(m, typeof(int)) && m.GetParameters().Length == 1))
-                Patcher.Patch(m, T, nameof(LocalSoundPrefix), null, Priority.First);
-            foreach (var m in Patcher.Find((t, m) => t == typeof(PlayerHealth) && m.Name.StartsWith("RpcLogic___ExplodeForAll", System.StringComparison.Ordinal)))
-                Patcher.Patch(m, T, nameof(ExplodePrefix), nameof(ExplodePostfix));
+            Patcher.All((t, m) => typeof(Weapon).IsAssignableFrom(t) && m.Name == "LocalSound" && Patcher.Takes(m, typeof(int)) && m.GetParameters().Length == 1, T, nameof(LocalSoundPrefix), null, Priority.First);
+            Patcher.All((t, m) => t == typeof(PlayerHealth) && m.Name.StartsWith("RpcLogic___ExplodeForAll", System.StringComparison.Ordinal), T, nameof(ExplodePrefix), nameof(ExplodePostfix));
 
             // no reloading while a run is paused (the game's own reload only stops for its own pause menu)
-            foreach (var m in Patcher.Find((t, m) => typeof(Weapon).IsAssignableFrom(t) && m.Name == "Reload" && m.GetParameters().Length == 0
-                && m.ReturnType == typeof(System.Collections.IEnumerator)))
-                Patcher.Patch(m, T, nameof(ReloadPrefix), nameof(ReloadPostfix));
+            Patcher.All((t, m) => typeof(Weapon).IsAssignableFrom(t) && m.Name == "Reload" && m.GetParameters().Length == 0
+                && m.ReturnType == typeof(System.Collections.IEnumerator), T, nameof(ReloadPrefix), nameof(ReloadPostfix));
 
             Patcher.Pre(typeof(PauseManager), "WriteLog", T, nameof(WriteLogPrefix));
             Patcher.Pre(typeof(Weapon), "TriggerEnvironment", T, nameof(HatHitPrefix));
             // bots never take the stunned look (the game's own script on them turns the body white while it can't move)
-            foreach (var m in Patcher.Find((t, m) => t == typeof(PlayerSetup) && m.Name.StartsWith("RpcLogic___StunMatObservers", System.StringComparison.Ordinal)))
-                Patcher.Patch(m, T, nameof(StunLookPrefix), null);
+            Patcher.All((t, m) => t == typeof(PlayerSetup) && m.Name.StartsWith("RpcLogic___StunMatObservers", System.StringComparison.Ordinal), T, nameof(StunLookPrefix), null);
             // the kill flash (screen desaturates and warps)
             Patcher.Pre(typeof(Weapon), "KillShockWave", T, nameof(SkipWhileTraining));
             Patcher.Pre(typeof(FirstPersonController), "KillShockWave", T, nameof(SkipWhileTraining));

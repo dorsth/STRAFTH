@@ -68,12 +68,7 @@ namespace Strafth.AimTrainer
         private static IEnumerator Load(ScenarioId id, Board b)
         {
             string body = null;
-            using (var req = UnityWebRequest.Get(Leaderboard.Site + "/api/board?scenario=" + id + "&limit=200"))
-            {
-                req.timeout = 10;
-                yield return req.SendWebRequest();
-                if (req.result == UnityWebRequest.Result.Success) body = req.downloadHandler.text;
-            }
+            yield return Leaderboard.Fetch(Leaderboard.Site + "/api/board?scenario=" + id + "&limit=200", text => body = text, 10);
             asking.Remove(id);
             b.At = Time.unscaledTime;
             if (body == null) { if (b.Rows.Count == 0) b.Failed = true; }

@@ -125,7 +125,6 @@ namespace Strafth
             {
                 var pre = UI.Label(bg.transform, o.Prefix, o.Size, UI.Txt, TextAlignmentOptions.Left);
                 pre.enableWordWrapping = false;
-                pre.raycastTarget = false;
                 pre.characterSpacing = 0f;
                 UI.Fill(pre.rectTransform);
                 // measured without the margin, so the text starts right after it
@@ -152,7 +151,6 @@ namespace Strafth
             {
                 hint = UI.Label(area, o.Placeholder, o.Size, UI.Mix(0.45f), TextAlignmentOptions.Left);
                 hint.enableWordWrapping = false;
-                hint.raycastTarget = false;
                 UI.Fill(hint.rectTransform);
                 hint.margin = Vector4.zero;
             }

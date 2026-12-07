@@ -85,17 +85,12 @@ namespace Strafth.AimTrainer
                 var box = UI.Panel(b.transform, UI.Tint(0.06f), UI.RoundSmall);
                 UI.Edge(box, UI.Tint(benchOnly ? 0.9f : 0.45f));
                 var bt = box.rectTransform;
-                bt.anchorMin = bt.anchorMax = new Vector2(0f, 0.5f);
-                bt.pivot = new Vector2(0f, 0.5f);
-                bt.sizeDelta = new Vector2(20f, 20f);
-                bt.anchoredPosition = new Vector2(14f, 0f);
+                UI.Pin(bt, new Vector2(0f, 0.5f), 14f, 0f, 20f, 20f, pivot: true);
                 if (benchOnly)
                 {
                     var dot = UI.Panel(box.transform, UI.Txt, UI.RoundSmall);
                     var dt = dot.rectTransform;
-                    dt.anchorMin = dt.anchorMax = dt.pivot = new Vector2(0.5f, 0.5f);
-                    dt.sizeDelta = new Vector2(10f, 10f);
-                    dt.anchoredPosition = Vector2.zero;
+                    UI.Pin(dt, new Vector2(0.5f, 0.5f), 0f, 0f, 10f, 10f, pivot: true);
                 }
             }
             ui.Y += PageUI.Step + 4f;
@@ -218,32 +213,19 @@ namespace Strafth.AimTrainer
             UI.At((RectTransform)click.transform, 0f, y, w, rowH);
             var place = UI.Label(list, "#" + r.Rank.ToString(CultureInfo.InvariantCulture), 16f, UI.Mix(0.6f));
             place.enableWordWrapping = false;
-            place.raycastTarget = false;
             UI.At(place.rectTransform, 10f, y, 46f, rowH);
             shown.Add(r.Steam);
-            var face = Social.Friends.Face(r.Steam, false);
-            if (face != null)
-            {
-                var img = UI.Node("face", list).gameObject.AddComponent<RawImage>();
-                img.texture = face;
-                img.raycastTarget = false;
-                UI.At(img.rectTransform, 56f, y + 8f, 34f, 34f);
-            }
-            else UI.At(UI.Panel(list, UI.Tint(0.1f), UI.RoundSmall).rectTransform, 56f, y + 8f, 34f, 34f);
+            UI.Face(list, Social.Friends.Face(r.Steam, false), 56f, y + 8f, 34f);
             var name = UI.Label(list, UI.Readable(r.Name), 17f, UI.Txt);
             name.richText = false;
             name.enableWordWrapping = false;
-            name.overflowMode = TextOverflowModes.Ellipsis;
-            name.raycastTarget = false;
             UI.At(name.rectTransform, 100f, y + 4f, w - 100f - 74f, 24f);
             var acc = UI.Label(list, PageUI.Pct(r.Acc) + " accuracy", 13f, UI.Dim);
             acc.enableWordWrapping = false;
-            acc.raycastTarget = false;
             UI.Secondary(acc);
             UI.At(acc.rectTransform, 100f, y + 26f, w - 100f - 74f, 18f);
             var score = UI.Label(list, ArenaFeature.Fmt(r.Score), 18f, UI.Txt, TextAlignmentOptions.MidlineRight);
             score.enableWordWrapping = false;
-            score.raycastTarget = false;
             UI.At(score.rectTransform, w - 84f, y, 72f, rowH);
             // your own row can be on the list twice (at the top and at your place): the card goes by the first
             if (open && openedRow == null) { openedRow = r; openedY = y - scrolled; }
@@ -272,19 +254,10 @@ namespace Strafth.AimTrainer
             card.raycastTarget = true;
             UI.At(card.rectTransform, x, y, CW, CH);
             var c = card.rectTransform;
-            var face = Social.Friends.Face(r.Steam, true) ?? Social.Friends.Face(r.Steam, false);
-            if (face != null)
-            {
-                var img = UI.Node("face", c).gameObject.AddComponent<RawImage>();
-                img.texture = face;
-                img.raycastTarget = false;
-                UI.At(img.rectTransform, Pad, Pad, 52f, 52f);
-            }
-            else UI.At(UI.Panel(c, UI.Tint(0.1f), UI.RoundSmall).rectTransform, Pad, Pad, 52f, 52f);
+            UI.Face(c, Social.Friends.Face(r.Steam, true) ?? Social.Friends.Face(r.Steam, false), Pad, Pad, 52f);
             var name = UI.Label(c, UI.Readable(r.Name), 22f, UI.Txt);
             name.richText = false;
             name.enableWordWrapping = false;
-            name.overflowMode = TextOverflowModes.Ellipsis;
             UI.At(name.rectTransform, Pad + 64f, Pad, CW - Pad * 2f - 64f - 40f, 30f);
             var b = Boards.Get(id);
             var place = UI.Label(c, "#" + r.Rank.ToString(CultureInfo.InvariantCulture) + " of " + Mathf.Max(b.Total, r.Rank).ToString(CultureInfo.InvariantCulture), 15f, UI.Dim);

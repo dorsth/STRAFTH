@@ -10,11 +10,9 @@ namespace Strafth
     {
         private const float Far = 320f;
 
-        private static readonly Dictionary<Camera, float> was = new Dictionary<Camera, float>();
+        private struct Was { public float Far; public float[] Layers; public bool Spherical; }
 
-        private static readonly Dictionary<Camera, float[]> wasLayers = new Dictionary<Camera, float[]>();
-
-        private static readonly Dictionary<Camera, bool> wasSpherical = new Dictionary<Camera, bool>();
+        private static readonly Dictionary<Camera, Was> was = new Dictionary<Camera, Was>();
 
         private static float[] limited;
 
@@ -24,10 +22,7 @@ namespace Strafth
             if (limited == null)
             {
                 limited = new float[32];
-                for (int i = 0; i < 32; i++)
-                {
-                    limited[i] = Far;
-                }
+                for (int i = 0; i < 32; i++) limited[i] = Far;
             }
             // the cameras into one array kept around: Camera.allCameras makes a new one every call, every frame
             int count = Camera.allCamerasCount;
@@ -38,12 +33,7 @@ namespace Strafth
                 Camera camera = camBuf[c];
                 if (!(camera == null) && !(camera.farClipPlane <= Far))
                 {
-                    if (!was.ContainsKey(camera))
-                    {
-                        was[camera] = camera.farClipPlane;
-                        wasLayers[camera] = camera.layerCullDistances;
-                        wasSpherical[camera] = camera.layerCullSpherical;
-                    }
+                    if (!was.ContainsKey(camera)) was[camera] = new Was { Far = camera.farClipPlane, Layers = camera.layerCullDistances, Spherical = camera.layerCullSpherical };
                     camera.farClipPlane = Far;
                     camera.layerCullSpherical = true;
                     camera.layerCullDistances = limited;
@@ -57,25 +47,15 @@ namespace Strafth
         {
             System.Array.Clear(camBuf, 0, camBuf.Length);
             HomeBox.Hide(hide: false);
-            foreach (KeyValuePair<Camera, float> wa in was)
+            foreach (KeyValuePair<Camera, Was> wa in was)
             {
                 Camera key = wa.Key;
-                if (!(key == null))
-                {
-                    key.farClipPlane = wa.Value;
-                    if (wasLayers.TryGetValue(key, out var value) && value != null)
-                    {
-                        key.layerCullDistances = value;
-                    }
-                    if (wasSpherical.TryGetValue(key, out var spherical))
-                    {
-                        key.layerCullSpherical = spherical;
-                    }
-                }
+                if (key == null) continue;
+                key.farClipPlane = wa.Value.Far;
+                if (wa.Value.Layers != null) key.layerCullDistances = wa.Value.Layers;
+                key.layerCullSpherical = wa.Value.Spherical;
             }
             was.Clear();
-            wasLayers.Clear();
-            wasSpherical.Clear();
         }
     }
 }

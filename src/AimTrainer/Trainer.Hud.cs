@@ -75,10 +75,7 @@ namespace Strafth.AimTrainer
             hudAcc = UI.HudCell(panel.transform, 2, "accuracy");
 
             var pb = UI.Node("pb bar", root);
-            pb.anchorMin = pb.anchorMax = new Vector2(0.5f, 1f);
-            pb.pivot = new Vector2(0.5f, 1f);
-            pb.anchoredPosition = new Vector2(0f, -18f - UI.HudStatsH - PbGap);
-            pb.sizeDelta = new Vector2(PbBarW, PbBarH + PbArrowH * 0.55f);
+            UI.Pin(pb, new Vector2(0.5f, 1f), 0f, -18f - UI.HudStatsH - PbGap, PbBarW, PbBarH + PbArrowH * 0.55f, pivot: true);
             pbPanel = pb.gameObject;
             // the track in the hud's background, the same see-through glass as the stats box, the fill over it
             var track = UI.Glass(pb, UI.HudGlassAlpha, edge: false);
@@ -100,23 +97,16 @@ namespace Strafth.AimTrainer
 
             hudArrow = UI.Label(root, "", 20f, UI.A(UI.Txt, 0.45f), TextAlignmentOptions.Center);
             var art = hudArrow.rectTransform;
-            art.anchorMin = art.anchorMax = new Vector2(0.5f, 0.5f);
-            art.sizeDelta = new Vector2(500f, 60f);
-            art.anchoredPosition = new Vector2(0f, -110f);
+            UI.Pin(art, new Vector2(0.5f, 0.5f), 0f, -110f, 500f, 60f);
 
             hudHint = UI.Label(root, "", 20f, UI.Mix(0.75f), TextAlignmentOptions.Center);
             UI.Secondary(hudHint);
             var hrt = hudHint.rectTransform;
-            hrt.anchorMin = hrt.anchorMax = new Vector2(0.5f, 1f);
-            hrt.pivot = new Vector2(0.5f, 1f);
-            hrt.sizeDelta = new Vector2(800f, 40f);
-            hrt.anchoredPosition = new Vector2(0f, -24f);
+            UI.Pin(hrt, new Vector2(0.5f, 1f), 0f, -24f, 800f, 40f, pivot: true);
 
             hudPaused = UI.Label(root, "paused", 40f, UI.Txt, TextAlignmentOptions.Center);
             var pzt = hudPaused.rectTransform;
-            pzt.anchorMin = pzt.anchorMax = new Vector2(0.5f, 0.5f);
-            pzt.sizeDelta = new Vector2(400f, 60f);
-            pzt.anchoredPosition = new Vector2(0f, 140f);
+            UI.Pin(pzt, new Vector2(0.5f, 0.5f), 0f, 140f, 400f, 60f);
         }
 
         private int shownCount = int.MinValue,shownTenths = int.MinValue,shownScore = int.MinValue,shownAcc = int.MinValue;

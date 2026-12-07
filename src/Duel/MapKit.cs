@@ -34,6 +34,14 @@ namespace Strafth.Duels
         }
 
         // A point turned around the middle of the map, k quarter turns.
+        // each spot, then its twin turned around the middle (0f - x and not -x: a 0 stays +0)
+        public static Vector3[] Twins(params Vector3[] half)
+        {
+            var all = new Vector3[half.Length * 2];
+            for (int i = 0; i < half.Length; i++) { Vector3 p = half[i]; all[i * 2] = p; all[i * 2 + 1] = new Vector3(0f - p.x, p.y, 0f - p.z); }
+            return all;
+        }
+
         public static Vector3 Turn(Vector3 v, int k)
         {
             for (int i = 0; i < (k & 3); i++)

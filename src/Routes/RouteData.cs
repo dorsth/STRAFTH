@@ -340,14 +340,7 @@ namespace Strafth.Routes
 
         private static IEnumerator Fetch(string url, Action<string> done)
         {
-            using (var req = UnityWebRequest.Get(url))
-            {
-                req.timeout = 15;
-                yield return req.SendWebRequest();
-                done(req.result == UnityWebRequest.Result.Success ? req.downloadHandler.text : null);
-                Version++;
-                if (Shell.IsOpen) Shell.I.Rebuild();
-            }
+            return Leaderboard.Fetch(url, text => { done(text); Version++; if (Shell.IsOpen) Shell.I.Rebuild(); });
         }
     }
 
@@ -364,23 +357,18 @@ namespace Strafth.Routes
         {
             if (maps != null) return;
             maps = new Dictionary<string, Info>();
-            try
+            foreach (string raw in RouteFile.Read(PathOf(), "the map list"))
             {
-                if (!File.Exists(PathOf())) return;
-                foreach (string raw in File.ReadAllLines(PathOf()))
-                {
-                    var f = raw.Split('|');
-                    int n;
-                    if (f.Length < 3 || !int.TryParse(f[1], out n)) continue;
-                    var i = new Info { Spawns = n };
-                    foreach (string it in f[2].Split(';')) if (it.Length > 0) i.Items.Add(it);
-                    // (the 1v1 spawns, from 2.0.5)
-                    int n1;
-                    if (f.Length >= 4 && int.TryParse(f[3], out n1)) i.Spawns1 = n1;
-                    maps[f[0]] = i;
-                }
+                var f = raw.Split('|');
+                int n;
+                if (f.Length < 3 || !int.TryParse(f[1], out n)) continue;
+                var i = new Info { Spawns = n };
+                foreach (string it in f[2].Split(';')) if (it.Length > 0) i.Items.Add(it);
+                // (the 1v1 spawns, from 2.0.5)
+                int n1;
+                if (f.Length >= 4 && int.TryParse(f[3], out n1)) i.Spawns1 = n1;
+                maps[f[0]] = i;
             }
-            catch (Exception e) { Plugin.Log.LogWarning("Routes: couldn't read the map list (" + e.Message + ")"); }
         }
 
         // what the map was read as on this pc, else strafth.com's list with a 2v2 map's 4 spawns
@@ -406,13 +394,27 @@ namespace Strafth.Routes
             var i = new Info { Spawns = spawns, Spawns1 = spawns1 };
             i.Items.AddRange(items);
             maps[map] = i;
-            try
-            {
-                var lines = new List<string>();
-                foreach (var kv in maps) lines.Add(kv.Key + "|" + kv.Value.Spawns.ToString(CultureInfo.InvariantCulture) + "|" + string.Join(";", kv.Value.Items.ToArray()) + "|" + kv.Value.Spawns1.ToString(CultureInfo.InvariantCulture));
-                File.WriteAllLines(PathOf(), lines.ToArray());
-            }
-            catch (Exception e) { Plugin.Log.LogWarning("Routes: couldn't save the map list (" + e.Message + ")"); }
+            var lines = new List<string>();
+            foreach (var kv in maps) lines.Add(kv.Key + "|" + kv.Value.Spawns.ToString(CultureInfo.InvariantCulture) + "|" + string.Join(";", kv.Value.Items.ToArray()) + "|" + kv.Value.Spawns1.ToString(CultureInfo.InvariantCulture));
+            RouteFile.Save(PathOf(), lines, "the map list");
+        }
+    }
+
+    // The route trainer's lists in the config folder, a line per entry. A file that can't be read or written is
+    // logged and the game goes on without it.
+    internal static class RouteFile
+    {
+        public static string[] Read(string path, string what)
+        {
+            try { if (File.Exists(path)) return File.ReadAllLines(path); }
+            catch (Exception e) { Plugin.Log.LogWarning("Routes: couldn't read " + what + " (" + e.Message + ")"); }
+            return new string[0];
+        }
+
+        public static void Save(string path, List<string> lines, string what)
+        {
+            try { File.WriteAllLines(path, lines.ToArray()); }
+            catch (Exception e) { Plugin.Log.LogWarning("Routes: couldn't save " + what + " (" + e.Message + ")"); }
         }
     }
 
@@ -429,17 +431,12 @@ namespace Strafth.Routes
         {
             if (picks != null) return picks;
             picks = new List<RoutePool.Route>();
-            try
+            foreach (string raw in RouteFile.Read(PathOf(), "your picks"))
             {
-                if (File.Exists(PathOf()))
-                    foreach (string raw in File.ReadAllLines(PathOf()))
-                    {
-                        var f = raw.Split('|');
-                        int sp;
-                        if (f.Length >= 4 && int.TryParse(f[2], out sp)) picks.Add(new RoutePool.Route { Pool = f[0], Map = f[1], Spawn = sp, Weapon = f[3] });
-                    }
+                var f = raw.Split('|');
+                int sp;
+                if (f.Length >= 4 && int.TryParse(f[2], out sp)) picks.Add(new RoutePool.Route { Pool = f[0], Map = f[1], Spawn = sp, Weapon = f[3] });
             }
-            catch (Exception e) { Plugin.Log.LogWarning("Routes: couldn't read your picks (" + e.Message + ")"); }
             return picks;
         }
 
@@ -457,13 +454,9 @@ namespace Strafth.Routes
             int at = list.FindIndex(r => r.Key == k);
             if (at >= 0) list.RemoveAt(at);
             else list.Add(new RoutePool.Route { Pool = pool, Map = map, Spawn = spawn, Weapon = weapon });
-            try
-            {
-                var lines = new List<string>();
-                foreach (var r in list) lines.Add(r.Pool + "|" + r.Map + "|" + r.Spawn.ToString(CultureInfo.InvariantCulture) + "|" + r.Weapon);
-                File.WriteAllLines(PathOf(), lines.ToArray());
-            }
-            catch (Exception e) { Plugin.Log.LogWarning("Routes: couldn't save your picks (" + e.Message + ")"); }
+            var lines = new List<string>();
+            foreach (var r in list) lines.Add(r.Pool + "|" + r.Map + "|" + r.Spawn.ToString(CultureInfo.InvariantCulture) + "|" + r.Weapon);
+            RouteFile.Save(PathOf(), lines, "your picks");
         }
     }
 
@@ -477,17 +470,12 @@ namespace Strafth.Routes
         {
             if (best != null) return;
             best = new Dictionary<string, int>();
-            try
+            foreach (string raw in RouteFile.Read(PathOf(), "your times"))
             {
-                if (!File.Exists(PathOf())) return;
-                foreach (string raw in File.ReadAllLines(PathOf()))
-                {
-                    var f = raw.Split('|');
-                    int sp, ms;
-                    if (f.Length == 5 && int.TryParse(f[2], out sp) && int.TryParse(f[4], out ms)) best[RouteBoards.Key(f[0], f[1], sp, f[3])] = ms;
-                }
+                var f = raw.Split('|');
+                int sp, ms;
+                if (f.Length == 5 && int.TryParse(f[2], out sp) && int.TryParse(f[4], out ms)) best[RouteBoards.Key(f[0], f[1], sp, f[3])] = ms;
             }
-            catch (Exception e) { Plugin.Log.LogWarning("Routes: couldn't read your times (" + e.Message + ")"); }
         }
 
         public static int Best(string pool, string map, int spawn, string weapon)
@@ -505,13 +493,9 @@ namespace Strafth.Routes
             int had;
             if (best.TryGetValue(k, out had) && had <= ms) return false;
             best[k] = ms;
-            try
-            {
-                var lines = new List<string>();
-                foreach (var kv in best) lines.Add(kv.Key + "|" + kv.Value.ToString(CultureInfo.InvariantCulture));
-                File.WriteAllLines(PathOf(), lines.ToArray());
-            }
-            catch (Exception e) { Plugin.Log.LogWarning("Routes: couldn't save your time (" + e.Message + ")"); }
+            var lines = new List<string>();
+            foreach (var kv in best) lines.Add(kv.Key + "|" + kv.Value.ToString(CultureInfo.InvariantCulture));
+            RouteFile.Save(PathOf(), lines, "your time");
             return true;
         }
     }

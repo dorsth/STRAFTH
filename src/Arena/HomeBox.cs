@@ -125,15 +125,7 @@ namespace Strafth
             var go = new GameObject("ST_Sign");
             go.transform.SetParent(box.Root.transform, false);
             go.transform.localPosition = new Vector3(0f, Height * 0.55f, Half - 0.02f);
-            var t = go.AddComponent<TextMeshPro>();
-            if (UI.Font != null) t.font = UI.Font;
-            t.fontStyle = UI.Style;
-            t.text = "STRAFTH";
-            t.fontSize = 18f;
-            t.color = UI.Txt;
-            t.alignment = TextAlignmentOptions.Center;
-            t.enableWordWrapping = false;
-            t.rectTransform.sizeDelta = new Vector2(Half * 2f, 3f);
+            UI.WorldText(go, "STRAFTH", 18f, UI.Txt, new Vector2(Half * 2f, 3f));
         }
 
         private static void Clear()

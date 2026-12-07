@@ -23,22 +23,11 @@ namespace Strafth
 
         public static bool InStrafth { get { return Trainer.Active || DuelSession.Active || HomeBox.InBox; } }
         // no chat commands and no flying on a route trainer map either (they'd skip the route)
-        private static bool Locked { get { return InStrafth || Routes.RouteTrainer.OnMapNow; } }
+        private static bool Locked { get { return InStrafth || Routes.RouteTrainer.OnRouteMap(); } }
 
         public static void Apply()
         {
-            MethodInfo finalMoves = AccessTools.Method(typeof(FirstPersonController), "ApplyFinalMovements");
-            if (finalMoves != null)
-            {
-                try
-                {
-                    Plugin.Harmony.Patch(finalMoves, null, null, new HarmonyMethod(AccessTools.Method(T, "LandingTranspiler")));
-                }
-                catch (Exception ex)
-                {
-                    Plugin.Log.LogWarning("Landing shake patch failed: " + ex.Message);
-                }
-            }
+            Patcher.Transpile(typeof(FirstPersonController), "ApplyFinalMovements", T, "LandingTranspiler", "Landing shake");
             Patcher.Pre(typeof(FirstPersonController), "Update", T, "NoFly", "NoFly");
             Patcher.Pre(typeof(LobbyChatUILogic), "OnSendChatMessage", T, "ChatPrefix");
             Patcher.Pre(typeof(MatchChat), "Update", T, "NoChatInMenu");

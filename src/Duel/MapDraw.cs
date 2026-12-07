@@ -16,6 +16,12 @@ namespace Strafth.Duels
             S.Box(Vector3.Min(lhs, rhs), Vector3.Max(lhs, rhs), m);
         }
 
+        // a box, r to each side, around every (x, z)
+        public static void Posts(int k, float[] xs, float[] zs, float r, float y0, float y1, int m)
+        {
+            foreach (float x in xs) foreach (float z in zs) B(k, x - r, y0, z - r, x + r, y1, z + r, m);
+        }
+
         // A gable end, turned k quarter turns like the rest of the map.
         public static void GableK(int k, float x0, float x1, float z0, float z1, float apexZ, float y0, float y1, int m)
         {

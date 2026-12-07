@@ -289,8 +289,7 @@ namespace Strafth.Duels
         public static GunSet Picked()
         {
             string value = Cfg.GunGameGuns.Value;
-            GunSet[] sets = Sets;
-            foreach (GunSet gunSet in sets)
+            foreach (GunSet gunSet in Sets)
             {
                 if (string.Equals(gunSet.Name, value, StringComparison.OrdinalIgnoreCase))
                 {
@@ -409,139 +408,27 @@ namespace Strafth.Duels
             MapSetting = () => Cfg.GunGameMap,
             Stages = new Stage[9]
             {
-                new Stage
-                {
-                    Name = "nuketown",
-                    Rec = "large",
-                    Gun = GunKind.None,
-                    NoTune = true,
-                    ShowGun = true,
-                    Half = new Vector3(40f, 10f, 33f),
-                    Spawns = NuketownMap.Spawns,
-                    Build = delegate(Arena a)
-                    {
-                        Built(a, NuketownMap.Build, NuketownMap.Palette, NuketownMap.Skins);
-                    }
-                },
-                new Stage
-                {
-                    Name = "shipyard",
-                    Rec = "large",
-                    Gun = GunKind.None,
-                    NoTune = true,
-                    ShowGun = true,
-                    Half = new Vector3(38f, 10f, 28f),
-                    Spawns = ShipyardMap.Spawns,
-                    Build = delegate(Arena a)
-                    {
-                        Built(a, ShipyardMap.Build, ShipyardMap.Palette, ShipyardMap.Skins);
-                    }
-                },
-                new Stage
-                {
-                    Name = "plaza",
-                    Rec = "medium",
-                    Gun = GunKind.None,
-                    NoTune = true,
-                    ShowGun = true,
-                    Half = new Vector3(30f, 10f, 30f),
-                    Spawns = PlazaMap.Spawns,
-                    Build = delegate(Arena a)
-                    {
-                        Built(a, PlazaMap.Build, PlazaMap.Palette, PlazaMap.Skins);
-                    }
-                },
-                new Stage
-                {
-                    Name = "foundry",
-                    Rec = "medium",
-                    Gun = GunKind.None,
-                    NoTune = true,
-                    ShowGun = true,
-                    Half = new Vector3(32f, 10f, 24f),
-                    Spawns = FoundryMap.Spawns,
-                    Build = delegate(Arena a)
-                    {
-                        Built(a, FoundryMap.Build, FoundryMap.Palette, FoundryMap.Skins, roofed: true);
-                    }
-                },
-                new Stage
-                {
-                    Name = "rooftops",
-                    Rec = "medium",
-                    Gun = GunKind.None,
-                    NoTune = true,
-                    ShowGun = true,
-                    Half = new Vector3(32f, 10f, 32f),
-                    Spawns = RooftopsMap.Spawns,
-                    Build = delegate(Arena a)
-                    {
-                        Built(a, RooftopsMap.Build, RooftopsMap.Palette, RooftopsMap.Skins);
-                    }
-                },
-                new Stage
-                {
-                    Name = "temple",
-                    Rec = "medium",
-                    Gun = GunKind.None,
-                    NoTune = true,
-                    ShowGun = true,
-                    Half = new Vector3(32f, 10f, 28f),
-                    Spawns = TempleMap.Spawns,
-                    Build = delegate(Arena a)
-                    {
-                        Built(a, TempleMap.Build, TempleMap.Palette, TempleMap.Skins);
-                    }
-                },
-                new Stage
-                {
-                    Name = "subway",
-                    Rec = "medium",
-                    Gun = GunKind.None,
-                    NoTune = true,
-                    ShowGun = true,
-                    Half = new Vector3(34f, 10f, 16f),
-                    Spawns = SubwayMap.Spawns,
-                    Build = delegate(Arena a)
-                    {
-                        Built(a, SubwayMap.Build, SubwayMap.Palette, SubwayMap.Skins, roofed: true);
-                    }
-                },
-                new Stage
-                {
-                    Name = "outpost",
-                    Rec = "large",
-                    Gun = GunKind.None,
-                    NoTune = true,
-                    ShowGun = true,
-                    Half = new Vector3(34f, 10f, 30f),
-                    Spawns = OutpostMap.Spawns,
-                    Build = delegate(Arena a)
-                    {
-                        Built(a, OutpostMap.Build, OutpostMap.Palette, OutpostMap.Skins);
-                    }
-                },
-                new Stage
-                {
-                    Name = "lodge",
-                    Rec = "medium",
-                    Gun = GunKind.None,
-                    NoTune = true,
-                    ShowGun = true,
-                    Half = new Vector3(32f, 10f, 32f),
-                    Spawns = LodgeMap.Spawns,
-                    Build = delegate(Arena a)
-                    {
-                        Built(a, LodgeMap.Build, LodgeMap.Palette, LodgeMap.Skins);
-                    }
-                }
+                Map("nuketown", "large", new Vector3(40f, 10f, 33f), NuketownMap.Spawns, NuketownMap.Build, NuketownMap.Palette, NuketownMap.Skins),
+                Map("shipyard", "large", new Vector3(38f, 10f, 28f), ShipyardMap.Spawns, ShipyardMap.Build, ShipyardMap.Palette, ShipyardMap.Skins),
+                Map("plaza", "medium", new Vector3(30f, 10f, 30f), PlazaMap.Spawns, PlazaMap.Build, PlazaMap.Palette, PlazaMap.Skins),
+                Map("foundry", "medium", new Vector3(32f, 10f, 24f), FoundryMap.Spawns, FoundryMap.Build, FoundryMap.Palette, FoundryMap.Skins, roofed: true),
+                Map("rooftops", "medium", new Vector3(32f, 10f, 32f), RooftopsMap.Spawns, RooftopsMap.Build, RooftopsMap.Palette, RooftopsMap.Skins),
+                Map("temple", "medium", new Vector3(32f, 10f, 28f), TempleMap.Spawns, TempleMap.Build, TempleMap.Palette, TempleMap.Skins),
+                Map("subway", "medium", new Vector3(34f, 10f, 16f), SubwayMap.Spawns, SubwayMap.Build, SubwayMap.Palette, SubwayMap.Skins, roofed: true),
+                Map("outpost", "large", new Vector3(34f, 10f, 30f), OutpostMap.Spawns, OutpostMap.Build, OutpostMap.Palette, OutpostMap.Skins),
+                Map("lodge", "medium", new Vector3(32f, 10f, 32f), LodgeMap.Spawns, LodgeMap.Build, LodgeMap.Palette, LodgeMap.Skins)
             }
         };
 
         // Where the next gun of each player waits until they level up: under the map, out of sight.
         public static Vector3 Locker(int index) { return new Vector3(-7f + (index % 8) * 2f, -3f, index / 8 * 2f); }
 
-        private static void Built(Arena a, Action<IMapSink> layout, Color[][] palette, string[] skins, bool roofed = false)
+        private static Stage Map(string name, string rec, Vector3 half, Vector3[] spawns, Action<IMapSink> layout, Color[][] palette, string[] skins, bool roofed = false)
+        {
+            return new Stage { Name = name, Rec = rec, Gun = GunKind.None, NoTune = true, ShowGun = true, Half = half, Spawns = spawns, Build = a => Built(a, layout, palette, skins, roofed) };
+        }
+
+        private static void Built(Arena a, Action<IMapSink> layout, Color[][] palette, string[] skins, bool roofed)
         {
             a.Begin();
             NuketownSink sink = new NuketownSink(a, palette, skins);
@@ -551,8 +438,7 @@ namespace Strafth.Duels
             if (roofed)
             {
                 a.Roofed = true;
-                MeshRenderer[] all = a.Root.GetComponentsInChildren<MeshRenderer>(includeInactive: true);
-                foreach (MeshRenderer r in all)
+                foreach (MeshRenderer r in a.Root.GetComponentsInChildren<MeshRenderer>(includeInactive: true))
                 {
                     r.shadowCastingMode = ShadowCastingMode.Off;
                     r.receiveShadows = false;
@@ -640,15 +526,7 @@ namespace Strafth.Duels
             go.transform.localPosition = at;
             // text reads from its back, so it faces the other way round from where it should be read
             go.transform.localRotation = Quaternion.Euler(0f, yaw + 180f, 0f);
-            var t = go.AddComponent<TextMeshPro>();
-            if (UI.Font != null) t.font = UI.Font;
-            t.fontStyle = UI.Style;
-            t.text = text;
-            t.fontSize = size * 10f;
-            t.color = color;
-            t.alignment = TextAlignmentOptions.Center;
-            t.enableWordWrapping = false;
-            t.rectTransform.sizeDelta = box;
+            UI.WorldText(go, text, size * 10f, color, box);
         }
 
         // One mesh per color: the tops of the pieces in one part, their sides in the other. The pieces keep their

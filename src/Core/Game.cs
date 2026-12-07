@@ -582,10 +582,7 @@ namespace Strafth
 
         public static void PatchEnterScene()
         {
-            foreach (MethodInfo method in Patcher.Find((Type t, MethodInfo m) => t == typeof(SceneMotor) && m.Name.StartsWith("RpcLogic___EnterScene", StringComparison.Ordinal)))
-            {
-                Patcher.Patch(method, typeof(Game), null, "EnterSceneRan");
-            }
+            Patcher.All((Type t, MethodInfo m) => t == typeof(SceneMotor) && m.Name.StartsWith("RpcLogic___EnterScene", StringComparison.Ordinal), typeof(Game), null, "EnterSceneRan");
         }
 
         public static void TickEnter()

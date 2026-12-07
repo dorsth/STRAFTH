@@ -192,52 +192,27 @@ namespace Strafth
         // Each line is decoded the first time it plays (about a millisecond), not all of them at once on the first
         // line of the game (which with the welcome line off came at "fight", as a match started).
         private bool[] tried;
+        // every line's sound and its length, in the order of Line
+        private byte[][] sounds;
+        private int[] lengths;
 
         private AudioClip Clip(Line line)
         {
             int i = (int)line;
             if (clips == null)
             {
-                int n = Enum.GetValues(typeof(Line)).Length;
-                clips = new AudioClip[n];
-                tried = new bool[n];
+                sounds = new[] { VoiceData.Fight, VoiceData.Victory, VoiceData.Defeat, VoiceData.Knockout, VoiceData.DoubleKnockout, VoiceData.Eliminated, VoiceData.LastLife, VoiceData.DoubleKill, VoiceData.MultiKill, VoiceData.Streak5, VoiceData.Streak10, VoiceData.Streak15, VoiceData.TakenLead, VoiceData.LostLead, VoiceData.FiveFragsLeft, VoiceData.OneFragLeft, VoiceData.OneMinute, VoiceData.Welcome, VoiceData.NewRecord };
+                lengths = new[] { VoiceData.FightSamples, VoiceData.VictorySamples, VoiceData.DefeatSamples, VoiceData.KnockoutSamples, VoiceData.DoubleKnockoutSamples, VoiceData.EliminatedSamples, VoiceData.LastLifeSamples, VoiceData.DoubleKillSamples, VoiceData.MultiKillSamples, VoiceData.Streak5Samples, VoiceData.Streak10Samples, VoiceData.Streak15Samples, VoiceData.TakenLeadSamples, VoiceData.LostLeadSamples, VoiceData.FiveFragsLeftSamples, VoiceData.OneFragLeftSamples, VoiceData.OneMinuteSamples, VoiceData.WelcomeSamples, VoiceData.NewRecordSamples };
+                clips = new AudioClip[sounds.Length];
+                tried = new bool[sounds.Length];
             }
             if (i < 0 || i >= clips.Length) return null;
             if (clips[i] == null && !tried[i])
             {
                 tried[i] = true;
-                byte[] data;
-                int samples;
-                if (Source(line, out data, out samples)) Add(line, data, samples);
+                Add(line, sounds[i], lengths[i]);
             }
             return clips[i];
-        }
-
-        private static bool Source(Line line, out byte[] data, out int samples)
-        {
-            switch (line)
-            {
-                case Line.Fight: data = VoiceData.Fight; samples = VoiceData.FightSamples; return true;
-                case Line.Victory: data = VoiceData.Victory; samples = VoiceData.VictorySamples; return true;
-                case Line.Defeat: data = VoiceData.Defeat; samples = VoiceData.DefeatSamples; return true;
-                case Line.Knockout: data = VoiceData.Knockout; samples = VoiceData.KnockoutSamples; return true;
-                case Line.DoubleKnockout: data = VoiceData.DoubleKnockout; samples = VoiceData.DoubleKnockoutSamples; return true;
-                case Line.Eliminated: data = VoiceData.Eliminated; samples = VoiceData.EliminatedSamples; return true;
-                case Line.LastLife: data = VoiceData.LastLife; samples = VoiceData.LastLifeSamples; return true;
-                case Line.DoubleKill: data = VoiceData.DoubleKill; samples = VoiceData.DoubleKillSamples; return true;
-                case Line.MultiKill: data = VoiceData.MultiKill; samples = VoiceData.MultiKillSamples; return true;
-                case Line.Streak5: data = VoiceData.Streak5; samples = VoiceData.Streak5Samples; return true;
-                case Line.Streak10: data = VoiceData.Streak10; samples = VoiceData.Streak10Samples; return true;
-                case Line.Streak15: data = VoiceData.Streak15; samples = VoiceData.Streak15Samples; return true;
-                case Line.TakenLead: data = VoiceData.TakenLead; samples = VoiceData.TakenLeadSamples; return true;
-                case Line.LostLead: data = VoiceData.LostLead; samples = VoiceData.LostLeadSamples; return true;
-                case Line.FiveFragsLeft: data = VoiceData.FiveFragsLeft; samples = VoiceData.FiveFragsLeftSamples; return true;
-                case Line.OneFragLeft: data = VoiceData.OneFragLeft; samples = VoiceData.OneFragLeftSamples; return true;
-                case Line.OneMinute: data = VoiceData.OneMinute; samples = VoiceData.OneMinuteSamples; return true;
-                case Line.Welcome: data = VoiceData.Welcome; samples = VoiceData.WelcomeSamples; return true;
-                case Line.NewRecord: data = VoiceData.NewRecord; samples = VoiceData.NewRecordSamples; return true;
-                default: data = null; samples = 0; return false;
-            }
         }
 
         private void Add(Line line, byte[] data, int samples)

@@ -104,15 +104,13 @@ namespace Strafth.Duels
 
         private static void MakeMaterial()
         {
-            {
-                // a shader that's surely in the game: the sprite one takes the line's colors, the others get white
-                Shader sh = null;
-                foreach (var n in new[] { "Sprites/Default", "UI/Default", "Unlit/Color", "Legacy Shaders/Particles/Alpha Blended", "Standard" })
-                    if ((sh = Shader.Find(n)) != null) break;
-                if (sh == null) throw new System.Exception("no shader for the rings");
-                mat = new Material(sh) { color = Color.white };
-                Object.DontDestroyOnLoad(mat);
-            }
+            // a shader that's surely in the game: the sprite one takes the line's colors, the others get white
+            Shader sh = null;
+            foreach (var n in new[] { "Sprites/Default", "UI/Default", "Unlit/Color", "Legacy Shaders/Particles/Alpha Blended", "Standard" })
+                if ((sh = Shader.Find(n)) != null) break;
+            if (sh == null) throw new System.Exception("no shader for the rings");
+            mat = new Material(sh) { color = Color.white };
+            Object.DontDestroyOnLoad(mat);
         }
 
         private static Ring Make(Transform body)

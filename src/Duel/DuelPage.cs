@@ -108,8 +108,7 @@ namespace Strafth.Duels
             {
                 GunGame.GunSet set = GunGame.Picked();
                 List<string> setNames = new List<string>();
-                GunGame.GunSet[] sets = GunGame.Sets;
-                foreach (GunGame.GunSet s in sets)
+                foreach (GunGame.GunSet s in GunGame.Sets)
                 {
                     setNames.Add(s.Name);
                 }
@@ -212,13 +211,12 @@ namespace Strafth.Duels
                 {
                     UI.At(UI.Accent(ui.Root).rectTransform, x, rowY, colW, RowH);
                 }
-                ulong who = id;
                 UnityAction onClick = null;
                 if (picking && (plays.Contains(id) || watches.Contains(id)))
                 {
                     onClick = delegate
                     {
-                        duel.TogglePick(who);
+                        duel.TogglePick(id);
                         ui.Rebuild();
                     };
                 }
@@ -226,7 +224,7 @@ namespace Strafth.Duels
                 {
                     onClick = delegate
                     {
-                        duel.CycleTeam(who);
+                        duel.CycleTeam(id);
                         ui.Rebuild();
                     };
                 }
@@ -242,11 +240,7 @@ namespace Strafth.Duels
                 Texture2D face = Face(id);
                 if (face != null) pic.texture = face;
                 else pic.color = UI.Tint(0.14f);
-                TextMeshProUGUI nameText = (teamColored ? label : null);
-                if (nameText != null)
-                {
-                    nameText.color = DuelSession.TeamColor(duel.TeamPick(id));
-                }
+                if (teamColored && label != null) label.color = DuelSession.TeamColor(duel.TeamPick(id));
                 TextMeshProUGUI statusText = UI.Label(button.transform, status, 16f, status.Contains("play") ? UI.Txt : UI.Mix(0.55f), TextAlignmentOptions.MidlineRight);
                 if (teams && plays.Contains(id))
                 {

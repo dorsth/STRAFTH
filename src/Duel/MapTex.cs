@@ -7,8 +7,6 @@ namespace Strafth.Duels
 {
     internal static class MapTex
     {
-        public const int N = 256;
-
         private static readonly Dictionary<string, Texture2D> made = new Dictionary<string, Texture2D>();
 
         private static readonly Dictionary<string, float> means = new Dictionary<string, float>();
@@ -17,27 +15,15 @@ namespace Strafth.Duels
         {
             return kind switch
             {
-                "paving" => 2f,
-                "slabs" => 4f,
-                "cobble" => 2f,
-                "bricks" => 1.6f,
-                "planks" => 1.6f,
-                "siding" => 1.6f,
-                "shingles" => 1.6f,
-                "rooftiles" => 1.6f,
-                "wood" => 1.2f,
-                "bark" => 1.2f,
-                "corrugated" => 2f,
-                "metal" => 2f,
-                "grate" => 1f,
+                "paving" or "cobble" or "corrugated" or "metal" => 2f,
+                "slabs" or "rock" => 4f,
+                "bricks" or "planks" or "siding" or "shingles" or "rooftiles" or "awning" => 1.6f,
+                "wood" or "bark" => 1.2f,
+                "grate" or "hazard" => 1f,
                 "stone" => 2.4f,
                 "fabric" => 0.6f,
-                "awning" => 1.6f,
                 "tire" => 0.5f,
-                "hazard" => 1f,
-                "glass" => 3f,
-                "water" => 3f,
-                "rock" => 4f,
+                // glass, water and what has no name here
                 _ => 3f,
             };
         }

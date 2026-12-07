@@ -52,13 +52,7 @@ namespace Strafth
                     AimTrainer.Leaderboard.Field(sb, "aim", Cfg.ShareScores.Value ? "false" : "true", false);
                     AimTrainer.Leaderboard.Field(sb, "routes", Routes.RouteTrainer.ShareTimes.Value ? "false" : "true", false);
                 }
-                if (ticket != null)
-                {
-                    AimTrainer.Leaderboard.Field(sb, "steamticket", ticket, true);
-                    uint app = 0u;
-                    try { app = SteamUtils.GetAppID().m_AppId; } catch (System.Exception fail) { Plugin.WarnOnce("ShareSync.Send", fail); }
-                    AimTrainer.Leaderboard.Field(sb, "appid", app.ToString(CultureInfo.InvariantCulture), false);
-                }
+                AimTrainer.Leaderboard.TicketFields(sb, ticket, "ShareSync.Send");
                 sb.Length--;
                 sb.Append('}');
                 string reply = null;
