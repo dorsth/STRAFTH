@@ -14,7 +14,7 @@ using Object = UnityEngine.Object;
 namespace Strafth
 {
     // The guns the arena puts in your hands, and everything around them: your arms and viewmodel, unlimited ammo,
-    // the trainer's tuning, faded trails, blood sparks and the hitmarker setting. The trainer and duels each have one.
+    // the trainer's tuning, faded trails, no blood and the hitmarker setting. The trainer and duels each have one.
     // Nothing here touches a gun you picked up yourself, only the ones handed to you in the arena.
     internal sealed class Gear
     {
@@ -506,11 +506,9 @@ namespace Strafth
 
         // ---------------------------------------------------------- blood
 
-        // No gore in the arena: no blood clouds, splatter, decals or death blood. With blood sparks on, every gun
-        // shows the SMG's small hit sparks instead, the body one on body shots and the head one on headshots.
+        // No gore in the arena: no blood clouds, splatter, decals or death blood.
         // The guns spawn these from prefabs on their own fields, so the arena's guns get their fields swapped.
-        private static GameObject sparkBody,sparkHead,noFx;
-        private static float sparksLookedAt = -100f;
+        private static GameObject noFx;
 
         // An effect that removes itself as soon as it's spawned. The game always spawns something, so null won't do.
         public static GameObject NoFx
@@ -531,27 +529,13 @@ namespace Strafth
             }
         }
 
-        private static void FindSparks()
-        {
-            // found, or looked very recently (no smg on this map yet): don't search the guns again
-            if (sparkBody != null || Time.unscaledTime - sparksLookedAt < 10f) return;
-            sparksLookedAt = Time.unscaledTime;
-            var smg = Game.FindWeapon("SMG");
-            var w = smg != null ? smg.GetComponent<Weapon>() : null;
-            if (w == null) return;
-            sparkBody = w.bodyImpact;
-            sparkHead = w.headImpact != null ? w.headImpact : w.bodyImpact;
-        }
-
         // The gun copies other players hold on your side spawn their blood from their own fields too.
         public static void Bloodless(Weapon w) { if (w != null) SetBlood(w); }
 
         private static void SetBlood(Weapon w)
         {
-            FindSparks();
-            bool sparks = Cfg.BloodSparks.Value;
-            w.bodyImpact = sparks && sparkBody != null ? sparkBody : NoFx;
-            w.headImpact = sparks && sparkHead != null ? sparkHead : NoFx;
+            w.bodyImpact = NoFx;
+            w.headImpact = NoFx;
             // never null: melee weapons spawn it without checking
             w.genericBodyImpact = NoFx;
             w.bloodSplatter = NoFx;

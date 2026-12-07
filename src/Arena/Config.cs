@@ -12,7 +12,7 @@ namespace Strafth
         public static ConfigEntry<KeyboardShortcut> RestartKey;
         public static ConfigEntry<ScenarioId> Scenario;
         public static ConfigEntry<bool> InstagibBounce;
-        public static ConfigEntry<bool> Outlines,Viewmodel,Trails,Hitmarker,BloodSparks,StatsHud,PbBar;
+        public static ConfigEntry<bool> Outlines,Viewmodel,Trails,Hitmarker,StatsHud,PbBar;
         // seconds of countdown before a trainer run, 0 to 3 (0: none)
         public static ConfigEntry<int> Countdown;
         public static ConfigEntry<bool> CountdownHundredths;
@@ -46,7 +46,6 @@ namespace Strafth
             StatsHud = c.Bind("Settings", "Stats hud", defaultValue: true, "Time, score and accuracy at the top while you play.");
             PbBar = c.Bind("Settings", "Pb bar", defaultValue: true, "A bar under the stats that fills up to your best score on the scenario while you play.");
             Hitmarker = c.Bind("Settings", "Hitmarker", defaultValue: true, "Show the hitmarker when you hit.");
-            BloodSparks = c.Bind("Settings", "Blood sparks", defaultValue: true, "Small sparks on body and head hits. Off means no blood at all.");
             Volume = c.Bind("Audio", "Hit volume", 1f, new ConfigDescription("Volume of the hit and kill sounds.", new AcceptableValueRange<float>(0f, 1f)));
             AnnouncerVolume = c.Bind("Audio", "Announcer level", 1f, new ConfigDescription("Volume of the announcer, the voice that calls out the big moments in multiplayer. 0 turns it off.", new AcceptableValueRange<float>(0f, 1f)));
             WelcomeVoice = c.Bind("Audio", "Welcome voice", defaultValue: true, "Says welcome to STRAFTH the first time you open the menu after starting the game. Plays at the announcer volume.");

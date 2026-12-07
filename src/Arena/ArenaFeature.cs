@@ -169,11 +169,6 @@ namespace Strafth
                     Trainer.I.RefreshOutlines();
                 }
             });
-            ui.Toggle("blood sparks", "sparks on hits. off: no blood", Cfg.BloodSparks.Value, delegate(bool v)
-            {
-                Cfg.BloodSparks.Value = v;
-                Retune();
-            });
             // your own gun and shots
             ui.Header("your gun");
             ui.Toggle("viewmodel", "show your gun and arms. some guns always show", Cfg.Viewmodel.Value, delegate(bool v)

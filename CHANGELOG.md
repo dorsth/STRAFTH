@@ -1,5 +1,8 @@
 # STRAFTH changelog
 
+## 2.2.6
+- The blood sparks option is gone. Hits in the aim trainer and in duels show no blood and no sparks, as they did with the option off.
+
 ## 2.2.5
 - The line that says a new version is out no longer lies across the Leave, Start and Maps buttons of the main menu. It is under the play box now (Training Ground, Tutorial, BABBDI), in white with an underlined green link. Under the mouse it is lit and makes the game's button sound. Only the notice itself can be clicked: before, a click anywhere on its strip, also on Start, opened Thunderstore. It hides while the menu of STRAFTH, MONOLITH or Straftat Tournaments is open.
 

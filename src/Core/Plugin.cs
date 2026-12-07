@@ -14,8 +14,8 @@ using Strafth.AimTrainer;
 
 [assembly: AssemblyTitle("STRAFTH")]
 [assembly: AssemblyDescription("An aim trainer, a route trainer and five multiplayer modes for STRAFTAT.")]
-[assembly: AssemblyVersion("2.2.4.0")]
-[assembly: AssemblyFileVersion("2.2.4.0")]
+[assembly: AssemblyVersion("2.2.6.0")]
+[assembly: AssemblyFileVersion("2.2.6.0")]
 [assembly: StraftatMod(isVanillaCompatible: true)]
 
 namespace Strafth
@@ -26,7 +26,7 @@ namespace Strafth
     {
         public const string Guid = "dorsth.straftat.strafth";
         public const string Name = "STRAFTH";
-        public const string Version = "2.2.5";
+        public const string Version = "2.2.6";
 
         internal static ManualLogSource Log;
         internal static Harmony Harmony;
