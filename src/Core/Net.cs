@@ -77,25 +77,6 @@ namespace Strafth
             finally { handle.Free(); }
         }
 
-        // Sends without waiting or resending: for a stream where a late message is worth nothing (positions).
-        // Lost ones stay lost, and they can arrive out of order.
-        public static void SendFast(ulong to, string kind, string[] fields)
-        {
-            if (to == Me || !Ready()) return;
-            var sb = new StringBuilder(Tag).Append('|').Append(kind);
-            foreach (var f in fields) sb.Append('|').Append(f);
-            var data = Encoding.UTF8.GetBytes(sb.ToString());
-            var handle = GCHandle.Alloc(data, GCHandleType.Pinned);
-            try
-            {
-                var id = new SteamNetworkingIdentity();
-                id.SetSteamID64(to);
-                SteamNetworkingMessages.SendMessageToUser(ref id, handle.AddrOfPinnedObject(), (uint)data.Length, Constants.k_nSteamNetworkingSend_UnreliableNoDelay | Constants.k_nSteamNetworkingSend_AutoRestartBrokenSession, Channel);
-            }
-            catch (System.Exception fail) { Plugin.WarnOnce("Net.SendFast", fail); }
-            finally { handle.Free(); }
-        }
-
         public static void SendAll(IEnumerable<ulong> to, string kind, params object[] fields)
         {
             foreach (var id in to) Send(id, kind, fields);

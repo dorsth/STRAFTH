@@ -131,7 +131,7 @@ namespace Strafth.AimTrainer
                 string body = sb.ToString();
                 string id = Leaderboard.Token();
                 if (id != null) body += SigTag + RunLog.Sign(id, body) + "\n";
-                File.WriteAllText(file, body);
+                Plugin.WriteFile(file, body);
             }
             catch (Exception e) { Plugin.Log.LogWarning("Could not save stats: " + e.Message); }
         }

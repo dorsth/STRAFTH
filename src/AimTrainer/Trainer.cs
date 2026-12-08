@@ -104,6 +104,8 @@ namespace Strafth.AimTrainer
             HudLock.Restore();
             state = RunState.None;
             menuPause = halted = false;
+            pausedSince = -1f;
+            RunLog.Stop();
             cur = null;
             bots.Clear();
             debris.Clear();

@@ -14,8 +14,8 @@ using Strafth.AimTrainer;
 
 [assembly: AssemblyTitle("STRAFTH")]
 [assembly: AssemblyDescription("An aim trainer, a route trainer and five multiplayer modes for STRAFTAT.")]
-[assembly: AssemblyVersion("2.3.1.0")]
-[assembly: AssemblyFileVersion("2.3.1.0")]
+[assembly: AssemblyVersion("2.3.2.0")]
+[assembly: AssemblyFileVersion("2.3.2.0")]
 [assembly: StraftatMod(isVanillaCompatible: true)]
 
 namespace Strafth
@@ -26,7 +26,7 @@ namespace Strafth
     {
         public const string Guid = "dorsth.straftat.strafth";
         public const string Name = "STRAFTH";
-        public const string Version = "2.3.1";
+        public const string Version = "2.3.2";
 
         internal static ManualLogSource Log;
         internal static Harmony Harmony;
@@ -89,6 +89,15 @@ namespace Strafth
         internal static void WarnOnce(string where, Exception fail)
         {
             if (Said.Count < 64 && Said.Add(where)) Log.LogWarning(where + ": " + fail.Message);
+        }
+
+        // A file written whole to a .tmp next to it first, then put in its place: a crash halfway leaves the old one.
+        internal static void WriteFile(string path, string text)
+        {
+            string tmp = path + ".tmp";
+            System.IO.File.WriteAllText(tmp, text);
+            if (System.IO.File.Exists(path)) System.IO.File.Replace(tmp, path, null);
+            else System.IO.File.Move(tmp, path);
         }
 
         private void OnApplicationQuit()

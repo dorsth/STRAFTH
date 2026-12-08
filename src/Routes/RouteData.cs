@@ -413,7 +413,7 @@ namespace Strafth.Routes
 
         public static void Save(string path, List<string> lines, string what)
         {
-            try { File.WriteAllLines(path, lines.ToArray()); }
+            try { Plugin.WriteFile(path, lines.Count > 0 ? string.Join(Environment.NewLine, lines) + Environment.NewLine : ""); }
             catch (Exception e) { Plugin.Log.LogWarning("Routes: couldn't save " + what + " (" + e.Message + ")"); }
         }
     }

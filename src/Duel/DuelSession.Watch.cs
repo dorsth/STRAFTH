@@ -44,6 +44,11 @@ namespace Strafth.Duels
 
         // ---------------------------------------------------------- the others, a few times a second
 
+        // copies to go through, kept from one Guard to the next (what's done for a player can send and so refill the
+        // send list, or drop a ghost)
+        private readonly List<ulong> guardIds = new List<ulong>();
+        private readonly List<PlayerHealth> guardGhosts = new List<PlayerHealth>();
+
         private void Guard()
         {
             if (arena == null) return;
@@ -54,7 +59,9 @@ namespace Strafth.Duels
                 var ib = w.GetComponent<ItemBehaviour>();
                 if (ib != null && ib.playerPickup != null && !held.ContainsKey(ib.playerPickup)) held[ib.playerPickup] = w;
             }
-            foreach (var id in new List<ulong>(SendList()))
+            guardIds.Clear();
+            guardIds.AddRange(SendList());
+            foreach (var id in guardIds)
             {
                 if (id == Net.Me) continue;
                 var ph = HealthOf(id);
@@ -68,7 +75,9 @@ namespace Strafth.Duels
                     KeepVisible(ph, id);
                 }
             }
-            foreach (var ph in new List<PlayerHealth>(ghosts.Keys)) if (ph == null) ghosts.Remove(ph);
+            guardGhosts.Clear();
+            guardGhosts.AddRange(ghosts.Keys);
+            foreach (var ph in guardGhosts) if (ph == null) ghosts.Remove(ph);
         }
 
         // what each player holds on your side, refreshed every Guard

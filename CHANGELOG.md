@@ -1,5 +1,25 @@
 # STRAFTH changelog
 
+## 2.3.2 - 2026-12-08
+- A lobby of 5 to 8 players looks like the game's own lobby of 4: everyone stands in one row with their own stand, name, ready, buttons and picture, as in the game. They keep the game's size while they fit and all get smaller together when they don't. Before, they were small cards in two rows in the middle, with small text and buttons and no stands.
+- The spectators of Straftat Tournaments are not counted as players. A lobby of 4 players and 2 spectators looks like the game's own lobby of 4.
+- The lobby size dropdown in the lobby goes to 8 too, and says what the host picked. Before, it showed 4 when the lobby was bigger. Both dropdowns show plain numbers, like the game.
+- Leaving a lobby of 5 to 8 players: the next lobby has the game's own rows again, and the tab screen shows the game's 4 scores again. Before, the small rows stayed.
+- The round points with more than 4 teams only count teams that still have a player in the match.
+- Route trainer: restarting a route no longer fills the log with errors about the weapons' bob.
+- Route trainer: the ghost no longer keeps old copies of its look after every death.
+- Lightning gun duels: the end of a round no longer logs an error about the beam's sound.
+- Duels: a map change in the middle of a duel ends it fully. Before, watching from outside could keep you from moving in later games.
+- Duels with many players: everyone gets their gun at the same time. Before, they came one by one, and with 6 or more the last ones came after the fight started.
+- Duels: a round on a new gun that is cut short no longer leaves the old guns in the arena.
+- The instagib page shows the end or leave button during a bounce match too.
+- Aim trainer: a run strafth.com doesn't take says "not posted". Before, it said it was waiting for strafth.com.
+- Aim trainer and route trainer: your stats and routes are saved whole or not at all, so a crash while saving no longer loses them.
+- Aim trainer: leaving for another map in the middle of a run no longer keeps recording it.
+- Code cleanup: STRAFTH's own netcode, which was off, is gone. Lobbies of 5 to 8 players and duels with spectators do less work every frame. Nothing you see changes.
+- The update notice in the main menu has an x that hides it until you restart the game. Under the mouse the notice and its x light up as one.
+- The tab screen in a match of 5 to 8 players: each 3D player stands under its own name, and the players are a little smaller, closer together and higher, so the outer ones stay inside the tab screen's frame.
+
 ## 2.3.1
 - README: the line about the menu key reads "Press F7 to open the menu, in game or in the main menu." The key table says F7 opens or closes the menu. Nothing in the mod changed.
 

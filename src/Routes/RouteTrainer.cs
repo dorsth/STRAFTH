@@ -281,8 +281,11 @@ namespace Strafth.Routes
 
         private static void Remove(ItemBehaviour ib)
         {
+            // its bob loops until killed (the game only kills it on a pickup), and one that's going isn't let go again
+            stillAt.Remove(ib);
             try
             {
+                ib.KillTweens();
                 var no = ib.GetComponent<NetworkObject>();
                 if (no != null && no.IsSpawned) InstanceFinder.ServerManager.Despawn(no.gameObject);
                 else Destroy(ib.gameObject);

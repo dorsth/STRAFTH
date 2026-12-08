@@ -270,7 +270,6 @@ namespace Strafth.Duels
             });
             SmashAwake();
             BeamAwake();
-            NetcodeAwake();
             GunGameAwake();
             MeleeAwake();
         }
@@ -656,9 +655,9 @@ namespace Strafth.Duels
             List<ulong> everyone = new List<ulong>(players);
             everyone.AddRange(watchers);
             Limits(modeDef, out var time, out var kills);
-            matchNetcode = false;
             string gunList = (modeDef.GunGame ? GunGame.Resolve(GunGame.Picked()) : "");
             int demotion = ((modeDef.GunGame && Cfg.GunGameDemotion.Value) ? 1 : 0);
+            // (the 0 after the teams: older versions read it as their own netcode, off)
             Net.SendAll(everyone, "start", at.x, at.y, at.z, layer, tag, string.Join(",", players), (int)modeDef.Id, stage, string.Join(",", watchers), PickVariants(), time, kills, TeamsFor(modeDef, players), 0, gunList, demotion);
             StartCoroutine(HostSetup());
         }
@@ -743,7 +742,6 @@ namespace Strafth.Duels
             timeLimit = ((f.Length > 10) ? Float(f[10]) : Mode.TimeLimit);
             killLimit = ((f.Length > 11) ? Int(f[11]) : Mode.KillLimit);
             ReadTeams((f.Length > 12) ? f[12] : null);
-            matchNetcode = false;
             if (Mode.GunGame)
             {
                 GunGame.Load((f.Length > 14) ? f[14] : null);
@@ -909,9 +907,15 @@ namespace Strafth.Duels
             }
             else
             {
+                // everyone's at once, so with many players the last ones don't get theirs after the fight started
+                var runs = new List<Coroutine>();
                 foreach (ulong id in roster.ToArray())
                 {
-                    yield return GiveGun(id);
+                    runs.Add(StartCoroutine(GiveGun(id)));
+                }
+                foreach (var run in runs)
+                {
+                    yield return run;
                 }
             }
             if (ggMelee)
@@ -984,6 +988,7 @@ namespace Strafth.Duels
         {
             regearing = true;
             var old = new List<GameObject>();
+            bool handed = false;
             try
             {
                 // a gun handed out right now finishes first, and the host's own rebuild lands next frame
@@ -1021,8 +1026,14 @@ namespace Strafth.Duels
                 yield return new WaitForSeconds(0.5f);
                 if (!IsHost || stageIndex != next) yield break;
                 foreach (var kv in made) if (kv.Value != null) Net.Send(kv.Key, "gun", kv.Value.ObjectId);
+                handed = true;
             }
-            finally { regearing = false; }
+            finally
+            {
+                regearing = false;
+                // (stopped after the old guns were taken back: they go all the same)
+                if (!handed && old.Count > 0) StartCoroutine(DespawnLater(old));
+            }
             yield return new WaitForSeconds(1f);
             foreach (var go in old) Gear.Despawn(go);
         }
@@ -1067,7 +1078,6 @@ namespace Strafth.Duels
             {
                 KeepWatching(localPlayer);
             }
-            SendPose(localPlayer);
             if (playing)
             {
                 gear.Maintain(localPlayer);
@@ -1146,7 +1156,6 @@ namespace Strafth.Duels
                 {
                     KeepOutCam();
                 }
-                ApplyPoses();
                 DrawBeams();
                 if (hud != null)
                 {
@@ -1415,8 +1424,6 @@ namespace Strafth.Duels
         // Your own shot, before the gun works out the hit: counted for accuracy.
         public void OnShot(Weapon w, Vector3 origin, Vector3 dir)
         {
-            // the game checks this shot's hit right after: the other players where you see them
-            if (arena != null && gear.Holds(w)) ApplyPoses();
             if (arena == null || !gear.Holds(w))
             {
                 return;
@@ -2391,7 +2398,6 @@ namespace Strafth.Duels
             {
                 Plugin.Log.LogWarning("Placing " + id + " failed: " + ex.Message);
             }
-            ForgetPoses(id);
             Unhide(fpc.GetComponent<PlayerHealth>());
         }
 
@@ -2622,8 +2628,6 @@ namespace Strafth.Duels
                 }
                 StartCoroutine(DespawnLater(toRemove));
             }
-            remotePoses.Clear();
-            netcodeTold = false;
             SmashLeave();
             if (gear.Has)
             {
@@ -2700,6 +2704,10 @@ namespace Strafth.Duels
 
         private void OnSceneChanged(Scene a, Scene b)
         {
+            // (a new map ends a duel without Leave: the watch camera, shields, rockets and the viewmodel go back too,
+            // or the watch camera's lock on moving would stay into later games)
+            gear.RestoreViewmodel();
+            SmashLeave();
             Cleanup();
             modded.Clear();
             otherVersion.Clear();
@@ -2981,8 +2989,6 @@ namespace Strafth.Duels
                 }
                 return;
             }
-            // the beam checks its hits now, before LateUpdate puts the players in place (only the beam needs it here)
-            ApplyPoses();
             Weapon rightW = gear.RightW;
             Camera playerCamera = p.playerCamera;
             bool firing = false;
@@ -3285,7 +3291,8 @@ namespace Strafth.Duels
             foreach (KeyValuePair<ulong, BeamView> beam in beams)
             {
                 BeamView value = beam.Value;
-                if (value.Go == null)
+                // (one in a layout that just went at a round's end is off until it's made again in the new one)
+                if (value.Go == null || !value.Go.activeInHierarchy)
                 {
                     continue;
                 }
@@ -4850,10 +4857,6 @@ namespace Strafth.Duels
             }
             mates.Clear();
         }
-
-        private const float EaseTimeBig = 0.16f;
-
-        private const float TeleportDist = 10f;
 
         private bool ggMelee;
 

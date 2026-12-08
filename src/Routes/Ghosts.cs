@@ -137,15 +137,19 @@ namespace Strafth.Routes
               .Append(',').Append(vt.ToString(ci)).Append(',').Append(cm.ToString(ci));
         }
 
+        // an animator's switches, kept per animator setup (a new player body every respawn shares the game's one)
         private static readonly Dictionary<int, HashSet<string>> paramsOf = new Dictionary<int, HashSet<string>>();
         private static bool Has(Animator a, string name)
         {
             HashSet<string> set;
-            int id = a.GetInstanceID();
+            var rc = a.runtimeAnimatorController;
+            int id = rc != null ? rc.GetInstanceID() : 0;
             if (!paramsOf.TryGetValue(id, out set))
             {
                 set = new HashSet<string>();
                 try { foreach (var pr in a.parameters) set.Add(pr.name); } catch (System.Exception fail) { Plugin.WarnOnce("Ghosts.Has", fail); }
+                // (one not set up yet shows none: asked again next time)
+                if (set.Count == 0) return false;
                 paramsOf[id] = set;
             }
             return set.Contains(name);
@@ -279,6 +283,7 @@ namespace Strafth.Routes
             if (p != null && (template == null || templateOf != p.GetInstanceID()))
             {
                 if (template != null) UnityEngine.Object.Destroy(template);
+                Model.DropBaked();
                 template = Model.Copy(p);
                 templateOf = p.GetInstanceID();
                 // (a body made from an older copy is made again)
@@ -303,7 +308,11 @@ namespace Strafth.Routes
             otherRun = other;
             // one ghost at a time: the one picked (you, someone else)
             if (other == null) { if (otherBody != null) otherBody.Hide(); return; }
-            if (otherBody == null || !otherBody.Alive) otherBody = new Body();
+            if (otherBody == null || !otherBody.Alive)
+            {
+                if (otherBody != null) otherBody.Destroy();
+                otherBody = new Body();
+            }
             otherBody.Set(other, height, radius);
         }
 
@@ -400,6 +409,13 @@ namespace Strafth.Routes
                 }
             }
             private static readonly Dictionary<Material, Texture> baked = new Dictionary<Material, Texture>();
+
+            // the old template's material copies, when it's made again
+            public static void DropBaked()
+            {
+                foreach (var m in baked.Keys) if (m != null) UnityEngine.Object.Destroy(m);
+                baked.Clear();
+            }
 
             // A ghost's copy of a picture: grey and lightened toward white, so aboubi is white with his details still
             // there. Read through the graphics card (the game's own pictures can't be read directly), at most 512 px.
@@ -507,7 +523,7 @@ namespace Strafth.Routes
             }
 
             // a see-through body made from the template, its own pictures kept, tinted
-            public static GameObject Make(Color tint, out Animator anim)
+            public static GameObject Make(Color tint, List<Material> made, out Animator anim)
             {
                 anim = null;
                 if (template == null) return null;
@@ -526,6 +542,7 @@ namespace Strafth.Routes
                         Texture tex = null;
                         if (src[i] != null) tex = Pale(Tex(src[i], null));
                         mats[i] = sh != null ? new Material(sh) { mainTexture = tex, color = tint, renderQueue = 3100 } : new Material(Duels.Shields.LineMaterial()) { color = tint, renderQueue = 3100 };
+                        made.Add(mats[i]);
                     }
                     r.sharedMaterials = mats;
                     r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -544,6 +561,8 @@ namespace Strafth.Routes
             private readonly Animator anim;
             private readonly TextMeshPro label;
             private readonly Color color;
+            // its own materials, which go with it
+            private readonly List<Material> mats = new List<Material>();
             private Run run;
             private bool wasGrounded = true;
             private float lastT = -1f;
@@ -555,7 +574,7 @@ namespace Strafth.Routes
                 root = new GameObject("ST_RouteGhost");
                 UnityEngine.Object.DontDestroyOnLoad(root);
                 // (both white and faint; the name over it says whose it is)
-                model = Model.Make(new Color(1f, 1f, 1f, 0.22f), out anim);
+                model = Model.Make(new Color(1f, 1f, 1f, 0.22f), mats, out anim);
                 if (model != null)
                 {
                     model.transform.SetParent(root.transform, false);
@@ -572,6 +591,7 @@ namespace Strafth.Routes
                     capsule.transform.SetParent(root.transform, false);
                     var mr = capsule.GetComponent<MeshRenderer>();
                     mr.sharedMaterial = new Material(Duels.Shields.LineMaterial()) { color = new Color(1f, 1f, 1f, 0.12f), renderQueue = 3100 };
+                    mats.Add(mr.sharedMaterial);
                     mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                     mr.receiveShadows = false;
                 }
@@ -652,7 +672,12 @@ namespace Strafth.Routes
             }
 
             public void Hide() { if (root != null && root.activeSelf) root.SetActive(false); }
-            public void Destroy() { if (root != null) UnityEngine.Object.Destroy(root); }
+            public void Destroy()
+            {
+                if (root != null) UnityEngine.Object.Destroy(root);
+                foreach (var m in mats) if (m != null) UnityEngine.Object.Destroy(m);
+                mats.Clear();
+            }
         }
     }
 }

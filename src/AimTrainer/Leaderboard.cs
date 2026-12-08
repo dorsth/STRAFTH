@@ -183,6 +183,7 @@ namespace Strafth.AimTrainer
                     });
                     if (banned)
                     {
+                        Say(d.Id, "not posted");
                         yield break;
                     }
                     attempt++;

@@ -52,21 +52,36 @@ namespace Strafth
 
         // ---------------------------------------------------------- the dropdown and the transport
 
+        // The game has two lobby size dropdowns, 2 to 4: one before the lobby is made and one in it. Each copies its
+        // value into the other, so both go to 8, with the game's own labels.
         private static void Expand(TMP_Dropdown d)
         {
             if (d == null || d.options.Count >= MaxPlayers - 1) return;
             int v = d.value;
             d.options.Clear();
-            for (int i = 2; i <= MaxPlayers; i++) d.options.Add(new TMP_Dropdown.OptionData(i + " Players"));
-            d.value = Mathf.Clamp(v, 0, MaxPlayers - 2);
+            for (int i = 2; i <= MaxPlayers; i++) d.options.Add(new TMP_Dropdown.OptionData(i.ToString()));
+            d.SetValueWithoutNotify(Mathf.Clamp(v, 0, MaxPlayers - 2));
             d.RefreshShownValue();
+        }
+
+        private static void ExpandAll(SteamLobby sl)
+        {
+            Expand(sl.MaxPlayersDropdown);
+            foreach (var c in Resources.FindObjectsOfTypeAll<ChangeOtherDropdownValue>())
+            {
+                var d = c.GetComponent<TMP_Dropdown>();
+                if (d == null || !d.gameObject.scene.IsValid() || d == sl.MaxPlayersDropdown || d.options.Count != 3 || d.options[0].text != "2" || d.options[2].text != "4") continue;
+                Expand(d);
+                d.SetValueWithoutNotify(sl.MaxPlayersDropdown != null ? sl.MaxPlayersDropdown.value : Mathf.Clamp(sl.maxPlayers - 2, 0, MaxPlayers - 2));
+                d.RefreshShownValue();
+            }
         }
 
         private static void LobbyCreatedPrefix(SteamLobby __instance)
         {
             try
             {
-                Expand(__instance.MaxPlayersDropdown);
+                ExpandAll(__instance);
             }
             catch (Exception ex)
             {
@@ -153,7 +168,9 @@ namespace Strafth
                 }
                 MeshRenderer[] extraRows = SecondaryPoints(__instance);
                 Material[] teamMats = ActiveMaterials(__instance);
-                int teamsHere = sm.TeamIdToPlayerIds.Keys.Count((int k) => sm.TeamIdToPlayerIds[k].Any((int p) => ClientInstance.playerInstances.ContainsKey(p)));
+                // (only teams with a player still here)
+                int[] teamIds = sm.TeamIdToPlayerIds.Keys.Where((int k) => sm.TeamIdToPlayerIds[k].Any((int p) => ClientInstance.playerInstances.ContainsKey(p))).ToArray();
+                int teamsHere = teamIds.Length;
                 int rows = 2 + ((extraRows != null) ? extraRows.Length : 0);
                 if (teamMats != null)
                 {
@@ -186,7 +203,6 @@ namespace Strafth
                     return false;
                 }
                 Material[] materials = meshRenderer.materials;
-                int[] teamIds = sm.TeamIdToPlayerIds.Keys.ToArray();
                 for (int j = 0; j < teamIds.Length && j < rows; j++)
                 {
                     roundScores.TryGetValue(teamIds[j], out var points);
@@ -297,10 +313,9 @@ namespace Strafth
             TMP_Dropdown d = sl.MaxPlayersDropdown;
             if (d == null) return;
             Expand(d);
-            int i = d.options.FindIndex((TMP_Dropdown.OptionData o) => o.text == DefaultPlayers + " Players");
-            if (i < 0) return;
-            d.SetValueWithoutNotify(i);
+            d.SetValueWithoutNotify(DefaultPlayers - 2);
             d.RefreshShownValue();
+            ExpandAll(sl);
             sl.SetMaxPlayers(d);
         }
 

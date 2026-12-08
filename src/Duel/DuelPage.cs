@@ -27,7 +27,8 @@ namespace Strafth.Duels
             ui.Crumb();
             float y = ui.Y;
             bool canHost = InstanceFinder.IsServer || (Game.InMainMenu && InstanceFinder.IsOffline);
-            bool inThisMode = DuelSession.Active && duel.Mode == mode;
+            // (a bounce match is played from the instagib page)
+            bool inThisMode = DuelSession.Active && (duel.Mode == mode || (mode == InstagibMaps.Def && duel.Mode == InstagibMaps.BounceDef));
             if (canHost && duel != null)
             {
                 duel.Hello();
