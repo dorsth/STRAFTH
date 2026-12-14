@@ -1,6 +1,6 @@
 # STRAFTH
 
-An aim trainer, a route trainer and five multiplayer modes for STRAFTAT, with player profiles on [strafth.com](https://strafth.com).
+Aim and route trainer for STRAFTAT, with leaderboards and player profiles on [strafth.com](https://strafth.com).
 
 Press **F7** to open the menu, in game or in the main menu.
 

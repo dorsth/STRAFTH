@@ -13,7 +13,7 @@ using UnityEngine;
 using Strafth.AimTrainer;
 
 [assembly: AssemblyTitle("STRAFTH")]
-[assembly: AssemblyDescription("An aim trainer, a route trainer and five multiplayer modes for STRAFTAT.")]
+[assembly: AssemblyDescription("Aim and route trainer for STRAFTAT, with leaderboards and player profiles on strafth.com.")]
 [assembly: AssemblyVersion("2.3.2.0")]
 [assembly: AssemblyFileVersion("2.3.2.0")]
 [assembly: StraftatMod(isVanillaCompatible: true)]
