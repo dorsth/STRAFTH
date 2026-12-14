@@ -1,61 +1,52 @@
 # STRAFTH
 
-Aim and route trainer for STRAFTAT, with leaderboards and player profiles on [strafth.com](https://strafth.com).
+Aim and route trainer for STRAFTAT, with leaderboards and player profiles on strafth.com.
 
-Press **F7** to open the menu, in game or in the main menu.
+Press F7 in game to open the menu.
+
+Everyone who plays a multiplayer mode needs the same STRAFTH version.
 
 ![The STRAFTH menu](https://raw.githubusercontent.com/dorsth/STRAFTH/main/screenshots/menu.webp)
 
-## Aim trainer
-
-- **34 scenarios** for clicking, tracking and switching, against real player hitboxes that dodge like players.
-- **60 second runs.** After a run you see a graph of your last 10 with your best.
-- **Benchmarks.** 18 scenarios and nine ranks, from postman to aboubi. Your rank shows on your profile.
-- **Your own arena.** Floor, walls, sky, bot outfits, viewmodel, trails, hitmarker and colors. Your own hit, headshot and kill sounds. No gore.
-
-Play, aim trainer, pick a scenario, press play. **F8** restarts it.
-
 ![A scenario in the aim trainer](https://raw.githubusercontent.com/dorsth/STRAFTH/main/screenshots/aim-trainer.webp)
-
-## Route trainer
-
-Timed routes from spawn to a weapon on the 1v1 and 2v2 tournament maps, with ghosts from the leaderboard.
-
-Play, route trainer, pick a map and a route.
 
 ![A run in the route trainer](https://raw.githubusercontent.com/dorsth/STRAFTH/main/screenshots/route-trainer.webp)
 
-## Multiplayer
+## Features
 
-Five modes to play with your lobby. Play, multiplayer, pick a mode, press start. Everyone needs STRAFTH, on the same version.
+- **Aim trainer:** 34 scenarios of clicking, tracking and switching against moving bots, 60 seconds each.
+- **Benchmark:** 18 of the scenarios give you a rank, shown on your profile and on strafth.com.
+- **Route trainer:** race the clock from a spawn to a weapon on the tournament maps. Click a player on the route leaderboard to race their ghost.
+- **Gun game:** every kill gives you the next gun, and the first kill with the golden impetus wins.
+- **Vamp 1v1:** each kill ends the round, and each round is a new event, an arena with its own gun.
+- **Vamp LG 1v1:** the lightning gun on a small platform, and your hits heal you.
+- **Instagib:** the smith, and every hit kills.
+- **Smash:** hits raise your percent, and the higher it is, the further you fly.
+- **Friends:** Profile > Friends shows your online Steam friends, with Invite and Join buttons.
+- **Visuals and audio:** your own arena, bot look, colors, hit sound, headshot sound and kill sound.
 
-| Mode | How it plays |
+## How to use
+
+| Key | Does |
 |---|---|
-| **Gun game** | Every kill gives you the next gun. The first kill with the golden impetus wins. Two assists count as a kill. |
-| **Vamp 1v1** | First to the round limit. Each kill ends the round, and the next one starts on a new event. The host picks who plays. |
-| **Vamp LG 1v1** | First to the round limit with the lightning gun on a small platform. Your hits heal you. |
-| **Instagib** | Every hit kills, with the smith. First to the frag limit, or most kills when time runs out. |
-| **Smash** | Hits raise your percent, and the higher it is the further you fly. Last one standing wins. Double jump in the air. |
+| F7 | Opens or closes the menu |
+| F8 | Restarts the scenario or the route |
 
-## Profiles
+- **Settings:** in the STRAFTH menu or the config file. Keys change in Settings > General.
+- **Aim trainer:** Play > Aim trainer, pick a scenario and press Play.
+- **Route trainer:** Play > Route trainer, pick 2v2 or 1v1 and a map, then click a route.
+- **Multiplayer:** the host opens Play > Multiplayer, picks a mode and presses Start. Players without STRAFTH stay out of the match.
 
-Leaderboards and profiles are on [strafth.com](https://strafth.com). In game there is a friends list with invite and join, and a player search.
+## Installation
 
-## Keys
-
-| Key | Action |
-|---|---|
-| F7 | Open or close the menu |
-| F8 | Restart the scenario |
-
-Every key can be changed in settings.
-
-## Install
-
-Install with a mod manager, [r2modman](https://thunderstore.io/c/straftat/p/ebkr/r2modman/) or the Thunderstore Mod Manager, and start the game through it. BepInEx is installed for you.
-
-Manual: install [BepInExPack](https://thunderstore.io/c/straftat/p/BepInEx/BepInExPack/), then extract the zip into the game folder.
+1. Mod manager: install it with [r2modman](https://thunderstore.io/c/straftat/p/ebkr/r2modman/) or the Thunderstore Mod Manager and start the game through it. BepInEx is installed for you.
+2. Manual: install [BepInExPack](https://thunderstore.io/c/straftat/p/BepInEx/BepInExPack/), then put the files from the zip in the game folder.
 
 ## Privacy
 
-Finished runs and route times are posted to strafth.com with your Steam id and name, and your cm/360 if you use TrueSens. Turn this off in settings, general: "share my aim scores" and "share my route times". Off also hides what's already on the site.
+- Each finished aim trainer run with a FOV of 90 or more goes to [strafth.com](https://strafth.com) with your Steam ID, name, score, accuracy, kills and training time, and your cm/360 if you use [TrueSens](https://thunderstore.io/c/straftat/p/Dorsth/TrueSens/).
+- Each route time goes there with your Steam ID, name, time, path and training time.
+- A log for cheat checks goes with both and is not shown on the site. For a run: shots, view movement, sensitivity, FOV, frame rate, game speed, mods and other code in the game. For a route time: frame rate, game speed, movement values and mods.
+- At start, STRAFTH asks strafth.com whether your Steam ID is banned, and [Thunderstore](https://thunderstore.io) for the newest version. Leaderboards, profiles, ghosts and run tickets come from strafth.com, some asked for with your Steam ID.
+- Your Steam friends can see that you run STRAFTH and which version.
+- To stop sending, turn off Share my aim scores or Share my route times in Settings > General. This also hides what is already on the site.
